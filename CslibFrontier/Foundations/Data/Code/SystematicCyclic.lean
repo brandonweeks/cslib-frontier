@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicCodes
+public import Mathlib.Algebra.CharP.Two
+
+/-!
+# Systematic cyclic encoding by a feedback shift register
+
+Words use increasing coefficient order. The register reads the message from its highest
+coefficient down and uses the low coefficients of a monic generator as taps. In characteristic
+two, adding the feedback multiple of the generator cancels the leading coefficient.
+
+* `step_eq_modByMonic` proves the one-symbol update for an arbitrary register state.
+* `parity_eq_modByMonic` computes the remainder of the message shifted by the register width.
+* `encode_mem_cyclicCodeOfGen` and `encode_systematic` give code membership and message recovery
+  for any output length large enough to hold the parity and message.
+
+The extra high coordinates are zero, allowing shortened codes in a fixed ambient length.
+-/
+
+public section
+
+namespace Cslib.Code.SystematicCyclic
+
+open Polynomial BerlekampMasseyBCHForney
+
+variable {F : Type*} {r k n : ℕ}
+
+/-- Shift the register up one place and add the feedback times the generator taps. -/
+@[expose] def step [Semiring F] (taps state : Fin r → F) (a : F) : Fin r → F :=
+  fun i =>
+    let feedback := a + state ⟨r - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) Nat.one_pos⟩
+    (if h : 0 < i.val then state ⟨i.val - 1, by omega⟩ else 0) + feedback * taps i
+
+/-- The final register, starting from zero and processing the highest coefficient first. -/
+@[expose] def parity [Semiring F] (taps : Fin r → F) (m : Fin k → F) : Fin r → F :=
+  (List.ofFn m).reverse.foldl (step taps) 0
+
+/-- Place parity first, followed by the message and any high zero padding. -/
+@[expose] def encode [Semiring F] (n : ℕ) (taps : Fin r → F) (m : Fin k → F) : Fin n → F :=
+  fun i => if h : i.val < r then parity taps m ⟨i.val, h⟩
+    else if h' : i.val - r < k then m ⟨i.val - r, h'⟩ else 0
+
+/-- The low coordinates contain the final register in coefficient order. -/
+theorem encode_parity [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (fits : r ≤ n) (i : Fin r) : encode n taps m (Fin.castLE fits i) = parity taps m i := by
+  simp [encode]
+
+/-- The message starts immediately above the parity coordinates. -/
+theorem encode_systematic [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (fits : k + r ≤ n) (i : Fin k) : encode n taps m ⟨i.val + r, by omega⟩ = m i := by
+  simp [encode]
+
+/-- Shortening leaves all coordinates above the message zero. -/
+theorem encode_zero_of_le [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (i : Fin n) (hi : k + r ≤ i.val) : encode n taps m i = 0 := by
+  rw [encode, dite_eq_right (by omega), dite_eq_right (by omega)]
+
+private theorem wordToPolyF_succ [Semiring F] (m : Fin (k + 1) → F) :
+    wordToPolyF m = C (m 0) + wordToPolyF (fun i : Fin k => m i.succ) * X := by
+  rw [wordToPolyF, Fin.sum_univ_succ, wordToPolyF, Finset.sum_mul]
+  simp only [Fin.val_zero, monomial_zero_left, Fin.val_succ, monomial_mul_X]
+
+variable [Field F] [CharP F 2] {g : F[X]}
+
+/-- A register step reduces the shifted state plus the new symbol at degree `r` modulo `g`. -/
+theorem step_eq_modByMonic (hg : g.Monic) (hd : g.degree = r) (state : Fin r → F) (a : F) :
+    wordToPolyF (step (fun i : Fin r => g.coeff i) state a) =
+      (wordToPolyF state * X + C a * X ^ r) %ₘ g := by
+  let p := wordToPolyF state * X + C a * X ^ r
+  let next := step (fun i : Fin r => g.coeff i) state a
+  have cancel : wordToPolyF next = p - C (p.coeff r) * g := by
+    ext i
+    rw [wordToPolyF_coeff, coeff_sub, coeff_C_mul]
+    rcases lt_trichotomy i r with h | rfl | h
+    · rw [dite_eq_left h, CharTwo.sub_eq_add]
+      have hr : r = r - 1 + 1 := by omega
+      have top : (wordToPolyF state * X).coeff r = state ⟨r - 1, by omega⟩ := by
+        conv_lhs => arg 2; rw [hr]
+        rw [coeff_mul_X, wordToPolyF_coeff, dite_eq_left (by omega)]
+      simp only [p, coeff_add, coeff_C_mul, coeff_X_pow, ite_eq_right h.ne, mul_zero, add_zero,
+        top, ite_true, mul_one, next, step]
+      rw [add_comm _ a]
+      cases i with
+      | zero => simp
+      | succ j => simp [coeff_mul_X, wordToPolyF_coeff, show j < r by omega]
+    · have lead : g.coeff i = 1 := natDegree_eq_of_degree_eq_some hd ▸ hg.coeff_natDegree
+      rw [dite_eq_right (lt_irrefl _), lead, mul_one, sub_self]
+    · have high : g.coeff i = 0 := coeff_eq_zero_of_natDegree_lt
+        ((natDegree_eq_of_degree_eq_some hd).trans_lt h)
+      rw [dite_eq_right h.not_gt, high, mul_zero, sub_zero]
+      obtain _ | j := i
+      · omega
+      simp [p, coeff_mul_X, wordToPolyF_coeff, show ¬j < r by omega, h.ne']
+  have small : (wordToPolyF next).degree < g.degree := by
+    rw [hd, degree_lt_iff_coeff_zero]
+    intro i hi
+    rw [wordToPolyF_coeff, dite_eq_right hi.not_gt]
+  rw [← (modByMonic_eq_self_iff hg).mpr small]
+  apply modByMonic_eq_of_dvd_sub hg
+  rw [cancel, sub_right_comm, sub_self, zero_sub]
+  exact dvd_neg.mpr (dvd_mul_left _ _)
+
+/-- The register computes the remainder of the message shifted past the parity positions. -/
+theorem parity_eq_modByMonic (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F) :
+    wordToPolyF (parity (fun i : Fin r => g.coeff i) m) = wordToPolyF m * X ^ r %ₘ g := by
+  induction k with
+  | zero => simp [parity, wordToPolyF]
+  | succ k ih =>
+    rw [parity, List.ofFn_succ, List.reverse_cons, List.foldl_append, List.foldl_cons,
+      List.foldl_nil, step_eq_modByMonic hg hd]
+    let tail : Fin k → F := fun i => m i.succ
+    rw [← parity, ih tail, wordToPolyF_succ m, add_mul, add_comm, mul_right_comm _ X]
+    apply modByMonic_eq_of_dvd_sub hg
+    rw [add_sub_add_left_eq_sub, ← sub_mul]
+    exact dvd_mul_of_dvd_left (dvd_modByMonic_sub _ _) _
+
+/-- The register encoder agrees with systematic polynomial encoding, including zero padding. -/
+theorem wordToPolyF_encode (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) :
+    wordToPolyF (encode n (fun i : Fin r => g.coeff i) m) =
+      wordToPolyF m * X ^ r - wordToPolyF m * X ^ r %ₘ g := by
+  rw [← parity_eq_modByMonic hg hd, CharTwo.sub_eq_add]
+  ext i
+  rw [wordToPolyF_coeff, coeff_add, coeff_mul_X_pow', wordToPolyF_coeff, wordToPolyF_coeff]
+  by_cases hi : i < r
+  · rw [dite_eq_left (show i < n by omega), ite_eq_right hi.not_ge, zero_add, dite_eq_left hi]
+    rw [encode, dite_eq_left hi]
+  rw [ite_eq_left (le_of_not_gt hi), dite_eq_right hi, add_zero]
+  by_cases hin : i < n
+  · rw [dite_eq_left hin]
+    rw [encode, dite_eq_right hi]
+  rw [dite_eq_right hin, dite_eq_right (by omega)]
+
+/-- Every encoded word of sufficient length is divisible by its monic generator. -/
+theorem encode_mem_cyclicCodeOfGen (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) :
+    encode n (fun i : Fin r => g.coeff i) m ∈ cyclicCodeOfGen n g := by
+  rw [mem_cyclicCodeOfGen_iff, wordToPolyF_encode hg hd m fits, dvd_sub_comm]
+  exact dvd_modByMonic_sub _ _
+
+end Cslib.Code.SystematicCyclic
