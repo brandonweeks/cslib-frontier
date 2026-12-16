@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Crypto.Primitives.HQC.ByteField
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
 public import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 import CslibFrontier.Foundations.Data.Code.GeneratorCoefficients
 import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomialRoots
@@ -24,7 +25,8 @@ coefficient below the leading one is a register tap, starting with the constant 
 The checks evaluate the published bytes at consecutive powers of byte `0x03` modulo
 `0x11b`. Distinctness of these powers and monicity identify the whole polynomial.
 The resulting register codes have distances 31, 33 and 59. The recovery theorem uses
-the library's Berlekamp–Massey–Forney decoder.
+the library's Berlekamp–Massey–Forney decoder. With bounded synthesis a Chien search
+restricted to the message tail identifies exactly the corrupted message bytes.
 -/
 
 public section
@@ -150,6 +152,34 @@ theorem decode_encode (m : Fin p.messageLength → BinaryField 8)
   rw [p.taps] at h ⊢
   exact bmForneyDecode_encode primitive nodal_monic (by rw [degree_nodal, card_range]) p.roots m
     le_rfl (by cases p <;> decide) h
+
+/-- The locator length counts all errors, even when the search visits only the message
+tail. Message index `i` is transmitted at coefficient `i + 2 * t₁`. -/
+theorem message_error_positions (m : Fin p.messageLength → BinaryField 8)
+    (rx : Fin (p.messageLength + 2 * p.capacity) → BinaryField 8)
+    (h : hammingDist rx (p.encode m) ≤ p.capacity) :
+    let syn := bchSyndromeSeq (fun i => hqcAlpha ^ i.val) 1 (2 * p.capacity) rx
+    (boundedBerlekampMassey p.capacity syn (2 * p.capacity)).map
+      (fun r => (r.1, chienSearch (fun i : Fin p.messageLength =>
+        (hqcAlpha ^ (i.val + 2 * p.capacity))⁻¹) r.2)) =
+      some (hammingDist rx (p.encode m),
+        univ.filter fun i => rx (i.addNat (2 * p.capacity)) ≠ m i) := by
+  have hn : p.messageLength + 2 * p.capacity ≤ 255 := by cases p <;> decide
+  have hc : IsAlternantBCHWord (fun i => hqcAlpha ^ i.val) 1 p.capacity (p.encode m) := by
+    unfold encode
+    rw [p.taps]
+    exact isAlternantBCHWord_of_mem_cyclicCodeOfGen (RingHom.id _) (Equiv.refl _)
+      (fun j hj => by rw [eval₂_id]; exact p.roots j hj)
+      (encode_mem_cyclicCodeOfGen nodal_monic (by rw [degree_nodal, card_range]) m le_rfl)
+  have he : cyclicWordWeight (rx - p.encode m) ≤ p.capacity := by
+    simpa only [cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist] using h
+  have data (i : Fin p.messageLength) : p.encode m (i.addNat (2 * p.capacity)) = m i :=
+    encode_systematic _ m le_rfl i
+  simpa only [data, Fin.val_addNat, cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist]
+    using boundedBerlekampMassey_chienSearch
+      (fun i => pow_ne_zero _ (primitive.ne_zero (by decide)))
+      (primitive.injective_pow_fin hn) (fun i : Fin p.messageLength => i.addNat (2 * p.capacity))
+      hc he
 
 end HQCReedSolomonInstance
 end Cslib.Crypto.HQC
