@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryField.Native
+import CslibFrontier.Foundations.FieldTheory.Finite.PrimitivePolynomial
 
 /-!
 # The HQC byte-field generator
@@ -20,8 +21,8 @@ least-significant-coefficient-first byte mapping on p. 7, and `α = 0x03` in Tab
 
 This module defines the source generator as `X + 1` in `Cslib.BinaryField 8`. The theorem
 `rawByte_hqcAlpha` is its first semantic property: the shared executable byte layer represents
-that element by raw byte `0x03`. The order-255 proof belongs to the shortened Reed–Solomon
-development that uses the generator; it is not asserted here.
+that element by raw byte `0x03`. Its order is certified using the prime factors
+`3, 5, 17` of `255`.
 
 ## Main definitions
 
@@ -56,5 +57,13 @@ theorem rawByte_hqcAlpha :
   apply Fin.ext
   simpa only [GF256.equivBinaryField] using
     BinaryField.val_equivFin_mk_polyOfCode (w := 8) (c := 0x03) (by norm_num) (by norm_num)
+
+/-- The byte `0x03` generates all 255 nonzero elements of the HQC field. -/
+theorem orderOf_hqcAlpha : orderOf hqcAlpha = 255 := by
+  have h := orderOf_mk_of_checkElementOrder (factors := [3, 5, 17])
+    (b := 3) (p := 0x11b) (N := 255) (by decide) (by decide +kernel)
+  rw [← leastIrreducible_eight, polyOfCode_three, map_add, map_one, AdjoinRoot.mk_X,
+    add_comm] at h
+  exact h
 
 end Cslib.Crypto.HQC
