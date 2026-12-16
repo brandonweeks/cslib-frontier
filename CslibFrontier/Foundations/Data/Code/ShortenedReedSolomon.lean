@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 public import CslibFrontier.Foundations.Data.Code.SystematicCyclic
-public import CslibFrontier.Foundations.Data.Code.Linear
+public import CslibFrontier.Foundations.Data.Code.SystematicDistance
 
 /-!
 # Shortened systematic Reed–Solomon codes
@@ -45,30 +45,6 @@ theorem extend_encode [Semiring F] (taps : Fin r → F) (m : Fin k → F)
   apply extend_of_notMem
   intro j h
   exact hi (h ▸ show ((Fin.castLEEmb hn) j).val < n from j.isLt)
-
-/-- Varying just the first message symbol changes at most that symbol and the parity.
-This upper bound requires no assumptions on the taps. -/
-theorem minDist_range_encode_le [Semiring F] [Nontrivial F] [DecidableEq F]
-    (taps : Fin r → F) (hk : 0 < k) (fits : k + r ≤ n) :
-    minDist (Set.range (encode (k := k) n taps)) ≤ ((r + 1 : ℕ) : ℕ∞) := by
-  let m : Fin k → F := fun i => if i.val = 0 then 1 else 0
-  let j : Fin n := ⟨r, by omega⟩
-  have ne : encode n taps m ≠ encode n taps (0 : Fin k → F) := by
-    intro he
-    have h := congrFun he ⟨(⟨0, hk⟩ : Fin k).val + r, by omega⟩
-    rw [encode_systematic taps m fits ⟨0, hk⟩, encode_systematic taps _ fits ⟨0, hk⟩] at h
-    simp [m] at h
-  refine (minDist_le_hammingDist (Set.mem_range_self m) (Set.mem_range_self 0) ne).trans ?_
-  apply Nat.cast_le.mpr
-  change _ ≤ j.val + 1
-  rw [← Fin.card_Iic]
-  apply card_le_card
-  intro i hi
-  rw [mem_Iic]
-  by_contra! h
-  have hr : r < i.val := h
-  apply (mem_filter.mp hi).2
-  simp [encode, hr.not_gt, m, Nat.sub_ne_zero_of_lt hr]
 
 /-- The parity positions are the only coordinates outside the information set. -/
 private theorem eq_of_high [Field F] {x : Fin N → F} (hx : Function.Injective x)
@@ -153,11 +129,19 @@ at least one message symbol remains. -/
 theorem minDist_range_encode [DecidableEq F] (hk : 0 < k) (len : k + r = n) (hn : n ≤ N) :
     minDist (Set.range (encode (k := k) n (fun i : Fin r => g.coeff i))) =
       ((r + 1 : ℕ) : ℕ∞) := by
-  refine le_antisymm (minDist_range_encode_le _ hk len.le) ?_
-  rw [range_encode_eq_shorten hα hg hd roots len hn]
-  refine le_trans ?_ (le_minDist_shorten _ _)
-  have h := le_minDist_reedSolomon (hα.injective_pow_fin le_rfl) (N - r)
-  rwa [Fintype.card_fin, Nat.sub_sub_self (show r ≤ N by omega)] at h
+  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+  let pos : Fin k ↪ Fin n := ⟨fun i => ⟨i.val + r, by omega⟩,
+    fun _ _ h => Fin.ext (Nat.add_right_cancel (congrArg Fin.val h))⟩
+  have hcard : Fintype.card (Fin n) - Fintype.card (Fin k) = r := by
+    rw [Fintype.card_fin, Fintype.card_fin, ← len, Nat.add_sub_cancel_left]
+  have h := range_encode_eq_shorten hα hg hd roots len hn
+  have he := minDist_range_of_systematic_of_mem_shorten_reedSolomon
+    (enc := encode (k := k) n (fun i : Fin r => g.coeff i)) pos
+    (fun m => encode_systematic _ m len.le) (hα.injective_pow_fin le_rfl)
+    (d := N - r) (Fin.castLEEmb hn)
+    (by rw [hcard, Fintype.card_fin, Nat.sub_sub_self (show r ≤ N by omega)])
+    (fun m => (mem_shorten _ _ _).mp (h ▸ Set.mem_range_self m))
+  rwa [hcard] at he
 
 omit hd roots in
 /-- For even redundancy, the Forney decoder recovers a shortened register word directly.
