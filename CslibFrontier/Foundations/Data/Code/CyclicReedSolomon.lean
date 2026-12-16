@@ -87,7 +87,6 @@ theorem mem_reedSolomon_of_mem_cyclicCodeOfGen {α : F} (hα : IsPrimitiveRootOf
   · intro j hj
     exact syndrome_eq_zero_of_mem_cyclicCodeOfGen (RingHom.id F) order
       (α := α) (r := 1 + j) (by rw [eval₂_id]; exact roots j hj) hc
-  · intro i
-    rw [Function.comp_apply, ← pow_mul, Nat.mul_comm, pow_mul, hα.pow_eq_one, one_pow]
+  · exact fun i => hα.pow_pow_eq_one (order i).val
 
 end Cslib.Code

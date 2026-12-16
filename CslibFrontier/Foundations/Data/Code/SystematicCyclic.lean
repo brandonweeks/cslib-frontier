@@ -22,6 +22,8 @@ two, adding the feedback multiple of the generator cancels the leading coefficie
 * `parity_eq_modByMonic` computes the remainder of the message shifted by the register width.
 * `encode_mem_cyclicCodeOfGen` and `encode_systematic` give code membership and message recovery
   for any output length large enough to hold the parity and message.
+* `encodeTransmission_eq` identifies the polynomial encoder in descending coefficient order
+  with the same register fed from left to right.
 
 The extra high coordinates are zero, allowing shortened codes in a fixed ambient length.
 -/
@@ -155,12 +157,21 @@ theorem parity_eq_modByMonic (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F
     rw [add_sub_add_left_eq_sub, ← sub_mul]
     exact dvd_mul_of_dvd_left (dvd_modByMonic_sub _ _) _
 
+/-- Systematic polynomial encoding with `r` parity symbols in the low coefficients. -/
+@[expose] noncomputable def encodePoly (g : F[X]) (r : ℕ) (m : Fin k → F) : F[X] :=
+  wordToPolyF m * X ^ r - wordToPolyF m * X ^ r %ₘ g
+
+/-- Send the highest coefficient first in a length-`n` cyclic word. When `k + r ≤ n` this
+gives a zero prefix, then the message in its original order, then the parity symbols. -/
+@[expose] noncomputable def encodeTransmission (n : ℕ) (g : F[X]) (r : ℕ)
+    (m : Fin k → F) : Fin n → F :=
+  polyToWordF n (encodePoly g r (m ∘ Fin.rev)) ∘ Fin.rev
+
 /-- The register encoder agrees with systematic polynomial encoding, including zero padding. -/
 theorem wordToPolyF_encode (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
     (fits : k + r ≤ n) :
-    wordToPolyF (encode n (fun i : Fin r => g.coeff i) m) =
-      wordToPolyF m * X ^ r - wordToPolyF m * X ^ r %ₘ g := by
-  rw [← parity_eq_modByMonic hg hd, CharTwo.sub_eq_add]
+    wordToPolyF (encode n (fun i : Fin r => g.coeff i) m) = encodePoly g r m := by
+  rw [encodePoly, ← parity_eq_modByMonic hg hd, CharTwo.sub_eq_add]
   ext i
   rw [wordToPolyF_coeff, coeff_add, coeff_mul_X_pow', wordToPolyF_coeff, wordToPolyF_coeff]
   by_cases hi : i < r
@@ -176,7 +187,50 @@ theorem wordToPolyF_encode (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
 theorem encode_mem_cyclicCodeOfGen (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
     (fits : k + r ≤ n) :
     encode n (fun i : Fin r => g.coeff i) m ∈ cyclicCodeOfGen n g := by
-  rw [mem_cyclicCodeOfGen_iff, wordToPolyF_encode hg hd m fits, dvd_sub_comm]
+  rw [mem_cyclicCodeOfGen_iff, wordToPolyF_encode hg hd m fits, encodePoly, dvd_sub_comm]
   exact dvd_modByMonic_sub _ _
+
+/-- Reading the encoded polynomial back as coefficients yields the register word.
+The length bound prevents reduction modulo `X ^ n - 1` from wrapping the message. -/
+theorem polyToWordF_encodePoly (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) :
+    polyToWordF n (encodePoly g r m) = encode n (fun i : Fin r => g.coeff i) m := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact funext fun i => Fin.elim0 i
+  rw [← wordToPolyF_encode hg hd m fits, polyToWordF_wordToPolyF hn]
+
+/-- In transmission order both the message and the output reverse coefficient order. -/
+theorem encodeTransmission_eq (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) :
+    encodeTransmission n g r m = encode n (fun i : Fin r => g.coeff i) (m ∘ Fin.rev) ∘ Fin.rev := by
+  rw [encodeTransmission, polyToWordF_encodePoly hg hd _ fits]
+
+/-- The trailing parity is a single left-to-right fold, read highest stage first. -/
+theorem encodeTransmission_parity (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) (i : Fin r) :
+    encodeTransmission n g r m ⟨n - r + i.val, by omega⟩ =
+      (List.ofFn m).foldl (step (fun j : Fin r => g.coeff j)) 0 i.rev := by
+  rw [encodeTransmission_eq hg hd m fits]
+  exact encode_rev_parity _ m (by omega) i
+
+/-- Shortening by deleting a prefix omits only known zeros. -/
+theorem encodeTransmission_zero (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) (i : Fin n) (hi : i.val < n - (k + r)) :
+    encodeTransmission n g r m i = 0 := by
+  rw [encodeTransmission_eq hg hd m fits]
+  exact encode_zero_of_le _ _ i.rev (by rw [Fin.val_rev]; omega)
+
+/-- The message follows the zero prefix without reordering. -/
+theorem encodeTransmission_systematic (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) (i : Fin k) :
+    encodeTransmission n g r m ⟨n - (k + r) + i.val, by omega⟩ = m i := by
+  rw [encodeTransmission_eq hg hd m fits]
+  exact encode_rev_systematic _ m fits i
+
+/-- Extracting the systematic positions recovers the message even after shortening. -/
+theorem encodeTransmission_injective (hg : g.Monic) (hd : g.degree = r) (fits : k + r ≤ n) :
+    Function.Injective (encodeTransmission (k := k) n g r) :=
+  Function.LeftInverse.injective (g := fun c i => c ⟨n - (k + r) + i.val, by omega⟩)
+    (fun m => funext (encodeTransmission_systematic hg hd m fits))
 
 end Cslib.Code.SystematicCyclic
