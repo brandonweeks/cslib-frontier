@@ -73,6 +73,86 @@ theorem restore_project [Zero F] {c : Fin N → F} (hz : ∀ i : Fin N, i.val < 
     exact extend_of_notMem _ _ fun j => by simp [Fin.ext_iff]; omega
   · exact extend_emb (Fin.natAddEmb p.zeros) (p.project c) i
 
+/-- Restore both omitted intervals with zeros, including placeholders at punctures. -/
+@[expose] noncomputable def pad [Zero F] (w : Fin n → F) : Fin N → F :=
+  extend (Fin.castLEEmb p.length_le) (p.restore w)
+
+/-- Reading the transmitted interval after padding gives the original symbols. -/
+theorem project_pad [Zero F] (w : Fin n → F) : p.project (p.pad w) = w := by
+  funext i
+  change extend (Fin.castLEEmb p.length_le) _ (Fin.castLEEmb p.length_le (Fin.natAdd p.zeros i)) = _
+  rw [extend_emb]
+  exact extend_emb (Fin.natAddEmb p.zeros) w i
+
+/-- The omitted prefix and suffix of the padded word are zero. -/
+theorem pad_outside [Zero F] (w : Fin n → F) (i : Fin N)
+    (hi : i.val < p.zeros ∨ p.zeros + n ≤ i.val) : p.pad w i = 0 := by
+  by_cases h : i.val < p.zeros + n
+  · change extend (Fin.castLEEmb p.length_le) _
+      (Fin.castLEEmb p.length_le ⟨i.val, h⟩) = _
+    rw [extend_emb]
+    exact extend_of_notMem (Fin.natAddEmb p.zeros) w fun j => by simp [Fin.ext_iff]; omega
+  · exact extend_of_notMem _ _ fun j => by simp [Fin.ext_iff]; omega
+
+/-- In the full word, the punctured tail joins the transmitted erasures. -/
+@[expose] def erasures (E : Finset (Fin n)) : Finset (Fin N) :=
+  let kept := Fin.castLEEmb p.length_le
+  (Finset.univ.map kept)ᶜ ∪ E.map ((Fin.natAddEmb p.zeros).trans kept)
+
+/-- The original redundancy pays for punctures before any transmitted erasures. -/
+theorem card_erasures (E : Finset (Fin n)) :
+    (p.erasures E).card = p.parity - (n - k) + E.card := by
+  unfold erasures
+  rw [card_erasures_shorten]
+  have := p.fits
+  have := p.data_le
+  unfold zeros
+  omega
+
+/-- An enumeration starting with the punctured tail and then listing the shifted
+transmitted erasures covers precisely the full erasure set. -/
+theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fin N)
+    (tail : ∀ j < p.parity - (n - k), (order j).val = p.zeros + n + j)
+    (sent : ∀ i : Fin m, (order (p.parity - (n - k) + i.val)).val = p.zeros + (e i).val) :
+    (Finset.range (p.parity - (n - k) + m)).image order =
+      p.erasures (Finset.univ.map e) := by
+  have h : p.zeros + n + (p.parity - (n - k)) = N := by
+    have := p.fits
+    have := p.data_le
+    have := p.sent_le
+    unfold zeros
+    omega
+  ext i
+  simp only [erasures, Finset.mem_union, Finset.mem_compl, Finset.mem_map, Finset.mem_univ,
+    true_and, Finset.mem_image, Finset.mem_range, Function.Embedding.trans_apply]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    by_cases ht : j < p.parity - (n - k)
+    · left
+      rintro ⟨a, ha⟩
+      have eq : a.val = (order j).val := congrArg Fin.val ha
+      rw [tail j ht] at eq
+      omega
+    · let b : Fin m := ⟨j - (p.parity - (n - k)), by omega⟩
+      refine Or.inr ⟨e b, ⟨b, rfl⟩, Fin.ext ?_⟩
+      have hb := sent b
+      rw [show p.parity - (n - k) + b.val = j by unfold b; simp; omega] at hb
+      exact hb.symm
+  · rintro (hi | ⟨_, ⟨a, rfl⟩, rfl⟩)
+    · have hl : p.zeros + n ≤ i.val := le_of_not_gt fun he => hi ⟨⟨i.val, he⟩, rfl⟩
+      refine ⟨i.val - (p.zeros + n), by omega, Fin.ext ?_⟩
+      rw [tail _ (by omega), Nat.add_sub_of_le hl]
+    · exact ⟨_, Nat.add_lt_add_left a.isLt _, Fin.ext (sent a)⟩
+
+/-- Padding does not change the count of errors outside the known erasures. -/
+theorem card_disagreementsOutside_pad [Zero F] [DecidableEq F] (E : Finset (Fin n))
+    (w : Fin n → F) {c : Fin N → F} (hz : ∀ i, i.val < p.zeros → c i = 0) :
+    (disagreementsOutside (p.erasures E) (p.pad w) c).card =
+      (disagreementsOutside E w (p.project c)).card := by
+  exact (congrArg Finset.card (disagreementsOutside_shorten (Fin.castLEEmb p.length_le)
+    (Fin.natAddEmb p.zeros) E w (c := c) (x := p.project c) (p.restore_project hz))).trans
+      (Finset.card_map _)
+
 variable [Field F] {x : Fin N → F}
 
 /-- Puncturing preserves the evaluation polynomial on retained points. -/
@@ -127,16 +207,10 @@ theorem erasureBMDecode_project {b : ℕ} (hne : ∀ i, x i ≠ 0) (hx : Functio
     {c : Fin N → F} (hc : ∀ j < p.parity, ∑ i, c i * x i ^ (b + j) = 0)
     (hz : ∀ i, i.val < p.zeros → c i = 0) {w : Fin n → F} {E : Finset (Fin n)}
     (h : 2 * (disagreementsOutside E w (p.project c)).card + E.card ≤ n - k) :
-    let kept := Fin.castLEEmb p.length_le
-    let positions := (Fin.natAddEmb p.zeros).trans kept
-    erasureBMDecode x b p.parity ((Finset.univ.map kept)ᶜ ∪ E.map positions)
-      (extend kept (p.restore w)) = c := by
-  apply erasureBMDecode_eq_of_shorten hne hx (Fin.castLEEmb p.length_le)
-    (Fin.natAddEmb p.zeros) hc (p.restore_project hz)
-  have := p.fits
-  have := p.data_le
+    erasureBMDecode x b p.parity (p.erasures E) (p.pad w) = c := by
+  apply erasureBMDecode_eq hne hx hc
+  rw [p.card_disagreementsOutside_pad E w hz, p.card_erasures]
   have := p.sent_le
-  unfold zeros
   omega
 
 end ReedSolomonLayout
