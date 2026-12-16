@@ -43,12 +43,17 @@ symmetric difference of size at least `3` (`three_le_card_symmDiff_of_finsetHamm
 
 ## Main definitions
 
+* `Cslib.Code.SystematicBinary.encode` and `Cslib.Code.SystematicBinary.checkMatrix`:
+  the systematic word `(P d, d)` and its check matrix `[I | P]`.
 * `Cslib.Code.hammingCheckMatrix`: the `⌈log₂ (n + 1)⌉ × n` binary Hamming parity-check matrix.
 * `Cslib.Code.finsetHammingSyndrome`: the induced Hamming syndrome coloring on subsets of a finite
   set `S : Finset α`.
 
 ## Main results
 
+* `Cslib.Code.SystematicBinary.range_encode`: the systematic encoder fills the check kernel.
+* `Cslib.Code.SystematicBinary.three_le_hammingDist_encode`: nonzero distinct check columns
+  separate the encodings of distinct messages by at least three bits.
 * `Cslib.Code.minDist_parityCheckCode_le_syndrome_preimage`: every syndrome coset of a linear
   parity-check code over a commutative ring has minimum distance at least that of the kernel.
 * `Cslib.Code.three_le_minDist_parityCheckCode_of_injective`: nonzero, pairwise distinct binary
@@ -137,6 +142,62 @@ theorem three_le_minDist_parityCheckCode_of_injective {κ ι : Type*} [Fintype �
       simpa only [BitString.add_cancel_right, zero_add] using congrArg (· + col j) hsum))
 
 end General
+
+namespace SystematicBinary
+
+open BitString
+
+variable {r k : ℕ} (P : Matrix (Fin r) (Fin k) Bool)
+
+/-- The parity block comes first, followed by the message in its original order. -/
+@[expose] def encode (d : BitString k) : BitString (r + k) :=
+  Fin.append (P *ᵥ d) d
+
+/-- The check matrix `[I | P]` for the systematic encoder with parity matrix `P`. -/
+@[expose] def checkMatrix : Matrix (Fin r) (Fin (r + k)) Bool :=
+  Matrix.of fun j => Fin.append (Pi.single j 1) (P j)
+
+theorem encode_injective : Injective (encode P) :=
+  LeftInverse.injective (g := sndBits) fun d => sndBits_append _ d
+
+/-- Each syndrome bit compares a received parity bit with the parity of the received data. -/
+theorem syndrome_append (p : BitString r) (d : BitString k) :
+    syndrome (checkMatrix P) (Fin.append p d) = p + P *ᵥ d := by
+  rw [syndrome_eq]
+  funext j
+  rw [mulVec, dotProduct, Fin.sum_univ_add (a := r) (b := k)]
+  simp only [checkMatrix, Matrix.of_apply, Fin.append_left, Fin.append_right]
+  rw [← dotProduct, single_one_dotProduct]
+  rfl
+
+/-- Every word satisfying the checks is obtained by encoding its last `k` bits. -/
+theorem range_encode :
+    Set.range (encode P) = (parityCheckCode (checkMatrix P) : Set (BitString (r + k))) := by
+  ext x
+  rw [SetLike.mem_coe, mem_parityCheckCode, ← syndrome_eq]
+  constructor
+  · rintro ⟨d, rfl⟩
+    rw [encode, syndrome_append, BitString.add_self]
+  · intro hx
+    refine ⟨sndBits x, ?_⟩
+    have he := syndrome_append P (fstBits x) (sndBits x)
+    rw [append_fstBits_sndBits, hx] at he
+    have hp : P *ᵥ sndBits x = fstBits x := by
+      simpa only [zero_add, BitString.add_cancel_right] using congrArg (· + P *ᵥ sndBits x) he
+    rw [encode, hp, append_fstBits_sndBits]
+
+/-- Distinct messages differ in at least three encoded bits when the columns of
+`[I | P]` are nonzero and pairwise distinct. -/
+theorem three_le_hammingDist_encode
+    (hne : ∀ i, (fun j => checkMatrix P j i) ≠ 0)
+    (hinj : Injective fun i j => checkMatrix P j i) {a b : BitString k} (hab : a ≠ b) :
+    3 ≤ hammingDist (encode P a) (encode P b) := by
+  have bound := three_le_minDist_parityCheckCode_of_injective (H := checkMatrix P) hne hinj
+  rw [← range_encode] at bound
+  exact_mod_cast bound.trans (minDist_le_hammingDist (Set.mem_range_self a)
+    (Set.mem_range_self b) ((encode_injective P).ne hab))
+
+end SystematicBinary
 
 section Hamming
 
