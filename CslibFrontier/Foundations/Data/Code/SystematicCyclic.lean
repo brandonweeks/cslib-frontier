@@ -18,6 +18,7 @@ Words use increasing coefficient order. The register reads the message from its 
 coefficient down and uses the low coefficients of a monic generator as taps. In characteristic
 two, adding the feedback multiple of the generator cancels the leading coefficient.
 
+* `step_rev` describes one update in descending register order.
 * `step_eq_modByMonic` proves the one-symbol update for an arbitrary register state.
 * `parity_eq_modByMonic` computes the remainder of the message shifted by the register width.
 * `encode_mem_cyclicCodeOfGen` and `encode_systematic` give code membership and message recovery
@@ -42,6 +43,15 @@ variable {F : Type*} {r k n : ℕ}
   fun i =>
     let feedback := a + state ⟨r - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) Nat.one_pos⟩
     (if h : 0 < i.val then state ⟨i.val - 1, by omega⟩ else 0) + feedback * taps i
+
+/-- With the highest stage first, each position takes the next stage (zero at the end)
+and adds its feedback term. The first stage supplies the feedback. -/
+theorem step_rev [Semiring F] (taps state : Fin r → F) (a : F) (i : Fin r) :
+    step taps state a i.rev =
+      (if h : i.val + 1 < r then state (Fin.rev ⟨i.val + 1, h⟩) else 0) +
+        (a + state (Fin.rev ⟨0, Nat.zero_lt_of_lt i.isLt⟩)) * taps i.rev := by
+  simp only [step, Fin.val_rev, Nat.sub_pos_iff_lt]
+  split <;> rfl
 
 /-- The final register, starting from zero and processing the highest coefficient first. -/
 @[expose] def parity [Semiring F] (taps : Fin r → F) (m : Fin k → F) : Fin r → F :=
