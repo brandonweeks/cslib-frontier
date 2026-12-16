@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
+public import CslibFrontier.Foundations.Data.Code.SystematicCyclic
+public import CslibFrontier.Foundations.Data.Code.Linear
+
+/-!
+# Shortened systematic Reed–Solomon codes
+
+Let a monic generator of degree `r` over a characteristic-two field vanish at the first `r`
+positive powers of a primitive root of order `N`. The systematic register encoder with `k`
+message symbols and `r` parity symbols realizes precisely the shortening of the length-`N`
+evaluation code to the first `k + r` coordinates, in increasing coefficient order.
+
+The proof uses the information set above the parity coordinates, so no enumeration or finite
+field assumption is needed. For a nonempty message the minimum distance is exactly `r + 1`.
+-/
+
+public section
+
+namespace Cslib.Code.SystematicCyclic
+
+open Finset Polynomial BerlekampMasseyBCHForney
+
+variable {F : Type*} {k n N r : ℕ}
+
+/-- Extending an encoded word by high zero symbols is the same as encoding into the longer
+ambient word. The register never sees the padding. -/
+theorem extend_encode [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (fits : k + r ≤ n) (hn : n ≤ N) :
+    extend (Fin.castLEEmb hn) (encode n taps m) = encode N taps m := by
+  ext i
+  by_cases hi : i.val < n
+  · let j : Fin n := ⟨i.val, hi⟩
+    exact (extend_emb (Fin.castLEEmb hn) (encode n taps m) j).trans rfl
+  rw [encode_zero_of_le taps m i (by omega)]
+  apply extend_of_notMem
+  intro j h
+  exact hi (h ▸ show ((Fin.castLEEmb hn) j).val < n from j.isLt)
+
+/-- Varying just the first message symbol changes at most that symbol and the parity.
+This upper bound requires no assumptions on the taps. -/
+theorem minDist_range_encode_le [Semiring F] [Nontrivial F] [DecidableEq F]
+    (taps : Fin r → F) (hk : 0 < k) (fits : k + r ≤ n) :
+    minDist (Set.range (encode (k := k) n taps)) ≤ ((r + 1 : ℕ) : ℕ∞) := by
+  let m : Fin k → F := fun i => if i.val = 0 then 1 else 0
+  let j : Fin n := ⟨r, by omega⟩
+  have ne : encode n taps m ≠ encode n taps (0 : Fin k → F) := by
+    intro he
+    have h := congrFun he ⟨(⟨0, hk⟩ : Fin k).val + r, by omega⟩
+    rw [encode_systematic taps m fits ⟨0, hk⟩, encode_systematic taps _ fits ⟨0, hk⟩] at h
+    simp [m] at h
+  refine (minDist_le_hammingDist (Set.mem_range_self m) (Set.mem_range_self 0) ne).trans ?_
+  apply Nat.cast_le.mpr
+  change _ ≤ j.val + 1
+  rw [← Fin.card_Iic]
+  apply card_le_card
+  intro i hi
+  rw [mem_Iic]
+  by_contra! h
+  have hr : r < i.val := h
+  apply (mem_filter.mp hi).2
+  simp [encode, hr.not_gt, m, Nat.sub_ne_zero_of_lt hr]
+
+/-- The parity positions are the only coordinates outside the information set. -/
+private theorem eq_of_high [Field F] {x : Fin N → F} (hx : Function.Injective x)
+    (order : Equiv.Perm (Fin N)) {c d : Fin N → F}
+    (hc : c ∈ reedSolomon x (N - r)) (hd : d ∈ reedSolomon x (N - r))
+    (h : ∀ i, r ≤ (order i).val → c i = d i) : c = d := by
+  let pos : Fin (N - r) → Fin N := fun i => order.symm ⟨i.val + r, by omega⟩
+  have inj : Function.Injective pos := by
+    intro i j he
+    exact Fin.ext (Nat.add_right_cancel (congrArg Fin.val (order.symm.injective he)))
+  apply eq_of_eqOn_reedSolomon (S := univ.image pos) hx.injOn _ hc hd
+  · intro i hi
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hi
+    exact h _ (by simp [pos])
+  · rw [card_image_of_injective _ inj, card_univ, Fintype.card_fin]
+
+variable [Field F] [CharP F 2] {α : F} {g : F[X]}
+    (hα : IsPrimitiveRootOfOrder α N) (hg : g.Monic) (hd : g.degree = r)
+    (roots : ∀ j < r, eval (α ^ (1 + j)) g = 0)
+
+include hα hg hd roots
+
+/-- In any common coordinate order the full systematic encoder realizes the entire evaluation
+code. The message is read off at the inverse permutation of the high coefficients. -/
+theorem range_encode_eq_reedSolomon (hr : r ≤ N) (order : Equiv.Perm (Fin N)) :
+    Set.range (fun m : Fin (N - r) → F =>
+      encode N (fun i : Fin r => g.coeff i) m ∘ order) =
+      (reedSolomon (fun i => α ^ (order i).val) (N - r) : Set (Fin N → F)) := by
+  have fits : N - r + r ≤ N := by omega
+  have mem (m : Fin (N - r) → F) :=
+    mem_reedSolomon_of_mem_cyclicCodeOfGen hα order hr roots
+      (encode_mem_cyclicCodeOfGen hg hd m fits)
+  refine Set.Subset.antisymm (Set.range_subset_iff.mpr mem) fun c hc => ?_
+  let m : Fin (N - r) → F := fun j => c (order.symm ⟨j.val + r, by omega⟩)
+  refine ⟨m, eq_of_high ((hα.injective_pow_fin le_rfl).comp order.injective) order
+    (mem m) hc ?_⟩
+  intro i hi
+  let j : Fin (N - r) := ⟨(order i).val - r, by omega⟩
+  have pos : (⟨j.val + r, by omega⟩ : Fin N) = order i := Fin.ext (Nat.sub_add_cancel hi)
+  change encode N _ m (order i) = c i
+  have hs := encode_systematic (fun i : Fin r => g.coeff i) m fits j
+  rw [pos] at hs
+  exact hs.trans (by unfold m; rw [pos, Equiv.symm_apply_apply])
+
+/-- The range in coefficient order is exactly the shortening to the low coordinates. -/
+theorem range_encode_eq_shorten (len : k + r = n) (hn : n ≤ N) :
+    Set.range (encode (k := k) n (fun i : Fin r => g.coeff i)) =
+      shorten (reedSolomon (fun i : Fin N => α ^ i.val) (N - r) : Set (Fin N → F))
+        (Fin.castLEEmb hn) := by
+  have mem (m : Fin k → F) :=
+    mem_reedSolomon_of_mem_cyclicCodeOfGen hα (Equiv.refl _) (by omega : r ≤ N) roots
+      (encode_mem_cyclicCodeOfGen hg hd m (len.le.trans hn))
+  ext c
+  rw [mem_shorten]
+  constructor
+  · rintro ⟨m, rfl⟩
+    rw [extend_encode _ _ len.le hn]
+    exact mem m
+  intro hc
+  let m : Fin k → F := fun j => c ⟨j.val + r, by omega⟩
+  refine ⟨m, extend_injective (Fin.castLEEmb hn) ?_⟩
+  rw [extend_encode _ _ len.le hn]
+  apply eq_of_high (hα.injective_pow_fin le_rfl) (Equiv.refl _) (mem m) hc
+  intro i hi
+  change r ≤ i.val at hi
+  by_cases h : i.val < n
+  · let j : Fin k := ⟨i.val - r, by omega⟩
+    have pos : (⟨j.val + r, by omega⟩ : Fin N) = i := Fin.ext (Nat.sub_add_cancel hi)
+    have hs := encode_systematic (fun i : Fin r => g.coeff i) m (len.le.trans hn) j
+    rw [pos] at hs
+    refine hs.trans ?_
+    exact (extend_emb (Fin.castLEEmb hn) c ⟨j.val + r, by omega⟩).symm.trans
+      (congrArg _ pos)
+  rw [Equiv.refl_apply, encode_zero_of_le _ _ i (by omega)]
+  symm
+  apply extend_of_notMem
+  intro j he
+  exact h (he ▸ show ((Fin.castLEEmb hn) j).val < n from j.isLt)
+
+/-- Shortening a systematic Reed–Solomon encoder preserves its exact distance whenever
+at least one message symbol remains. -/
+theorem minDist_range_encode [DecidableEq F] (hk : 0 < k) (len : k + r = n) (hn : n ≤ N) :
+    minDist (Set.range (encode (k := k) n (fun i : Fin r => g.coeff i))) =
+      ((r + 1 : ℕ) : ℕ∞) := by
+  refine le_antisymm (minDist_range_encode_le _ hk len.le) ?_
+  rw [range_encode_eq_shorten hα hg hd roots len hn]
+  refine le_trans ?_ (le_minDist_shorten _ _)
+  have h := le_minDist_reedSolomon (hα.injective_pow_fin le_rfl) (N - r)
+  rwa [Fintype.card_fin, Nat.sub_sub_self (show r ≤ N by omega)] at h
+
+omit hd roots in
+/-- For even redundancy, the Forney decoder recovers a shortened register word directly.
+Errors in the message and parity positions count toward the same bound. -/
+theorem bmForneyDecode_encode [DecidableEq F] {t : ℕ} (hdeg : g.degree = ↑(2 * t))
+    (hroots : ∀ j < 2 * t, eval (α ^ (1 + j)) g = 0)
+    (m : Fin k → F) (fits : k + 2 * t ≤ n) (hn : n ≤ N) {rx : Fin n → F}
+    (h : hammingDist rx (encode n (fun i : Fin (2 * t) => g.coeff i) m) ≤ t) :
+    bmForneyDecode (fun i : Fin n => α ^ i.val) 1 t rx =
+      encode n (fun i : Fin (2 * t) => g.coeff i) m :=
+  bmForneyDecode_eq_of_mem_cyclicCodeOfGen (RingHom.id F) (Equiv.refl _) hα hn
+    (b := 1) (t := t) (fun j hj => by rw [eval₂_id]; exact hroots j hj)
+    (encode_mem_cyclicCodeOfGen hg hdeg m fits) h
+
+end Cslib.Code.SystematicCyclic
