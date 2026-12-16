@@ -6622,6 +6622,7 @@ public import CslibFrontier.Crypto.Primitives.Garbling.LabelWord
 public import CslibFrontier.Logics.Propositional.CSP.RandomizedAssignment
 public import CslibFrontier.Foundations.TermRewriting.Position
 public import CslibFrontier.Foundations.Quantum.KitaevSpectral
+public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomialRoots
 public import CslibFrontier.Computability.Complexity.Classes.LogSpace.Randomized.NisanSpace
 public import CslibFrontier.Algorithms.WordRAM.AhoCorasick.Phase2Trie
 public import CslibFrontier.Algorithms.WordRAM.MergeSort
