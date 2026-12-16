@@ -92,4 +92,18 @@ theorem eval₂_pow_eq_zero_of_cyclotomic_coset {q n r k j : ℕ} {R : Type*} [C
       hk.of_dvd (orderOf_dvd_of_pow_eq_one hα)]
   rwa [eq]
 
+/-- Certify a progression of roots by evaluating only a list of representatives.
+Each required exponent must lie in a represented binary cyclotomic coset modulo `n`.
+The search bound `d` limits the number of doublings to check per representative. -/
+theorem eval₂_root_pow_of_coset_cover {f : (ZMod 2)[X]} {p g n b c len : ℕ}
+    (ι : ZMod 2 →+* AdjoinRoot f) (hf : f = polyOfCode p)
+    (period : AdjoinRoot.root f ^ n = 1) (reps : List ℕ) (d : ℕ)
+    (checks : ∀ r ∈ reps, evalModCode g (powModCode 2 r p) p = 0)
+    (cover : ∀ i : Fin len, ∃ r ∈ reps, ∃ j : Fin d, b + i.val * c ≡ r * 2 ^ j.val [MOD n]) :
+    ∀ i < len, eval₂ ι (AdjoinRoot.root f ^ (b + i * c)) (polyOfCode g) = 0 := by
+  intro i hi
+  obtain ⟨r, hr, j, hj⟩ := cover ⟨i, hi⟩
+  exact eval₂_pow_eq_zero_of_cyclotomic_coset period
+    (eval₂_root_pow_of_evalModCode_eq_zero ι hf (checks r hr)) hj
+
 end Cslib
