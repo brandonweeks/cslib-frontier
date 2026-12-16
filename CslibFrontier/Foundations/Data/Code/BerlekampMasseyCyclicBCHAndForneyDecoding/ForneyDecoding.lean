@@ -102,10 +102,16 @@ distinct error locators `loc : Fin n → F` starting at exponent `b`. -/
   ∑ j ∈ Finset.range (2 * t),
     Polynomial.monomial j (∑ i : Fin n, r i * loc i ^ (b + j))
 
+/-- A locator on a prescribed set of positions, including known erasures whose
+received values may already be correct. -/
+@[expose] noncomputable def bchLocatorOn {ι : Type*} (loc : ι → F) (E : Finset ι) :
+    Polynomial F :=
+  ∏ i ∈ E, (1 - Polynomial.C (loc i) * Polynomial.X)
+
 /-- Error-locator polynomial `Λ(X) = ∏_{i : e i ≠ 0} (1 - loc i * X)`. -/
 @[expose] noncomputable def bchErrorLocator [DecidableEq F] {n : ℕ}
     (loc : Fin n → F) (e : Fin n → F) : Polynomial F :=
-  ∏ i ∈ Finset.univ.filter (fun i : Fin n => e i ≠ 0), (1 - Polynomial.C (loc i) * Polynomial.X)
+  bchLocatorOn loc (Finset.univ.filter fun i => e i ≠ 0)
 
 /-- Error-evaluator polynomial
 `Ω(X) = ∑_{i : e i ≠ 0} e i * loc i ^ b * ∏_{k ≠ i} (1 - loc k * X)`. -/
@@ -168,7 +174,7 @@ private theorem bchErrorLocator_coeff_zero [DecidableEq F] {n : ℕ}
     (loc e : Fin n → F) :
     (bchErrorLocator loc e).coeff 0 = 1 := by
   rw [Polynomial.coeff_zero_eq_eval_zero]
-  unfold bchErrorLocator
+  unfold bchErrorLocator bchLocatorOn
   rw [Polynomial.eval_prod]
   refine Finset.prod_eq_one fun i _ => ?_
   rw [eval_one_sub_C_mul_X, mul_zero, sub_zero]
@@ -177,7 +183,7 @@ private theorem bchErrorLocator_natDegree [DecidableEq F] {n : ℕ}
     {loc : Fin n → F} (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (e : Fin n → F) :
     (bchErrorLocator loc e).natDegree = cyclicWordWeight e := by
   set E := Finset.univ.filter fun i : Fin n => e i ≠ 0
-  unfold bchErrorLocator cyclicWordWeight
+  unfold bchErrorLocator bchLocatorOn cyclicWordWeight
   rw [Polynomial.natDegree_prod E _ fun i _ =>
     (one_sub_C_mul_X_natDegree_and_ne_zero (hloc_ne i)).right]
   have hsum : (∑ i ∈ E, (1 - Polynomial.C (loc i) * Polynomial.X).natDegree) = ∑ _i ∈ E, 1 :=
@@ -230,7 +236,7 @@ private theorem isCoprime_bchErrorLocator_bchErrorEvaluator [DecidableEq F] {n :
     IsCoprime (bchErrorLocator loc e) (bchErrorEvaluator loc b e) := by
   set E := Finset.univ.filter fun i : Fin n => e i ≠ 0
   set Ω := bchErrorEvaluator loc b e
-  unfold bchErrorLocator
+  unfold bchErrorLocator bchLocatorOn
   refine IsCoprime.prod_left fun i hi => ?_
   have hev_ne : Ω.eval (loc i)⁻¹ ≠ 0 := by
     rw [bchErrorEvaluator_eval_inv hloc_ne b e hi]
@@ -321,7 +327,7 @@ private theorem bch_key_equation_dvd [DecidableEq F] {n : ℕ}
     refine Finset.sum_congr rfl fun i hi => ?_
     have hΛ_split : Λ = (1 - Polynomial.C (loc i) * Polynomial.X) *
         ∏ k ∈ E.erase i, (1 - Polynomial.C (loc k) * Polynomial.X) := by
-      unfold Λ bchErrorLocator
+      unfold Λ bchErrorLocator bchLocatorOn
       exact (Finset.mul_prod_erase E (fun k => 1 - Polynomial.C (loc k) * Polynomial.X) hi).symm
     rw [hΛ_split]
     ring
@@ -349,7 +355,7 @@ private theorem bchErrorLocator_eval_inv_eq_zero_iff [DecidableEq F] {n : ℕ}
     {loc : Fin n → F} (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (hloc_inj : Function.Injective loc)
     (e : Fin n → F) (i : Fin n) :
     (bchErrorLocator loc e).eval (loc i)⁻¹ = 0 ↔ e i ≠ 0 := by
-  unfold bchErrorLocator
+  unfold bchErrorLocator bchLocatorOn
   rw [Polynomial.eval_prod, Finset.prod_eq_zero_iff]
   constructor
   · rintro ⟨k, hk, h0⟩
@@ -376,7 +382,7 @@ private theorem bch_forney_formula [DecidableEq F] {n : ℕ}
     have hderiv_eq : (bchErrorLocator loc e).derivative =
         ∑ j ∈ E, (1 - Polynomial.C (loc j) * Polynomial.X).derivative *
           ∏ k ∈ E.erase j, (1 - Polynomial.C (loc k) * Polynomial.X) := by
-      unfold bchErrorLocator
+      unfold bchErrorLocator bchLocatorOn
       rw [Polynomial.derivative_prod_finset]
       exact Finset.sum_congr rfl fun j _ => mul_comm _ _
     rw [hderiv_eq, eval_sum_erase_linear_factors hloc_ne E _ hi]
@@ -833,7 +839,7 @@ theorem sugiyamaKeySolve_eq_locator_evaluator [DecidableEq F] {n : ℕ}
         unfold cyclicWordWeight at he
         omega)
     refine Prod.ext ?_ ?_
-    · unfold bchErrorLocator
+    · unfold bchErrorLocator bchLocatorOn
       rw [hE0, Finset.prod_empty]
     · unfold bchErrorEvaluator
       dsimp only
