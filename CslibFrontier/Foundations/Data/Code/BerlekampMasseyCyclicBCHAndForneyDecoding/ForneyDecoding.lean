@@ -112,6 +112,16 @@ theorem bchSyndromePrefix_coeff {n : ℕ} (loc : Fin n → F) (b r : ℕ) (w : F
   simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
     ite_eq_left hj]
 
+open Polynomial in
+/-- A prefix of `r` checks fits in `r` coefficients, including the empty prefix. -/
+theorem bchSyndromePrefix_degree_lt {n : ℕ} (loc : Fin n → F) (b r : ℕ) (w : Fin n → F) :
+    (bchSyndromePrefix loc b r w).degree < ↑r := by
+  rw [degree_lt_iff_coeff_zero]
+  intro j hj
+  rw [bchSyndromePrefix, finsetSum_coeff]
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+    ite_eq_right (not_lt.mpr hj)]
+
 /-- Syndrome polynomial `S(X) = ∑_{j < 2t} (∑_i r_i * loc_i ^ (b + j)) * X ^ j`. -/
 @[expose] noncomputable def bchSyndromePoly {n : ℕ} (loc : Fin n → F) (b t : ℕ)
     (r : Fin n → F) : Polynomial F :=
@@ -122,6 +132,21 @@ received values may already be correct. -/
 @[expose] noncomputable def bchLocatorOn {ι : Type*} (loc : ι → F) (E : Finset ι) :
     Polynomial F :=
   ∏ i ∈ E, (1 - Polynomial.C (loc i) * Polynomial.X)
+
+open Polynomial Finset in
+/-- Extend the locator of a stream of distinct positions by one shifted update.
+The enumeration need only be injective up to the new position. -/
+theorem bchLocatorOn_image_range_succ {ι : Type*} [DecidableEq ι] (loc : ι → F)
+    {e : ℕ → ι} {m : ℕ} (he : Set.InjOn e ↑(range (m + 1))) :
+    let Λ := bchLocatorOn loc ((range m).image e)
+    bchLocatorOn loc ((range (m + 1)).image e) = Λ - C (loc (e m)) * (X * Λ) := by
+  have hn : e m ∉ (range m).image e := by
+    intro h
+    obtain ⟨k, hk, heq⟩ := mem_image.mp h
+    have hkm := mem_range.mp hk
+    exact hkm.ne (he (mem_range.mpr (by omega)) (mem_range.mpr (by omega)) heq)
+  simp only [range_add_one, image_insert, bchLocatorOn, prod_insert hn, sub_mul, one_mul,
+    mul_assoc]
 
 /-- Error-locator polynomial `Λ(X) = ∏_{i : e i ≠ 0} (1 - loc i * X)`. -/
 @[expose] noncomputable def bchErrorLocator [DecidableEq F] {n : ℕ}
@@ -448,6 +473,22 @@ theorem forney_formula_of_cover {n b r : ℕ} {loc : Fin n → F} (hne : ∀ i, 
   dsimp only
   rw [modByMonic_eq_of_dvd_sub hm hk, (modByMonic_eq_self_iff hm).mpr hd]
   exact bch_forney_formula hne hinj b (w - c) hi
+
+open Polynomial in
+/-- When checks start at exponent one, adding the evaluator divided by the derivative
+corrects the symbol directly. This also holds at correctly supplied erasures. -/
+theorem forney_add_eq_of_cover {n r : ℕ} {loc : Fin n → F} (hne : ∀ i, loc i ≠ 0)
+    (hinj : Function.Injective loc) {w c : Fin n → F}
+    (hc : ∀ j < r, ∑ i, c i * loc i ^ (1 + j) = 0)
+    {E : Finset (Fin n)} (cover : ∀ i, w i ≠ c i → i ∈ E) (size : E.card ≤ r)
+    {i : Fin n} (hi : i ∈ E) :
+    let Λ := bchLocatorOn loc E
+    let Ω := (Λ * bchSyndromePrefix loc 1 r w) %ₘ (X ^ r)
+    let x := (loc i)⁻¹
+    Λ.derivative.eval x ≠ 0 ∧ w i + Ω.eval x * (Λ.derivative.eval x)⁻¹ = c i := by
+  obtain ⟨hn, he⟩ := forney_formula_of_cover hne hinj hc E cover size hi
+  rw [pow_one, neg_mul, mul_inv_cancel₀ (hne i), neg_mul, one_mul, neg_mul] at he
+  exact ⟨hn, by rw [sub_eq_iff_eq_add.mp he, add_comm (-_), add_assoc, neg_add_cancel, add_zero]⟩
 
 /-- **Key equation and Forney's formal-derivative formula (1965):** over any field `F` (including
 `CharP F 2`), for distinct nonzero locators `loc`, codeword `c`, and error `e` of weight `≤ t`,

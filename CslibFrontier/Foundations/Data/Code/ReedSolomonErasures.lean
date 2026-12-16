@@ -118,13 +118,6 @@ private theorem discrepancy_zero_of_cover {S : F[X]} {w c : Fin n → F}
   rw [← Nat.add_sub_of_le lo, coeff_locator_mul_syndrome hS U _ (by omega), eq,
     ← coeff_locator_mul_syndrome hz U _ (by omega), mul_zero, coeff_zero]
 
-omit [Field F] in
-private theorem cover_errors (E : Finset (Fin n)) {w c : Fin n → F} (i : Fin n)
-    (hi : w i ≠ c i) : i ∈ E ∪ disagreementsOutside E w c := by
-  by_cases h : i ∈ E
-  · exact mem_union_left _ h
-  exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, h, hi⟩)
-
 /-- Starting with the known erasures and consuming every remaining check gives the
 locator of their union with the unknown errors. This includes erased positions with
 zero error magnitude and permits any surplus of checks, odd or even. -/
@@ -170,7 +163,7 @@ theorem erasureBM_eq_locator (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injecti
   | succ m hm ih =>
     intro h
     obtain ⟨hlen, hloc⟩ := ih (by omega)
-    have hz := discrepancy_zero_of_cover hS hc U (cover_errors E)
+    have hz := discrepancy_zero_of_cover hS hc U (mem_union_disagreementsOutside_of_ne E)
       (k := E.card + m) (by omega) (by omega)
     change (ErasureBMState.step _ _ _ (run m)).len = _ ∧
       (ErasureBMState.step _ _ _ (run m)).locator = _
@@ -283,10 +276,27 @@ theorem erasureBMDecode_eq (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective
   funext i
   simp only [erasureBMDecode, hloc, bchLocatorOn_eval_inv_eq_zero_iff hne hinj]
   by_cases hi : i ∈ U
-  · rw [ite_eq_left hi, ← (forney_formula_of_cover hne hinj hc U (cover_errors E) size hi).2,
+  · rw [ite_eq_left hi, ← (forney_formula_of_cover hne hinj hc U
+      (mem_union_disagreementsOutside_of_ne E) size hi).2,
       sub_sub_cancel]
   rw [ite_eq_right hi]
-  exact not_ne_iff.mp fun h => hi (cover_errors E i h)
+  exact not_ne_iff.mp fun h => hi (mem_union_disagreementsOutside_of_ne E i h)
+
+/-- Within the mixed decoding radius a zero syndrome means the entire received
+word is correct, including every known erasure. -/
+theorem bchSyndromePrefix_eq_zero_iff (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc)
+    {w c : Fin n → F} {E : Finset (Fin n)}
+    (hc : ∀ j < r, ∑ i, c i * loc i ^ (b + j) = 0)
+    (budget : 2 * (disagreementsOutside E w c).card + E.card ≤ r) :
+    bchSyndromePrefix loc b r w = 0 ↔ w = c := by
+  constructor
+  · intro hz
+    rw [← erasureBMDecode_eq hne hinj hc budget]
+    funext i
+    simp [erasureBMDecode, hz]
+  · rintro rfl
+    unfold bchSyndromePrefix
+    exact sum_eq_zero fun i hi => by rw [hc i (mem_range.mp hi), map_zero]
 
 /-- Direct mixed decoding after restoring shortened zeros and designating punctured
 positions as erasures. Only the redundancy remaining after puncturing is available. -/

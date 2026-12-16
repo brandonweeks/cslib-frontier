@@ -30,6 +30,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ι → Type*} [∀ i, 
 @[expose] def disagreementsOutside (erased : Finset ι) (w x : ∀ i, β i) : Finset ι :=
   univ.filter fun i => i ∉ erased ∧ w i ≠ x i
 
+/-- Every incorrect symbol lies in the union of erasures and observed disagreements. -/
+theorem mem_union_disagreementsOutside_of_ne (E : Finset ι) {w c : ∀ i, β i} (i : ι)
+    (hi : w i ≠ c i) : i ∈ E ∪ disagreementsOutside E w c := by
+  by_cases h : i ∈ E
+  · exact mem_union_left _ h
+  exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, h, hi⟩)
+
 /-- Bound the distance between candidates by counting erased positions only once. -/
 theorem hammingDist_le_card_erasures_add (erased : Finset ι) (w x y : ∀ i, β i) :
     hammingDist x y ≤ #erased + (#(disagreementsOutside erased w x) +
