@@ -24,11 +24,14 @@ from `CslibFrontier.Probability.BitString.BinarySymmetricChannel`.
 
 ## Main definitions
 
+* `Cslib.BitString.IsLeastNearestResult`: a least nearest message and its reported distance.
 * `Cslib.BitString.IsNearestDecoder`: a deterministic nearest-codeword decoder.
 * `Cslib.BitString.nearestMessages`: the finite set of minimizing messages.
 
 ## Main results
 
+* `Cslib.BitString.isLeastNearestResult_iff_of_hammingDist_le`: strict separation determines
+  both the message and its distance to the received word.
 * `Cslib.BitString.exists_isNearestDecoder`: finite nonempty message sets admit a decoder.
 * `Cslib.BitString.IsNearestDecoder.leftInverse`: injective codewords decode correctly.
 * `Cslib.BitString.IsNearestDecoder.mem_nearestMessages`: the chosen message is a minimizer.
@@ -78,6 +81,33 @@ theorem IsNearestDecoder.eq_of_hammingDist_le {E : M → ι → Bool} {D : (ι �
   apply (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge
   rw [hammingDist_comm y, hammingDist_comm y]
   exact hD y m
+
+/-- A nearest-message search reports both the least minimizer and its distance.
+The comparisons use the reported count directly, so a finite search can check this
+predicate without constructing a set of minimizers. -/
+abbrev IsLeastNearestResult [Preorder M] (E : M → ι → Bool) (y : ι → Bool) (m : M) (e : ℕ) : Prop :=
+  e = hammingDist y (E m) ∧
+    ∀ a, e ≤ hammingDist y (E a) ∧ (hammingDist y (E a) ≤ e → m ≤ a)
+
+/-- Strict separation determines the entire reported result, including the error count. -/
+theorem isLeastNearestResult_iff_of_hammingDist_le [Preorder M]
+    {E : M → ι → Bool} {y : ι → Bool} {m i : M} {t e : ℕ}
+    (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
+    (hy : hammingDist y (E m) ≤ t) :
+    IsLeastNearestResult E y i e ↔ i = m ∧ e = hammingDist y (E m) := by
+  constructor
+  · rintro ⟨rfl, best⟩
+    have h : i = m := by
+      by_contra hne
+      exact (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge (best m).1
+    exact ⟨h, by rw [h]⟩
+  · rintro ⟨rfl, rfl⟩
+    refine ⟨rfl, fun a => ?_⟩
+    by_cases he : i = a
+    · subst a
+      exact ⟨le_rfl, fun _ => le_rfl⟩
+    have lt := hammingDist_lt_of_two_mul_lt hsep hy he
+    exact ⟨lt.le, fun h => (lt.not_ge h).elim⟩
 
 variable [Fintype M]
 
@@ -133,5 +163,12 @@ theorem isLeast_nearestMessages_iff [Preorder M] {E : M → ι → Bool} {y : ι
   · rintro ⟨best, least⟩ a
     exact ⟨best a, fun h => least a (fun b => h.trans (best b))⟩
   · exact fun h => ⟨fun a => (h a).1, fun a ha => (h a).2 (ha m)⟩
+
+/-- The comparison rule implements least-message tie breaking even outside the decoding radius. -/
+theorem isLeastNearestResult_iff [Preorder M] {E : M → ι → Bool} {y : ι → Bool} {m : M} {e : ℕ} :
+    IsLeastNearestResult E y m e ↔
+      IsLeast (nearestMessages E y : Set M) m ∧ e = hammingDist y (E m) := by
+  rw [isLeast_nearestMessages_iff, and_comm]
+  exact and_congr_right fun h => by rw [h]
 
 end Cslib.BitString
