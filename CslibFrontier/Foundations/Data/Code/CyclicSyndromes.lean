@@ -39,6 +39,13 @@ theorem IsPrimitiveRootOfOrder.injective_pow_fin (hα : IsPrimitiveRootOfOrder �
   rw [Nat.mod_eq_of_lt (i.isLt.trans_le hn), Nat.mod_eq_of_lt (j.isLt.trans_le hn)] at he
   exact Fin.ext he
 
+/-- Evaluating the coefficients at a power of the root gives the same syndrome as
+weighting the symbols in any common permutation of the word and its evaluation points. -/
+theorem sum_pow_eq_syndrome (order : Equiv.Perm (Fin n)) (c : Fin n → E) (α : E) (r : ℕ) :
+    ∑ i, c i * (α ^ r) ^ i.val = ∑ i, c (order i) * (α ^ (order i).val) ^ r := by
+  conv_lhs => rw [← Equiv.sum_comp order]
+  simp only [← pow_mul, Nat.mul_comm r]
+
 /-- A root of a generator yields a vanishing syndrome in any coordinate order. -/
 theorem syndrome_eq_zero_of_mem_cyclicCodeOfGen (ι : F →+* E) (order : Equiv.Perm (Fin n))
     {g : F[X]} {r : ℕ} (root : eval₂ ι (α ^ r) g = 0)
@@ -46,8 +53,7 @@ theorem syndrome_eq_zero_of_mem_cyclicCodeOfGen (ι : F →+* E) (order : Equiv.
     ∑ i, ι (c (order i)) * (α ^ (order i).val) ^ r = 0 := by
   have hz := eval₂_eq_zero_of_dvd_of_eval₂_eq_zero ι _ ((mem_cyclicCodeOfGen_iff g c).mp hc) root
   simp only [wordToPolyF, eval₂_finsetSum, eval₂_monomial] at hz
-  rw [← Equiv.sum_comp order] at hz
-  simpa only [← pow_mul, Nat.mul_comm r] using hz
+  exact (sum_pow_eq_syndrome order (ι ∘ c) α r).symm.trans hz
 
 /-- Consecutive generator roots give the alternant checks, including over an extension field. -/
 theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E) (order : Equiv.Perm (Fin n))
