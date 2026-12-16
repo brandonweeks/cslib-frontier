@@ -94,6 +94,18 @@ theorem pad_outside [Zero F] (w : Fin n → F) (i : Fin N)
     exact extend_of_notMem (Fin.natAddEmb p.zeros) w fun j => by simp [Fin.ext_iff]; omega
   · exact extend_of_notMem _ _ fun j => by simp [Fin.ext_iff]; omega
 
+/-- Compute a padded symbol by testing membership in the transmitted interval. -/
+theorem pad_apply [Zero F] (w : Fin n → F) (i : Fin N) :
+    p.pad w i = if h : p.zeros ≤ i.val ∧ i.val < p.zeros + n then
+      w ⟨i.val - p.zeros, by omega⟩ else 0 := by
+  split
+  · rename_i h
+    let j : Fin n := ⟨i.val - p.zeros, by omega⟩
+    have hi : Fin.castLE p.length_le (Fin.natAdd p.zeros j) = i :=
+      Fin.ext (Nat.add_sub_of_le h.1)
+    exact (congrArg (p.pad w) hi.symm).trans (congrFun (p.project_pad w) j)
+  · exact p.pad_outside w i (by omega)
+
 /-- In the full word, the punctured tail joins the transmitted erasures. -/
 @[expose] def erasures (E : Finset (Fin n)) : Finset (Fin N) :=
   let kept := Fin.castLEEmb p.length_le
@@ -109,6 +121,14 @@ theorem card_erasures (E : Finset (Fin n)) :
   unfold zeros
   omega
 
+/-- The zero prefix, transmitted block and punctured tail partition the full length. -/
+theorem length_add_punctures : p.zeros + n + (p.parity - (n - k)) = N := by
+  have := p.fits
+  have := p.data_le
+  have := p.sent_le
+  unfold zeros
+  omega
+
 /-- An enumeration starting with the punctured tail and then listing the shifted
 transmitted erasures covers precisely the full erasure set. -/
 theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fin N)
@@ -116,12 +136,7 @@ theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fi
     (sent : ∀ i : Fin m, (order (p.parity - (n - k) + i.val)).val = p.zeros + (e i).val) :
     (Finset.range (p.parity - (n - k) + m)).image order =
       p.erasures (Finset.univ.map e) := by
-  have h : p.zeros + n + (p.parity - (n - k)) = N := by
-    have := p.fits
-    have := p.data_le
-    have := p.sent_le
-    unfold zeros
-    omega
+  have h := p.length_add_punctures
   ext i
   simp only [erasures, Finset.mem_union, Finset.mem_compl, Finset.mem_map, Finset.mem_univ,
     true_and, Finset.mem_image, Finset.mem_range, Function.Embedding.trans_apply]
@@ -143,6 +158,27 @@ theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fi
       refine ⟨i.val - (p.zeros + n), by omega, Fin.ext ?_⟩
       rw [tail _ (by omega), Nat.add_sub_of_le hl]
     · exact ⟨_, Nat.add_lt_add_left a.isLt _, Fin.ext (sent a)⟩
+
+/-- List punctured coordinates in increasing order, then transmitted erasures in the
+order given by `e`. Indices past the end return the supplied padding coordinate. -/
+@[expose] def erasureAt {m : ℕ} (e : Fin m ↪ Fin n) (pad : Fin N) (j : ℕ) : Fin N :=
+  if h : j < p.parity - (n - k) then
+    ⟨p.zeros + n + j, (Nat.add_lt_add_left h _).trans_eq p.length_add_punctures⟩
+  else if h : j - (p.parity - (n - k)) < m then
+    Fin.castLE p.length_le (Fin.natAdd p.zeros (e ⟨_, h⟩))
+  else pad
+
+/-- Taking as many entries as there are erasures visits every erased coordinate. -/
+theorem image_range_erasureAt {m : ℕ} (e : Fin m ↪ Fin n) (pad : Fin N) :
+    (Finset.range (p.erasures (Finset.univ.map e)).card).image (p.erasureAt e pad) =
+      p.erasures (Finset.univ.map e) := by
+  rw [p.card_erasures, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+  apply p.image_range_erasures e
+  · intro j hj
+    rw [erasureAt, dite_eq_left hj]
+  · intro i
+    rw [erasureAt, dite_eq_right (by omega), dite_eq_left (by omega)]
+    simp
 
 /-- Padding does not change the count of errors outside the known erasures. -/
 theorem card_disagreementsOutside_pad [Zero F] [DecidableEq F] (E : Finset (Fin n))
