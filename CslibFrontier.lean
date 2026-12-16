@@ -10872,6 +10872,7 @@ public import CslibFrontier.Computability.Circuit.Frontier.Correlation.BinomialT
 public import CslibFrontier.Crypto.Computational.DiscreteLog.CanonicalMembership
 public import CslibFrontier.Crypto.Computational.GPVSignature.Security
 public import CslibFrontier.Crypto.Computational.RSALeastSignificantBit
+public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.BinaryGolay
 public import CslibFrontier.Crypto.Computational.MerkleSignature
 public import CslibFrontier.DataStructure.Dictionary.WordRAM.ResizableSuccinct.Migration.ParamsCompute.Primitives
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.RectPermanent
@@ -16652,6 +16653,7 @@ public import CslibFrontier.Computability.Complexity.Problems.QuantifiedSAT.Memb
 public import CslibFrontier.Foundations.Combinatorics.SetFamily.HiltonMilnerGreeneKleitmanAndBaranyai.SplitFlow
 public import CslibFrontier.Computability.Languages.D0L.Decidable
 public import CslibFrontier.Logics.FirstOrder.Ordered.Encoding
+public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.DoublyEven
 public import CslibFrontier.Foundations.BooleanAnalysis.Fibers
 public import CslibFrontier.Crypto.Primitives.PRG.SpectrallyScheduledINW.ExplicitTower
 public import CslibFrontier.Foundations.Geometry.FiniteHilbertCoordinates
