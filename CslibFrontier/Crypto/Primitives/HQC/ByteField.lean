@@ -47,13 +47,15 @@ open Polynomial
 noncomputable def hqcAlpha : BinaryField 8 :=
   AdjoinRoot.root (leastIrreducible 8) + 1
 
+/-- Quotient representation of the primitive element, for modular polynomial evaluation. -/
+theorem hqcAlpha_eq_mk :
+    hqcAlpha = AdjoinRoot.mk (leastIrreducible 8) (polyOfCode 3) := by
+  rw [hqcAlpha, polyOfCode_three, map_add, map_one, AdjoinRoot.mk_X, add_comm]
+
 /-- The shared executable byte representation of the HQC generator is raw byte `0x03`. -/
 theorem rawByte_hqcAlpha :
     GF256.equivBinaryField hqcAlpha = ⟨0x03, by norm_num⟩ := by
-  have halpha : hqcAlpha =
-      AdjoinRoot.mk (leastIrreducible 8) (polyOfCode 0x03) := by
-    rw [hqcAlpha, polyOfCode_three, map_add, map_one, AdjoinRoot.mk_X, add_comm]
-  rw [halpha]
+  rw [hqcAlpha_eq_mk]
   apply Fin.ext
   simpa only [GF256.equivBinaryField] using
     BinaryField.val_equivFin_mk_polyOfCode (w := 8) (c := 0x03) (by norm_num) (by norm_num)
@@ -62,8 +64,7 @@ theorem rawByte_hqcAlpha :
 theorem orderOf_hqcAlpha : orderOf hqcAlpha = 255 := by
   have h := orderOf_mk_of_checkElementOrder (factors := [3, 5, 17])
     (b := 3) (p := 0x11b) (N := 255) (by decide) (by decide +kernel)
-  rw [← leastIrreducible_eight, polyOfCode_three, map_add, map_one, AdjoinRoot.mk_X,
-    add_comm] at h
+  rw [← leastIrreducible_eight, ← hqcAlpha_eq_mk] at h
   exact h
 
 end Cslib.Crypto.HQC
