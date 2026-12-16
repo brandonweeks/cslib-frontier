@@ -6760,6 +6760,7 @@ public import CslibFrontier.Crypto.Primitives.Garbling.LabelWord
 public import CslibFrontier.Logics.Propositional.CSP.RandomizedAssignment
 public import CslibFrontier.Foundations.TermRewriting.Position
 public import CslibFrontier.Foundations.Quantum.KitaevSpectral
+public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomialRoots
 public import CslibFrontier.Computability.Complexity.Classes.LogSpace.Randomized.NisanSpace
 public import CslibFrontier.Algorithms.WordRAM.AhoCorasick.Phase2Trie
 public import CslibFrontier.Algorithms.WordRAM.MergeSort
@@ -11104,7 +11105,6 @@ public import CslibFrontier.Computability.Circuit.Frontier.Correlation.BinomialT
 public import CslibFrontier.Crypto.Computational.DiscreteLog.CanonicalMembership
 public import CslibFrontier.Crypto.Computational.GPVSignature.Security
 public import CslibFrontier.Crypto.Computational.RSALeastSignificantBit
-public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.BinaryGolay
 public import CslibFrontier.Crypto.Computational.MerkleSignature
 public import CslibFrontier.DataStructure.Dictionary.WordRAM.ResizableSuccinct.Migration.ParamsCompute.Primitives
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.RectPermanent
