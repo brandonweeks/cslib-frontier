@@ -63,7 +63,8 @@ theorem IsNearestDecoder.leftInverse {E : M → ι → Bool} {D : (ι → Bool) 
 
 /-- If the received word is within `t` of one codeword and that codeword is more than
 `2 * t` from every competitor, it is strictly closer than each competitor. -/
-theorem hammingDist_lt_of_two_mul_lt {E : M → ι → Bool} {y : ι → Bool} {m : M} {t : ℕ}
+theorem hammingDist_lt_of_two_mul_lt {β : ι → Type*} [∀ i, DecidableEq (β i)]
+    {E : M → ∀ i, β i} {y : ∀ i, β i} {m : M} {t : ℕ}
     (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
     (hy : hammingDist y (E m) ≤ t) {a : M} (ha : m ≠ a) :
     hammingDist y (E m) < hammingDist y (E a) := by
