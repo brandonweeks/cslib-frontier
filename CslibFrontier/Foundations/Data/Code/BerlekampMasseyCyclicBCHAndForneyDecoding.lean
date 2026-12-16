@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.SeparationWitnesses
-public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ForneyDecoding
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.BinaryForney
 
 /-!
 # Berlekamp–Massey LFSR Synthesis, Cyclic Codes, Roos–HT–BCH Bounds, and Forney Decoding
@@ -44,6 +44,8 @@ dependencies.
   `bchErrorEvaluator`, `sugiyamaKeySolve`, `bmForneyDecode`,
   `bch_key_equation_and_forney_formula`, `bch_key_equation_unique_up_to_unit`,
   `sugiyamaKeySolve_eq_locator_evaluator`, and `bmForneyDecode_eq_of_weight_le`.
+* `BinaryForney`: `eval_derivative_eq_sum_odd`, `sum_odd_eq_X_mul_derivative`,
+  `auxiliary_eq_of_key_equation` and `forney_auxiliary_eq_error`.
 
 ## Implementation notes
 
