@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import Mathlib.InformationTheory.Hamming
@@ -78,6 +79,21 @@ theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E) (order : Equi
 theorem cyclicWordWeight_sub [DecidableEq E] (rx c : Fin n → E) :
     cyclicWordWeight (rx - c) = hammingDist rx c := by
   simp only [cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist]
+
+/-- The BCH weight bound controls the minimum distance of the whole cyclic code.
+The difference of two distinct codewords is a nonzero word in the same code. -/
+theorem bch_cyclic_minDist_bound [DecidableEq F] (ι : F →+* E)
+    (hα : IsPrimitiveRootOfOrder α n) (g : F[X]) (b c δ : ℕ) (hcop : Nat.Coprime c n)
+    (roots : ∀ i < δ - 1, eval₂ ι (α ^ (b + i * c)) g = 0) :
+    (δ : ℕ∞) ≤ minDist (cyclicCodeOfGen n g : Set (Fin n → F)) := by
+  refine le_minDist_iff.mpr fun x hx y hy hxy => ?_
+  rw [Nat.cast_le]
+  by_cases hδ : 2 ≤ δ
+  · obtain ⟨i, _⟩ := Function.ne_iff.mp hxy
+    rw [← cyclicWordWeight_sub]
+    exact bch_cyclic_minWeight_bound ι (Nat.zero_lt_of_lt i.isLt) hα g b c δ hδ hcop roots
+      ((cyclicCodeOfGen n g).sub_mem hx hy) (sub_ne_zero.mpr hxy)
+  exact (show δ ≤ 1 by omega).trans (hammingDist_pos.mpr hxy)
 
 /-- Recover an alternant word from a received word within the correction radius. -/
 theorem bmForneyDecode_eq_of_hammingDist_le [DecidableEq E] {loc : Fin n → E}
