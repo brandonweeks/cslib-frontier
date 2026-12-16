@@ -23,6 +23,8 @@ modulo this polynomial. This convention does not reverse the bits.
 
 The remainder map is additive for XOR. Its kernel is precisely the words divisible by the
 generator, and every word decomposes into a codeword and its zero-extended remainder.
+The fixed-width shift-and-XOR algorithm `shiftXorRem` computes this remainder even when
+the register is wider than the input word.
 -/
 
 @[expose] public section
@@ -137,5 +139,77 @@ theorem syndrome_eq_iff_xor_mem_range (x y : BitVec (k + p.log2)) :
     exact ⟨_, he⟩
   · rintro ⟨m, hm⟩
     rw [← hm, syndrome_encode]
+
+/-! ## Fixed-width polynomial long division -/
+
+/-- Process `k` potential quotient bits, highest first. At position `i` the leading
+coefficient of `p` is aligned with bit `p.log2 + i` of the current dividend.
+The scan uses a fixed number of positions, including zero bits. -/
+def shiftXorRem (p : ℕ) : ℕ → BitVec n → BitVec n
+  | 0, v => v
+  | i + 1, v =>
+    shiftXorRem p i (if v &&& BitVec.twoPow n (p.log2 + i) != 0 then
+      v ^^^ (BitVec.ofNat n p <<< i) else v)
+
+private theorem shiftXorRem_aux (v : BitVec n) (hw : p.log2 + k ≤ n)
+    (hv : v.toNat < 2 ^ (p.log2 + k)) :
+    shiftXorRem p k v = (syndrome hp v).setWidth n := by
+  induction k generalizing v with
+  | zero =>
+    apply BitVec.eq_of_toNat_eq
+    rw [shiftXorRem, BitVec.toNat_setWidth_of_le hw]
+    change v.toNat = modCode v.toNat p
+    rw [modCode, modCodeAux, ite_eq_left (show v.toNat < 2 ^ p.log2 from hv)]
+  | succ i ih =>
+    have hw' : p.log2 + i < n := hw
+    have small : p <<< i < 2 ^ (p.log2 + (i + 1)) := by
+      rw [Nat.shiftLeft_eq, show p.log2 + (i + 1) = p.log2 + 1 + i by omega, pow_add]
+      exact Nat.mul_lt_mul_of_pos_right Nat.lt_log2_self (Nat.two_pow_pos _)
+    have mask : (BitVec.ofNat n p <<< i).toNat = p <<< i := by
+      have h : p < 2 ^ n := Nat.lt_of_lt_of_le Nat.lt_log2_self
+        (Nat.pow_le_pow_right two_pos (by omega))
+      rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h,
+        Nat.mod_eq_of_lt (small.trans_le (Nat.pow_le_pow_right two_pos hw))]
+    have nz : BitVec.twoPow n (p.log2 + i) ≠ 0#n := by
+      intro h
+      exact (Nat.two_pow_pos _).ne' ((BitVec.toNat_twoPow_of_lt hw').symm.trans
+        (congrArg BitVec.toNat h))
+    have lower (a : ℕ) (ha : a < 2 ^ (p.log2 + (i + 1)))
+        (ht : a.testBit (p.log2 + i) = false) : a < 2 ^ (p.log2 + i) := by
+      apply Nat.lt_pow_two_of_testBit
+      intro j hj
+      rcases hj.eq_or_lt with rfl | hlt
+      · exact ht
+      exact Nat.testBit_lt_two_pow (ha.trans_le (Nat.pow_le_pow_right two_pos hlt))
+    rw [shiftXorRem, BitVec.and_twoPow]
+    by_cases hit : v.toNat.testBit (p.log2 + i) = false
+    · simpa [← BitVec.testBit_toNat, hit] using ih v hw'.le (lower _ hv hit)
+    · replace hit := Bool.eq_true_of_not_eq_false hit
+      simp only [← BitVec.testBit_toNat, hit, ↓reduceIte, bne_iff_ne, ne_eq,
+        BitVec.ofNat_eq_ofNat, nz, not_false_eq_true]
+      have zero : syndrome hp (BitVec.ofNat n p <<< i) = 0#p.log2 := by
+        apply (syndrome_eq_zero_iff hp _).mpr
+        rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, mask,
+          polyOfCode_shiftLeft]
+        exact dvd_mul_left _ _
+      rw [ih _ hw'.le, syndrome_xor, zero, BitVec.xor_zero]
+      rw [BitVec.toNat_xor, mask]
+      apply lower _ (Nat.xor_lt_two_pow hv small)
+      rw [Nat.testBit_xor, hit, Nat.testBit_shiftLeft, Nat.add_sub_cancel,
+        Nat.testBit_log2 hp]
+      simp
+
+/-- Long division in a register wide enough for the dividend computes the syndrome,
+zero-extended back to the register width. -/
+theorem shiftXorRem_eq_syndrome (v : BitVec (k + p.log2)) (hw : k + p.log2 ≤ n) :
+    shiftXorRem p k (v.setWidth n) = (syndrome hp v).setWidth n := by
+  have h := BitVec.toNat_setWidth_of_le (b := v) hw
+  rw [shiftXorRem_aux hp _ (by omega) (by rw [h, Nat.add_comm p.log2 k]; exact v.isLt)]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  exact congrArg (fun a => modCode a p) h
+
+-- Dividing X⁴ + X² + X + 1 by X³ + X + 1 cancels the leading term and skips bit 3.
+private example : shiftXorRem 0b1011 2 0b10111#5 = 1#5 := by decide
 
 end Cslib.Code.BinaryCyclic
