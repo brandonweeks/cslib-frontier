@@ -89,6 +89,36 @@ theorem range_encode_eq_reedSolomon (hr : r ≤ N) (order : Equiv.Perm (Fin N)) 
   rw [pos] at hs
   exact hs.trans (by unfold m; rw [pos, Equiv.symm_apply_apply])
 
+/-- In transmission order the evaluation points run from `α ^ (N - 1)` down to `1`.
+The initial zero symbols of a shortened message are part of this length-`N` word. -/
+theorem encodeTransmission_mem_reedSolomon (m : Fin k → F) (fits : k + r ≤ N) :
+    encodeTransmission N g r m ∈ reedSolomon (fun i : Fin N => α ^ i.rev.val) (N - r) := by
+  rw [encodeTransmission_eq hg hd m fits]
+  exact mem_reedSolomon_of_mem_cyclicCodeOfGen hα Fin.revPerm (by omega : r ≤ N) roots
+    (encode_mem_cyclicCodeOfGen hg hd _ fits)
+
+/-- With no shortening, sending the message first realizes the full evaluation code. -/
+theorem range_encodeTransmission (hr : r ≤ N) :
+    Set.range (encodeTransmission (k := N - r) N g r) =
+      (reedSolomon (fun i : Fin N => α ^ i.rev.val) (N - r) : Set (Fin N → F)) := by
+  have rev : Function.Surjective (fun m : Fin (N - r) → F => m ∘ Fin.rev) :=
+    fun m => ⟨m ∘ Fin.rev, funext fun i => congrArg m (Fin.rev_rev i)⟩
+  refine Eq.trans ?_ (range_encode_eq_reedSolomon hα hg hd roots hr Fin.revPerm)
+  refine Eq.trans ?_ (rev.range_comp _)
+  exact congrArg Set.range (funext fun m => encodeTransmission_eq hg hd m (by omega))
+
+/-- Even with a leading zero prefix, distinct messages differ in at least one more
+position than the parity count. This includes the case of zero parity symbols. -/
+theorem le_hammingDist_encodeTransmission [DecidableEq F] (fits : k + r ≤ N)
+    (a b : Fin k → F) (hab : a ≠ b) :
+    r + 1 ≤ hammingDist (encodeTransmission N g r a) (encodeTransmission N g r b) := by
+  have bound := (le_minDist_reedSolomon
+    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) (N - r)).trans
+    (minDist_le_hammingDist (encodeTransmission_mem_reedSolomon hα hg hd roots a fits)
+      (encodeTransmission_mem_reedSolomon hα hg hd roots b fits)
+      ((encodeTransmission_injective hg hd fits).ne hab))
+  rwa [Fintype.card_fin, Nat.sub_sub_self (show r ≤ N by omega), Nat.cast_le] at bound
+
 /-- The range in coefficient order is exactly the shortening to the low coordinates. -/
 theorem range_encode_eq_shorten (len : k + r = n) (hn : n ≤ N) :
     Set.range (encode (k := k) n (fun i : Fin r => g.coeff i)) =
