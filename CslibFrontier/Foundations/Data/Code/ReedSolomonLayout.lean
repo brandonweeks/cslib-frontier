@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BerlekampWelch.Shortening
 public import CslibFrontier.Foundations.Data.Code.ReedSolomonErasures
-import CslibFrontier.Foundations.Data.Code.SystematicDistance
+public import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 
 /-!
 # Systematic Reed–Solomon codes with leading shortening and trailing puncturing
@@ -282,6 +282,43 @@ theorem erasureBMDecode_project {b : ℕ} (hne : ∀ i, x i ≠ 0) (hx : Functio
     (h : 2 * (disagreementsOutside E w (p.project c)).card + E.card ≤ n - k) :
     erasureBMDecode x b p.parity (p.erasures E) (p.pad w) = c :=
   erasureBMDecode_eq hne hx hc ((p.budget_pad_iff E w hz).mpr h)
+
+/-! ### Transmission in descending coefficient order -/
+
+open BerlekampMasseyBCHForney SystematicReedSolomon
+
+variable [CharP F 2] {α : F} (hα : IsPrimitiveRootOfOrder α N)
+
+include hα
+
+/-- Removing the known zero prefix and puncturing the parity tail of the cyclic
+encoder gives a code meeting the Singleton bound at the transmitted length. -/
+theorem minDist_project_encode (hk : 0 < k) :
+    minDist (Set.range (fun m : Fin k → F => p.project (encode N α p.parity m))) =
+      ((n - k + 1 : ℕ) : ℕ∞) := by
+  have spec (m : Fin k → F) := (encode_eq_iff hα m p.fits _).mp rfl
+  exact p.minDist_project (hα.injective_pow_perm Fin.revPerm) hk
+    (enc := encode N α p.parity)
+    (fun m => (spec m).1) (fun m => (spec m).2.1) (fun m => (spec m).2.2)
+
+/-- Berlekamp–Welch accepts the message exactly within half the transmitted
+redundancy, with the evaluation points in descending order. -/
+theorem decoded_project_encode_iff (w : Fin n → F) (m : Fin k → F) :
+    p.Decoded (fun i => α ^ i.rev.val) w m ↔
+      hammingDist w (p.project (encode N α p.parity m)) ≤ (n - k) / 2 := by
+  obtain ⟨hc, hz, hs⟩ := (encode_eq_iff hα m p.fits _).mp rfl
+  exact p.decoded_iff (hα.injective_pow_perm Fin.revPerm) hc hz hs w
+
+/-- Erasure-initialized Berlekamp–Massey restores the full cyclic codeword, including
+punctured parity. Only transmitted errors and erasures consume the remaining budget. -/
+theorem erasureBMDecode_project_encode (w : Fin n → F) (m : Fin k → F) (E : Finset (Fin n))
+    (budget : 2 * (disagreementsOutside E w (p.project (encode N α p.parity m))).card +
+      E.card ≤ n - k) :
+    erasureBMDecode (fun i : Fin N => α ^ i.rev.val) 1 p.parity (p.erasures E) (p.pad w) =
+      encode N α p.parity m :=
+  p.erasureBMDecode_project (hα.pow_perm_ne_zero Fin.revPerm)
+    (hα.injective_pow_perm Fin.revPerm) (syndromes_encode hα m p.fits)
+    ((encode_eq_iff hα m p.fits _).mp rfl).2.1 budget
 
 end ReedSolomonLayout
 
