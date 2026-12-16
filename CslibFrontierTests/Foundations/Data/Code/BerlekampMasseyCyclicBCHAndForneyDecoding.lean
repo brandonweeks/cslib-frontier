@@ -604,6 +604,21 @@ def locF7 : Fin 6 → ZMod 7 := fun i => (3 : ZMod 7) ^ i.val
 def cwF7 : Fin 6 → ZMod 7 := fun i => 1 + (3 : ZMod 7) ^ i.val
 def errF7 : Fin 6 → ZMod 7 := ![4, 0, 0, 0, 5, 0]
 
+-- An exact fit, one slot too few, and the degenerate zero-syndrome case.
+example :
+    boundedBerlekampMassey 3 seqBin7 7 = some (3, #v[1, 0, 1, 1]) ∧
+    boundedBerlekampMassey 2 seqBin7 7 = none ∧
+    boundedBerlekampMassey 0 (fun _ => (0 : ZMod 2)) 4 = some (0, #v[1]) := by
+  decide +kernel
+
+-- Search only positions 4, 2 and 1. The error at position 0 still contributes to the length.
+example :
+    let syn := bchSyndromeSeq locF7 1 4 (cwF7 + errF7)
+    (boundedBerlekampMassey 2 syn 4).map
+      (fun r => (r.1, chienSearch (fun i : Fin 3 => (locF7 (![4, 2, 1] i))⁻¹) r.2)) =
+      some (2, {0}) := by
+  decide +kernel
+
 theorem zmod7_two_error_decode_witness :
     IsAlternantBCHWord locF7 1 2 cwF7 ∧
       cyclicWordWeight errF7 = 2 ∧
