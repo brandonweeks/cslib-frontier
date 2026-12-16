@@ -9,8 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
+public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
 public import CslibFrontier.Foundations.Data.Code.SystematicCyclic
 public import CslibFrontier.Foundations.Data.Code.SystematicDistance
+public import Mathlib.LinearAlgebra.Lagrange
 
 /-!
 # Shortened systematic Reed–Solomon codes
@@ -22,6 +24,12 @@ evaluation code to the first `k + r` coordinates, in increasing coefficient orde
 
 The proof uses the information set above the parity coordinates, so no enumeration or finite
 field assumption is needed. For a nonempty message the minimum distance is exactly `r + 1`.
+
+`SystematicReedSolomon.encode` constructs the generator from the primitive root. In transmission
+order a codeword is uniquely determined by its zero prefix and the message that follows it.
+`SystematicReedSolomon.encode_eq_iff` characterizes the output even for an empty message or
+zero parity symbols. In the presence of erasures, two candidate messages must agree when
+the erasures and the two observed error counts together fit within the parity budget.
 -/
 
 public section
@@ -187,3 +195,99 @@ theorem bmForneyDecode_encode [DecidableEq F] {t : ℕ} (hdeg : g.degree = ↑(2
     (encode_mem_cyclicCodeOfGen hg hdeg m fits) h
 
 end Cslib.Code.SystematicCyclic
+
+namespace Cslib.Code.SystematicReedSolomon
+
+open Polynomial SystematicCyclic BerlekampMasseyBCHForney
+
+variable {F : Type*} [Field F] {N k r : ℕ}
+
+/-- The narrow-sense generator with roots indexed by the first `r` positive powers of `α`.
+The product counts factors with multiplicity even when the powers repeat. -/
+@[expose] noncomputable def generator (α : F) (r : ℕ) : F[X] :=
+  Lagrange.nodal (Finset.range r) fun j => α ^ (1 + j)
+
+theorem degree_generator (α : F) (r : ℕ) : (generator α r).degree = r := by
+  rw [generator, Lagrange.degree_nodal, Finset.card_range]
+
+theorem eval_generator (α : F) {j : ℕ} (hj : j < r) :
+    eval (α ^ (1 + j)) (generator α r) = 0 :=
+  Lagrange.eval_nodal_at_node (v := fun i => α ^ (1 + i)) (Finset.mem_range.mpr hj)
+
+variable [CharP F 2] {α : F}
+
+/-- Encode in transmission order with `r` parity symbols. When `k + r ≤ N`, the first
+`N - (k + r)` positions are known zeros and the last `r` positions hold parity. -/
+@[expose] noncomputable def encode (N : ℕ) (α : F) (r : ℕ) (m : Fin k → F) : Fin N → F :=
+  encodeTransmission N (generator α r) r m
+
+variable (hα : IsPrimitiveRootOfOrder α N) (m : Fin k → F)
+
+include hα
+
+/-- The encoder gives the unique evaluation codeword with the prescribed prefix and message.
+The evaluation points run from `α ^ (N - 1)` down to `1`. -/
+theorem encode_eq_iff (fits : k + r ≤ N) (c : Fin N → F) :
+    encode N α r m = c ↔
+      c ∈ reedSolomon (fun i : Fin N => α ^ i.rev.val) (N - r) ∧
+      (∀ i : Fin N, i.val < N - (k + r) → c i = 0) ∧
+      ∀ i : Fin k, c ⟨N - (k + r) + i.val, by omega⟩ = m i := by
+  have hd := degree_generator α r
+  have hg : (generator α r).Monic := Lagrange.nodal_monic
+  have mem := encodeTransmission_mem_reedSolomon hα hg hd (fun _ => eval_generator α) m fits
+  have hz := encodeTransmission_zero hg hd m fits
+  have hs := encodeTransmission_systematic hg hd m fits
+  constructor
+  · rintro rfl
+    exact ⟨mem, hz, hs⟩
+  rintro ⟨hc, hzero, hdata⟩
+  apply eq_of_high ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) Fin.revPerm mem hc
+  intro i hi
+  change r ≤ i.rev.val at hi
+  rw [Fin.val_rev] at hi
+  by_cases h : i.val < N - (k + r)
+  · exact (hz i h).trans (hzero i h).symm
+  let j : Fin k := ⟨i.val - (N - (k + r)), by omega⟩
+  have pos : (⟨N - (k + r) + j.val, by omega⟩ : Fin N) = i := Fin.ext (by dsimp [j]; omega)
+  have he := (hs j).trans (hdata j).symm
+  rwa [pos] at he
+
+/-- Every check needed by the consecutive-syndrome decoder vanishes on the padded word. -/
+theorem syndromes_encode (fits : k + r ≤ N) :
+    ∀ j < r, ∑ i : Fin N, encode N α r m i * (α ^ i.rev.val) ^ (1 + j) = 0 :=
+  (mem_reedSolomon_iff_syndromes_of_pow_eq_one
+    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective)
+    (fun i => hα.pow_pow_eq_one i.rev.val) (show r ≤ N by omega) _).mp
+      ((encode_eq_iff hα m fits _).mp rfl).1
+
+variable [DecidableEq F]
+
+/-- Erased positions count once. The two candidates may have different numbers of errors
+on the remaining coordinates. This also covers a shortened message in the padded word. -/
+theorem eq_of_errors_and_erasures (fits : k + r ≤ N) {a b : Fin k → F}
+    {w : Fin N → F} {E : Finset (Fin N)}
+    (budget : E.card + ((disagreementsOutside E w (encode N α r a)).card +
+      (disagreementsOutside E w (encode N α r b)).card) ≤ r) : a = b := by
+  by_contra h
+  have lower := le_hammingDist_encodeTransmission hα
+    (show (generator α r).Monic from Lagrange.nodal_monic) (degree_generator α r)
+    (fun _ => eval_generator α) fits a b h
+  exact (Nat.not_succ_le_self r)
+    (lower.trans ((hammingDist_le_card_erasures_add E w _ _).trans budget))
+
+/-- With even redundancy, Forney correction followed by extraction of the systematic
+coordinates recovers every message within half the redundancy in transmission order. -/
+theorem bmForneyDecode_message {t : ℕ} (fits : k + 2 * t ≤ N) {w : Fin N → F}
+    (h : hammingDist w (encode N α (2 * t) m) ≤ t) :
+    bmForneyDecode (fun i : Fin N => α ^ i.rev.val) 1 t w ∘
+      (fun i : Fin k => (⟨N - (k + 2 * t) + i.val, by omega⟩ : Fin N)) = m := by
+  have checks := syndromes_encode hα m fits
+  have dec := bmForneyDecode_eq_of_hammingDist_le
+    (loc := fun i : Fin N => α ^ i.rev.val) (b := 1)
+    (fun i => pow_ne_zero _ (hα.ne_zero (Nat.zero_lt_of_lt i.isLt)))
+    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective)
+    (fun j => checks j.val j.isLt) h
+  rw [dec]
+  exact funext ((encode_eq_iff hα m fits _).mp rfl).2.2
+
+end Cslib.Code.SystematicReedSolomon
