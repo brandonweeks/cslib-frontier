@@ -12777,6 +12777,7 @@ public import CslibFrontier.Algorithms.ExactTriangle.CountPrime.Extraction
 public import CslibFrontier.Crypto.Protocols.SecretSharing.AsmuthBloomConcrete
 public import CslibFrontier.Computability.WordRAM.Procedure.Size
 public import CslibFrontier.Computability.Circuit.Boolean.NaturalProof.WilliamsLowDepth
+public import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 public import CslibFrontier.Crypto.Computational.PuncturablePRF.Security
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Replay.WithOracle
 public import CslibFrontier.Crypto.Protocols.Plookup
