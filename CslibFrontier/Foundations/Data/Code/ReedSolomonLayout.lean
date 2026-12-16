@@ -174,10 +174,15 @@ theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fi
 /-- List punctured coordinates in increasing order, then transmitted erasures in the
 order given by `e`. Indices past the end return the supplied padding coordinate. -/
 @[expose] def erasureAt {m : ℕ} (e : Fin m ↪ Fin n) (pad : Fin N) (j : ℕ) : Fin N :=
-  if h : j < p.parity - (n - k) then
-    ⟨p.zeros + n + j, (Nat.add_lt_add_left h _).trans_eq p.length_add_punctures⟩
-  else if h : j - (p.parity - (n - k)) < m then
-    Fin.castLE p.length_le (Fin.natAdd p.zeros (e ⟨_, h⟩))
+  if _ : j < p.parity - (n - k) then
+    ⟨N - p.parity + (n - k) + j, by have := p.fits; omega⟩
+  else if _ : j < p.parity - (n - k) + m then
+    let i : Fin m := ⟨j - (p.parity - (n - k)), by omega⟩
+    ⟨N - p.parity - k + (e i).val, by
+      have := p.fits
+      have := p.sent_le
+      have := (e i).isLt
+      omega⟩
   else pad
 
 /-- Taking as many entries as there are erasures visits every erased coordinate. -/
@@ -185,12 +190,15 @@ theorem image_range_erasureAt {m : ℕ} (e : Fin m ↪ Fin n) (pad : Fin N) :
     (Finset.range (p.erasures (Finset.univ.map e)).card).image (p.erasureAt e pad) =
       p.erasures (Finset.univ.map e) := by
   rw [p.card_erasures, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+  have := p.fits
+  have := p.data_le
   apply p.image_range_erasures e
   · intro j hj
-    rw [erasureAt, dite_eq_left hj]
+    simp only [erasureAt, dite_eq_left hj, zeros]
+    omega
   · intro i
-    rw [erasureAt, dite_eq_right (by omega), dite_eq_left (by omega)]
-    simp
+    simp [erasureAt, zeros]
+    omega
 
 /-- Padding does not change the count of errors outside the known erasures. -/
 theorem card_disagreementsOutside_pad [Zero F] [DecidableEq F] (E : Finset (Fin n))
