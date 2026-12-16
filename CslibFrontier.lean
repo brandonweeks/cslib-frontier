@@ -2676,6 +2676,7 @@ public import CslibFrontier.Languages.Electrical.NoiseFloor
 public import CslibFrontier.Computability.Circuit.Frontier.Compiler.Hypergraph
 public import CslibFrontier.Computability.Complexity.Problems.NCL.PSPACE.Edge
 public import CslibFrontier.Computability.Circuit.Rational.QuantumSeries
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
 public import CslibFrontier.Computability.Complexity.Problems.NCL.ConstraintGraph.SelectorNetwork.Template
 public import CslibFrontier.Crypto.Game.Inversion
 public import CslibFrontier.Computability.Complexity.ImmermanVardi
