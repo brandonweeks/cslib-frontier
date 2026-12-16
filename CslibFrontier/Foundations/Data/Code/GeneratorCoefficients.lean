@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicCodes
 public import Mathlib.Algebra.CharP.Two
+public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.LinearAlgebra.Lagrange
 
 /-!
@@ -21,6 +22,7 @@ There are two common ways to supply the taps for a systematic cyclic encoder.
   the resulting monic polynomial vanishes at all prescribed distinct roots.
 * A generator built one factor at a time can be stored in descending coefficient order.
   Multiplication by a new linear factor updates each entry from itself and its predecessor.
+  Reflecting the polynomial turns this into the same shifted update used for locators.
 
 Both descriptions use Mathlib's `Lagrange.nodal` for the product of the root factors.
 -/
@@ -80,6 +82,17 @@ theorem taps_eq_nodal_coeff_iff {ι : Type*} {s : Finset ι} {v : ι → F}
   ext i
   rw [← eq, coeff_add, coeff_X_pow, ite_eq_right i.isLt.ne, zero_add, wordToPolyF_coeff,
     dite_eq_left i.isLt]
+
+/-- Appending a root to the generator multiplies its reflection by `1 - v r * X`.
+The difference form gives the shifted update on the whole coefficient buffer, including
+the leading one. The roots may repeat or be zero. -/
+theorem reflect_nodal_range_succ {R : Type*} [CommRing R] [Nontrivial R] (v : ℕ → R) (r : ℕ) :
+    reflect (r + 1) (nodal (range (r + 1)) v) =
+      reflect r (nodal (range r) v) - C (v r) * (X * reflect r (nodal (range r) v)) := by
+  have hd : (nodal (range r) v).natDegree ≤ r := by rw [natDegree_nodal, card_range]
+  rw [range_add_one, nodal_insert_eq_nodal notMem_range_self, Nat.add_comm r 1,
+    reflect_mul _ _ (natDegree_X_sub_C _).le hd, reflect_sub, reflect_one_X, reflect_C,
+    pow_one, sub_mul, one_mul, mul_assoc]
 
 /-- In descending order, adding root `v r` updates entry `j + 1` by adding the product of
 entry `j` and the new root. The previous final entry is followed by an implicit zero.

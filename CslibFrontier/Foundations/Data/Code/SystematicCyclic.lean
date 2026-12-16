@@ -24,6 +24,7 @@ two, adding the feedback multiple of the generator cancels the leading coefficie
   for any output length large enough to hold the parity and message.
 * `encodeTransmission_eq` identifies the polynomial encoder in descending coefficient order
   with the same register fed from left to right.
+* `ofFn_encodeTransmission` assembles the full word from the prefix, message and final register.
 
 The extra high coordinates are zero, allowing shortened codes in a fixed ambient length.
 -/
@@ -232,5 +233,26 @@ theorem encodeTransmission_injective (hg : g.Monic) (hd : g.degree = r) (fits : 
     Function.Injective (encodeTransmission (k := k) n g r) :=
   Function.LeftInverse.injective (g := fun c i => c ⟨n - (k + r) + i.val, by omega⟩)
     (fun m => funext (encodeTransmission_systematic hg hd m fits))
+
+/-- The transmitted list consists of the known zero prefix, the message in input order
+and the final register from highest to lowest stage. Padding does not enter the fold. -/
+theorem ofFn_encodeTransmission (hg : g.Monic) (hd : g.degree = r) (m : Fin k → F)
+    (fits : k + r ≤ n) :
+    List.ofFn (encodeTransmission n g r m) =
+      List.replicate (n - (k + r)) 0 ++ List.ofFn m ++
+        List.ofFn ((List.ofFn m).foldl (step (fun i : Fin r => g.coeff i)) 0 ∘ Fin.rev) := by
+  refine List.ext_getElem (by simp; omega) fun i hi _ => ?_
+  simp only [List.length_ofFn] at hi
+  simp only [List.getElem_append, List.length_append, List.length_replicate, List.length_ofFn,
+    List.getElem_ofFn, Function.comp_apply]
+  split
+  · split
+    · rw [List.getElem_replicate, encodeTransmission_zero hg hd m fits _ (by dsimp; omega)]
+    · rw [← encodeTransmission_systematic hg hd m fits]
+      congr 1
+      exact Fin.ext (by dsimp; omega)
+  · rw [← encodeTransmission_parity hg hd m fits]
+    congr 1
+    exact Fin.ext (by dsimp; omega)
 
 end Cslib.Code.SystematicCyclic
