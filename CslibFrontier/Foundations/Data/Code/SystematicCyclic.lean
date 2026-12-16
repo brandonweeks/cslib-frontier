@@ -64,6 +64,38 @@ theorem encode_zero_of_le [Semiring F] (taps : Fin r → F) (m : Fin k → F)
     (i : Fin n) (hi : k + r ≤ i.val) : encode n taps m i = 0 := by
   rw [encode, dite_eq_right (by omega), dite_eq_right (by omega)]
 
+/-- When a message is supplied highest coefficient first, a single left-to-right
+fold produces the trailing parity symbols in descending register order. -/
+theorem encode_rev_parity [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (hr : r ≤ n) (i : Fin r) :
+    encode n taps (m ∘ Fin.rev) (⟨n - r + i.val, by omega⟩ : Fin n).rev =
+      (List.ofFn m).foldl (step taps) 0 i.rev := by
+  have order : (List.ofFn (m ∘ Fin.rev)).reverse = List.ofFn m := by
+    apply List.ext_getElem (by simp)
+    intro j _ hj
+    simp only [List.length_ofFn] at hj
+    simp only [List.getElem_reverse, List.length_ofFn, List.getElem_ofFn, Function.comp_apply]
+    congr 1
+    ext
+    simp only [Fin.val_rev]
+    omega
+  have pos : (⟨n - r + i.val, by omega⟩ : Fin n).rev = Fin.castLE hr i.rev := by
+    ext
+    simp only [Fin.val_rev, Fin.val_castLE]
+    omega
+  rw [pos, encode_parity, parity, order]
+
+/-- In descending coefficient order the systematic block follows the known leading zeros. -/
+theorem encode_rev_systematic [Semiring F] (taps : Fin r → F) (m : Fin k → F)
+    (fits : k + r ≤ n) (i : Fin k) :
+    encode n taps (m ∘ Fin.rev) (⟨n - (k + r) + i.val, by omega⟩ : Fin n).rev = m i := by
+  have pos : (⟨n - (k + r) + i.val, by omega⟩ : Fin n).rev =
+      (⟨i.rev.val + r, by omega⟩ : Fin n) := by
+    ext
+    simp only [Fin.val_rev]
+    omega
+  rw [pos, encode_systematic _ _ fits i.rev, Function.comp_apply, Fin.rev_rev]
+
 private theorem wordToPolyF_succ [Semiring F] (m : Fin (k + 1) → F) :
     wordToPolyF m = C (m 0) + wordToPolyF (fun i : Fin k => m i.succ) * X := by
   rw [wordToPolyF, Fin.sum_univ_succ, wordToPolyF, Finset.sum_mul]
