@@ -65,6 +65,10 @@ def encode (hp : p ≠ 0) (m : BitVec k) : BitVec (k + p.log2) :=
 theorem systematic (m : BitVec k) : (encode hp m).extractLsb' p.log2 k = m :=
   BitVec.extractLsb'_append_eq_left
 
+/-- The systematic bits distinguish messages for every nonzero generator. -/
+theorem encode_injective : Function.Injective (encode (k := k) hp) :=
+  Function.LeftInverse.injective (g := BitVec.extractLsb' p.log2 k) (systematic hp)
+
 /-- The syndrome is additive for bitwise XOR. -/
 theorem syndrome_xor (a b : BitVec n) :
     syndrome hp (a ^^^ b) = syndrome hp a ^^^ syndrome hp b := by
