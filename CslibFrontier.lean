@@ -16652,6 +16652,7 @@ public import CslibFrontier.Crypto.Protocols.UC.Quantum.QPT.Link
 public import CslibFrontier.Computability.Complexity.Problems.SAT.Paddable
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.InSpace.JustesenBit
 public import CslibFrontier.Computability.Complexity.Problems.NCL.ConstraintGraph.SelectorNetwork.Program
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ErasureBerlekampMassey
 public import CslibFrontier.Computability.WordRAM.DivisionDegree
 public import CslibFrontier.Crypto.Protocols.AnonymousToken.CRTConcrete
 public import CslibFrontier.Crypto.Computational.NaorReingold.PRF

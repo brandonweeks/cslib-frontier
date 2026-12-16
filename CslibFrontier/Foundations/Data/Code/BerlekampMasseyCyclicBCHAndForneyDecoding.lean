@@ -11,6 +11,7 @@ public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndFor
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.SeparationWitnesses
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.BinaryForney
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ErasureBerlekampMassey
 
 /-!
 # Berlekamp–Massey LFSR Synthesis, Cyclic Codes, Roos–HT–BCH Bounds, and Forney Decoding
@@ -50,6 +51,9 @@ dependencies.
   contents of the fixed coefficient buffers.
 * `ChienSearch`: `boundedBerlekampMassey_eq_locator`, `chienSearch_locator` and
   `boundedBerlekampMassey_chienSearch` for an arbitrary selection of positions.
+* `ErasureBerlekampMassey`: `ErasureBMState.run_eq` identifies the seeded recurrence
+  with ordinary synthesis on the modified syndromes. `ErasureBMState.run_degree_le`
+  bounds the storage required by both polynomials.
 * `BinaryForney`: `eval_derivative_eq_sum_odd`, `sum_odd_eq_X_mul_derivative`,
   `auxiliary_eq_of_key_equation` and `forney_auxiliary_eq_error`.
 
