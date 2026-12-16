@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.SeparationWitnesses
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.BinaryForney
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
 
 /-!
 # Berlekamp–Massey LFSR Synthesis, Cyclic Codes, Roos–HT–BCH Bounds, and Forney Decoding
@@ -43,7 +44,12 @@ dependencies.
 * `ForneyDecoding`: `IsAlternantBCHWord`, `bchSyndromePoly`, `bchErrorLocator`,
   `bchErrorEvaluator`, `sugiyamaKeySolve`, `bmForneyDecode`,
   `bch_key_equation_and_forney_formula`, `bch_key_equation_unique_up_to_unit`,
-  `sugiyamaKeySolve_eq_locator_evaluator`, and `bmForneyDecode_eq_of_weight_le`.
+  `sugiyamaKeySolve_eq_locator_evaluator`, `berlekampMassey_eq_locator_evaluator`,
+  and `bmForneyDecode_eq_of_weight_le`.
+* `BoundedBerlekampMassey`: `boundedBerlekampMassey_eq` characterizes overflow and the
+  contents of the fixed coefficient buffers.
+* `ChienSearch`: `boundedBerlekampMassey_eq_locator`, `chienSearch_locator` and
+  `boundedBerlekampMassey_chienSearch` for an arbitrary selection of positions.
 * `BinaryForney`: `eval_derivative_eq_sum_odd`, `sum_odd_eq_X_mul_derivative`,
   `auxiliary_eq_of_key_equation` and `forney_auxiliary_eq_error`.
 
