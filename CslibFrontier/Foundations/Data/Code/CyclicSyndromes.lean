@@ -40,17 +40,37 @@ theorem IsPrimitiveRootOfOrder.injective_pow_fin (hα : IsPrimitiveRootOfOrder �
   rw [Nat.mod_eq_of_lt (i.isLt.trans_le hn), Nat.mod_eq_of_lt (j.isLt.trans_le hn)] at he
   exact Fin.ext he
 
+/-- When the locator period is the size of the multiplicative group, every nonzero
+field element occurs in the first period. -/
+theorem IsPrimitiveRootOfOrder.exists_pow [Fintype E] (hα : IsPrimitiveRootOfOrder α N)
+    (hcard : Fintype.card E = N + 1) {x : E} (hx : x ≠ 0) :
+    ∃ i : Fin N, α ^ i.val = x := by
+  classical
+  let f : Fin N → Eˣ := fun i => Units.mk0 (α ^ i.val)
+    (pow_ne_zero _ (hα.ne_zero (Nat.zero_lt_of_lt i.isLt)))
+  have bij : Function.Bijective f := by
+    apply (Fintype.bijective_iff_injective_and_card f).mpr
+    refine ⟨fun i j h => hα.injective_pow_fin le_rfl (congrArg Units.val h), ?_⟩
+    rw [Fintype.card_fin, Fintype.card_units, hcard, Nat.add_sub_cancel]
+  obtain ⟨i, hi⟩ := bij.surjective (Units.mk0 x hx)
+  exact ⟨i, congrArg Units.val hi⟩
+
 /-- Every power used as a locator has period dividing the order of the root. -/
 theorem IsPrimitiveRootOfOrder.pow_pow_eq_one (hα : IsPrimitiveRootOfOrder α N) (j : ℕ) :
     (α ^ j) ^ N = 1 := by
   rw [← pow_mul, Nat.mul_comm, pow_mul, hα.pow_eq_one, one_pow]
 
+/-- Inverting a power in the first period complements its exponent. -/
+theorem IsPrimitiveRootOfOrder.inv_pow (hα : IsPrimitiveRootOfOrder α N) {j : ℕ} (hj : j ≤ N) :
+    (α ^ j)⁻¹ = α ^ (N - j) := by
+  apply inv_eq_of_mul_eq_one_right
+  rw [← pow_add, Nat.add_sub_of_le hj, hα.pow_eq_one]
+
 /-- In descending coefficient order, Chien search tests successive positive powers
 starting at `α`, including the last point `α ^ N = 1`. -/
 theorem IsPrimitiveRootOfOrder.inv_pow_rev (hα : IsPrimitiveRootOfOrder α N) (i : Fin N) :
     (α ^ i.rev.val)⁻¹ = α ^ (i.val + 1) := by
-  apply inv_eq_of_mul_eq_one_right
-  rw [← pow_add, Fin.val_rev, Nat.sub_add_cancel i.isLt, hα.pow_eq_one]
+  rw [hα.inv_pow i.rev.isLt.le, Fin.val_rev, Nat.sub_sub_self i.isLt]
 
 /-- Evaluating the coefficients at a power of the root gives the same syndrome as
 weighting the symbols in any common permutation of the word and its evaluation points. -/
