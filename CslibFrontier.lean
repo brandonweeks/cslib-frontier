@@ -13326,6 +13326,7 @@ public import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.Ker
 public import CslibFrontier.Probability.Distinguishing.Information
 public import CslibFrontier.Foundations.Analysis.Convex.MaxEntropy
 public import CslibFrontier.Algorithms.MatrixMultiplication.Schonhage.BoxTradeoffExponent
+public import CslibFrontier.Foundations.Data.Code.ReedSolomonErasures
 public import CslibFrontier.Foundations.BooleanAnalysis.FiberWeight
 public import CslibFrontier.Computability.Circuit.Arithmetic.Separation.Flag.Window
 public import CslibFrontier.Algorithms.WordRAM.Refuter4n.PackedApply
