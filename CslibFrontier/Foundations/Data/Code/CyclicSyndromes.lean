@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ForneyDecoding
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import Mathlib.InformationTheory.Hamming
 
@@ -39,6 +39,18 @@ theorem IsPrimitiveRootOfOrder.injective_pow_fin (hα : IsPrimitiveRootOfOrder �
   rw [Nat.mod_eq_of_lt (i.isLt.trans_le hn), Nat.mod_eq_of_lt (j.isLt.trans_le hn)] at he
   exact Fin.ext he
 
+/-- Every power used as a locator has period dividing the order of the root. -/
+theorem IsPrimitiveRootOfOrder.pow_pow_eq_one (hα : IsPrimitiveRootOfOrder α N) (j : ℕ) :
+    (α ^ j) ^ N = 1 := by
+  rw [← pow_mul, Nat.mul_comm, pow_mul, hα.pow_eq_one, one_pow]
+
+/-- In descending coefficient order, Chien search tests successive positive powers
+starting at `α`, including the last point `α ^ N = 1`. -/
+theorem IsPrimitiveRootOfOrder.inv_pow_rev (hα : IsPrimitiveRootOfOrder α N) (i : Fin N) :
+    (α ^ i.rev.val)⁻¹ = α ^ (i.val + 1) := by
+  apply inv_eq_of_mul_eq_one_right
+  rw [← pow_add, Fin.val_rev, Nat.sub_add_cancel i.isLt, hα.pow_eq_one]
+
 /-- Evaluating the coefficients at a power of the root gives the same syndrome as
 weighting the symbols in any common permutation of the word and its evaluation points. -/
 theorem sum_pow_eq_syndrome (order : Equiv.Perm (Fin n)) (c : Fin n → E) (α : E) (r : ℕ) :
@@ -62,14 +74,36 @@ theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E) (order : Equi
     IsAlternantBCHWord (fun i => α ^ (order i).val) b t (fun i => ι (c (order i))) :=
   fun j => syndrome_eq_zero_of_mem_cyclicCodeOfGen ι order (roots j.val j.isLt) hc
 
+/-- The cyclic weight of the error vector counts the changed symbols. -/
+theorem cyclicWordWeight_sub [DecidableEq E] (rx c : Fin n → E) :
+    cyclicWordWeight (rx - c) = hammingDist rx c := by
+  simp only [cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist]
+
 /-- Recover an alternant word from a received word within the correction radius. -/
 theorem bmForneyDecode_eq_of_hammingDist_le [DecidableEq E] {loc : Fin n → E}
     (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc) {c rx : Fin n → E}
     (hc : IsAlternantBCHWord loc b t c) (h : hammingDist rx c ≤ t) :
     bmForneyDecode loc b t rx = c := by
-  have he : cyclicWordWeight (rx - c) ≤ t := by
-    simpa only [cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist] using h
-  simpa only [add_sub_cancel] using bmForneyDecode_eq_of_weight_le _ hne hinj b t hc he
+  rw [← cyclicWordWeight_sub] at h
+  simpa only [add_sub_cancel] using bmForneyDecode_eq_of_weight_le _ hne hinj b t hc h
+
+/-- When symbols are transmitted highest coefficient first on the full orbit, Chien
+search can enumerate successive positive powers directly. The reported length is exactly
+the number of mismatches, including errors in the parity symbols. -/
+theorem boundedBerlekampMassey_chienSearch_rev [DecidableEq F] {α : F}
+    (hα : IsPrimitiveRootOfOrder α n)
+    {c rx : Fin n → F} (hc : IsAlternantBCHWord (fun i => α ^ i.rev.val) b t c)
+    (h : hammingDist rx c ≤ t) :
+    let bad := Finset.univ.filter fun i => rx i ≠ c i
+    (boundedBerlekampMassey t (bchSyndromeSeq (fun i => α ^ i.rev.val) b (2 * t) rx)
+      (2 * t)).map (fun r => (r.1, chienSearch (fun i : Fin n => α ^ (i.val + 1)) r.2)) =
+      some (bad.card, bad) := by
+  rw [← cyclicWordWeight_sub] at h
+  have hn (i : Fin n) : α ^ i.rev.val ≠ 0 :=
+    pow_ne_zero _ (hα.ne_zero (Nat.zero_lt_of_lt i.isLt))
+  simpa only [id, hα.inv_pow_rev, cyclicWordWeight, Pi.sub_apply, sub_ne_zero] using
+    boundedBerlekampMassey_chienSearch hn
+      ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) id hc h
 
 /-- Decode directly from generator divisibility and consecutive roots. Errors can occur at any
 coordinates, and the received symbols may lie in the larger field. -/
