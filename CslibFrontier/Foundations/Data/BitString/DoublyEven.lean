@@ -57,6 +57,30 @@ theorem weight_extendParity (v : BitVec n) :
   exact (show ∀ b : BitVec 1, weight (equivBitVec.symm b) = b.toNat by decide)
     (BitVec.ofNat 1 (weight (equivBitVec.symm v)))
 
+/-- Parity extension rounds pairwise Hamming distances up to the next even number. -/
+theorem hammingDist_extendParity (u v : BitVec n) :
+    hammingDist (equivBitVec.symm (extendParity u)) (equivBitVec.symm (extendParity v)) =
+      hammingDist (equivBitVec.symm u) (equivBitVec.symm v) +
+        hammingDist (equivBitVec.symm u) (equivBitVec.symm v) % 2 := by
+  rw [hammingDist_equivBitVec_symm, ← extendParity_xor, weight_extendParity,
+    hammingDist_equivBitVec_symm]
+
+/-- A doubly even extension rounds a strict lower bound at a multiple of four
+up to the next multiple of four. -/
+theorem le_weight_extendParity_of_four_dvd (v : BitVec n) {d : ℕ}
+    (h : 4 * d < weight (equivBitVec.symm v))
+    (hd : 4 ∣ weight (equivBitVec.symm (extendParity v))) :
+    4 * (d + 1) ≤ weight (equivBitVec.symm (extendParity v)) := by
+  rw [weight_extendParity] at hd ⊢
+  omega
+
+/-- Removing the appended parity bit decreases weight by at most one. -/
+theorem le_weight_of_le_weight_extendParity (v : BitVec n) {d : ℕ}
+    (h : d + 1 ≤ weight (equivBitVec.symm (extendParity v))) :
+    d ≤ weight (equivBitVec.symm v) := by
+  rw [weight_extendParity] at h
+  omega
+
 /-- A row criterion for doubly even XOR-linear encoders. Only the single-bit messages
 and the intersections of pairs of their images need to be checked. -/
 theorem four_dvd_weight_of_xor (f : BitVec k → BitVec n)
