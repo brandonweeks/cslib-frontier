@@ -34,6 +34,23 @@ the erasures and the two observed error counts together fit within the parity bu
 
 public section
 
+namespace Cslib.Code.BerlekampMasseyBCHForney.IsPrimitiveRootOfOrder
+
+variable {F : Type*} [Field F] {N : ℕ} {α : F}
+
+/-- Reordering a full period of evaluation points preserves distinctness. -/
+theorem injective_pow_perm (hα : IsPrimitiveRootOfOrder α N) (order : Equiv.Perm (Fin N)) :
+    Function.Injective (fun i => α ^ (order i).val) :=
+  (hα.injective_pow_fin le_rfl).comp order.injective
+
+/-- Every evaluation point in a reordered period is nonzero, including the
+constant power at the start of the original order. -/
+theorem pow_perm_ne_zero (hα : IsPrimitiveRootOfOrder α N) (order : Equiv.Perm (Fin N))
+    (i : Fin N) : α ^ (order i).val ≠ 0 :=
+  pow_ne_zero _ (hα.ne_zero (Nat.zero_lt_of_lt i.isLt))
+
+end Cslib.Code.BerlekampMasseyBCHForney.IsPrimitiveRootOfOrder
+
 namespace Cslib.Code.SystematicCyclic
 
 open Finset Polynomial BerlekampMasseyBCHForney
@@ -87,7 +104,7 @@ theorem range_encode_eq_reedSolomon (hr : r ≤ N) (order : Equiv.Perm (Fin N)) 
       (encode_mem_cyclicCodeOfGen hg hd m fits)
   refine Set.Subset.antisymm (Set.range_subset_iff.mpr mem) fun c hc => ?_
   let m : Fin (N - r) → F := fun j => c (order.symm ⟨j.val + r, by omega⟩)
-  refine ⟨m, eq_of_high ((hα.injective_pow_fin le_rfl).comp order.injective) order
+  refine ⟨m, eq_of_high (hα.injective_pow_perm order) order
     (mem m) hc ?_⟩
   intro i hi
   let j : Fin (N - r) := ⟨(order i).val - r, by omega⟩
@@ -121,7 +138,7 @@ theorem le_hammingDist_encodeTransmission [DecidableEq F] (fits : k + r ≤ N)
     (a b : Fin k → F) (hab : a ≠ b) :
     r + 1 ≤ hammingDist (encodeTransmission N g r a) (encodeTransmission N g r b) := by
   have bound := (le_minDist_reedSolomon
-    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) (N - r)).trans
+    (hα.injective_pow_perm Fin.revPerm) (N - r)).trans
     (minDist_le_hammingDist (encodeTransmission_mem_reedSolomon hα hg hd roots a fits)
       (encodeTransmission_mem_reedSolomon hα hg hd roots b fits)
       ((encodeTransmission_injective hg hd fits).ne hab))
@@ -241,7 +258,7 @@ theorem encode_eq_iff (fits : k + r ≤ N) (c : Fin N → F) :
   · rintro rfl
     exact ⟨mem, hz, hs⟩
   rintro ⟨hc, hzero, hdata⟩
-  apply eq_of_high ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) Fin.revPerm mem hc
+  apply eq_of_high (hα.injective_pow_perm Fin.revPerm) Fin.revPerm mem hc
   intro i hi
   change r ≤ i.rev.val at hi
   rw [Fin.val_rev] at hi
@@ -256,7 +273,7 @@ theorem encode_eq_iff (fits : k + r ≤ N) (c : Fin N → F) :
 theorem syndromes_encode (fits : k + r ≤ N) :
     ∀ j < r, ∑ i : Fin N, encode N α r m i * (α ^ i.rev.val) ^ (1 + j) = 0 :=
   (mem_reedSolomon_iff_syndromes_of_pow_eq_one
-    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective)
+    (hα.injective_pow_perm Fin.revPerm)
     (fun i => hα.pow_pow_eq_one i.rev.val) (show r ≤ N by omega) _).mp
       ((encode_eq_iff hα m fits _).mp rfl).1
 
@@ -284,8 +301,8 @@ theorem bmForneyDecode_message {t : ℕ} (fits : k + 2 * t ≤ N) {w : Fin N →
   have checks := syndromes_encode hα m fits
   have dec := bmForneyDecode_eq_of_hammingDist_le
     (loc := fun i : Fin N => α ^ i.rev.val) (b := 1)
-    (fun i => pow_ne_zero _ (hα.ne_zero (Nat.zero_lt_of_lt i.isLt)))
-    ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective)
+    (hα.pow_perm_ne_zero Fin.revPerm)
+    (hα.injective_pow_perm Fin.revPerm)
     (fun j => checks j.val j.isLt) h
   rw [dec]
   exact funext ((encode_eq_iff hα m fits _).mp rfl).2.2
