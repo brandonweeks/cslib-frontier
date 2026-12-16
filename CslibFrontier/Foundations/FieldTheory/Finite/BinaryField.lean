@@ -392,6 +392,21 @@ theorem val_equivFin_mk_polyOfCode {w c : ℕ} (hw : w ≠ 0) (hc : c < 2 ^ w) :
     (equivBits hw (AdjoinRoot.mk (leastIrreducible w) (polyOfCode c)))).val = c
   rw [hbits, Equiv.apply_symm_apply]
 
+@[simp] theorem val_equivFin_zero {w : ℕ} (hw : w ≠ 0) : (equivFin hw 0).val = 0 := by
+  simpa only [polyOfCode_zero, map_zero] using
+    val_equivFin_mk_polyOfCode hw (Nat.two_pow_pos w)
+
+@[simp] theorem val_equivFin_one {w : ℕ} (hw : w ≠ 0) : (equivFin hw 1).val = 1 := by
+  simpa only [polyOfCode_one, map_one] using
+    val_equivFin_mk_polyOfCode hw (one_lt_pow₀ (by decide : 1 < (2 : ℕ)) hw)
+
+/-- The residue of `X` occupies bit one when the extension degree exceeds one. -/
+theorem val_equivFin_root {w : ℕ} (hw : 1 < w) :
+    (equivFin (by omega : w ≠ 0) (AdjoinRoot.root (leastIrreducible w))).val = 2 := by
+  have h : 2 < 2 ^ w := by simpa using Nat.pow_lt_pow_right (by decide : 1 < 2) hw
+  simpa only [polyOfCode_two, AdjoinRoot.mk_X] using
+    val_equivFin_mk_polyOfCode (by omega : w ≠ 0) h
+
 /-- The inverse of `equivFin hw` sends `m : Fin (2 ^ w)` to
 `AdjoinRoot.mk (leastIrreducible w) (polyOfCode m.val)`. -/
 theorem equivFin_symm_eq_mk_polyOfCode {w : ℕ} (hw : w ≠ 0) (m : Fin (2 ^ w)) :
