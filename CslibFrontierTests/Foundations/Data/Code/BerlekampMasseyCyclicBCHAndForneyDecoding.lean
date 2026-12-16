@@ -744,4 +744,23 @@ theorem rat_two_error_decode_witness :
   have hwt : cyclicWordWeight errQ6 ≤ 2 := by decide
   exact bmForneyDecode_eq_of_weight_le locQ6 hloc_ne hloc_inj 0 2 hcw hwt
 
+-- The true errors are at 0 and 4. Marking clean position 1 adds a simple root
+-- with zero magnitude, even with just three syndrome coefficients.
+example :
+    let Λ := bchLocatorOn locF7 {0, 1, 4}
+    let S := bchSyndromePrefix locF7 1 3 (cwF7 + errF7)
+    let x := (locF7 1)⁻¹
+    Λ.derivative.eval x ≠ 0 ∧ ((Λ * S) %ₘ (Polynomial.X ^ 3)).eval x = 0 := by
+  have hne : ∀ i, locF7 i ≠ 0 := by decide
+  have hinj : Function.Injective locF7 := by decide
+  have hc : ∀ j < 3, ∑ i, cwF7 i * locF7 i ^ (1 + j) = 0 :=
+    fun j hj => zmod7_two_error_decode_witness.1 ⟨j, by omega⟩
+  obtain ⟨hd, hv⟩ := forney_formula_of_cover hne hinj (w := cwF7 + errF7) hc
+    {0, 1, 4} (by decide +kernel) (by decide) (i := 1) (by decide)
+  have hz : (cwF7 + errF7) 1 - cwF7 1 = 0 := by decide
+  rw [hz, eq_comm, mul_eq_zero, or_iff_left (inv_ne_zero hd),
+    mul_eq_zero, or_iff_right (mul_ne_zero (neg_ne_zero.mpr (hne 1))
+      (inv_ne_zero (pow_ne_zero 1 (hne 1))))] at hv
+  exact ⟨hd, hv⟩
+
 end CslibFrontierTests.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding
