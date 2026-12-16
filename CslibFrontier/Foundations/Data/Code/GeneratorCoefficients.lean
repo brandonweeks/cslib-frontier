@@ -45,6 +45,16 @@ theorem X_pow_add_wordToPolyF_coeff {g : F[X]} (hg : g.Monic) (hd : g.degree = r
   · rw [ite_eq_right h.ne', dite_eq_right h.not_gt, zero_add,
       coeff_eq_zero_of_natDegree_lt ((natDegree_eq_of_degree_eq_some hd).trans_lt h)]
 
+/-- A monic polynomial of degree equal to the number of distinct nodes is their nodal
+polynomial as soon as it vanishes at every node. -/
+theorem eq_nodal_of_monic {ι : Type*} {s : Finset ι} {v : ι → F} {g : F[X]}
+    (hinj : Set.InjOn v s) (hg : g.Monic) (hd : g.degree = s.card)
+    (he : ∀ j ∈ s, eval (v j) g = 0) : g = nodal s v := by
+  apply eq_of_degree_le_of_eval_index_eq s hinj hd.le (hd.trans degree_nodal.symm)
+    (hg.trans nodal_monic.symm)
+  intro j hj
+  rw [he j hj, eval_nodal_at_node hj]
+
 /-- A table of low coefficients is correct exactly when the monic polynomial it represents
 vanishes at each of the prescribed distinct roots. The check uses field operations only. -/
 theorem taps_eq_nodal_coeff_iff {ι : Type*} {s : Finset ι} {v : ι → F}
@@ -65,12 +75,8 @@ theorem taps_eq_nodal_coeff_iff {ι : Type*} {s : Finset ι} {v : ι → F}
     intro i hi
     rw [wordToPolyF_coeff, dite_eq_right hi.not_gt]
   have eq : X ^ r + wordToPolyF taps = nodal s v := by
-    apply eq_of_degree_le_of_eval_index_eq s hinj
-    · rw [degree_add_eq_left_of_degree_lt small, degree_X_pow, hs]
-    · rw [degree_add_eq_left_of_degree_lt small, degree_X_pow, hd]
-    · exact ((monic_X_pow r).add_of_left small).trans nodal_monic.symm
-    · intro j hj
-      rw [h j hj, eval_nodal_at_node hj]
+    exact eq_nodal_of_monic hinj ((monic_X_pow r).add_of_left small)
+      (by rw [degree_add_eq_left_of_degree_lt small, degree_X_pow, hs]) h
   ext i
   rw [← eq, coeff_add, coeff_X_pow, ite_eq_right i.isLt.ne, zero_add, wordToPolyF_coeff,
     dite_eq_left i.isLt]
