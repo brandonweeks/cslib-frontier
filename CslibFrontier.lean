@@ -4962,6 +4962,7 @@ public import CslibFrontier.Algorithms.Lean.Query.Arith.Karatsuba.Cost
 public import CslibFrontier.Computability.Circuit.Frontier.TensorNetwork.SixPartySelectors
 public import CslibFrontier.Computability.PCP.Encoded.Verifier.Repetition
 public import CslibFrontier.DataStructure.RMQ.WordRAM.FarachColtonBender
+public import CslibFrontier.Foundations.Data.BitString.DoublyEven
 public import CslibFrontier.Computability.Circuit.Boolean.Iteration.InputTime
 public import CslibFrontier.Foundations.Quantum.SymplecticCliffordConsumers
 public import CslibFrontier.DataStructure.StateTransition.ObliviousSequence
