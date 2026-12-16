@@ -488,6 +488,7 @@ public import CslibFrontier.Computability.PolyTime.CSP.Table
 public import CslibFrontier.Computability.Interactive.GKR.WordRounds
 public import CslibFrontier.Foundations.Analysis.Lattice.ExtremalSphericalDesigns
 public import CslibFrontier.Computability.Communication.Lifting.ParameterSpecialization
+public import CslibFrontier.Foundations.Data.Code.CyclicSyndromes
 public import CslibFrontier.Computability.LogSpaceDerandomization.NormalizedAtomRows.RootReserveOutput
 public import CslibFrontier.Logics.FirstOrder.Operator.DeterministicTransitiveClosure
 public import CslibFrontier.Crypto.Protocols.ObliviousRoutingPSI.Router
