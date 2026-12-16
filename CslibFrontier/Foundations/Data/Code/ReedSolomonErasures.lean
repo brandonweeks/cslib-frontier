@@ -132,7 +132,7 @@ theorem erasureBM_eq_locator (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injecti
   let D := disagreementsOutside E w c
   let U := E ∪ D
   let run := ErasureBMState.run (bchLocatorOn loc E) E.card S
-  have disj : Disjoint E D := disjoint_left.mpr fun i hi hd => (mem_filter.mp hd).2.1 hi
+  have disj := disjoint_disagreementsOutside E w c
   have hcard : U.card = E.card + D.card := card_union_of_disjoint disj
   change 2 * D.card + E.card ≤ r at budget
   suffices ∀ m, 2 * D.card ≤ m → m ≤ r - E.card →
@@ -206,17 +206,28 @@ theorem bmForneyWithErasures_eq {k : ℕ} (hinj : Function.Injective loc) (hx : 
   simp only [unscale]
   rw [reedSolomonErasureDecode_reedSolomonEncode_eq hinj.injOn size]
 
-private theorem shorten_bounds {m l : ℕ}
+/-- Punctures are disjoint from the lifted erasures, so every erased transmitted
+coordinate contributes one additional erasure in the full word. -/
+theorem card_erasures_shorten {m l : ℕ} (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m)
+    (E : Finset (Fin l)) :
+    ((univ.map kept)ᶜ ∪ E.map (sent.trans kept)).card = n - m + E.card := by
+  have hd : Disjoint (univ.map kept)ᶜ (E.map (sent.trans kept)) := by
+    refine disjoint_left.mpr fun i hi hj => ?_
+    obtain ⟨j, _, rfl⟩ := mem_map.mp hj
+    exact mem_compl.mp hi (mem_map.mpr ⟨sent j, mem_univ _, rfl⟩)
+  rw [card_union_of_disjoint hd, card_compl, card_map, card_map, card_univ,
+    Fintype.card_fin, Fintype.card_fin]
+
+/-- Restoring shortened coordinates and marking punctures as erasures preserves
+the exact positions of all non-erased errors, via the transmission embedding. -/
+theorem disagreementsOutside_shorten {α : Type*} [Zero α] [DecidableEq α] {m l : ℕ}
     (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m) (E : Finset (Fin l))
-    (rx : Fin l → F) {c : Fin n → F} {x : Fin l → F} (restore : extend sent x = c ∘ kept) :
-    let U := (univ.map kept)ᶜ ∪ E.map (sent.trans kept)
-    (disagreementsOutside U (extend kept (extend sent rx)) c).card ≤
-      (disagreementsOutside E rx x).card ∧ U.card ≤ n - m + E.card := by
-  dsimp only
-  constructor
-  · refine le_trans (card_le_card (t := (disagreementsOutside E rx x).map
-      (sent.trans kept)) ?_) (by rw [card_map])
-    intro i hi
+    (rx : Fin l → α) {c : Fin n → α} {x : Fin l → α} (restore : extend sent x = c ∘ kept) :
+    disagreementsOutside ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
+        (extend kept (extend sent rx)) c =
+      (disagreementsOutside E rx x).map (sent.trans kept) := by
+  apply Subset.antisymm
+  · intro i hi
     obtain ⟨_, hE, hne⟩ := mem_filter.mp hi
     have hkeep := not_not.mp (fun ha => hE (mem_union_left _ (mem_compl.mpr ha)))
     obtain ⟨j, _, rfl⟩ := mem_map.mp hkeep
@@ -229,9 +240,15 @@ private theorem shorten_bounds {m l : ℕ}
     · rw [extend_of_notMem sent rx (not_exists.mp hs), extend_of_notMem sent x
         (not_exists.mp hs)] at hne
       exact False.elim (hne rfl)
-  · have bound := card_union_le (univ.map kept)ᶜ (E.map (sent.trans kept))
-    rw [card_compl, card_map, card_map, card_univ, Fintype.card_fin, Fintype.card_fin] at bound
-    exact bound
+  · intro i hi
+    obtain ⟨a, ha, rfl⟩ := mem_map.mp hi
+    obtain ⟨_, he, hne⟩ := mem_filter.mp ha
+    refine mem_filter.mpr ⟨mem_univ _, ?_, ?_⟩
+    · rw [mem_union, mem_compl, mem_map' (sent.trans kept)]
+      exact not_or.mpr ⟨not_not.mpr (mem_map.mpr ⟨sent a, mem_univ _, rfl⟩), he⟩
+    · change extend kept _ (kept (sent a)) ≠ c (kept (sent a))
+      rw [extend_emb, extend_emb, ← Function.comp_apply (f := c) (g := kept), ← restore, extend_emb]
+      exact hne
 
 /-- Restore the known zeros along `sent`, treat the coordinates outside `kept` as
 punctures, and allow additional erasures in the transmitted word. The budget counts
@@ -244,9 +261,11 @@ theorem bmForneyWithErasures_eq_of_shorten {k m l : ℕ}
     (restore : extend sent x = c ∘ kept) (h : (disagreementsOutside E rx x).card ≤ t) :
     bmForneyWithErasures loc k t ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
       (extend kept (extend sent rx)) = c := by
-  obtain ⟨hd, hs⟩ := shorten_bounds kept sent E rx restore
+  have hs := card_erasures_shorten kept sent E
+  have hd := congrArg Finset.card (disagreementsOutside_shorten kept sent E rx restore)
+  rw [card_map] at hd
   have hmn : m ≤ n := by simpa using Fintype.card_le_of_embedding kept
-  exact bmForneyWithErasures_eq hinj hx (by omega) hc (hd.trans h)
+  exact bmForneyWithErasures_eq hinj hx (by omega) hc (hd.trans_le h)
 
 /-- Mixed decoding by the erasure-initialized recurrence on the original syndromes,
 reciprocal root search, and Forney correction. The decoder consumes all `r` checks and
@@ -309,7 +328,9 @@ theorem erasureBMDecode_eq_of_shorten {m l : ℕ}
     erasureBMDecode loc b r ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
       (extend kept (extend sent rx)) = c := by
   apply erasureBMDecode_eq hne hinj hc
-  obtain ⟨hd, hs⟩ := shorten_bounds kept sent E rx restore
+  have hs := card_erasures_shorten kept sent E
+  have hd := congrArg Finset.card (disagreementsOutside_shorten kept sent E rx restore)
+  rw [card_map] at hd
   omega
 
 end Cslib.Code

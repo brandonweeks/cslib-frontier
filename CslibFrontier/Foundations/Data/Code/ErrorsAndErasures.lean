@@ -30,6 +30,16 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ι → Type*} [∀ i, 
 @[expose] def disagreementsOutside (erased : Finset ι) (w x : ∀ i, β i) : Finset ι :=
   univ.filter fun i => i ∉ erased ∧ w i ≠ x i
 
+/-- With no erasures the error count is the ordinary Hamming distance. -/
+@[simp] theorem card_disagreementsOutside_empty (w x : ∀ i, β i) :
+    (disagreementsOutside ∅ w x).card = hammingDist w x := by
+  simp [disagreementsOutside, hammingDist]
+
+/-- The erased and erroneous coordinates contribute separately to the locator. -/
+theorem disjoint_disagreementsOutside (E : Finset ι) (w x : ∀ i, β i) :
+    Disjoint E (disagreementsOutside E w x) :=
+  disjoint_left.mpr fun _ hi hd => (mem_filter.mp hd).2.1 hi
+
 /-- Every incorrect symbol lies in the union of erasures and observed disagreements. -/
 theorem mem_union_disagreementsOutside_of_ne (E : Finset ι) {w c : ∀ i, β i} (i : ι)
     (hi : w i ≠ c i) : i ∈ E ∪ disagreementsOutside E w c := by
