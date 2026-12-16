@@ -32,8 +32,9 @@ from `CslibFrontier.Probability.BitString.BinarySymmetricChannel`.
 * `Cslib.BitString.exists_isNearestDecoder`: finite nonempty message sets admit a decoder.
 * `Cslib.BitString.IsNearestDecoder.leftInverse`: injective codewords decode correctly.
 * `Cslib.BitString.IsNearestDecoder.mem_nearestMessages`: the chosen message is a minimizer.
-* `Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`: a nearest-codeword decoder corrects
-  up to `t` errors when the sent codeword is more than `2 t` from every other codeword.
+* `Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`: unique decoding below half the
+  distance between distinct messages.
+* `Cslib.BitString.nearestMessages_eq_singleton`: in this radius there are no ties.
 -/
 
 public section
@@ -58,16 +59,25 @@ theorem IsNearestDecoder.leftInverse {E : M → ι → Bool} {D : (ι → Bool) 
     (hD : IsNearestDecoder E D) (hE : Function.Injective E) : Function.LeftInverse D E :=
   fun m => hE (hammingDist_eq_zero.mp (Nat.le_zero.mp ((hD (E m) m).trans_eq (hammingDist_self _))))
 
-/-- **Unique decoding by a nearest-codeword decoder.** If the codeword of `m` is more than `2 t`
-away from the codeword of every other message, a nearest-codeword decoder recovers `m` from every
-word within distance `t` of that codeword, however it breaks ties. -/
+/-- If the received word is within `t` of one codeword and that codeword is more than
+`2 * t` from every competitor, it is strictly closer than each competitor. -/
+theorem hammingDist_lt_of_two_mul_lt {E : M → ι → Bool} {y : ι → Bool} {m : M} {t : ℕ}
+    (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
+    (hy : hammingDist y (E m) ≤ t) {a : M} (ha : m ≠ a) :
+    hammingDist y (E m) < hammingDist y (E a) := by
+  have := (hsep a ha).trans_le (hammingDist_triangle_left _ _ y)
+  omega
+
+/-- A nearest decoder recovers the transmitted message within half the minimum distance
+(strictly), regardless of its rule for breaking ties. -/
 theorem IsNearestDecoder.eq_of_hammingDist_le {E : M → ι → Bool} {D : (ι → Bool) → M}
-    (hD : IsNearestDecoder E D) {m : M} {t : ℕ}
-    (hsep : ∀ a, a ≠ m → 2 * t < hammingDist (E m) (E a)) {y : ι → Bool}
-    (hy : hammingDist (E m) y ≤ t) : D y = m := by
+    (hD : IsNearestDecoder E D) {y : ι → Bool} {m : M} {t : ℕ}
+    (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
+    (hy : hammingDist y (E m) ≤ t) : D y = m := by
   by_contra hne
-  exact (ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep _ hne) hy).not_ge
-    ((hD y m).trans hy)
+  apply (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge
+  rw [hammingDist_comm y, hammingDist_comm y]
+  exact hD y m
 
 variable [Fintype M]
 
@@ -92,5 +102,36 @@ theorem hammingDist_eq_of_mem_nearestMessages {E : M → ι → Bool} {y : ι �
     (hm : m ∈ nearestMessages E y) (hm' : m' ∈ nearestMessages E y) :
     hammingDist (E m) y = hammingDist (E m') y :=
   le_antisymm (mem_nearestMessages.mp hm m') (mem_nearestMessages.mp hm' m)
+
+/-- The set of all nearest messages is a singleton in the unique decoding radius. -/
+theorem nearestMessages_eq_singleton {E : M → ι → Bool} {y : ι → Bool} {m : M} {t : ℕ}
+    (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
+    (hy : hammingDist y (E m) ≤ t) : nearestMessages E y = {m} := by
+  ext a
+  rw [mem_nearestMessages, Finset.mem_singleton]
+  constructor
+  · intro h
+    by_contra hne
+    apply (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge
+    rw [hammingDist_comm y, hammingDist_comm y]
+    exact h m
+  · rintro rfl b
+    by_cases he : a = b
+    · rw [he]
+    rw [hammingDist_comm _ y, hammingDist_comm (E b)]
+    exact (hammingDist_lt_of_two_mul_lt hsep hy he).le
+
+/-- Choosing the least nearest message breaks ties by message order. This formulation
+can be checked by comparing against each candidate in a single pass. -/
+theorem isLeast_nearestMessages_iff [Preorder M] {E : M → ι → Bool} {y : ι → Bool} {m : M} :
+    IsLeast (nearestMessages E y : Set M) m ↔
+      ∀ a, hammingDist y (E m) ≤ hammingDist y (E a) ∧
+        (hammingDist y (E a) ≤ hammingDist y (E m) → m ≤ a) := by
+  simp only [IsLeast, Finset.mem_coe, mem_nearestMessages, mem_lowerBounds,
+    hammingDist_comm y]
+  constructor
+  · rintro ⟨best, least⟩ a
+    exact ⟨best a, fun h => least a (fun b => h.trans (best b))⟩
+  · exact fun h => ⟨fun a => (h a).1, fun a ha => (h a).2 (ha m)⟩
 
 end Cslib.BitString
