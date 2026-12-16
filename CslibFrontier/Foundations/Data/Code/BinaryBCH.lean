@@ -39,9 +39,7 @@ theorem bch_bound {E : Type*} [Field E] {k p : ℕ} (hp : p ≠ 0) (ι : ZMod 2 
     {m : BitVec k} (hm : m ≠ 0#k) :
     δ ≤ weight (equivBitVec.symm (encode hp m)) := by
   have hn : 0 < k + p.log2 := Nat.add_pos_left (BitVec.length_pos_of_ne hm) _
-  obtain ⟨hpow, hmin⟩ := (orderOf_eq_iff hn).mp hα
-  have prim : IsPrimitiveRootOfOrder α (k + p.log2) :=
-    ⟨hpow, fun i hi hlt => hmin i hlt hi⟩
+  have prim := (IsPrimitiveRootOfOrder.iff_orderOf_eq hn).mpr hα
   have ne : toZModSpace _ (equivBitVec.symm (encode hp m)) ≠ 0 := by
     rw [ne_eq, map_eq_zero_iff _ (toZModSpace _).injective, Equiv.symm_apply_eq, equivBitVec_zero]
     intro h
