@@ -6649,6 +6649,7 @@ public import CslibFrontier.Logics.FirstOrder.Interpretation.Encoding
 public import CslibFrontier.Foundations.Probability.Gaussian.CarberyWrightMultivariate
 public import CslibFrontier.Computability.Complexity.Classes.TimeSpace.TapePacket.Descriptors
 public import CslibFrontier.Crypto.Protocols.MPC.BeaverSquaring
+public import CslibFrontier.Foundations.Data.Code.BinaryBCH
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.MatMap
 public import CslibFrontier.Computability.Pebbling.PaulTarjanCeloni
 public import CslibFrontier.DataStructure.Dictionary.WordRAM.ResizableSuccinctWhp.LargeEpochShadowCommitProg
