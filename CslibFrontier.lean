@@ -7778,6 +7778,7 @@ public import CslibFrontier.Foundations.Data.BitString.FunctionTables
 public import CslibFrontier.Computability.Complexity.Classes.TimeSpace.SATCrossingSequence
 public import CslibFrontier.GameTheory.Network.IMM.FinalScale
 public import CslibFrontier.Computability.Circuit.Arithmetic.Separation.TwoCases.Rank
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.BoundedBerlekampMassey
 public import CslibFrontier.Computability.GenericRAM.Simulation.Finite
 public import CslibFrontier.Crypto.Protocols.UC.Quantum.Worlds
 public import CslibFrontier.Computability.LogSpaceDerandomization.RootMetric.ConditionalWalk
