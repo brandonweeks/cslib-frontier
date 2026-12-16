@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ErasureBerlekampMassey
 public import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
 public import CslibFrontier.Foundations.Data.Code.Linear
@@ -22,6 +23,10 @@ Multiplying the syndrome by the locator of a set of known erasures and dropping 
 coefficient per erasure gives the syndromes of a scaled word. The scale at a coordinate
 is the product of its differences from the erased evaluation points. It vanishes exactly
 at the erasures when the points are distinct.
+
+Initializing both register polynomials with the erasure locator gives
+the combined locator directly. Forney correction then recovers the full word using
+only consecutive checks, without interpolation.
 
 For a full orbit of roots of unity, Berlekamp–Massey and Forney correct this scaled word.
 Division at the surviving positions and interpolation then recover the entire codeword.
@@ -77,17 +82,99 @@ theorem isAlternantBCHWord_scaleErasures {c : Fin n → F} (E : Finset (Fin n))
 
 variable [DecidableEq F]
 
+/-- Scaling removes precisely the marked positions from the disagreement set. -/
+theorem support_scaleErasures (hinj : Function.Injective loc) (E : Finset (Fin n))
+    (w c : Fin n → F) :
+    (univ.filter fun i => (scaleErasures loc E w - scaleErasures loc E c) i ≠ 0) =
+      disagreementsOutside E w c := by
+  refine filter_congr fun i _ => ?_
+  rw [Pi.sub_apply, sub_ne_zero]
+  by_cases hi : i ∈ E
+  · simp [scaleErasures, eval_nodal_at_node hi, hi]
+  simp [scaleErasures, hi, mul_left_inj' (scale_ne_zero hinj hi)]
+
 /-- The distance of the scaled words counts precisely the disagreements outside the erasures. -/
 theorem hammingDist_scaleErasures (hinj : Function.Injective loc) (E : Finset (Fin n))
     (w c : Fin n → F) :
     hammingDist (scaleErasures loc E w) (scaleErasures loc E c) =
       (disagreementsOutside E w c).card := by
-  unfold hammingDist disagreementsOutside
-  congr 1
-  refine filter_congr fun i _ => ?_
-  by_cases hi : i ∈ E
-  · simp [scaleErasures, eval_nodal_at_node hi, hi]
-  simp [scaleErasures, hi, mul_left_inj' (scale_ne_zero hinj hi)]
+  simpa only [hammingDist, Pi.sub_apply, sub_ne_zero] using
+    congrArg Finset.card (support_scaleErasures hinj E w c)
+
+omit [DecidableEq F] in
+private theorem discrepancy_zero_of_cover {S : F[X]} {w c : Fin n → F}
+    (hS : ∀ k < r, S.coeff k = ∑ i, w i * loc i ^ (b + k))
+    (hc : ∀ k < r, ∑ i, c i * loc i ^ (b + k) = 0)
+    (U : Finset (Fin n)) (cover : ∀ i, w i ≠ c i → i ∈ U)
+    {k : ℕ} (lo : U.card ≤ k) (hi : k < r) : (bchLocatorOn loc U * S).coeff k = 0 := by
+  classical
+  have eq : scaleErasures loc U w = scaleErasures loc U c := by
+    funext i
+    by_cases he : w i = c i
+    · rw [scaleErasures, scaleErasures, he]
+    simp [scaleErasures, eval_nodal_at_node (cover i he)]
+  have hz (j : ℕ) (hj : j < r) : (0 : F[X]).coeff j = ∑ i, c i * loc i ^ (b + j) := by
+    rw [coeff_zero, hc j hj]
+  rw [← Nat.add_sub_of_le lo, coeff_locator_mul_syndrome hS U _ (by omega), eq,
+    ← coeff_locator_mul_syndrome hz U _ (by omega), mul_zero, coeff_zero]
+
+omit [Field F] in
+private theorem cover_errors (E : Finset (Fin n)) {w c : Fin n → F} (i : Fin n)
+    (hi : w i ≠ c i) : i ∈ E ∪ disagreementsOutside E w c := by
+  by_cases h : i ∈ E
+  · exact mem_union_left _ h
+  exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, h, hi⟩)
+
+/-- Starting with the known erasures and consuming every remaining check gives the
+locator of their union with the unknown errors. This includes erased positions with
+zero error magnitude and permits any surplus of checks, odd or even. -/
+theorem erasureBM_eq_locator (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc)
+    {w c : Fin n → F} {S : F[X]} (E : Finset (Fin n))
+    (hS : ∀ k < r, S.coeff k = ∑ i, w i * loc i ^ (b + k))
+    (hc : ∀ k < r, ∑ i, c i * loc i ^ (b + k) = 0)
+    (budget : 2 * (disagreementsOutside E w c).card + E.card ≤ r) :
+    let U := E ∪ disagreementsOutside E w c
+    let st := ErasureBMState.run (bchLocatorOn loc E) E.card S (r - E.card)
+    st.len = U.card ∧ st.locator = bchLocatorOn loc U := by
+  let D := disagreementsOutside E w c
+  let U := E ∪ D
+  let run := ErasureBMState.run (bchLocatorOn loc E) E.card S
+  have disj : Disjoint E D := disjoint_left.mpr fun i hi hd => (mem_filter.mp hd).2.1 hi
+  have hcard : U.card = E.card + D.card := card_union_of_disjoint disj
+  change 2 * D.card + E.card ≤ r at budget
+  suffices ∀ m, 2 * D.card ≤ m → m ≤ r - E.card →
+      (run m).len = U.card ∧ (run m).locator = bchLocatorOn loc U from
+    this _ (by omega) le_rfl
+  intro m hmin
+  induction m, hmin using Nat.le_induction with
+  | base =>
+    intro _
+    let e := scaleErasures loc E w - scaleErasures loc E c
+    let syn := fun j => (bchLocatorOn loc E * S).coeff (E.card + j)
+    have he : cyclicWordWeight e = D.card := congrArg Finset.card (support_scaleErasures hinj E w c)
+    have hs := isAlternantBCHWord_scaleErasures E hc budget
+    obtain ⟨hlen, hconn, _⟩ := berlekampMassey_eq_locator_evaluator loc hne hinj b D.card
+      hs he.le (syn := syn) (fun j hj => by
+        unfold e syn
+        rw [add_sub_cancel, coeff_locator_mul_syndrome hS E j (by omega)])
+    have hpoly : (berlekampMasseyLFSR syn (2 * D.card)).connectionPoly = bchLocatorOn loc D := by
+      ext j
+      rw [LFSRConfig.coeff_connectionPoly, hconn, bchErrorLocator,
+        show (univ.filter fun i => e i ≠ 0) = D from support_scaleErasures hinj E w c]
+    unfold run
+    rw [ErasureBMState.run_eq]
+    change E.card + (berlekampMasseyLFSR syn _).len = U.card ∧
+      bchLocatorOn loc E * (berlekampMasseyLFSR syn _).connectionPoly = bchLocatorOn loc U
+    rw [hlen, he, hcard, hpoly, bchLocatorOn, bchLocatorOn, bchLocatorOn, prod_union disj]
+    exact ⟨rfl, rfl⟩
+  | succ m hm ih =>
+    intro h
+    obtain ⟨hlen, hloc⟩ := ih (by omega)
+    have hz := discrepancy_zero_of_cover hS hc U (cover_errors E)
+      (k := E.card + m) (by omega) (by omega)
+    change (ErasureBMState.step _ _ _ (run m)).len = _ ∧
+      (ErasureBMState.step _ _ _ (run m)).locator = _
+    simp [ErasureBMState.step, hloc, hz, hlen]
 
 /-- Decode a code of dimension `k` and an unknown-error budget `t`. Interpolate from the
 corrected surviving symbols, so erased message coordinates are recovered as well. -/
@@ -126,20 +213,16 @@ theorem bmForneyWithErasures_eq {k : ℕ} (hinj : Function.Injective loc) (hx : 
   simp only [unscale]
   rw [reedSolomonErasureDecode_reedSolomonEncode_eq hinj.injOn size]
 
-/-- Restore the known zeros along `sent`, treat the coordinates outside `kept` as
-punctures, and allow additional erasures in the transmitted word. The budget counts
-only these additional erasures against the redundancy remaining after puncturing. -/
-theorem bmForneyWithErasures_eq_of_shorten {k m l : ℕ}
-    (hinj : Function.Injective loc) (hx : ∀ i, loc i ^ n = 1)
-    (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m)
-    {E : Finset (Fin l)} (budget : 2 * t + E.card + k ≤ m)
-    {c : Fin n → F} (hc : c ∈ reedSolomon loc k) {x rx : Fin l → F}
-    (restore : extend sent x = c ∘ kept) (h : (disagreementsOutside E rx x).card ≤ t) :
-    bmForneyWithErasures loc k t ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
-      (extend kept (extend sent rx)) = c := by
-  apply bmForneyWithErasures_eq hinj hx _ hc
+private theorem shorten_bounds {m l : ℕ}
+    (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m) (E : Finset (Fin l))
+    (rx : Fin l → F) {c : Fin n → F} {x : Fin l → F} (restore : extend sent x = c ∘ kept) :
+    let U := (univ.map kept)ᶜ ∪ E.map (sent.trans kept)
+    (disagreementsOutside U (extend kept (extend sent rx)) c).card ≤
+      (disagreementsOutside E rx x).card ∧ U.card ≤ n - m + E.card := by
+  dsimp only
+  constructor
   · refine le_trans (card_le_card (t := (disagreementsOutside E rx x).map
-      (sent.trans kept)) ?_) (by rwa [card_map])
+      (sent.trans kept)) ?_) (by rw [card_map])
     intro i hi
     obtain ⟨_, hE, hne⟩ := mem_filter.mp hi
     have hkeep := not_not.mp (fun ha => hE (mem_union_left _ (mem_compl.mpr ha)))
@@ -155,7 +238,68 @@ theorem bmForneyWithErasures_eq_of_shorten {k m l : ℕ}
       exact False.elim (hne rfl)
   · have bound := card_union_le (univ.map kept)ᶜ (E.map (sent.trans kept))
     rw [card_compl, card_map, card_map, card_univ, Fintype.card_fin, Fintype.card_fin] at bound
-    have hmn : m ≤ n := by simpa using Fintype.card_le_of_embedding kept
-    omega
+    exact bound
+
+/-- Restore the known zeros along `sent`, treat the coordinates outside `kept` as
+punctures, and allow additional erasures in the transmitted word. The budget counts
+only these additional erasures against the redundancy remaining after puncturing. -/
+theorem bmForneyWithErasures_eq_of_shorten {k m l : ℕ}
+    (hinj : Function.Injective loc) (hx : ∀ i, loc i ^ n = 1)
+    (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m)
+    {E : Finset (Fin l)} (budget : 2 * t + E.card + k ≤ m)
+    {c : Fin n → F} (hc : c ∈ reedSolomon loc k) {x rx : Fin l → F}
+    (restore : extend sent x = c ∘ kept) (h : (disagreementsOutside E rx x).card ≤ t) :
+    bmForneyWithErasures loc k t ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
+      (extend kept (extend sent rx)) = c := by
+  obtain ⟨hd, hs⟩ := shorten_bounds kept sent E rx restore
+  have hmn : m ≤ n := by simpa using Fintype.card_le_of_embedding kept
+  exact bmForneyWithErasures_eq hinj hx (by omega) hc (hd.trans h)
+
+/-- Mixed decoding by the erasure-initialized recurrence on the original syndromes,
+reciprocal root search, and Forney correction. The decoder consumes all `r` checks and
+does not need an estimate of the number of unknown errors. -/
+@[expose] noncomputable def erasureBMDecode (loc : Fin n → F) (b r : ℕ)
+    (E : Finset (Fin n)) (w : Fin n → F) : Fin n → F :=
+  let S := bchSyndromePrefix loc b r w
+  let Λ := (ErasureBMState.run (bchLocatorOn loc E) E.card S (r - E.card)).locator
+  let Ω := (Λ * S) %ₘ (X ^ r)
+  fun i =>
+    let x := (loc i)⁻¹
+    if Λ.eval x = 0 then
+      w i - (-loc i * (loc i ^ b)⁻¹ * Ω.eval x * (Λ.derivative.eval x)⁻¹)
+    else w i
+
+/-- Direct recovery with consecutive parity checks. The erasures need not be errors,
+and every received value at an erased position is allowed. -/
+theorem erasureBMDecode_eq (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc)
+    {w c : Fin n → F} {E : Finset (Fin n)}
+    (hc : ∀ j < r, ∑ i, c i * loc i ^ (b + j) = 0)
+    (budget : 2 * (disagreementsOutside E w c).card + E.card ≤ r) :
+    erasureBMDecode loc b r E w = c := by
+  let U := E ∪ disagreementsOutside E w c
+  have size : U.card ≤ r := (card_union_le _ _).trans (by omega)
+  have hloc := (erasureBM_eq_locator hne hinj E
+    (fun _ hj => bchSyndromePrefix_coeff loc b r w hj) hc budget).2
+  funext i
+  simp only [erasureBMDecode, hloc, bchLocatorOn_eval_inv_eq_zero_iff hne hinj]
+  by_cases hi : i ∈ U
+  · rw [ite_eq_left hi, ← (forney_formula_of_cover hne hinj hc U (cover_errors E) size hi).2,
+      sub_sub_cancel]
+  rw [ite_eq_right hi]
+  exact not_ne_iff.mp fun h => hi (cover_errors E i h)
+
+/-- Direct mixed decoding after restoring shortened zeros and designating punctured
+positions as erasures. Only the redundancy remaining after puncturing is available. -/
+theorem erasureBMDecode_eq_of_shorten {m l : ℕ}
+    (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc)
+    (kept : Fin m ↪ Fin n) (sent : Fin l ↪ Fin m) {E : Finset (Fin l)}
+    {c : Fin n → F} (hc : ∀ j < r, ∑ i, c i * loc i ^ (b + j) = 0)
+    {x rx : Fin l → F} (restore : extend sent x = c ∘ kept)
+    (budget : 2 * (disagreementsOutside E rx x).card + E.card + (n - m) ≤ r) :
+    erasureBMDecode loc b r ((univ.map kept)ᶜ ∪ E.map (sent.trans kept))
+      (extend kept (extend sent rx)) = c := by
+  apply erasureBMDecode_eq hne hinj hc
+  obtain ⟨hd, hs⟩ := shorten_bounds kept sent E rx restore
+  omega
 
 end Cslib.Code
