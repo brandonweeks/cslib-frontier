@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.BerlekampWelch.Shortening
+public import CslibFrontier.Foundations.Data.Code.ReedSolomonErasures
+import CslibFrontier.Foundations.Data.Code.SystematicDistance
+
+/-!
+# Systematic Reed–Solomon codes with leading shortening and trailing puncturing
+
+In a length-`N` word, omit a known zero prefix, send all `k` message symbols, and send
+only enough parity to make `n` transmitted symbols. The resulting code has distance
+`n - k + 1` for nonempty messages. The same geometry supports two decoding conventions:
+Berlekamp–Welch uses only retained evaluation points, while erasure-initialized
+Berlekamp–Massey uses all points and counts punctures as erasures.
+-/
+
+public section
+
+namespace Cslib.Code
+
+/-- A length-`N` systematic code shortened to `k` data symbols and punctured to length `n`. -/
+structure ReedSolomonLayout (N k n : ℕ) where
+  /-- Number of parity symbols before puncturing. -/
+  parity : ℕ
+  /-- The data and all original parity symbols fit in the full word. -/
+  fits : k + parity ≤ N
+  /-- Only parity symbols may be punctured. -/
+  data_le : k ≤ n
+  /-- The transmitted block contains no padding. -/
+  sent_le : n ≤ k + parity
+
+namespace ReedSolomonLayout
+
+variable {N k n : ℕ} (p : ReedSolomonLayout N k n) {F : Type*}
+
+/-- Number of omitted leading zeros. -/
+@[expose] def zeros := N - (k + p.parity)
+
+theorem length_le : p.zeros + n ≤ N := by
+  unfold zeros
+  have := p.fits
+  have := p.sent_le
+  omega
+
+/-- Twice the transmitted correction radius fits in the redundancy after puncturing. -/
+theorem budget : 2 * ((n - k) / 2) + (N - p.parity) ≤ p.zeros + n := by
+  unfold zeros
+  have := p.fits
+  have := p.data_le
+  omega
+
+/-- Select the transmitted interval between the zero prefix and the punctures. -/
+@[expose] def project (c : Fin N → F) : Fin n → F :=
+  c ∘ Fin.castLE p.length_le ∘ Fin.natAdd p.zeros
+
+/-- Insert the known zeros, leaving the punctured tail absent. -/
+@[expose] noncomputable def restore [Zero F] (w : Fin n → F) : Fin (p.zeros + n) → F :=
+  extend (Fin.natAddEmb p.zeros) w
+
+/-- Restoring a transmitted block recovers precisely the unpunctured prefix. -/
+theorem restore_project [Zero F] {c : Fin N → F} (hz : ∀ i : Fin N, i.val < p.zeros → c i = 0) :
+    p.restore (p.project c) = c ∘ Fin.castLE p.length_le := by
+  refine funext (Fin.addCases (fun i => ?_) (fun i => ?_))
+  · rw [Function.comp_apply, hz _ i.isLt]
+    exact extend_of_notMem _ _ fun j => by simp [Fin.ext_iff]; omega
+  · exact extend_emb (Fin.natAddEmb p.zeros) (p.project c) i
+
+variable [Field F] {x : Fin N → F}
+
+/-- Puncturing preserves the evaluation polynomial on retained points. -/
+theorem restore_mem {c : Fin N → F} (hc : c ∈ reedSolomon x (N - p.parity))
+    (hz : ∀ i : Fin N, i.val < p.zeros → c i = 0) :
+    p.restore (p.project c) ∈ reedSolomon (x ∘ Fin.castLE p.length_le) (N - p.parity) := by
+  obtain ⟨q, hq, eq⟩ := mem_reedSolomon.mp hc
+  rw [p.restore_project hz, ← eq]
+  exact eval_mem_reedSolomon _ hq
+
+variable [DecidableEq F]
+
+/-- A systematic family in the shortened subcode achieves the Singleton bound after
+any number of trailing parity symbols are punctured. -/
+theorem minDist_project (hx : Function.Injective x) (hk : 0 < k)
+    {enc : (Fin k → F) → Fin N → F} (hc : ∀ m, enc m ∈ reedSolomon x (N - p.parity))
+    (hz : ∀ m i, i.val < p.zeros → enc m i = 0)
+    (hs : ∀ m i, p.project (enc m) (Fin.castLE p.data_le i) = m i) :
+    minDist (Set.range (fun m => p.project (enc m))) = ((n - k + 1 : ℕ) : ℕ∞) := by
+  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+  have hd : Fintype.card (Fin (p.zeros + n)) - (N - p.parity) =
+      Fintype.card (Fin n) - Fintype.card (Fin k) := by
+    simp only [Fintype.card_fin]
+    unfold zeros
+    have := p.fits
+    have := p.data_le
+    omega
+  have h := minDist_range_of_systematic_of_mem_shorten_reedSolomon
+    (enc := fun m => p.project (enc m)) (Fin.castLEEmb p.data_le) hs
+    (hx.comp (Fin.castLE_injective p.length_le)) (Fin.natAddEmb p.zeros) hd
+    (fun m => p.restore_mem (hc m) (hz m))
+  rwa [Fintype.card_fin, Fintype.card_fin] at h
+
+/-- Accept a Berlekamp–Welch result only with the required zero prefix and message. -/
+@[expose] def Decoded (x : Fin N → F) (w : Fin n → F) (m : Fin k → F) : Prop :=
+  ∃ c, berlekampWelchEval (x ∘ Fin.castLE p.length_le) ((n - k) / 2) (N - p.parity)
+      (p.restore w) = some c ∧
+    (∀ i : Fin p.zeros, c (Fin.castAdd n i) = 0) ∧
+    ∀ j : Fin k, c (Fin.natAdd p.zeros (Fin.castLE p.data_le j)) = m j
+
+/-- The acceptance test is exact at the transmitted unique-decoding radius. -/
+theorem decoded_iff (hx : Function.Injective x) {c : Fin N → F}
+    (hc : c ∈ reedSolomon x (N - p.parity)) (hz : ∀ i, i.val < p.zeros → c i = 0)
+    {m : Fin k → F} (hs : ∀ i, p.project c (Fin.castLE p.data_le i) = m i) (w : Fin n → F) :
+    p.Decoded x w m ↔ hammingDist w (p.project c) ≤ (n - k) / 2 :=
+  berlekampWelchEval_shortened_iff (hx.comp (Fin.castLE_injective p.length_le)) p.budget
+    p.data_le (by unfold zeros; have := p.fits; omega) (p.restore_mem hc hz) hs w
+
+/-- Recover the full word from transmitted errors and erasures. Only errors and erasures
+among the transmitted positions count against the remaining `n - k` parity symbols. -/
+theorem erasureBMDecode_project {b : ℕ} (hne : ∀ i, x i ≠ 0) (hx : Function.Injective x)
+    {c : Fin N → F} (hc : ∀ j < p.parity, ∑ i, c i * x i ^ (b + j) = 0)
+    (hz : ∀ i, i.val < p.zeros → c i = 0) {w : Fin n → F} {E : Finset (Fin n)}
+    (h : 2 * (disagreementsOutside E w (p.project c)).card + E.card ≤ n - k) :
+    let kept := Fin.castLEEmb p.length_le
+    let positions := (Fin.natAddEmb p.zeros).trans kept
+    erasureBMDecode x b p.parity ((Finset.univ.map kept)ᶜ ∪ E.map positions)
+      (extend kept (p.restore w)) = c := by
+  apply erasureBMDecode_eq_of_shorten hne hx (Fin.castLEEmb p.length_le)
+    (Fin.natAddEmb p.zeros) hc (p.restore_project hz)
+  have := p.fits
+  have := p.data_le
+  have := p.sent_le
+  unfold zeros
+  omega
+
+end ReedSolomonLayout
+
+end Cslib.Code
