@@ -36,9 +36,20 @@ variable {p k t : ℕ} (hp : p ≠ 0)
 theorem card_codewords (k : ℕ) : (codewords hp k).card = 2 ^ k := by
   rw [codewords, card_image_of_injective, card_univ, Fintype.card_fin]
   intro i j he
-  have eq := equivBitVec.symm.injective he
-  exact congrArg BitVec.toFin (show BitVec.ofFin i = BitVec.ofFin j from
-    by rw [← systematic hp (BitVec.ofFin i), ← systematic hp (BitVec.ofFin j), eq])
+  exact congrArg BitVec.toFin (encode_injective hp (equivBitVec.symm.injective he))
+
+/-- When the coefficient vector is mapped into a nontrivial semiring, testing its
+systematic coordinates for nonzero recovers the original message. -/
+theorem systematic_map {R : Type*} [Semiring R] [Nontrivial R] [DecidableEq R]
+    (ι : ZMod 2 →+* R) (m : BitVec k) :
+    let c := toZModSpace _ (equivBitVec.symm (encode hp m))
+    equivBitVec (sliceBits (fun i => decide (ι (c i) ≠ 0)) p.log2 k) = m := by
+  have bit (b : Bool) : decide (ι (bitEquiv.symm b) ≠ 0) = b := by
+    cases b <;> simp
+  let w := equivBitVec.symm (encode hp m)
+  have h : (fun i => decide (ι (toZModSpace _ w i) ≠ 0)) = w := funext fun _ => bit _
+  dsimp only
+  rw [h, equivBitVec_sliceBits, Equiv.apply_symm_apply, systematic]
 
 /-- A lower bound on nonzero weights controls all pairwise distances. -/
 theorem le_hammingDist_of_weight {δ : ℕ}
