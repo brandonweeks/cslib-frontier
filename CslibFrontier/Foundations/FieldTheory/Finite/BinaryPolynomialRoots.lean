@@ -10,7 +10,8 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.FieldTheory.Finite.CodeArithmetic
 public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomial
-public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.Algebra.Polynomial.CoeffList
+import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Field.ZMod
@@ -29,23 +30,40 @@ namespace Cslib
 
 open Polynomial
 
+/-- Horner evaluation for a low-degree-first list of binary extension-field coordinates.
+Each entry codes a polynomial over the binary field, interpreted modulo `p`. -/
+@[expose] def evalModCoeffs (l : List ℕ) (x p : ℕ) : ℕ :=
+  l.foldr (fun a b => a ^^^ modCode (mulCode b x) p) 0
+
+/-- Arithmetic on the codes computes the value of the coefficient list in the quotient. -/
+theorem mk_polyOfCode_evalModCoeffs (l : List ℕ) (x p : ℕ) :
+    AdjoinRoot.mk (polyOfCode p) (polyOfCode (evalModCoeffs l x p)) =
+      eval (AdjoinRoot.mk (polyOfCode p) (polyOfCode x))
+        (ofCoeffList (l.map fun a => AdjoinRoot.mk (polyOfCode p) (polyOfCode a))) := by
+  unfold evalModCoeffs
+  induction l with
+  | nil => simp [polyOfCode_zero]
+  | cons a l ih =>
+    rw [List.foldr_cons, polyOfCode_xor, map_add, mk_polyOfCode_modCode, polyOfCode_mulCode,
+      map_mul, ih, List.map_cons, ofCoeffList_cons, eval_add, eval_C, eval_mul, eval_X, mul_comm]
+
 /-- Evaluate the binary polynomial coded by `g` at the residue of `x` modulo `p`.
 The low bit is the constant term. Each Horner step reduces the product modulo `p`. -/
 @[expose] def evalModCode (g x p : ℕ) : ℕ :=
-  g.bits.foldr (fun b a => b.toNat ^^^ modCode (mulCode x a) p) 0
+  evalModCoeffs (g.bits.map Bool.toNat) x p
 
 /-- Horner evaluation represents polynomial evaluation in the quotient, even when the
 modulus is reducible. -/
 theorem mk_polyOfCode_evalModCode (g x p : ℕ) (ι : ZMod 2 →+* AdjoinRoot (polyOfCode p)) :
     AdjoinRoot.mk (polyOfCode p) (polyOfCode (evalModCode g x p)) =
       eval₂ ι (AdjoinRoot.mk (polyOfCode p) (polyOfCode x)) (polyOfCode g) := by
-  rw [evalModCode, ← polyOfBits_bits g]
-  induction g.bits with
-  | nil => simp [polyOfBits_nil, polyOfCode_zero]
-  | cons b l ih =>
-    rw [List.foldr_cons, polyOfCode_xor, map_add, mk_polyOfCode_modCode, polyOfCode_mulCode,
-      map_mul, ih, polyOfBits_cons, eval₂_add, eval₂_C, eval₂_mul, eval₂_X]
+  rw [evalModCode, mk_polyOfCode_evalModCoeffs, ← polyOfBits_bits g, polyOfBits,
+    ← eval_map, map_ofCoeffList, List.map_map, List.map_map]
+  have eq : (fun a => AdjoinRoot.mk (polyOfCode p) (polyOfCode a)) ∘ Bool.toNat =
+      ι ∘ BitString.bitEquiv.symm := by
+    funext b
     cases b <;> simp [polyOfCode_zero, polyOfCode_one]
+  rw [eq]
 
 /-- A zero remainder certifies a root at a specified power of the residue of `X`. -/
 theorem eval₂_root_pow_of_evalModCode_eq_zero {f : (ZMod 2)[X]} {p g i : ℕ}
