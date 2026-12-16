@@ -51,6 +51,8 @@ keeps its clients.
   `b ^ e` modulo `p`, and it is `1` exactly when `b ^ e = 1` in `AdjoinRoot (polyOfCode p)`.
 * `Cslib.BinaryField.val_equivFin_add`, `Cslib.BinaryField.val_equivFin_mul` and
   `Cslib.BinaryField.val_equivFin_pow`: field operations in polynomial coordinates.
+  `Cslib.BinaryField.val_equivFin_mul_root` specializes multiplication by the root to
+  one left shift and a conditional XOR.
   `Cslib.BinaryField.val_equivFin_mul_of_reduce` also permits specialized reduction algorithms.
 -/
 
@@ -282,13 +284,51 @@ theorem val_equivFin_mul_of_reduce {n : ℕ} (hn : n ≠ 0) (red : ℕ → ℕ)
 variable {w p : ℕ} (hw : w ≠ 0) (hp : leastIrreducible w = polyOfCode p)
 
 include hw hp in
-private theorem modCode_lt_width (a : ℕ) : modCode a p < 2 ^ w := by
+private theorem modulus_log2 : p ≠ 0 ∧ p.log2 = w := by
   have hn : p ≠ 0 := by
     rintro rfl
     exact (irreducible_leastIrreducible w).ne_zero (hp.trans polyOfCode_zero)
-  have he : p.log2 = w := by
-    rw [Nat.log2_eq_log_two, ← natDegree_polyOfCode hn, ← hp, natDegree_leastIrreducible hw]
+  refine ⟨hn, ?_⟩
+  rw [Nat.log2_eq_log_two, ← natDegree_polyOfCode hn, ← hp, natDegree_leastIrreducible hw]
+
+include hw hp in
+private theorem modCode_lt_width (a : ℕ) : modCode a p < 2 ^ w := by
+  obtain ⟨hn, he⟩ := modulus_log2 hw hp
   exact he ▸ modCode_lt hn a
+
+include hw hp in
+private theorem shift_xor_lt {a : ℕ} (ha : a < 2 ^ w) :
+    (a <<< 1) ^^^ (if a.testBit (w - 1) then p else 0) < 2 ^ w := by
+  have top : (a <<< 1).testBit w = a.testBit (w - 1) := by
+    rw [Nat.testBit_shiftLeft, decide_eq_true (show w ≥ 1 by omega), Bool.true_and]
+  rw [← top]
+  by_cases h : a <<< 1 < 2 ^ w
+  · simpa [Nat.testBit_lt_two_pow h] using h
+  have hs : a <<< 1 < 2 ^ (w + 1) := by
+    rw [Nat.shiftLeft_eq, pow_succ]
+    omega
+  have hl := Nat.le_of_not_lt h
+  have hnz := (lt_of_lt_of_le (Nat.two_pow_pos w) hl).ne'
+  have he := (Nat.log2_eq_iff hnz).mpr ⟨hl, hs⟩
+  obtain ⟨hn, hw'⟩ := modulus_log2 hw hp
+  rw [ite_eq_left (Nat.testBit_of_two_pow_le_and_two_pow_add_one_gt hl hs)]
+  simpa [he, hw'] using xor_shiftLeft_lt hn (hw'.symm ▸ hl : 2 ^ p.log2 ≤ a <<< 1)
+
+include hp in
+/-- Multiplication by the polynomial basis root shifts the coordinates left once.
+If the high bit was set, XOR with the modulus cancels the resulting degree-`w` term. -/
+theorem val_equivFin_mul_root (x : BinaryField w) :
+    let a := (equivFin hw x).val
+    (equivFin hw (x * AdjoinRoot.root (leastIrreducible w))).val =
+      (a <<< 1) ^^^ (if a.testBit (w - 1) then p else 0) := by
+  have hc : AdjoinRoot.mk (leastIrreducible w)
+      (polyOfCode (if (equivFin hw x).val.testBit (w - 1) then p else 0)) = 0 := by
+    split
+    · rw [← hp, AdjoinRoot.mk_self]
+    · rw [polyOfCode_zero, map_zero]
+  simpa only [polyOfCode_xor, map_add, hc, add_zero, polyOfCode_shiftLeft, pow_one,
+    map_mul, AdjoinRoot.mk_X, mk_polyOfCode_val_equivFin, mul_comm] using
+    val_equivFin_mk_polyOfCode hw (shift_xor_lt hw hp (equivFin hw x).isLt)
 
 include hp in
 /-- With a known modulus code, the coordinates of a product are obtained by
