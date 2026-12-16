@@ -156,6 +156,15 @@ theorem run_eq (Γ : F[X]) (s : ℕ) (S : F[X]) (m : ℕ) :
     · exact (berlekampMasseyLFSR_generates_and_minimal _ m).1
     · exact berlekampMasseyRun_length_balance _ m
 
+/-- At every prefix, the synthesized length lies between the number of erasures
+and the number of checks consumed, even for an arbitrary seed polynomial. -/
+theorem run_length_bounds (Γ : F[X]) (s : ℕ) (S : F[X]) (m : ℕ) :
+    let st := run Γ s S m
+    s ≤ st.len ∧ st.len ≤ s + m := by
+  rw [run_eq]
+  exact ⟨Nat.le_add_right _ _, Nat.add_le_add_left
+    (berlekampMasseyLFSR_generates_and_minimal _ m).1 _⟩
+
 /-- Each step increases the required coefficient width by at most one. In particular
 after the last check at index `r - 1`, both polynomials fit in `r + 1` slots. -/
 theorem run_degree_le {Γ : F[X]} {s : ℕ} (hΓ : Γ.natDegree ≤ s) (S : F[X]) (m : ℕ) :
