@@ -129,6 +129,18 @@ theorem length_add_punctures : p.zeros + n + (p.parity - (n - k)) = N := by
   unfold zeros
   omega
 
+/-- In transmission order, padding inserts the leading zeros and one zero placeholder
+per punctured symbol. Splitting the middle list with `List.ofFn_add` separates the
+message and the transmitted parity. -/
+theorem ofFn_pad [Zero F] (w : Fin n → F) :
+    List.ofFn (p.pad w) = List.replicate p.zeros 0 ++ List.ofFn w ++
+      List.replicate (p.parity - (n - k)) 0 := by
+  refine List.ext_getElem (by simpa [Nat.add_assoc] using p.length_add_punctures.symm)
+    fun i _ _ => ?_
+  simp only [List.getElem_ofFn, p.pad_apply, List.getElem_append, List.length_append,
+    List.length_replicate, List.length_ofFn, List.getElem_replicate]
+  split_ifs <;> first | rfl | omega
+
 /-- An enumeration starting with the punctured tail and then listing the shifted
 transmitted erasures covers precisely the full erasure set. -/
 theorem image_range_erasures {m : ℕ} (e : Fin m ↪ Fin n) (order : ℕ → Fin N)
@@ -189,6 +201,31 @@ theorem card_disagreementsOutside_pad [Zero F] [DecidableEq F] (E : Finset (Fin 
     (Fin.natAddEmb p.zeros) E w (c := c) (x := p.project c) (p.restore_project hz))).trans
       (Finset.card_map _)
 
+/-- Charging the punctures as erasures in the padded word is equivalent to using
+only the transmitted parity budget. The received word may contain errors at erasures. -/
+theorem budget_pad_iff [Zero F] [DecidableEq F] (E : Finset (Fin n)) (w : Fin n → F)
+    {c : Fin N → F} (hz : ∀ i, i.val < p.zeros → c i = 0) :
+    2 * (disagreementsOutside (p.erasures E) (p.pad w) c).card + (p.erasures E).card ≤ p.parity ↔
+      2 * (disagreementsOutside E w (p.project c)).card + E.card ≤ n - k := by
+  rw [p.card_disagreementsOutside_pad E w hz, p.card_erasures]
+  have := p.sent_le
+  omega
+
+/-- A decoder that counts all located positions, or returns zero on an unchanged word,
+can recover the observed error count by subtracting the number of known erasures.
+Natural subtraction also covers the unchanged case with nonempty erasures. -/
+theorem correction_count_pad [Zero F] [DecidableEq F] (E : Finset (Fin n)) (w : Fin n → F)
+    {c : Fin N → F} (hz : ∀ i, i.val < p.zeros → c i = 0) :
+    (if p.pad w = c then 0 else
+      (p.erasures E ∪ disagreementsOutside (p.erasures E) (p.pad w) c).card) -
+      (p.erasures E).card = (disagreementsOutside E w (p.project c)).card := by
+  rw [← p.card_disagreementsOutside_pad E w hz]
+  split
+  · subst c
+    simp [disagreementsOutside]
+  · rw [Finset.card_union_of_disjoint (disjoint_disagreementsOutside _ _ _),
+      Nat.add_sub_cancel_left]
+
 variable [Field F] {x : Fin N → F}
 
 /-- Puncturing preserves the evaluation polynomial on retained points. -/
@@ -243,11 +280,8 @@ theorem erasureBMDecode_project {b : ℕ} (hne : ∀ i, x i ≠ 0) (hx : Functio
     {c : Fin N → F} (hc : ∀ j < p.parity, ∑ i, c i * x i ^ (b + j) = 0)
     (hz : ∀ i, i.val < p.zeros → c i = 0) {w : Fin n → F} {E : Finset (Fin n)}
     (h : 2 * (disagreementsOutside E w (p.project c)).card + E.card ≤ n - k) :
-    erasureBMDecode x b p.parity (p.erasures E) (p.pad w) = c := by
-  apply erasureBMDecode_eq hne hx hc
-  rw [p.card_disagreementsOutside_pad E w hz, p.card_erasures]
-  have := p.sent_le
-  omega
+    erasureBMDecode x b p.parity (p.erasures E) (p.pad w) = c :=
+  erasureBMDecode_eq hne hx hc ((p.budget_pad_iff E w hz).mpr h)
 
 end ReedSolomonLayout
 
