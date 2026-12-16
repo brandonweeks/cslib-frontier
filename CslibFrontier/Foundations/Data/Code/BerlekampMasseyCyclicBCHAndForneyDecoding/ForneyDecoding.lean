@@ -49,6 +49,8 @@ codes over arbitrary fields (including characteristic `2`):
   coprime key-equation solutions.
 * `Cslib.Code.BerlekampMasseyBCHForney.sugiyamaKeySolve_eq_locator_evaluator`: exact recovery of
   `(Λ, Ω)` by `sugiyamaKeySolve`.
+* `Cslib.Code.BerlekampMasseyBCHForney.berlekampMassey_eq_locator_evaluator`: exact recovery of
+  the error count, locator coefficients and evaluator from the syndrome prefix.
 * `Cslib.Code.BerlekampMasseyBCHForney.bmForneyDecode_eq_of_weight_le`: unconditional all-field
   unique-decoding correctness of `bmForneyDecode` up to weight `t`.
 
@@ -179,7 +181,8 @@ private theorem bchErrorLocator_coeff_zero [DecidableEq F] {n : ℕ}
   refine Finset.prod_eq_one fun i _ => ?_
   rw [eval_one_sub_C_mul_X, mul_zero, sub_zero]
 
-private theorem bchErrorLocator_natDegree [DecidableEq F] {n : ℕ}
+/-- Each nonzero error contributes one linear factor of positive degree. -/
+theorem bchErrorLocator_natDegree [DecidableEq F] {n : ℕ}
     {loc : Fin n → F} (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (e : Fin n → F) :
     (bchErrorLocator loc e).natDegree = cyclicWordWeight e := by
   set E := Finset.univ.filter fun i : Fin n => e i ≠ 0
@@ -351,7 +354,8 @@ private theorem bch_key_equation_dvd [DecidableEq F] {n : ℕ}
   rw [hgeom, mul_pow]
   exact dvd_mul_of_dvd_right (dvd_neg.mpr (dvd_mul_left (Polynomial.X ^ (2 * t)) _)) _
 
-private theorem bchErrorLocator_eval_inv_eq_zero_iff [DecidableEq F] {n : ℕ}
+/-- For distinct nonzero locators the reciprocal roots identify the error support. -/
+theorem bchErrorLocator_eval_inv_eq_zero_iff [DecidableEq F] {n : ℕ}
     {loc : Fin n → F} (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (hloc_inj : Function.Injective loc)
     (e : Fin n → F) (i : Fin n) :
     (bchErrorLocator loc e).eval (loc i)⁻¹ = 0 ↔ e i ≠ 0 := by
@@ -847,14 +851,24 @@ theorem sugiyamaKeySolve_eq_locator_evaluator [DecidableEq F] {n : ℕ}
 
 /-! ### Computable Berlekamp–Massey–Chien–Forney decoder -/
 
+/-- The first `N` syndromes of a received word, extended by zero for LFSR synthesis. -/
+@[expose] def bchSyndromeSeq {n : ℕ} (loc : Fin n → F) (b N : ℕ) (r : Fin n → F) : ℕ → F :=
+  let a := Array.ofFn (n := N) fun j => ∑ i : Fin n, r i * loc i ^ (b + j.val)
+  fun j => if h : j < a.size then a[j] else 0
+
+theorem bchSyndromeSeq_apply {n : ℕ} (loc : Fin n → F) (b N : ℕ) (r : Fin n → F)
+    {j : ℕ} (hj : j < N) :
+    bchSyndromeSeq loc b N r j = ∑ i, r i * loc i ^ (b + j) := by
+  unfold bchSyndromeSeq
+  rw [dite_eq_left (by rwa [Array.size_ofFn]), Array.getElem_ofFn]
+
 /-- **Fully computable Berlekamp–Massey–Chien–Forney decoder:** synthesizes `Λ` from the `2 * t`
 syndromes via `berlekampMasseyLFSR`, computes `Ω = Λ * S mod X ^ L` and the formal derivative `Λ'`
 directly on coefficients, locates all roots via Chien evaluation at `(loc i)⁻¹`, and subtracts
 Forney's error magnitudes over any `[Field F] [DecidableEq F]`. -/
 @[expose] def bmForneyDecode [DecidableEq F] {n : ℕ}
     (loc : Fin n → F) (b t : ℕ) (r : Fin n → F) : Fin n → F :=
-  let synArr : Array F := Array.ofFn (n := 2 * t) fun j => ∑ i : Fin n, r i * loc i ^ (b + j.val)
-  let syn : ℕ → F := fun j => if h : j < synArr.size then synArr[j] else 0
+  let syn := bchSyndromeSeq loc b (2 * t) r
   let R := berlekampMasseyLFSR syn (2 * t)
   let omgArr : Array F := Array.ofFn (n := R.len) fun k =>
     ∑ j ∈ Finset.range (k.val + 1), R.conn j * syn (k.val - j)
@@ -957,42 +971,34 @@ private theorem bmLFSR_syndrome_solves_key_eq [DecidableEq F]
     rw [← lfsrDiscrepancy_eq_sum_of_le R syn m m hm_ge]
     exact hBM_gen m hm_ge hm
 
-/-- **Unconditional all-field Berlekamp–Massey–Chien–Forney unique-decoding theorem (1965/1969):**
-over every field `F` (including characteristic `2`) and every starting exponent `b : ℕ`,
-`bmForneyDecode` recovers every codeword `c` corrupted by any error vector `e` of Hamming weight
-`≤ t`. -/
-theorem bmForneyDecode_eq_of_weight_le [DecidableEq F] {n : ℕ}
+/-- From any sequence agreeing with the first `2 * t` syndromes, Berlekamp–Massey
+recovers the exact error count and normalized locator coefficients. The low coefficients
+of the locator–syndrome product give the error evaluator, including when no errors occurred. -/
+theorem berlekampMassey_eq_locator_evaluator [DecidableEq F] {n : ℕ}
     (loc : Fin n → F) (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (hloc_inj : Function.Injective loc)
     (b t : ℕ) {c e : Fin n → F} (hc : IsAlternantBCHWord loc b t c)
-    (he : cyclicWordWeight e ≤ t) :
-    bmForneyDecode loc b t (c + e) = c := by
-  -- Phase 1: identify the array-backed syndrome sequence with coefficients of `bchSyndromePoly`.
-  set synArr : Array F :=
-    Array.ofFn (n := 2 * t) fun j => ∑ i : Fin n, (c + e) i * loc i ^ (b + j.val)
-  set syn : ℕ → F := fun j => if h : j < synArr.size then synArr[j] else 0
-  have hsyn_lt : ∀ j : ℕ, j < 2 * t → syn j = ∑ i : Fin n, (c + e) i * loc i ^ (b + j) := by
-    intro j hj
-    have hj_lt : j < synArr.size := by
-      rw [Array.size_ofFn]
-      exact hj
-    dsimp only [syn]
-    rw [dite_eq_left hj_lt]
-    dsimp only [synArr]
-    rw [Array.getElem_ofFn]
+    (he : cyclicWordWeight e ≤ t) {syn : ℕ → F}
+    (hsyn : ∀ j < 2 * t, syn j = ∑ i, (c + e) i * loc i ^ (b + j)) :
+    let R := berlekampMasseyLFSR syn (2 * t)
+    R.len = cyclicWordWeight e ∧
+      (∀ j, R.conn j = (bchErrorLocator loc e).coeff j) ∧
+      (∑ k ∈ Finset.range R.len, Polynomial.monomial k
+        (∑ j ∈ Finset.range (k + 1), R.conn j * syn (k - j))) = bchErrorEvaluator loc b e := by
+  dsimp only
   set S : Polynomial F := bchSyndromePoly loc b t (c + e)
   set Λ : Polynomial F := bchErrorLocator loc e
   set Ω : Polynomial F := bchErrorEvaluator loc b e
   set R : LFSRConfig F := berlekampMasseyLFSR syn (2 * t)
-  obtain ⟨hΛ0, hΛdeg, _, _, _, hΛroots, hForney⟩ :=
+  obtain ⟨hΛ0, hΛdeg, _, _, _, _, _⟩ :=
     bch_key_equation_and_forney_formula loc hloc_ne hloc_inj b t hc he
   have hS_coeff : ∀ j : ℕ, S.coeff j = if j < 2 * t then syn j else 0 := fun j => by
     unfold S bchSyndromePoly
     rw [Polynomial.finsetSum_coeff]
     simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
     by_cases hj : j < 2 * t
-    · rw [ite_eq_left hj, ite_eq_left hj, hsyn_lt j hj]
+    · rw [ite_eq_left hj, ite_eq_left hj, hsyn j hj]
     · rw [ite_eq_right hj, ite_eq_right hj]
-  -- Phase 2: prove `R` agrees identically with `(Λ, Ω)` via BM optimality + Massey uniqueness.
+  -- Prove `R` agrees identically with `(Λ, Ω)` via BM optimality + Massey uniqueness.
   let Rtrue : LFSRConfig F :=
     { len := cyclicWordWeight e
       conn := fun j => Λ.coeff j
@@ -1039,11 +1045,35 @@ theorem bmForneyDecode_eq_of_weight_le [DecidableEq F] {n : ℕ}
   have hlamR_eq : lamR = Λ := by
     ext j
     rw [hlamR_coeff j, hconn_eq j]
-  have homgR_eq : omgR = Ω := by
-    have hcross := hcrossData.cross_mul_eq
-    rw [hlamR_eq] at hcross
-    exact mul_left_cancel₀ hcrossData.locator_ne_zero hcross
-  -- Phase 3: match the array-backed Chien/Forney evaluations against `Λ`, `Ω`, and `Λ'`.
+  refine ⟨hR_len_eq, hconn_eq, ?_⟩
+  have hcross := hcrossData.cross_mul_eq
+  rw [hlamR_eq] at hcross
+  exact mul_left_cancel₀ hcrossData.locator_ne_zero hcross
+
+/-- **Unconditional all-field Berlekamp–Massey–Chien–Forney unique-decoding theorem (1965/1969):**
+over every field `F` (including characteristic `2`) and every starting exponent `b : ℕ`,
+`bmForneyDecode` recovers every codeword `c` corrupted by any error vector `e` of Hamming weight
+`≤ t`. -/
+theorem bmForneyDecode_eq_of_weight_le [DecidableEq F] {n : ℕ}
+    (loc : Fin n → F) (hloc_ne : ∀ i : Fin n, loc i ≠ 0) (hloc_inj : Function.Injective loc)
+    (b t : ℕ) {c e : Fin n → F} (hc : IsAlternantBCHWord loc b t c)
+    (he : cyclicWordWeight e ≤ t) :
+    bmForneyDecode loc b t (c + e) = c := by
+  let syn := bchSyndromeSeq loc b (2 * t) (c + e)
+  let R := berlekampMasseyLFSR syn (2 * t)
+  let Λ := bchErrorLocator loc e
+  let Ω := bchErrorEvaluator loc b e
+  obtain ⟨hlen, hconn, homgR_eq⟩ :=
+    berlekampMassey_eq_locator_evaluator loc hloc_ne hloc_inj b t hc he (syn := syn)
+      (fun _ hj => bchSyndromeSeq_apply _ _ _ _ hj)
+  obtain ⟨_, hdeg, _, _, _, hΛroots, hForney⟩ :=
+    bch_key_equation_and_forney_formula loc hloc_ne hloc_inj b t hc he
+  have hlamR_eq : (∑ j ∈ Finset.range (R.len + 1), Polynomial.monomial j (R.conn j)) = Λ := by
+    simp_rw [show ∀ j, R.conn j = Λ.coeff j from hconn]
+    change R.len = cyclicWordWeight e at hlen
+    rw [hlen, ← hdeg]
+    exact Λ.as_sum_range.symm
+  -- Match the array-backed Chien/Forney evaluations against `Λ`, `Ω`, and `Λ'`.
   set omgArr : Array F := Array.ofFn (n := R.len) fun k =>
     ∑ j ∈ Finset.range (k.val + 1), R.conn j * syn (k.val - j)
   ext i
@@ -1057,14 +1087,13 @@ theorem bmForneyDecode_eq_of_weight_le [DecidableEq F] {n : ℕ}
     else (c + e) i) = c i
   have hlamVal : (∑ j ∈ Finset.range (R.len + 1), R.conn j * (loc i)⁻¹ ^ j) = Λ.eval (loc i)⁻¹ := by
     rw [← hlamR_eq]
-    dsimp only [lamR]
     rw [Polynomial.eval_finsetSum]
     exact Finset.sum_congr rfl fun j _ => Polynomial.eval_monomial.symm
   have homgVal :
       (∑ k ∈ Finset.range R.len,
         (if h : k < omgArr.size then omgArr[k] else 0) * (loc i)⁻¹ ^ k) = Ω.eval (loc i)⁻¹ := by
+    unfold Ω
     rw [← homgR_eq]
-    dsimp only [omgR]
     rw [Polynomial.eval_finsetSum]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hk_lt : k < omgArr.size := by
@@ -1078,7 +1107,6 @@ theorem bmForneyDecode_eq_of_weight_le [DecidableEq F] {n : ℕ}
       (∑ k ∈ Finset.range R.len, ((k + 1 : ℕ) : F) * R.conn (k + 1) * (loc i)⁻¹ ^ k) =
         Λ.derivative.eval (loc i)⁻¹ := by
     rw [← hlamR_eq]
-    dsimp only [lamR]
     rw [Polynomial.derivative_sum, Polynomial.eval_finsetSum, Finset.sum_range_succ']
     have h0 : (Polynomial.monomial 0 (R.conn 0)).derivative.eval (loc i)⁻¹ = 0 := by
       simp
