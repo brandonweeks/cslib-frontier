@@ -74,7 +74,7 @@ placed in a dedicated topic module to avoid expanding the public surface and imp
   Hamming weight identities on the Boolean cube.
 * `Cslib.BitString.hammingDist_equivBitVec_symm`,
   `Cslib.BitString.weight_equivBitVec_symm_xor_mod_two`,
-  `Cslib.BitString.weight_equivBitVec_symm_append`,
+  `Cslib.BitString.toNat_cpop_eq_weight`, `Cslib.BitString.weight_equivBitVec_symm_append`,
   `Cslib.BitString.weight_equivBitVec_symm_setWidth_of_le`,
   `Cslib.BitString.weight_equivBitVec_symm_extractLsb'_le`: `BitVec` Hamming distance and weight
   identities.
@@ -421,6 +421,16 @@ theorem weight_add_mod_two {ι : Type*} [Fintype ι] (x y : ι → Bool) :
     weight (x + y) % 2 = (weight x + weight y) % 2 := by
   have h := weight_add_add_two_mul_weight_mul x y
   omega
+
+/-- The population count of a word equals the Hamming weight of its bit string. -/
+theorem toNat_cpop_eq_weight (v : BitVec w) :
+    v.cpop.toNat = weight (equivBitVec.symm v) := by
+  induction w with
+  | zero => simp [weight_eq_sum_toNat, BitVec.toNat_cpop]
+  | succ w ih =>
+    rw [← BitVec.cons_msb_setWidth v, BitVec.toNat_cpop_cons, BitVec.cons_msb_setWidth, ih,
+      weight_eq_sum_toNat, weight_eq_sum_toNat, Fin.sum_univ_castSucc]
+    simp [Nat.add_comm, BitVec.msb_eq_getLsbD_last]
 
 /-- Hamming distance between `BitVec` words via `equivBitVec.symm` equals the weight of their
 XOR. -/
