@@ -18,13 +18,44 @@ For a locator `Λ`, one can evaluate the derivative by visiting just the odd coe
 or keep those coefficients at their original indices and evaluate `X * Λ'`. In the latter
 convention the numerator is the low part of `Λ * (1 + X * S)`, where `S` is the syndrome.
 At a nonzero locator root both numerator and denominator acquire the same factor.
+
+For a coefficient array, reduction of the evaluator product modulo `X ^ t` keeps the
+first `t` entries. The derivative array takes entry `i + 1` of the locator at even
+indices `i` and zero at odd indices.
 -/
 
 public section
 
+open Polynomial
+
+namespace Cslib.ForMathlib.Polynomial
+
+/-- Reduction modulo `X ^ n` keeps exactly the coefficients of degree below `n`. -/
+theorem coeff_modByMonic_X_pow {R : Type*} [Ring R] (p : R[X]) (n i : ℕ) :
+    (p %ₘ X ^ n).coeff i = if i < n then p.coeff i else 0 := by
+  nontriviality R
+  split
+  next hi =>
+    have h := X_pow_dvd_iff.mp (dvd_modByMonic_sub p (X ^ n)) i hi
+    rwa [coeff_sub, sub_eq_zero] at h
+  next hi =>
+    have hd : (p %ₘ X ^ n).degree < ↑n := by
+      simpa only [degree_X_pow] using degree_modByMonic_lt p (monic_X_pow n)
+    exact (degree_lt_iff_coeff_zero _ _).mp hd i (le_of_not_gt hi)
+
+/-- In characteristic two, differentiation shifts odd coefficients down one place
+and discards even coefficients. -/
+theorem coeff_derivative_of_char_two {R : Type*} [Semiring R] [CharP R 2] (p : R[X]) (i : ℕ) :
+    p.derivative.coeff i = if Even i then p.coeff (i + 1) else 0 := by
+  rw [coeff_derivative, ← Nat.cast_succ, CharTwo.natCast_eq_ite]
+  by_cases h : Even i <;> simp [Nat.even_add_one, h]
+
+end Cslib.ForMathlib.Polynomial
+
 namespace Cslib.Code.BerlekampMasseyBCHForney
 
-open Polynomial Finset
+open Finset
+open Cslib.ForMathlib.Polynomial (coeff_derivative_of_char_two)
 
 section Odd
 
@@ -43,8 +74,7 @@ theorem eval_derivative_eq_sum_odd (hd : p.natDegree ≤ d) (x : R) :
       p.natDegree < i + 1 by omega)]
   rw [eval_eq_sum_range' ((natDegree_derivative_lt h).trans_le hd)]
   refine sum_congr rfl fun i _ => ?_
-  rw [coeff_derivative, ← Nat.cast_succ, CharTwo.natCast_eq_ite]
-  by_cases hi : Even (i + 1) <;> simp [← Nat.not_even_iff_odd, hi]
+  simp only [coeff_derivative_of_char_two, Nat.odd_add_one, Nat.not_odd_iff_even, ite_mul, zero_mul]
 
 /-- Keeping the odd coefficients at their original indices multiplies the derivative by `X`. -/
 theorem sum_odd_eq_X_mul_derivative (hd : p.natDegree ≤ d) :
@@ -62,8 +92,8 @@ theorem sum_odd_eq_X_mul_derivative (hd : p.natDegree ≤ d) :
   cases i with
   | zero => simp
   | succ i =>
-    rw [coeff_X_mul, coeff_derivative, ← Nat.cast_succ, CharTwo.natCast_eq_ite]
-    by_cases h : Even (i + 1) <;> simp [← Nat.not_even_iff_odd, h]
+    simp only [coeff_X_mul, coeff_derivative_of_char_two, Nat.odd_add_one, Nat.not_odd_iff_even,
+      apply_ite (monomial (i + 1)), map_zero]
 
 end Odd
 
