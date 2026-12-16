@@ -12861,6 +12861,7 @@ public import CslibFrontier.Computability.Circuit.Monotone.RealWPluck.HarnikRazT
 public import CslibFrontier.Crypto.Computational.ProgrammablePRF.KeySize
 public import CslibFrontier.Computability.Languages.PhraseStructure
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.Input
+public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Fin
 public import CslibFrontier.Computability.WordRAM.Realization.ArrayFill
 public import CslibFrontier.Computability.Complexity.Classes.EasyWitness.DerandomizerSize
