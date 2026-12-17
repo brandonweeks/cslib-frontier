@@ -109,7 +109,7 @@ theorem bchSyndromePrefix_coeff {n : ℕ} (loc : Fin n → F) (b r : ℕ) (w : F
     {j : ℕ} (hj : j < r) :
     (bchSyndromePrefix loc b r w).coeff j = ∑ i, w i * loc i ^ (b + j) := by
   rw [bchSyndromePrefix, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
     ite_eq_left hj]
 
 open Polynomial in
@@ -119,7 +119,7 @@ theorem bchSyndromePrefix_degree_lt {n : ℕ} (loc : Fin n → F) (b r : ℕ) (w
   rw [degree_lt_iff_coeff_zero]
   intro j hj
   rw [bchSyndromePrefix, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
     ite_eq_right (not_lt.mpr hj)]
 
 /-- Syndrome polynomial `S(X) = ∑_{j < 2t} (∑_i r_i * loc_i ^ (b + j)) * X ^ j`. -/
@@ -1026,7 +1026,7 @@ open Polynomial Finset in
 theorem LFSRConfig.coeff_connectionPoly (R : LFSRConfig F) (j : ℕ) :
     R.connectionPoly.coeff j = R.conn j := by
   rw [connectionPoly, finsetSum_coeff]
-  simp only [coeff_monomial_apply, sum_ite_eq', mem_range]
+  simp only [coeff_monomial_apply, sum_ite_eq, mem_range]
   exact ite_eq_left_iff.mpr fun hj => (R.conn_eq_zero_of_gt j (by omega)).symm
 
 /-- The connection and evaluator polynomials assembled from `R = berlekampMasseyLFSR syn (2 * t)`
