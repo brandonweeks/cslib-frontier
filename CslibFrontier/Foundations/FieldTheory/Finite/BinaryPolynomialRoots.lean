@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.FieldTheory.Finite.CodeArithmetic
 public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomial
 public import Mathlib.Algebra.Polynomial.CoeffList
-import Mathlib.Algebra.CharP.Frobenius
+import CslibFrontier.Foundations.FieldTheory.Finite.ConjugateRoots
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Field.ZMod
@@ -76,22 +76,6 @@ theorem eval₂_root_pow_of_evalModCode_eq_zero {f : (ZMod 2)[X]} {p g i : ℕ}
     AdjoinRoot.mk_X] at he
   exact he.symm
 
-/-- A root at exponent `r` gives a root at every exponent in its `q`-cyclotomic coset
-modulo a period of `α`. -/
-theorem eval₂_pow_eq_zero_of_cyclotomic_coset {q n r k j : ℕ} {R : Type*} [CommSemiring R]
-    [hq : Fact q.Prime] {ι : ZMod q →+* R} {g : (ZMod q)[X]} {α : R}
-    (hα : α ^ n = 1) (h : eval₂ ι (α ^ r) g = 0) (hk : k ≡ r * q ^ j [MOD n]) :
-    eval₂ ι (α ^ k) g = 0 := by
-  nontriviality R
-  have : CharP R q := CharP.of_ringHom_of_ne_zero ι q hq.out.ne_zero
-  have he := congrArg (iterateFrobenius R q j) h
-  rw [hom_eval₂, RingHom.ext_zmod ((iterateFrobenius R q j).comp ι) ι,
-    iterateFrobenius_def, ← pow_mul, map_zero] at he
-  have eq : α ^ k = α ^ (r * q ^ j) := by
-    rw [← pow_mod_orderOf α k, ← pow_mod_orderOf α (r * q ^ j),
-      hk.of_dvd (orderOf_dvd_of_pow_eq_one hα)]
-  rwa [eq]
-
 /-- Certify a progression of roots by evaluating only a list of representatives.
 Each required exponent must lie in a represented binary cyclotomic coset modulo `n`.
 The search bound `d` limits the number of doublings to check per representative. -/
@@ -103,7 +87,7 @@ theorem eval₂_root_pow_of_coset_cover {f : (ZMod 2)[X]} {p g n b c len : ℕ}
     ∀ i < len, eval₂ ι (AdjoinRoot.root f ^ (b + i * c)) (polyOfCode g) = 0 := by
   intro i hi
   obtain ⟨r, hr, j, hj⟩ := cover ⟨i, hi⟩
-  exact eval₂_pow_eq_zero_of_cyclotomic_coset period
-    (eval₂_root_pow_of_evalModCode_eq_zero ι hf (checks r hr)) hj
+  exact eval₂_pow_eq_zero_of_modEq ι period
+    (eval₂_root_pow_of_evalModCode_eq_zero ι hf (checks r hr)) (by rw [ZMod.card]; exact hj.symm)
 
 end Cslib
