@@ -532,6 +532,7 @@ import CslibFrontierResults.Entries.StringTableConversions
 import CslibFrontierResults.Entries.ReverseInfluenceSampling
 import CslibFrontierResults.Entries.ValiantSeparation
 import CslibFrontierResults.Entries.ExternalRegret
+import CslibFrontierResults.Entries.BCHBound
 import CslibFrontierResults.Entries.MinimalDFANerodeClasses
 import CslibFrontierResults.Entries.PalindromicFactors
 import CslibFrontierResults.Entries.BarendregtBetaConfluence
