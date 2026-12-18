@@ -14,7 +14,6 @@ public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGola
 import CslibFrontier.Foundations.Data.BitString.Neg
 import CslibFrontier.Foundations.Data.BitString.WordOps
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
-import Mathlib.Data.LawfulXor.Basic
 
 /-!
 # Syndrome decoding for systematic binary polynomial codes

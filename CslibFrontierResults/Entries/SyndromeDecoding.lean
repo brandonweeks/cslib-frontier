@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Data.Code.BinaryCyclic
+import CslibFrontier.Foundations.Data.Code.BinaryCyclicSyndrome
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 
 /-!
@@ -31,6 +32,7 @@ register_result "syndrome-decoding-perfect-codes" where
     Cslib.Code.existsUnique_codeword_iff_existsUnique_error,
     Cslib.Code.isPerfectCode_iff_existsUnique_error
   ]
+  corollaries := [Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome]
   review := .agentReviewed
   reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; separate \
     context, no implementation or design participation) on 2026-12-17 at commit 7d0f8a6650, not \
@@ -56,7 +58,10 @@ register_result "syndrome-decoding-perfect-codes" where
     implementation or design participation) independently re-checked the same pages and locator at \
     f16525505a on 2026-12-18 and found the scope accurate. astra-reviewer-5 (Codex, GPT-6; \
     separate context, no implementation or design participation) independently re-checked these \
-    pages and locator at 6940e58c42 on 2026-12-18 and found the scope accurate."
+    pages and locator at 6940e58c42 on 2026-12-18 and found the scope accurate. opus-reviewer-4 \
+    (Claude Opus 5.5; separate context, no implementation or design participation) re-read the \
+    same pages at 9b588eec03 on 2026-12-18 and found the theorem field, locator and scope \
+    accurate."
   scope := "A syndrome is any map σ on words ι → A over an additive commutative group A with σ x = \
     σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be an additive subgroup, \
     the words with the syndrome of 0); MacWilliams and Sloane take a linear code over a finite \
@@ -122,7 +127,10 @@ register_result "systematic-binary-cyclic-encoder" where
     (Codex, GPT-6; separate context, no implementation or design participation) independently \
     re-checked these pages at 6940e58c42 on 2026-12-18; it found the locator supported and asked \
     that the negative-remainder rule be presented as an algebraic reading rather than attributed \
-    to p. 212, which is now done."
+    to p. 212, which is now done. opus-reviewer-4 (Claude Opus 5.5; separate context, no \
+    implementation or design participation) re-read Ch. 7, §8, pp. 209–213 at 9b588eec03 on \
+    2026-12-18, recomputed the p. 210 remainder 1010, and found the theorem field, locator and \
+    scope accurate."
   scope := "Binary words are bit vectors with bit zero the constant coefficient, and a nonzero \
     natural number p encodes the generator, of degree p.log2. The encoder places the k message \
     bits in the high positions and the remainder of the message shifted by p.log2 modulo the \
