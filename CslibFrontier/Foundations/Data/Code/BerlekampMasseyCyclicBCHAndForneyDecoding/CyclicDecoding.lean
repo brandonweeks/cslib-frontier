@@ -11,15 +11,21 @@ public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndFor
 public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
-# Decoding cyclic codes with consecutive roots
+# Decoding polynomial codes with consecutive roots
 
 `bmForneyDecode` corrects words that satisfy the parity checks `IsAlternantBCHWord` at given
-locators. This module supplies those checks for the polynomial codes `cyclicCodeOfGen n g`: if the
-generator `g` vanishes at `2 * t` consecutive powers `α ^ b, …, α ^ (b + 2 * t - 1)` of an element
-`α` whose multiplicative order is finite and at least the length `n`, then the decoder with locators
-`1, α, …, α ^ (n - 1)` corrects every pattern of at most `t` errors in every codeword. This is the
-decoding of Reed–Solomon codes (`α` in the symbol field) and of BCH codes (`α` in an extension
-field) up to half their designed distance.
+locators. This module supplies those checks for the polynomial codes `cyclicCodeOfGen n g`, the
+words of length `n` whose polynomial is a multiple of `g`: if `g` vanishes at `2 * t` consecutive
+powers `α ^ b, …, α ^ (b + 2 * t - 1)` of an element `α` whose multiplicative order is finite and
+at least the length `n`, then the decoder with locators `1, α, …, α ^ (n - 1)` corrects every
+pattern of at most `t` errors in every codeword. In terms of a designed distance `D`, that is
+`D - 1` consecutive roots, the decoder corrects `⌊(D - 1) / 2⌋` errors.
+
+The code is defined by divisibility alone. It is cyclic when `g` divides `X ^ n - 1`, which is not
+assumed: over `ZMod 7` with `n = 4`, `α = 3`, `b = 0`, `t = 1` and `g = (X - 1) * (X - 3)`, the
+word of `X * g` is in the code and its cyclic shift is not. Conventional Reed–Solomon codes (`g`
+the product of the `X - α ^ (b + j)` over the field of `α`, with `α` of order `n`) and BCH codes
+(`g` over a subfield, vanishing at the same powers) are instances.
 
 ## Main results
 
@@ -85,7 +91,7 @@ private theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E)
     (Equiv.sum_comp order fun i => ι (c i) * (α ^ (b + j.val)) ^ i.val)
   rw [← pow_mul, ← pow_mul, Nat.mul_comm]
 
-/-- **Decoding cyclic codes with consecutive roots.** Let `g` be a polynomial over `F` that
+/-- **Decoding polynomial codes with consecutive roots.** Let `g` be a polynomial over `F` that
 vanishes at `α ^ (b + j)` for all `j < 2 * t`, where `α` lies in a field `E` receiving `F` and has
 finite multiplicative order at least `n` (`orderOf α` is `0` when the order is infinite). Then
 `bmForneyDecode` with locators `α ^ i` recovers every word of `cyclicCodeOfGen n g` from any word

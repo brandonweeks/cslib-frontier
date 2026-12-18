@@ -10,12 +10,12 @@ import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicDecoding
 
 /-!
-# Collected results: decoding cyclic codes with consecutive roots
+# Collected results: decoding polynomial codes with consecutive roots
 -/
 
 register_result "cyclic-consecutive-roots-decoding" where
-  title := "Decoding Reed–Solomon, BCH and other cyclic codes with consecutive roots up to half \
-    the designed distance"
+  title := "Decoding polynomial codes whose generator has 2t consecutive roots from t errors, \
+    with conventional Reed–Solomon and BCH codes as instances"
   topic := "coding theory"
   sources := [
     { paper := Roth2006,
@@ -56,7 +56,10 @@ register_result "cyclic-consecutive-roots-decoding" where
     of finite multiplicative order at least n in a field E receiving F, the library decoder \
     bmForneyDecode with locators α ^ i returns every word c of cyclicCodeOfGen n g (the words of \
     length n whose polynomial is a multiple of g) from c + e whenever the error word e over E has \
-    at most t nonzero symbols (cyclicWordWeight). Roth states the algorithm for generalized \
+    at most t nonzero symbols (cyclicWordWeight). The code is defined by divisibility by g alone \
+    and need not be cyclic, since g need not divide X ^ n - 1; conventional Reed–Solomon codes and \
+    BCH codes are instances. For a designed distance D, that is D - 1 consecutive roots, the \
+    number of errors corrected is ⌊(D - 1) / 2⌋. Roth states the algorithm for generalized \
     Reed–Solomon codes and, in Example 6.1, the syndromes of a conventional Reed–Solomon code with \
     roots α ^ b, …, α ^ (b + d - 2); this entry is that special case with t = ⌊(d - 1) / 2⌋, using \
     the first 2 * t roots, and it differs as follows. The decoder solves the key equation by the \
