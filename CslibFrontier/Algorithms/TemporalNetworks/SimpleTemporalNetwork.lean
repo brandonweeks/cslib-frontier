@@ -15,7 +15,6 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Algebra.Group.Int.Defs
 import Mathlib.Algebra.Order.Group.Defs
-import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Simple temporal networks and path consistency
@@ -118,8 +117,8 @@ theorem isFeasiblePotential_distanceGraph_iff {D : V → V → WithTop G} {s : V
 through `k`.
 
 This is `fwStep` over `MinTropical (WithTop G)` (`relax_eq_fwStep`), kept on `WithTop G` itself:
-the stop rule and its proofs compare entries with `0` and add inequalities, which use the order
-and group structure of `G` that the semiring layer does not carry. -/
+the stop rule compares a diagonal entry with `0` and its proofs add inequalities in `G`. Stated
+over `MinTropical`, the same rule reads `D k k < 1`, with `+` as `min` and `*` as addition. -/
 @[expose] def relax (D : V → V → WithTop G) (k : V) : V → V → WithTop G :=
   fun i j => min (D i j) (D i k + D k j)
 
@@ -328,7 +327,7 @@ The setting differs from the source in these ways:
   read off is the latest one with every time at most `0`. It corresponds to the scenario `S₁` of
   Corollary 3.2 for the network extended by a fresh `X₀` with an arc of weight `0` to every
   time-point, not to `S₁` of a network that already contains `X₀`. -/
-theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
+theorem exists_isFeasiblePotential_iff_close_eq_inr
     {D : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) :
     (∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) ↔
       ∃ D', close D ks = .inr D' := by
@@ -340,7 +339,8 @@ theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
       exact absurd (hs.walkWeight_nonneg harcs) (not_le.mpr hneg)
     | inr D' => exact ⟨D', rfl⟩
   · rintro ⟨D', h⟩
-    have := Fintype.ofFinite V
+    classical
+    have := Fintype.ofList ks hks
     exact ⟨_, isFeasiblePotential_schedule hks h⟩
 
 /-! A negative self-loop stops the run at once; two constraints that agree close the matrix, and
