@@ -161,6 +161,10 @@ theorem dvd_polyOfCode_modCode_sub (a p : ℕ) :
     polyOfCode p ∣ polyOfCode (modCode a p) - polyOfCode a :=
   dvd_modCodeAux p _ a
 
+/-- A code of degree below that of `p` is its own remainder. -/
+theorem modCode_of_lt {a p : ℕ} (ha : a < 2 ^ p.log2) : modCode a p = a := by
+  rw [modCode, modCodeAux, ite_eq_left ha]
+
 /-- **`modCode` is the remainder of polynomials**, for a nonzero modulus. -/
 theorem polyOfCode_modCode {p : ℕ} (hp : p ≠ 0) (a : ℕ) :
     polyOfCode (modCode a p) = polyOfCode a %ₘ polyOfCode p := by

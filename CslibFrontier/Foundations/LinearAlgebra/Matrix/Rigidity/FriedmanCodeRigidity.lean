@@ -21,6 +21,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Friedman Hamming-ball linear-code matrix rigidity and Justesen bounds
@@ -389,12 +390,8 @@ theorem friedman_exists_row_hammingDist_ge {F : Type*} [Field F] [Fintype F] [De
   obtain ⟨i₀, -, hmax⟩ := exists_max_image univ (fun i : Fin K => hammingDist (G i) (L i))
     ⟨⟨0, hK_pos⟩, mem_univ _⟩
   let a : ℕ := hammingDist (G i₀) (L i₀)
-  have hrow (i : Fin K) : hammingNorm ((G - L) i) ≤ a := by
-    have heq : hammingNorm ((G - L) i) = hammingDist (G i) (L i) := by
-      refine congrArg Finset.card (Finset.ext fun j => ?_)
-      simp only [mem_filter, mem_univ, true_and, Matrix.sub_apply, sub_ne_zero]
-    rw [heq]
-    exact hmax i (mem_univ i)
+  have hrow (i : Fin K) : hammingNorm ((G - L) i) ≤ a :=
+    (Cslib.ForMathlib.hammingNorm_sub (G i) (L i)).trans_le (hmax i (mem_univ i))
   have hle :=
     hammingBall_le_pow_rank_of_rowBound G L hdist hrk id Function.injective_id hrow (hno i₀)
   exact absurd hle (not_le_of_gt hball_gt)

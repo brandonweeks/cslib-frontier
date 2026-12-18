@@ -30,6 +30,7 @@ import CslibFrontier.Tactic.PMFSwap
 import CslibFrontier.Tactic.RealizePPT
 import CslibFrontier.Tactic.SuppCases
 import CslibFrontier.Tactic.UniformRelabel
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Encryption-based strongly reusable fuzzy extractor from LWE
@@ -308,7 +309,7 @@ theorem setupCorrect_lweEncryptFuzzyExtractor_of_decoderCorrectWithError
     SetupCorrectHammingWithError (ProbComp.uniform (Matrix (Fin m) (Fin n) (ZMod q)))
       (lweEncryptFuzzyExtractor m n l q E decode) t δ := by
   intro w w' hdis
-  rw [hammingDist_comm, hammingDist_eq_hammingNorm, neg_add_eq_sub] at hdis
+  rw [← Cslib.ForMathlib.hammingNorm_sub] at hdis
   rw [← ENNReal.coe_le_coe]
   simp only [Game.failProbability, ENNReal.coe_toNNReal (PMF.apply_ne_top _ _), setupReproduceGame,
     FuzzyExtractor.reproduceGame, FuzzyExtractor.reproduceCheck, lweEncryptFuzzyExtractor,

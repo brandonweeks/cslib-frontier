@@ -13,6 +13,7 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Internal Counting, Slicing, and Soundness Tail Helpers for `LinearCodeIOPP`
@@ -167,9 +168,7 @@ theorem exists_minDist_witness_of_nontrivial {F ι : Type*} [Field F] [Fintype �
     exact ENat.natCast_ne_top d
   obtain ⟨x, hx, y, hy, hxy, hdist⟩ := exists_hammingDist_eq_minDist hnt
   refine ⟨x - y, C.sub_mem hx hy, sub_ne_zero.mpr hxy, ?_⟩
-  have hhd : hammingDist (x - y) 0 = hammingDist x y := by
-    simp only [hammingDist, Pi.sub_apply, Pi.zero_apply, ne_eq, sub_eq_zero]
-  rw [hhd]
+  rw [hammingDist_zero_right, Cslib.ForMathlib.hammingNorm_sub]
   exact ENat.natCast_inj.mp (hdist.trans hmin)
 
 end Cslib.Code.LinearCodeIOPP
