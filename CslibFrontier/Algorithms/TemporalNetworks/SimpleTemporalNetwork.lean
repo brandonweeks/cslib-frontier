@@ -34,8 +34,8 @@ answer either way:
   graph (`close_eq_inl`), so the network has no schedule;
 * a closed matrix satisfies the triangle inequality through every pivot and lies below the
   original (`close_eq_inr`). When the pivots are every time-point, reading each time-point off as
-  `0` or the least entry into it, whichever is smaller (`earliest`), gives a schedule
-  (`isFeasiblePotential_earliest`).
+  `0` or the least entry into it, whichever is smaller (`schedule`), gives a schedule
+  (`isFeasiblePotential_schedule`).
 
 The proof has no paths in it beyond single arcs and their concatenation. While `D k k` is not
 negative, a round through `k` leaves row and column `k` alone, so each new entry is the old one or
@@ -48,7 +48,7 @@ established survive.
 * `Cslib.Algorithms.TemporalNetworks.relax`: one Floyd–Warshall round through a time-point.
 * `Cslib.Algorithms.TemporalNetworks.close`: path consistency, stopping at a negative diagonal
   entry.
-* `Cslib.Algorithms.TemporalNetworks.earliest`: the schedule read off a closed matrix.
+* `Cslib.Algorithms.TemporalNetworks.schedule`: the schedule read off a closed matrix.
 
 ## Main results
 
@@ -58,14 +58,15 @@ established survive.
 * `Cslib.Algorithms.TemporalNetworks.le_add_of_triangle`: on a matrix closed under the triangle
   inequality, any times that are at most every entry into them and are each `0` or such an entry
   meet every entry.
-* `Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_earliest`: the times read off a closed
+* `Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule`: the times read off a closed
   matrix are a schedule.
 * `Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr`: path
   consistency decides whether a network has a schedule.
 
 ## References
 
-* [Dechter, Meiri and Pearl, *Temporal constraint networks*][DechterMeiriPearl1991], Section 3.
+* [Dechter, Meiri and Pearl, *Temporal constraint networks*][DechterMeiriPearl1991], Section 3:
+  Theorem 3.1, Corollary 3.2 and Fig. 4.
 -/
 
 public section
@@ -121,24 +122,24 @@ pivot whose diagonal entry is negative. -/
 
 /-- The times read off a matrix: each time-point at `0`, or at the least entry into it if that is
 negative. -/
-@[expose] def earliest [Fintype V] (D : V → V → WithTop G) (j : V) : G :=
+@[expose] def schedule [Fintype V] (D : V → V → WithTop G) (j : V) : G :=
   (min (Finset.univ.inf fun i => D i j) 0).untop
     (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_right _ _))
 
-theorem coe_earliest [Fintype V] (D : V → V → WithTop G) (j : V) :
-    ((earliest D j : G) : WithTop G) = min (Finset.univ.inf fun i => D i j) 0 :=
+theorem coe_schedule [Fintype V] (D : V → V → WithTop G) (j : V) :
+    ((schedule D j : G) : WithTop G) = min (Finset.univ.inf fun i => D i j) 0 :=
   WithTop.coe_untop _ _
 
-theorem earliest_le [Fintype V] (D : V → V → WithTop G) (i j : V) :
-    ((earliest D j : G) : WithTop G) ≤ D i j := by
-  rw [coe_earliest]
+theorem schedule_le [Fintype V] (D : V → V → WithTop G) (i j : V) :
+    ((schedule D j : G) : WithTop G) ≤ D i j := by
+  rw [coe_schedule]
   exact (min_le_left _ _).trans (Finset.inf_le (Finset.mem_univ i))
 
-theorem earliest_eq [Fintype V] (D : V → V → WithTop G) (j : V) :
-    earliest D j = 0 ∨ ∃ i, D i j = earliest D j := by
+theorem schedule_eq [Fintype V] (D : V → V → WithTop G) (j : V) :
+    schedule D j = 0 ∨ ∃ i, D i j = schedule D j := by
   have hj : (Finset.univ : Finset V).Nonempty := ⟨j, Finset.mem_univ j⟩
   obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf _ hj fun i => D i j
-  have h := coe_earliest D j
+  have h := coe_schedule D j
   rcases min_choice (Finset.univ.inf fun i => D i j) 0 with e | e
   · exact Or.inr ⟨i, by rw [h, e, hi]⟩
   · left
@@ -273,17 +274,27 @@ theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j �
     exact (hle f j).trans (hD f j i)
 
 /-- **The times read off a closed matrix are a schedule** of the original network. -/
-theorem isFeasiblePotential_earliest [Fintype V]
+theorem isFeasiblePotential_schedule [Fintype V]
     {D D' : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) (h : close D ks = .inr D') :
-    (distanceGraph D).IsFeasiblePotential (fun _ => True) (earliest D') := by
+    (distanceGraph D).IsFeasiblePotential (fun _ => True) (schedule D') := by
   obtain ⟨hD, hle⟩ := close_eq_inr h
   rw [isFeasiblePotential_distanceGraph_iff]
   intro i j
-  have hs := le_add_of_triangle (fun i j k => hD k (hks k) i j) (earliest_le D') (earliest_eq D')
+  have hs := le_add_of_triangle (fun i j k => hD k (hks k) i j) (schedule_le D') (schedule_eq D')
   exact (hs i j).trans (add_le_add_right (hle i j) _)
 
-/-- **Path consistency decides consistency** ([DechterMeiriPearl1991], Section 3): a network has
-a schedule exactly when path consistency through every time-point closes its matrix. -/
+/-- **Path consistency decides consistency**: a network has a schedule exactly when path
+consistency through every time-point closes its matrix.
+
+This is [DechterMeiriPearl1991], Theorem 3.1 (an STP is consistent iff its distance graph has no
+negative cycle, credited there to Shostak, Liao and Wong, and Leiserson and Saxe), decided as in
+the paragraph after Corollary 3.5 and Fig. 4: Floyd–Warshall, with a negative cycle detected by
+the sign of a diagonal entry. The setting differs in three ways. Times lie in any linearly ordered
+abelian group rather than the reals. The run stops at the first negative diagonal entry, and the
+diagonal is not first reset to `0`, so a negative self-loop is kept. The schedule is read off
+without a distinguished time-point `X₀`: each time-point at `0` or the least entry into it,
+which is the scenario `S₁` of Corollary 3.2 and the proof of Theorem 3.1 (each time-point at its
+shortest distance from `X₀`) for a virtual `X₀` with an arc of weight `0` to every time-point. -/
 theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
     {D : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) :
     (∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) ↔
@@ -297,7 +308,7 @@ theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
     | inr D' => exact ⟨D', rfl⟩
   · rintro ⟨D', h⟩
     have := Fintype.ofFinite V
-    exact ⟨_, isFeasiblePotential_earliest hks h⟩
+    exact ⟨_, isFeasiblePotential_schedule hks h⟩
 
 /-! A negative self-loop stops the run at once; two constraints that agree close the matrix, and
 two that contradict each other stop it at the second pivot, once the round through the
