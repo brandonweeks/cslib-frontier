@@ -23,7 +23,9 @@ that distinct codewords differ on at least `d` coordinates (`Cslib.Code.le_minDi
 has two distinct codewords the minimum is attained (`Cslib.Code.exists_hammingDist_eq_minDist`).
 
 A word within distance `e` of two codewords determines them when `2 e < minDist C`: the code
-*uniquely decodes* up to `e` errors (`Cslib.Code.eq_of_hammingDist_le_of_two_mul_lt_minDist`).
+*uniquely decodes* up to `e` errors (`Cslib.Code.eq_of_hammingDist_le_of_two_mul_lt_minDist`). This
+is the triangle inequality in the form `Cslib.Code.lt_hammingDist_of_add_lt`: a word within
+distance `s` of one of two words more than `s + t` apart is more than `t` away from the other.
 
 ## Main definitions
 
@@ -114,18 +116,20 @@ theorem minDist_le_card (h : C.Nontrivial) : minDist C ≤ Fintype.card ι := by
   obtain ⟨x, hx, y, hy, hxy⟩ := h
   exact (minDist_le_hammingDist hx hy hxy).trans (Nat.cast_le.2 (hammingDist_le_card_fintype))
 
+/-- If two words are more than `s + t` apart, a word within distance `s` of the first is more than
+`t` away from the second. -/
+theorem lt_hammingDist_of_add_lt {s t : ℕ} {w : ∀ i, β i} (h : s + t < hammingDist x y)
+    (hxw : hammingDist x w ≤ s) : t < hammingDist y w := by
+  have := hammingDist_triangle_right x y w
+  omega
+
 /-- **Unique decoding.** If `2 e` is less than the minimum distance, a word is within distance `e`
 of at most one codeword. -/
 theorem eq_of_hammingDist_le_of_two_mul_lt_minDist {e : ℕ} (he : 2 * (e : ℕ∞) < minDist C)
     {w : ∀ i, β i} (hx : x ∈ C) (hy : y ∈ C) (hxw : hammingDist x w ≤ e)
     (hyw : hammingDist y w ≤ e) : x = y := by
   by_contra hxy
-  have hle : hammingDist x y ≤ 2 * e := by
-    have := hammingDist_triangle x w y
-    rw [hammingDist_comm w y] at this
-    omega
-  have := (minDist_le_hammingDist hx hy hxy).trans (Nat.cast_le.2 hle)
-  push_cast at this
-  exact absurd he (not_lt.2 this)
+  have hsep := natCast_lt_minDist_iff.1 (mod_cast he) x hx y hy hxy
+  exact (lt_hammingDist_of_add_lt (two_mul e ▸ hsep) hxw).not_ge hyw
 
 end Cslib.Code
