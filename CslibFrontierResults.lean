@@ -38,6 +38,7 @@ import CslibFrontierResults.Entries.FactoringPPP
 import CslibFrontierResults.Entries.SergeevORComplement
 import CslibFrontierResults.Entries.HistreeRangeAvoidance
 import CslibFrontierResults.Entries.QRACApplications
+import CslibFrontierResults.Entries.SimpleTemporalNetworks
 import CslibFrontierResults.Entries.NumericalDiff
 import CslibFrontierResults.Entries.SymRes
 import CslibFrontierResults.Entries.TermMatching
