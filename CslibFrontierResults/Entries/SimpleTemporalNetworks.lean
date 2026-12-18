@@ -28,7 +28,7 @@ register_result "dechter-meiri-pearl-stp-consistency" where
     Cslib.Algorithms.TemporalNetworks.exists_isWalk_walkWeight_neg_of_close_eq_inl,
     Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule
   ]
-  review := .agentReviewed
+  review := .recorded
   reviewNote := "Independent agent source and statement audit by Claude (Fable 5.2), a second \
     reviewer in a fresh context, on 2026-12-18 at commit a27a9fe625 (not human review). Checked \
     against the R-113-L reprint of Artificial Intelligence 49 (1991) 61-95: \
