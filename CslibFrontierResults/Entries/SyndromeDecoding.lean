@@ -34,34 +34,43 @@ register_result "syndrome-decoding-perfect-codes" where
   ]
   corollaries := [Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome]
   review := .agentReviewed
-  reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; separate \
-    context, no implementation or design participation) on 2026-12-17 at commit 7d0f8a6650, not \
-    human review. Read MacWilliams and Sloane, The Theory of Error-Correcting Codes, North-Holland \
-    1977, third printing 1981 (local scan), Ch. 1, §§3–5, printed pp. 10–20: Theorem 2, the coset \
-    and standard-array discussion, Fig. 1.7, the syndrome properties and Theorem 5 (p. 17), the \
-    decoding condition and correction radius (p. 18), and perfect codes (pp. 19–20). Opened \
-    injOn_syndrome_of_two_mul_lt_minDist, existsUnique_codeword_iff_existsUnique_error, \
-    isPerfectCode_iff_existsUnique_error, minDist, eq_of_hammingDist_le_of_two_mul_lt_minDist, \
-    IsPerfectCode, codeWordDist, parityCheckCode, syndrome, mem_parityCheckCode, hammingDist, \
-    hammingNorm and ForMathlib.hammingNorm_sub. The three statements give consequences of the \
-    assumed coset criterion, which forces an additive subgroup. Lean generalizes the finite-field \
-    setting to additive commutative groups and permits coset labels with unattained codomain \
-    values; the strict distance inequality includes smaller correction radii; perfectness \
-    quantifies over attained syndromes. The locator Ch. 1, §4, pp. 15–17 and §5, pp. 18–19 is \
-    supported. Uniqueness of a bounded-weight candidate identifies the transmitted error only \
-    under a bound on the actual error. Not verified: a formal matrix instance, an error-finding \
-    algorithm, tie-breaking, weight distributions, error probabilities. An earlier check by \
-    astra-reviewer-1 (Codex, GPT-6) at 2bce12dfcc read the same pages; its wording findings are \
-    reflected here. astra-reviewer-3 (Codex, GPT-6; separate context, no implementation or design \
-    participation) independently re-checked the same pages and locator at 3426c82f69 on 2026-12-18 \
-    and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; separate context, no \
-    implementation or design participation) independently re-checked the same pages and locator at \
-    f16525505a on 2026-12-18 and found the scope accurate. astra-reviewer-5 (Codex, GPT-6; \
-    separate context, no implementation or design participation) independently re-checked these \
-    pages and locator at 6940e58c42 on 2026-12-18 and found the scope accurate. opus-reviewer-4 \
-    (Claude Opus 5.5; separate context, no implementation or design participation) re-read the \
-    same pages at 9b588eec03 on 2026-12-18 and found the theorem field, locator and scope \
-    accurate."
+  reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; \
+    separate context, no \
+    implementation or design participation) on 2026-12-17 at an unpublished earlier revision of \
+    this change, not human review. Read MacWilliams and Sloane, The Theory of Error-Correcting \
+    Codes, North-Holland 1977, third printing 1981 (local scan), Ch. 1, §§3–5, printed pp. \
+    10–20: Theorem 2, the coset and standard-array discussion, Fig. 1.7, the syndrome properties \
+    and Theorem 5 (p. 17), the decoding condition and correction radius (p. 18), and perfect \
+    codes (pp. 19–20). Opened injOn_syndrome_of_two_mul_lt_minDist, \
+    existsUnique_codeword_iff_existsUnique_error, isPerfectCode_iff_existsUnique_error, minDist, \
+    eq_of_hammingDist_le_of_two_mul_lt_minDist, IsPerfectCode, codeWordDist, parityCheckCode, \
+    syndrome, mem_parityCheckCode, hammingDist, hammingNorm and ForMathlib.hammingNorm_sub. The \
+    three statements give consequences of the assumed coset criterion, which forces an additive \
+    subgroup. Lean generalizes the finite-field setting to additive commutative groups and \
+    permits coset labels with unattained codomain values; the strict distance inequality \
+    includes smaller correction radii; perfectness quantifies over attained syndromes. The \
+    locator Ch. 1, §4, pp. 15–17 and §5, pp. 18–19 is supported. Uniqueness of a bounded-weight \
+    candidate identifies the transmitted error only under a bound on the actual error. Not \
+    verified: a formal matrix instance, an error-finding algorithm, tie-breaking, weight \
+    distributions, error probabilities. An earlier check by astra-reviewer-1 (Codex, GPT-6) at \
+    an unpublished earlier revision read the same pages; its wording findings are reflected \
+    here. astra-reviewer-3 (Codex, GPT-6; separate context, no implementation or design \
+    participation) independently re-checked the same pages and locator at an unpublished earlier \
+    revision on 2026-12-18 and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; \
+    separate context, no implementation or design participation) independently re-checked the \
+    same pages and locator at an unpublished earlier revision on 2026-12-18 and found the scope \
+    accurate. astra-reviewer-5 (Codex, GPT-6; separate context, no implementation or design \
+    participation) independently re-checked these pages and locator at 6940e58c42 on 2026-12-18 \
+    and found the scope accurate. opus-reviewer-4 (Claude Opus 5.5; separate context, no \
+    implementation or design participation) re-read the same pages at 9b588eec03 on 2026-12-18 \
+    and found the theorem field, locator and scope accurate. opus-reviewer-5 (Claude Opus 5.5; \
+    separate context, no implementation or design participation) re-checked at commit 34e46bc55e \
+    on 2026-12-18: read Ch. 1, §4 and §5, printed pp. 15–20, opened minDist, \
+    eq_of_hammingDist_le_of_two_mul_lt_minDist, IsPerfectCode, codeWordDist, \
+    ForMathlib.hammingNorm_sub, ParityCheck.syndrome and parityCheckCode, and the corollary \
+    isPerfectCode_iff_unique_syndrome with codewords and BinaryCyclic.syndrome, and found the \
+    theorem field, locator and scope accurate and the corollary a faithful instance; not \
+    checked: Ch. 1, §3 (pp. 10–14) and page images."
   scope := "A syndrome is any map σ on words ι → A over an additive commutative group A with σ x = \
     σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be an additive subgroup, \
     the words with the syndrome of 0); MacWilliams and Sloane take a linear code over a finite \
@@ -79,8 +88,10 @@ register_result "syndrome-decoding-perfect-codes" where
     equivalently its radius-t balls are disjoint and cover). Generalizations: C need not be linear \
     over a field and the syndrome need not be additive; the coordinate set and the alphabet group \
     are arbitrary (finite coordinates for (1)–(2), Fin n for (3)); the syndrome codomain may \
-    contain unattained values. Not covered: coset-leader weight distributions and error \
-    probabilities (§5)."
+    contain unattained values. Corollary: for the systematic binary code of a nonzero generator, \
+    whose remainder syndrome attains every value, t-perfectness is a unique error of weight at \
+    most t for each remainder (isPerfectCode_iff_unique_syndrome). Not covered: coset-leader \
+    weight distributions and error probabilities (§5)."
 
 register_result "systematic-binary-cyclic-encoder" where
   title := "Systematic encoding of binary polynomial codes by remainder, computed by \
@@ -100,37 +111,45 @@ register_result "systematic-binary-cyclic-encoder" where
   ]
   corollaries := [Cslib.Code.BinaryCyclic.systematic]
   review := .agentReviewed
-  reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; separate \
-    context, no implementation or design participation) on 2026-12-17 at commit 7d0f8a6650, not \
-    human review. Read MacWilliams and Sloane, The Theory of Error-Correcting Codes, North-Holland \
-    1977, third printing 1981 (local scan), Ch. 7, printed pp. 188–191 and §8, pp. 209–213: the \
-    cyclic-code and finite-field setting, Fig. 7.5, Encoder #1's divisibility argument, the \
-    detached-coefficient long division on p. 210, Figs. 7.6–7.9 and the extension on p. 212. \
-    Opened syndrome, encode, systematic, encode_mem, shiftXorRem, shiftXorRem_aux, \
-    shiftXorRem_eq_syndrome, syndrome_eq_zero_iff, syndrome_eq_iff_xor_mem_range, \
-    wordToPolyF_bits, modCode, modCodeAux, modCode_lt, modCode_of_lt, polyOfCode, \
-    coeff_polyOfCode, polyOfCode_modCode, equivBitVec, bitEquiv, toZModSpace, wordToPolyF, \
-    cyclicCodeOfGen and mem_cyclicCodeOfGen_iff. Lean verifies the binary encoder (bit zero the \
-    constant coefficient, message high, remainder low). The general construction subtracts the \
-    remainder, which coincides with adding it in characteristic two. Lean allows every nonzero \
-    binary generator; divisibility of X ^ n - 1 is sufficient for cyclicity. The register theorem \
-    verifies whole-dividend long division for widths at least k + p.log2; kernel-checked the p. \
-    210 division of 1100110000 by 10011 (remainder 1010) at widths 10 and 12. The locator Ch. 7, \
-    §8, pp. 209–212 is supported. Not verified: the serial feedback and premultiplication \
-    circuits, switch timing, hardware cost, a general-field implementation, Encoder #2. An earlier \
-    check by astra-reviewer-1 (Codex, GPT-6) at 2bce12dfcc read the same section; its wording \
-    findings are reflected here. astra-reviewer-3 (Codex, GPT-6; separate context, no \
-    implementation or design participation) independently re-checked the same pages and locator at \
-    3426c82f69 on 2026-12-18 and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; \
-    separate context, no implementation or design participation) independently re-checked the same \
-    pages and locator at f16525505a on 2026-12-18 and found the scope accurate. astra-reviewer-5 \
-    (Codex, GPT-6; separate context, no implementation or design participation) independently \
-    re-checked these pages at 6940e58c42 on 2026-12-18; it found the locator supported and asked \
-    that the negative-remainder rule be presented as an algebraic reading rather than attributed \
-    to p. 212, which is now done. opus-reviewer-4 (Claude Opus 5.5; separate context, no \
-    implementation or design participation) re-read Ch. 7, §8, pp. 209–213 at 9b588eec03 on \
-    2026-12-18, recomputed the p. 210 remainder 1010, and found the theorem field, locator and \
-    scope accurate."
+  reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; \
+    separate context, no \
+    implementation or design participation) on 2026-12-17 at an unpublished earlier revision of \
+    this change, not human review. Read MacWilliams and Sloane, The Theory of Error-Correcting \
+    Codes, North-Holland 1977, third printing 1981 (local scan), Ch. 7, printed pp. 188–191 and \
+    §8, pp. 209–213: the cyclic-code and finite-field setting, Fig. 7.5, Encoder #1's \
+    divisibility argument, the detached-coefficient long division on p. 210, Figs. 7.6–7.9 and \
+    the extension on p. 212. Opened syndrome, encode, systematic, encode_mem, shiftXorRem, \
+    shiftXorRem_aux, shiftXorRem_eq_syndrome, syndrome_eq_zero_iff, \
+    syndrome_eq_iff_xor_mem_range, wordToPolyF_bits, modCode, modCodeAux, modCode_lt, \
+    modCode_of_lt, polyOfCode, coeff_polyOfCode, polyOfCode_modCode, equivBitVec, bitEquiv, \
+    toZModSpace, wordToPolyF, cyclicCodeOfGen and mem_cyclicCodeOfGen_iff. Lean verifies the \
+    binary encoder (bit zero the constant coefficient, message high, remainder low). The general \
+    construction subtracts the remainder, which coincides with adding it in characteristic two. \
+    Lean allows every nonzero binary generator; divisibility of X ^ n - 1 is sufficient for \
+    cyclicity. The register theorem verifies whole-dividend long division for widths at least k \
+    + p.log2; kernel-checked the p. 210 division of 1100110000 by 10011 (remainder 1010) at \
+    widths 10 and 12. The locator Ch. 7, §8, pp. 209–212 is supported. Not verified: the serial \
+    feedback and premultiplication circuits, switch timing, hardware cost, a general-field \
+    implementation, Encoder #2. An earlier check by astra-reviewer-1 (Codex, GPT-6) at an \
+    unpublished earlier revision read the same section; its wording findings are reflected here. \
+    astra-reviewer-3 (Codex, GPT-6; separate context, no implementation or design participation) \
+    independently re-checked the same pages and locator at an unpublished earlier revision on \
+    2026-12-18 and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; separate context, \
+    no implementation or design participation) independently re-checked the same pages and \
+    locator at an unpublished earlier revision on 2026-12-18 and found the scope accurate. \
+    astra-reviewer-5 (Codex, GPT-6; separate context, no implementation or design participation) \
+    independently re-checked these pages at 6940e58c42 on 2026-12-18; it found the locator \
+    supported and asked that the negative-remainder rule be presented as an algebraic reading \
+    rather than attributed to p. 212, which is now done. opus-reviewer-4 (Claude Opus 5.5; \
+    separate context, no implementation or design participation) re-read Ch. 7, §8, pp. 209–213 \
+    at 9b588eec03 on 2026-12-18, recomputed the p. 210 remainder 1010, and found the theorem \
+    field, locator and scope accurate. opus-reviewer-5 (Claude Opus 5.5; separate context, no \
+    implementation or design participation) re-checked at commit 34e46bc55e on 2026-12-18: read \
+    Ch. 7, §8, printed pp. 209–213, opened syndrome, encode, systematic, encode_mem, \
+    shiftXorRem, shiftXorRem_eq_syndrome, modCode, modCodeAux, cyclicCodeOfGen and \
+    mem_cyclicCodeOfGen_iff, kernel-checked the p. 210 division (remainder 1010) at width 10, \
+    and found the theorem field, locator and scope accurate; not checked: Ch. 7, pp. 188–191, \
+    the circuits of Figs. 7.6–7.12, and Encoder #2."
   scope := "Binary words are bit vectors with bit zero the constant coefficient, and a nonzero \
     natural number p encodes the generator, of degree p.log2. The encoder places the k message \
     bits in the high positions and the remainder of the message shifted by p.log2 modulo the \
