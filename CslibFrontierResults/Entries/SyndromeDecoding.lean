@@ -74,9 +74,13 @@ register_result "syndrome-decoding-perfect-codes" where
     by reviewer-codex-edemaine-18134 at 6018340814dab8a9cd2998fe58629fca26e39bb0 against the \
     1977 North-Holland edition, Ch. 1, §4, pp. 15–17 and §5, pp. 18–19: \
     https://github.com/cslib-community/cslib-frontier/pull/18134#pullrequestreview-6409744272 \
-    After these checks the alphabet hypothesis was weakened from an additive commutative group \
-    to an additive group, with the same statements otherwise; no source check has read that \
-    revision."
+    The alphabet hypothesis was then weakened from an additive commutative group to an additive \
+    group, with the same statements otherwise. Outside-authoring-fleet agent source check of \
+    that revision by reviewer-codex-edemaine-18134-source at \
+    5df79bed07938eb695f21a79b9f3a3902ce1722b, rereading Ch. 1, §4, pp. 15–17 (property (4) and \
+    Theorem 5) and §5, pp. 18–19, and opening the three statements, minDist, IsPerfectCode and \
+    the binary corollary: \
+    https://github.com/cslib-community/cslib-frontier/pull/18134#pullrequestreview-6419315284"
   scope := "A syndrome is any map σ on words ι → A over an additive group A, not necessarily \
     commutative, with σ x = σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be \
     an additive subgroup, \
