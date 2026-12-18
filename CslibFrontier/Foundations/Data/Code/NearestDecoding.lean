@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.Hamming
-import CslibFrontier.Foundations.Data.Code.Basic
+import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Fintype.Lattice
 
 /-!
@@ -66,7 +66,8 @@ theorem IsNearestDecoder.eq_of_hammingDist_le {E : M → ι → Bool} {D : (ι �
     (hsep : ∀ a, a ≠ m → 2 * t < hammingDist (E m) (E a)) {y : ι → Bool}
     (hy : hammingDist (E m) y ≤ t) : D y = m := by
   by_contra hne
-  exact (Code.lt_hammingDist_of_add_lt (two_mul t ▸ hsep _ hne) hy).not_ge ((hD y m).trans hy)
+  exact (ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep _ hne) hy).not_ge
+    ((hD y m).trans hy)
 
 variable [Fintype M]
 

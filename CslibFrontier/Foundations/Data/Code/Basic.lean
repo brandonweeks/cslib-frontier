@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.InformationTheory.Hamming
+import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Order.SuccPred.ENat
 
 /-!
@@ -24,7 +25,7 @@ has two distinct codewords the minimum is attained (`Cslib.Code.exists_hammingDi
 
 A word within distance `e` of two codewords determines them when `2 e < minDist C`: the code
 *uniquely decodes* up to `e` errors (`Cslib.Code.eq_of_hammingDist_le_of_two_mul_lt_minDist`). This
-is the triangle inequality in the form `Cslib.Code.lt_hammingDist_of_add_lt`: a word within
+is the triangle inequality in the form `Cslib.ForMathlib.lt_hammingDist_of_add_lt`: a word within
 distance `s` of one of two words more than `s + t` apart is more than `t` away from the other.
 
 ## Main definitions
@@ -116,13 +117,6 @@ theorem minDist_le_card (h : C.Nontrivial) : minDist C ≤ Fintype.card ι := by
   obtain ⟨x, hx, y, hy, hxy⟩ := h
   exact (minDist_le_hammingDist hx hy hxy).trans (Nat.cast_le.2 (hammingDist_le_card_fintype))
 
-/-- If two words are more than `s + t` apart, a word within distance `s` of the first is more than
-`t` away from the second. -/
-theorem lt_hammingDist_of_add_lt {s t : ℕ} {w : ∀ i, β i} (h : s + t < hammingDist x y)
-    (hxw : hammingDist x w ≤ s) : t < hammingDist y w := by
-  have := hammingDist_triangle_right x y w
-  omega
-
 /-- **Unique decoding.** If `2 e` is less than the minimum distance, a word is within distance `e`
 of at most one codeword. -/
 theorem eq_of_hammingDist_le_of_two_mul_lt_minDist {e : ℕ} (he : 2 * (e : ℕ∞) < minDist C)
@@ -130,6 +124,6 @@ theorem eq_of_hammingDist_le_of_two_mul_lt_minDist {e : ℕ} (he : 2 * (e : ℕ�
     (hyw : hammingDist y w ≤ e) : x = y := by
   by_contra hxy
   have hsep := natCast_lt_minDist_iff.1 (mod_cast he) x hx y hy hxy
-  exact (lt_hammingDist_of_add_lt (two_mul e ▸ hsep) hxw).not_ge hyw
+  exact (ForMathlib.lt_hammingDist_of_add_lt (two_mul e ▸ hsep) hxw).not_ge hyw
 
 end Cslib.Code

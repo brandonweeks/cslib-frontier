@@ -11,7 +11,7 @@ public import CslibFrontier.Computability.Circuit.Boolean.IndexedAction
 public import CslibFrontier.Foundations.Data.BitString.AvoidBalls
 public import Cslib.Computability.Circuit.Boolean.Counting
 import CslibFrontier.Foundations.Data.BitString.ThreeProbeCover
-import CslibFrontier.Foundations.Data.Code.Basic
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Nat.Choose.Sum
 import CslibFrontier.Foundations.Data.Nat.Factorial
 import Mathlib.Tactic.Ring
@@ -74,7 +74,7 @@ theorem hammingDist_indexedSeed (F : X → BitString n) (decode : BitString n �
   let y := BitString.avoidBalls p r
   have far : errors i + t < hammingDist y (p (j, i)) :=
     BitString.hammingDist_avoidBalls p r hvol (j, i)
-  exact Cslib.Code.lt_hammingDist_of_add_lt (add_comm (errors i) t ▸ far)
+  exact ForMathlib.lt_hammingDist_of_add_lt (add_comm (errors i) t ▸ far)
     ((hammingDist_comm _ _).trans_le (hdecode y))
 
 /-- A three-read encoder of full block length has a decoder of radius `t`. Apply

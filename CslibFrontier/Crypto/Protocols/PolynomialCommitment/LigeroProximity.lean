@@ -500,7 +500,7 @@ theorem toOuterMeasure_ligeroEvalCheck_false_le {F : Type} [CommRing F] [Decidab
         Matrix.vecMul_eq_sum_smul_swap b (U * G)]
       exact (hammingDist_sum_smul_le b (Function.swap M) (Function.swap (U * G))).trans hclose
     rw [hammingDist_comm]
-    exact lt_hammingDist_of_add_lt (two_mul e ▸ hgt.trans_eq (hammingDist_comm _ _))
+    exact ForMathlib.lt_hammingDist_of_add_lt (two_mul e ▸ hgt.trans_eq (hammingDist_comm _ _))
       ((hammingDist_comm _ _).trans_le hclose_row)
   by_cases hvw : v ⬝ᵥ c = w
   · have hv : v ≠ ligeroRowComb b U := fun hEq => hfalse (by rw [ligeroEval, ← hEq, hvw])

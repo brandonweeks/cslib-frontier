@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Computability.QueryComplexity.SensitivitySeparation.Internal.Defs
 public import Mathlib.InformationTheory.Hamming
 import CslibFrontier.Foundations.Data.BitString.Hamming
-import CslibFrontier.Foundations.Data.Code.Basic
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Superquadratic sensitivity separation: hamming base
@@ -113,7 +113,7 @@ theorem ballPredicate_sensitivityAt_zero_le [Fintype C]
       obtain ⟨c', hc', hjc⟩ := ballPredicate_zero_flip centers R x j hx hj'
       have heq : c' = c := by
         by_contra hne
-        exact (Cslib.Code.lt_hammingDist_of_add_lt (two_mul (R + 1) ▸ hsep c' c hne)
+        exact (ForMathlib.lt_hammingDist_of_add_lt (two_mul (R + 1) ▸ hsep c' c hne)
           ((hammingDist_comm _ _).trans_le hc'.le)).not_ge ((hammingDist_comm _ _).trans_le hc.le)
       simpa [heq] using hjc
     exact (Finset.card_le_card hsub).trans_eq hc

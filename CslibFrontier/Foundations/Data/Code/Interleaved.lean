@@ -241,7 +241,7 @@ theorem exists_correlatedAgreement_of_three_mul_lt_minDist {F ι : Type*} [Field
       by_contra hne
       have hsep := (natCast_lt_minDist_iff (r := 3 * e)).1 (mod_cast hmin) cz hcz _
         (C.add_mem hv₀ (C.smul_mem z hv₁)) hne
-      exact (lt_hammingDist_of_add_lt (s := e) (t := 2 * e) (by omega)
+      exact (ForMathlib.lt_hammingDist_of_add_lt (s := e) (t := 2 * e) (by omega)
         ((hammingDist_comm _ _).trans_le hdz)).not_ge
         ((hammingDist_comm _ _).trans_le (hle_B.trans hB_le))
     rwa [← hceq]
