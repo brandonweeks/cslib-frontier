@@ -16,12 +16,12 @@ public import Mathlib.Data.Nat.Log
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.Data.Finset.CardFilter
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Nat.Choose
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Friedman Hamming-ball linear-code matrix rigidity and Justesen bounds

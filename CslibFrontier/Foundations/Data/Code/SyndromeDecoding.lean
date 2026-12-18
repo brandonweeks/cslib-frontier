@@ -53,7 +53,7 @@ namespace Cslib.Code
 
 open TietavainenGolay
 
-variable {ι A S : Type*} [AddCommGroup A] [DecidableEq A] {t n : ℕ}
+variable {ι A S : Type*} [AddGroup A] [DecidableEq A] {t n : ℕ}
 
 /-- Coset labels distinguish all errors within a unique decoding radius. -/
 theorem injOn_syndrome_of_two_mul_lt_minDist [Fintype ι] {C : Set (ι → A)} {σ : (ι → A) → S}
@@ -72,10 +72,11 @@ theorem existsUnique_codeword_iff_existsUnique_error [Fintype ι] {C : Set (ι �
     {σ : (ι → A) → S} (hσ : ∀ x y, σ x = σ y ↔ x - y ∈ C) (w : ι → A) :
     (∃! c, c ∈ C ∧ hammingDist w c ≤ t) ↔
       ∃! e, σ e = σ w ∧ hammingNorm e ≤ t := by
-  apply (Equiv.subLeft w).existsUnique_congr
+  apply (Equiv.subLeft w).symm.existsUnique_congr
   intro c
-  change _ ↔ σ (w - c) = σ w ∧ hammingNorm (w - c) ≤ t
-  rw [eq_comm (a := σ _), hσ, sub_sub_cancel, ForMathlib.hammingNorm_sub]
+  change _ ↔ σ (-c + w) = σ w ∧ hammingNorm (-c + w) ≤ t
+  rw [eq_comm (a := σ _), hσ, sub_eq_add_neg, neg_add_rev, neg_neg, add_neg_cancel_left,
+    ← hammingDist_eq_hammingNorm, hammingDist_comm]
 
 /-- A perfect code has exactly one correctable error per attainable syndrome, and conversely. -/
 theorem isPerfectCode_iff_existsUnique_error {C : Finset (Fin n → A)}

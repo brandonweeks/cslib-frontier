@@ -10,10 +10,10 @@ module
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Basic.Real.Basic
+import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Internal Counting, Slicing, and Soundness Tail Helpers for `LinearCodeIOPP`

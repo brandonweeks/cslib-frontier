@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Foundations.Data.Code.LinearCodeIOPP.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 import CslibFrontier.Foundations.Data.Code.LinearCodeIOPP.CoreEngine
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Polynomial.InterpolationCoeff
 import CslibFrontier.Foundations.Data.Polynomial.LagrangeEval
 import Mathlib.Algebra.BigOperators.Field
@@ -35,7 +36,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Incidence-Code Sharpness of the Degree-`r` Proximity-Gap Phase Transition

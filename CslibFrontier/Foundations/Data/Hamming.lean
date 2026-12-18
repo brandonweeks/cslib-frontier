@@ -55,6 +55,8 @@ them from either side gives the same number (`card_hammingEdges_comm`,
   at most one differ at most at one coordinate.
 * `hammingDist_update_update`: updating two functions at the same coordinate.
 * `hammingDist_add_left`, `hammingDist_add_right`: translations are isometries.
+* `Cslib.ForMathlib.hammingNorm_sub`: over additive groups, the distance is the norm of the
+  difference.
 * `hammingNorm_sum_type`, `hammingDist_sum_type`: the Hamming norm and distance on `ι₁ ⊕ ι₂` add
   over the two halves.
 * `card_hammingEdges_eq_sum_card_filter`: counting the edges of the Hamming graph.

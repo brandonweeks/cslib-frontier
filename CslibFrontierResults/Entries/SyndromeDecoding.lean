@@ -12,7 +12,7 @@ import CslibFrontier.Foundations.Data.Code.BinaryCyclicSyndrome
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 
 /-!
-# Collected results: syndrome decoding, and systematic encoding of binary cyclic codes
+# Collected results: syndrome decoding, and systematic encoding of binary polynomial codes
 -/
 
 register_result "syndrome-decoding-perfect-codes" where
@@ -70,9 +70,16 @@ register_result "syndrome-decoding-perfect-codes" where
     ForMathlib.hammingNorm_sub, ParityCheck.syndrome and parityCheckCode, and the corollary \
     isPerfectCode_iff_unique_syndrome with codewords and BinaryCyclic.syndrome, and found the \
     theorem field, locator and scope accurate and the corollary a faithful instance; not \
-    checked: Ch. 1, §3 (pp. 10–14) and page images."
-  scope := "A syndrome is any map σ on words ι → A over an additive commutative group A with σ x = \
-    σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be an additive subgroup, \
+    checked: Ch. 1, §3 (pp. 10–14) and page images. Outside-authoring-fleet agent source check \
+    by reviewer-codex-edemaine-18134 at 6018340814dab8a9cd2998fe58629fca26e39bb0 against the \
+    1977 North-Holland edition, Ch. 1, §4, pp. 15–17 and §5, pp. 18–19: \
+    https://github.com/cslib-community/cslib-frontier/pull/18134#pullrequestreview-6409744272 \
+    After these checks the alphabet hypothesis was weakened from an additive commutative group \
+    to an additive group, with the same statements otherwise; no source check has read that \
+    revision."
+  scope := "A syndrome is any map σ on words ι → A over an additive group A, not necessarily \
+    commutative, with σ x = σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be \
+    an additive subgroup, \
     the words with the syndrome of 0); MacWilliams and Sloane take a linear code over a finite \
     field and σ y = H yᵀ, which satisfies the criterion. The statements are consequences of the \
     criterion, which is assumed; they do not prove Theorem 5 for a matrix. (1) If 2 t is less than \
@@ -149,7 +156,10 @@ register_result "systematic-binary-cyclic-encoder" where
     shiftXorRem, shiftXorRem_eq_syndrome, modCode, modCodeAux, cyclicCodeOfGen and \
     mem_cyclicCodeOfGen_iff, kernel-checked the p. 210 division (remainder 1010) at width 10, \
     and found the theorem field, locator and scope accurate; not checked: Ch. 7, pp. 188–191, \
-    the circuits of Figs. 7.6–7.12, and Encoder #2."
+    the circuits of Figs. 7.6–7.12, and Encoder #2. Outside-authoring-fleet agent source \
+    check by reviewer-codex-edemaine-18134 at 6018340814dab8a9cd2998fe58629fca26e39bb0 against \
+    the 1977 North-Holland edition, Ch. 7, §8, pp. 209–212: \
+    https://github.com/cslib-community/cslib-frontier/pull/18134#pullrequestreview-6409744272"
   scope := "Binary words are bit vectors with bit zero the constant coefficient, and a nonzero \
     natural number p encodes the generator, of degree p.log2. The encoder places the k message \
     bits in the high positions and the remainder of the message shifted by p.log2 modulo the \

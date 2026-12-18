@@ -7,10 +7,10 @@ Authors: Mayank Rathee
 module
 
 import CslibFrontier.Foundations.Data.Code.ProximityGap.Unique
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.RingTheory.Polynomial.BivariateResultant
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
-import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Tests for unique-decoding proximity gaps for Reed–Solomon codes
@@ -210,8 +210,8 @@ private theorem spike_line_far_at_one :
   obtain ⟨p, hp, rfl⟩ := mem_reedSolomon.1 hcRS
   let w : Fin 5 → ZMod 11 := spike0 + (1 : ZMod 11) • spike1
   have hagree_card : 4 ≤ (Finset.univ.filter fun i : Fin 5 => w i = p.eval (points5 i)).card := by
-    have htot := card_filter_eq_add_hammingDist w (fun i => p.eval (points5 i))
-    rw [Fintype.card_fin] at htot
+    have htot := by simpa only [Fintype.card_fin] using
+      card_filter_eq_add_hammingDist w (fun i => p.eval (points5 i))
     change hammingDist w (fun i => p.eval (points5 i)) ≤ 1 at hle
     omega
   let a := p.coeff 0
