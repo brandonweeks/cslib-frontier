@@ -13,15 +13,13 @@ public import Mathlib.Algebra.Tropical.Basic
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Defs
-import Mathlib.Algebra.Group.Int.Defs
-import Mathlib.Algebra.Order.Group.Defs
 
 /-!
 # Simple temporal networks and path consistency
 
 A simple temporal network (STN) constrains the times `t : V → G` of its time-points by
-inequalities `t j - t i ≤ w`. It is given here by its distance matrix `D : V → V → WithTop G`:
-the entry `D i j = w` is the constraint `t j - t i ≤ w`, and `⊤` constrains nothing. Its
+inequalities `t j ≤ t i + w`. It is given here by its distance matrix `D : V → V → WithTop G`:
+the entry `D i j = w` is the constraint `t j ≤ t i + w`, and `⊤` constrains nothing. Its
 *distance graph* (`distanceGraph`) has an arc `i → j` of weight `w` for each finite entry, and a
 schedule of the network is a feasible potential of that graph
 (`isFeasiblePotential_distanceGraph_iff`).
@@ -79,12 +77,12 @@ namespace Cslib.Algorithms.TemporalNetworks
 
 open Cslib.Algorithms.ShortestPaths
 
-variable {V G : Type*} [AddCommGroup G] [LinearOrder G]
+variable {V G : Type*} [AddCommMonoid G] [LinearOrder G]
 
 /-! ### Distance matrices and their graphs -/
 
 /-- The distance graph of a distance matrix: an arc `i → j` of weight `w` for each finite entry
-`D i j = w`, read as the constraint `t j - t i ≤ w`. -/
+`D i j = w`, read as the constraint `t j ≤ t i + w`. -/
 @[expose] def distanceGraph (D : V → V → WithTop G) :
     ArcGraph V {e : V × V // D e.1 e.2 ≠ ⊤} G where
   src e := e.val.1
@@ -177,10 +175,7 @@ private theorem sound_self (D : V → V → WithTop G) : Sound D D := by
   refine ⟨[⟨(i, j), by simp [h]⟩], ⟨rfl, trivial, rfl⟩, ?_⟩
   simp [distanceGraph, ArcGraph.walkWeight, h]
 
-private theorem relax_le (D : V → V → WithTop G) (k i j : V) : relax D k i j ≤ D i j :=
-  min_le_left _ _
-
-variable [IsOrderedAddMonoid G]
+variable [IsOrderedCancelAddMonoid G]
 
 private theorem sound_relax {D₀ D : V → V → WithTop G} (h : Sound D₀ D) (k : V) :
     Sound D₀ (relax D k) := by
@@ -247,7 +242,7 @@ private theorem close_spec (D₀ : V → V → WithTop G) :
       exact_mod_cast hneg
     · have hk : 0 ≤ D k k := not_lt.mp hneg
       have := close_spec D₀ ks (relax D k) (done ++ [k]) (sound_relax hs k)
-        (fun i j => (relax_le D k i j).trans (hle i j)) (by
+        (fun i j => (min_le_left _ _).trans (hle i j)) (by
           intro k' hk'
           rcases List.mem_append.mp hk' with hk' | hk'
           · exact through_relax_of hk (hdone k' hk')
@@ -282,12 +277,10 @@ theorem le_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
   rw [h] at this
   exact this.1 i j
 
-omit [IsOrderedAddMonoid G] in
-/-- **Reading off a schedule.** On a matrix closed under the triangle inequality, times that are
-at most every entry into them, and are each `0` or one of those entries, meet every entry. It is
-stated for any such times, not only `schedule`, so that a client can read off a schedule of its
-own. -/
-theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j ≤ D i k + D k j)
+omit [IsOrderedCancelAddMonoid G] in
+/-- On a matrix closed under the triangle inequality, times that are at most every entry into
+them, and are each `0` or one of those entries, meet every entry. -/
+private theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j ≤ D i k + D k j)
     {s : V → G} (hle : ∀ i j, (s j : WithTop G) ≤ D i j)
     (hsrc : ∀ j, s j = 0 ∨ ∃ i, D i j = s j) (i j : V) :
     (s j : WithTop G) ≤ s i + D i j := by
@@ -318,15 +311,16 @@ arc graph is `exists_isFeasiblePotential_iff_not_exists_negSimpleCycle`.
 
 The setting differs from the source in these ways:
 
-* Times lie in any linearly ordered abelian group rather than the reals.
+* Times lie in any linearly ordered cancellative commutative monoid rather than the reals.
 * The run stops before the round through the first pivot whose current diagonal entry is
   negative, instead of a scan of the diagonal at the end; pivots may come in any order and repeat.
 * The diagonal is neither reset to `0` first nor `0` after closing, so a negative self-loop, which
   the source's model has no room for, is kept and found.
 * The source's networks contain a reference time-point `X₀`; here there is none. The schedule
-  read off is the latest one with every time at most `0`. It corresponds to the scenario `S₁` of
-  Corollary 3.2 for the network extended by a fresh `X₀` with an arc of weight `0` to every
-  time-point, not to `S₁` of a network that already contains `X₀`. -/
+  read off puts each time-point at `0` or at the least entry into it. It plays the role of the
+  scenario `S₁` of Corollary 3.2 for the network extended by a fresh `X₀` with an arc of weight
+  `0` to every time-point, not of a network that already contains `X₀`; that correspondence, and
+  whether the schedule is the latest of its kind, are not proved here. -/
 theorem exists_isFeasiblePotential_iff_close_eq_inr
     {D : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) :
     (∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) ↔
