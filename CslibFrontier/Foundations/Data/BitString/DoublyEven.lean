@@ -111,7 +111,9 @@ theorem four_dvd_weight_of_xor (f : BitVec k → BitVec n)
     · rw [show false = (0 : Bool) from rfl, Pi.single_zero, map_zero]
       exact Submodule.zero_mem _
     · exact Submodule.subset_span ⟨i, rfl⟩
-  have h := (orthogonal_and_doublyEven_span row orth wt).right _ (mem (equivBitVec.symm m))
+  have h := four_dvd_codeWordWeight_of_mem_span
+    (Set.forall_mem_range.2 fun i => Set.forall_mem_range.2 (orth i))
+    (Set.forall_mem_range.2 wt) (mem (equivBitVec.symm m))
   change 4 ∣ codeWordWeight (toZModSpace _ (equivBitVec.symm (f (equivBitVec _)))) at h
   rwa [Equiv.apply_symm_apply, codeWordWeight_toZModSpace] at h
 
