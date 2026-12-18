@@ -8,6 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.ShortestPaths.Potential
+public import CslibFrontier.Algorithms.ShortestPaths.Semiring
+public import Mathlib.Algebra.Tropical.Basic
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Defs
@@ -26,16 +28,19 @@ schedule of the network is a feasible potential of that graph
 (`isFeasiblePotential_distanceGraph_iff`).
 
 Path consistency closes the matrix under the triangle inequality by Floyd–Warshall rounds
-(`relax`), one through each time-point in turn (`close`). A round through `k` is skipped and the
-run stops as soon as the entry `D k k` is negative. This decides consistency, and certifies the
-answer either way:
+(`relax`), one through each pivot of a list in turn (`close`). Before the round through a pivot
+`k`, the run stops if the current entry `D k k` is negative. This decides consistency, and
+certifies the answer either way:
 
 * a stop at `k` comes with a closed walk at `k` of negative weight in the original distance
-  graph (`close_eq_inl`), so the network has no schedule;
-* a closed matrix satisfies the triangle inequality through every pivot and lies below the
-  original (`close_eq_inr`). When the pivots are every time-point, reading each time-point off as
-  `0` or the least entry into it, whichever is smaller (`schedule`), gives a schedule
-  (`isFeasiblePotential_schedule`).
+  graph (`exists_isWalk_walkWeight_neg_of_close_eq_inl`), so the network has no schedule;
+* a closed matrix satisfies the triangle inequality through every pivot
+  (`le_add_of_close_eq_inr`) and lies below the original (`le_of_close_eq_inr`). When the pivots
+  include every time-point, reading each time-point off as `0` or the least entry into it,
+  whichever is smaller (`schedule`), gives a schedule (`isFeasiblePotential_schedule`).
+
+The name follows [DechterMeiriPearl1991], Theorem 5.2 (p. 77): applying the path-consistency
+algorithm PC-1 to an STP is identical to applying Floyd–Warshall to its distance graph.
 
 The proof has no paths in it beyond single arcs and their concatenation. While `D k k` is not
 negative, a round through `k` leaves row and column `k` alone, so each new entry is the old one or
@@ -45,19 +50,19 @@ established survive.
 ## Main definitions
 
 * `Cslib.Algorithms.TemporalNetworks.distanceGraph`: the distance graph of a distance matrix.
-* `Cslib.Algorithms.TemporalNetworks.relax`: one Floyd–Warshall round through a time-point.
+* `Cslib.Algorithms.TemporalNetworks.relax`: one Floyd–Warshall round through a time-point; the
+  semiring round `fwStep` over `MinTropical (WithTop G)` (`relax_eq_fwStep`).
 * `Cslib.Algorithms.TemporalNetworks.close`: path consistency, stopping at a negative diagonal
   entry.
 * `Cslib.Algorithms.TemporalNetworks.schedule`: the schedule read off a closed matrix.
 
 ## Main results
 
-* `Cslib.Algorithms.TemporalNetworks.close_eq_inl`: a stop is a negative closed walk.
-* `Cslib.Algorithms.TemporalNetworks.close_eq_inr`: a closed matrix satisfies the triangle
+* `Cslib.Algorithms.TemporalNetworks.exists_isWalk_walkWeight_neg_of_close_eq_inl`: a stop is a
+  negative closed walk.
+* `Cslib.Algorithms.TemporalNetworks.le_add_of_close_eq_inr`,
+  `Cslib.Algorithms.TemporalNetworks.le_of_close_eq_inr`: a closed matrix satisfies the triangle
   inequality through every pivot and lies below the original.
-* `Cslib.Algorithms.TemporalNetworks.le_add_of_triangle`: on a matrix closed under the triangle
-  inequality, any times that are at most every entry into them and are each `0` or such an entry
-  meet every entry.
 * `Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule`: the times read off a closed
   matrix are a schedule.
 * `Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr`: path
@@ -66,7 +71,7 @@ established survive.
 ## References
 
 * [Dechter, Meiri and Pearl, *Temporal constraint networks*][DechterMeiriPearl1991], Section 3:
-  Theorem 3.1, Corollary 3.2 and Fig. 4.
+  Theorem 3.1, Corollary 3.2 and Fig. 4; Section 5: Theorem 5.2.
 -/
 
 public section
@@ -110,19 +115,31 @@ theorem isFeasiblePotential_distanceGraph_iff {D : V → V → WithTop G} {s : V
 /-! ### Path consistency -/
 
 /-- One Floyd–Warshall round through `k`: every entry becomes the shorter of itself and the walk
-through `k`. -/
+through `k`.
+
+This is `fwStep` over `MinTropical (WithTop G)` (`relax_eq_fwStep`), kept on `WithTop G` itself:
+the stop rule and its proofs compare entries with `0` and add inequalities, which use the order
+and group structure of `G` that the semiring layer does not carry. -/
 @[expose] def relax (D : V → V → WithTop G) (k : V) : V → V → WithTop G :=
   fun i j => min (D i j) (D i k + D k j)
 
-/-- Path consistency: Floyd–Warshall rounds through the pivots in order, stopping at the first
-pivot whose diagonal entry is negative. -/
+/-- A round is the semiring Floyd–Warshall round over the min-tropical semiring. -/
+theorem relax_eq_fwStep (D : V → V → WithTop G) (k : V) :
+    relax D k = fun i j =>
+      MinTropical.untrop (fwStep (fun i j => MinTropical.trop (D i j)) k i j) := by
+  funext i j
+  simp [relax, fwStep, MinTropical.untrop_add]
+
+/-- Path consistency: Floyd–Warshall rounds through the pivots in order, stopping before the round
+through the first pivot whose current diagonal entry is negative. Pivots may come in any order
+and may repeat. -/
 @[expose] def close : (V → V → WithTop G) → List V → V ⊕ (V → V → WithTop G)
   | D, [] => .inr D
   | D, k :: ks => if D k k < 0 then .inl k else close (relax D k) ks
 
 /-- The times read off a matrix: each time-point at `0`, or at the least entry into it if that is
 negative. -/
-@[expose] def schedule [Fintype V] (D : V → V → WithTop G) (j : V) : G :=
+def schedule [Fintype V] (D : V → V → WithTop G) (j : V) : G :=
   (min (Finset.univ.inf fun i => D i j) 0).untop
     (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_right _ _))
 
@@ -135,7 +152,7 @@ theorem schedule_le [Fintype V] (D : V → V → WithTop G) (i j : V) :
   rw [coe_schedule]
   exact (min_le_left _ _).trans (Finset.inf_le (Finset.mem_univ i))
 
-theorem schedule_eq [Fintype V] (D : V → V → WithTop G) (j : V) :
+theorem schedule_eq_zero_or_exists [Fintype V] (D : V → V → WithTop G) (j : V) :
     schedule D j = 0 ∨ ∃ i, D i j = schedule D j := by
   have hj : (Finset.univ : Finset V).Nonempty := ⟨j, Finset.mem_univ j⟩
   obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf _ hj fun i => D i j
@@ -244,7 +261,7 @@ private theorem close_spec (D₀ : V → V → WithTop G) :
 
 /-- **A stop is a certificate**: when path consistency stops at `k`, the original distance graph
 has a closed walk at `k` of negative weight. -/
-theorem close_eq_inl {D : V → V → WithTop G} {ks : List V} {k : V}
+theorem exists_isWalk_walkWeight_neg_of_close_eq_inl {D : V → V → WithTop G} {ks : List V} {k : V}
     (h : close D ks = .inl k) :
     ∃ arcs, (distanceGraph D).IsWalk (fun _ => True) k k arcs ∧
       (distanceGraph D).walkWeight arcs < 0 := by
@@ -252,17 +269,25 @@ theorem close_eq_inl {D : V → V → WithTop G} {ks : List V} {k : V}
   rw [h] at this
   exact this
 
-/-- **A closed matrix** satisfies the triangle inequality through every pivot, and lies below the
-original. -/
-theorem close_eq_inr {D D' : V → V → WithTop G} {ks : List V} (h : close D ks = .inr D') :
-    (∀ k ∈ ks, ∀ i j, D' i j ≤ D' i k + D' k j) ∧ ∀ i j, D' i j ≤ D i j := by
+/-- **A closed matrix** satisfies the triangle inequality through every pivot. -/
+theorem le_add_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
+    (h : close D ks = .inr D') {k : V} (hk : k ∈ ks) (i j : V) : D' i j ≤ D' i k + D' k j := by
   have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
   rw [h] at this
-  exact ⟨fun k hk => this.2 k (by simpa using hk), this.1⟩
+  exact this.2 k (by simpa using hk) i j
+
+/-- **A closed matrix** lies below the original. -/
+theorem le_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
+    (h : close D ks = .inr D') (i j : V) : D' i j ≤ D i j := by
+  have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
+  rw [h] at this
+  exact this.1 i j
 
 omit [IsOrderedAddMonoid G] in
 /-- **Reading off a schedule.** On a matrix closed under the triangle inequality, times that are
-at most every entry into them, and are each `0` or one of those entries, meet every entry. -/
+at most every entry into them, and are each `0` or one of those entries, meet every entry. It is
+stated for any such times, not only `schedule`, so that a client can read off a schedule of its
+own. -/
 theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j ≤ D i k + D k j)
     {s : V → G} (hle : ∀ i j, (s j : WithTop G) ≤ D i j)
     (hsrc : ∀ j, s j = 0 ∨ ∃ i, D i j = s j) (i j : V) :
@@ -277,24 +302,32 @@ theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j �
 theorem isFeasiblePotential_schedule [Fintype V]
     {D D' : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) (h : close D ks = .inr D') :
     (distanceGraph D).IsFeasiblePotential (fun _ => True) (schedule D') := by
-  obtain ⟨hD, hle⟩ := close_eq_inr h
   rw [isFeasiblePotential_distanceGraph_iff]
   intro i j
-  have hs := le_add_of_triangle (fun i j k => hD k (hks k) i j) (schedule_le D') (schedule_eq D')
-  exact (hs i j).trans (add_le_add_right (hle i j) _)
+  have hs := le_add_of_triangle (fun i j k => le_add_of_close_eq_inr h (hks k) i j) (schedule_le D')
+    (schedule_eq_zero_or_exists D')
+  exact (hs i j).trans (add_le_add_right (le_of_close_eq_inr h i j) _)
 
 /-- **Path consistency decides consistency**: a network has a schedule exactly when path
 consistency through every time-point closes its matrix.
 
-This is [DechterMeiriPearl1991], Theorem 3.1 (an STP is consistent iff its distance graph has no
-negative cycle, credited there to Shostak, Liao and Wong, and Leiserson and Saxe), decided as in
-the paragraph after Corollary 3.5 and Fig. 4: Floyd–Warshall, with a negative cycle detected by
-the sign of a diagonal entry. The setting differs in three ways. Times lie in any linearly ordered
-abelian group rather than the reals. The run stops at the first negative diagonal entry, and the
-diagonal is not first reset to `0`, so a negative self-loop is kept. The schedule is read off
-without a distinguished time-point `X₀`: each time-point at `0` or the least entry into it,
-which is the scenario `S₁` of Corollary 3.2 and the proof of Theorem 3.1 (each time-point at its
-shortest distance from `X₀`) for a virtual `X₀` with an arc of weight `0` to every time-point. -/
+This combines [DechterMeiriPearl1991], Theorem 3.1 (p. 69: an STP is consistent iff its distance
+graph has no negative cycle, credited there to Shostak, Liao and Wong, and Leiserson and Saxe)
+with the consistency test in the paragraph before Fig. 4 (p. 72): Floyd–Warshall, with a negative
+cycle detected by the sign of a diagonal entry. The negative-cycle form of Theorem 3.1 for any
+arc graph is `exists_isFeasiblePotential_iff_not_exists_negSimpleCycle`.
+
+The setting differs from the source in these ways:
+
+* Times lie in any linearly ordered abelian group rather than the reals.
+* The run stops before the round through the first pivot whose current diagonal entry is
+  negative, instead of a scan of the diagonal at the end; pivots may come in any order and repeat.
+* The diagonal is neither reset to `0` first nor `0` after closing, so a negative self-loop, which
+  the source's model has no room for, is kept and found.
+* The source's networks contain a reference time-point `X₀`; here there is none. The schedule
+  read off is the latest one with every time at most `0`. It corresponds to the scenario `S₁` of
+  Corollary 3.2 for the network extended by a fresh `X₀` with an arc of weight `0` to every
+  time-point, not to `S₁` of a network that already contains `X₀`. -/
 theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
     {D : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) :
     (∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) ↔
@@ -303,7 +336,7 @@ theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
   · rintro ⟨s, hs⟩
     cases h : close D ks with
     | inl k =>
-      obtain ⟨arcs, harcs, hneg⟩ := close_eq_inl h
+      obtain ⟨arcs, harcs, hneg⟩ := exists_isWalk_walkWeight_neg_of_close_eq_inl h
       exact absurd (hs.walkWeight_nonneg harcs) (not_le.mpr hneg)
     | inr D' => exact ⟨D', rfl⟩
   · rintro ⟨D', h⟩
@@ -312,7 +345,8 @@ theorem exists_isFeasiblePotential_iff_close_eq_inr [Finite V]
 
 /-! A negative self-loop stops the run at once; two constraints that agree close the matrix, and
 two that contradict each other stop it at the second pivot, once the round through the
-first has found the cycle. -/
+first has found the cycle. Without that second pivot the run closes the matrix of the same
+inconsistent network, which is why the headline asks for every time-point among the pivots. -/
 
 private def selfLoop : Fin 2 → Fin 2 → WithTop ℤ := fun i j => if i = 0 ∧ j = 0 then ((-1 : ℤ) :
     WithTop ℤ) else ⊤
@@ -328,5 +362,7 @@ private def contradict : Fin 2 → Fin 2 → WithTop ℤ := fun i j =>
   if i = 0 ∧ j = 1 then 2 else if i = 1 ∧ j = 0 then ((-3 : ℤ) : WithTop ℤ) else ⊤
 
 private example : (close contradict [0, 1]).getLeft? = some 1 := by decide
+
+private example : (close contradict [0]).isRight = true := by decide
 
 end Cslib.Algorithms.TemporalNetworks

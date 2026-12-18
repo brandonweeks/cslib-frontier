@@ -184,8 +184,7 @@ variable {V E W : Type*}
     (π : V → W) : Prop :=
   ∀ e, p e → π (G.dst e) ≤ π (G.src e) + G.weight e
 
-/-- A feasible potential rises along a walk by at most the walk's weight. -/
-theorem IsFeasiblePotential.le_add_walkWeight [AddCommMonoid W] [PartialOrder W]
+private theorem le_add_walkWeight_of_isFeasiblePotential [AddCommMonoid W] [PartialOrder W]
     [IsOrderedAddMonoid W] {G : ArcGraph V E W} {p : E → Prop} {π : V → W}
     (hπ : G.IsFeasiblePotential p π) :
     ∀ {u v : V} {arcs : List E}, G.IsWalk p u v arcs → π v ≤ π u + G.walkWeight arcs
@@ -193,7 +192,7 @@ theorem IsFeasiblePotential.le_add_walkWeight [AddCommMonoid W] [PartialOrder W]
     subst huv
     simp
   | u, v, a :: rest, ⟨hsrc, hpa, hrest⟩ => by
-    have ih := IsFeasiblePotential.le_add_walkWeight hπ hrest
+    have ih := le_add_walkWeight_of_isFeasiblePotential hπ hrest
     have ha := hπ a hpa
     rw [hsrc] at ha
     rw [walkWeight_cons, ← add_assoc]
@@ -204,7 +203,7 @@ theorem IsFeasiblePotential.walkWeight_nonneg [AddCommMonoid W] [PartialOrder W]
     [IsOrderedCancelAddMonoid W] {G : ArcGraph V E W} {p : E → Prop} {π : V → W}
     (hπ : G.IsFeasiblePotential p π) {u : V} {arcs : List E} (h : G.IsWalk p u u arcs) :
     0 ≤ G.walkWeight arcs :=
-  (le_add_iff_nonneg_right (π u)).mp (hπ.le_add_walkWeight h)
+  (le_add_iff_nonneg_right (π u)).mp (le_add_walkWeight_of_isFeasiblePotential hπ h)
 
 end Potentials
 

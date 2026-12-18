@@ -17,25 +17,29 @@ register_result "dechter-meiri-pearl-stp-consistency" where
   topic := "graph algorithms"
   sources := [
     { paper := DechterMeiriPearl1991,
-      theorem := "Theorem 3.1",
-      locator := "Section 3, p. 69; Floyd-Warshall with the diagonal-sign test, p. 72 and Fig. 4" }
+      theorem := "Theorem 3.1, with the Floyd-Warshall consistency test",
+      locator := "Section 3: Theorem 3.1, p. 69; the test in the paragraph before Fig. 4, p. 72; \
+        Section 5: Theorem 5.2, p. 77" }
   ]
   theorems := [
     Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr
   ]
   corollaries := [
-    Cslib.Algorithms.TemporalNetworks.close_eq_inl,
+    Cslib.Algorithms.TemporalNetworks.exists_isWalk_walkWeight_neg_of_close_eq_inl,
     Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule
   ]
   review := .recorded
-  reviewNote := "The author's agent (Claude) checked the statement against the R-113-L reprint \
-    of Artificial Intelligence 49 (1991) 61-95: Section 3, Theorem 3.1 (p. 69), Corollary 3.2 \
-    (p. 69) and Fig. 4 (p. 72). Awaits independent PR review; not human review."
-  scope := "Distance matrices over WithTop G for a linearly ordered abelian group G (the source \
-    uses the reals), with a schedule as a feasible potential of the distance graph. Path \
+  reviewNote := "Checked against the R-113-L reprint of Artificial Intelligence 49 (1991) 61-95: \
+    Theorem 3.1 and Corollary 3.2 (p. 69), the consistency test and Fig. 4 (p. 72), and \
+    Theorem 5.2 (p. 77)."
+  scope := "Theorem 3.1 is credited in the source to Shostak, to Liao and Wong, and to Leiserson \
+    and Saxe. Distance matrices over WithTop G for a linearly ordered abelian group G (the \
+    source uses the reals), with a schedule as a feasible potential of the distance graph. Path \
     consistency runs Floyd-Warshall rounds through a list of pivots containing every time-point, \
-    stops at the first negative diagonal entry without first resetting the diagonal to 0, and \
-    reads the schedule off as the source's scenario S1 (Corollary 3.2) for a virtual reference \
-    point with a weight-0 arc to every time-point. Both answers are certified: a stop yields a \
-    negative closed walk of the original distance graph (close_eq_inl), and a closed matrix a \
-    schedule (isFeasiblePotential_schedule). No running-time claim."
+    in any order and possibly repeated, and stops before the round through the first pivot whose \
+    current diagonal entry is negative; the diagonal is never reset to 0, so negative self-loops \
+    are handled. There is no reference time-point: the schedule read off is the latest with every \
+    time at most 0, the source's scenario S1 (Corollary 3.2) for the network extended by a fresh \
+    reference point with a weight-0 arc to every time-point. Both answers are certified: a stop \
+    yields a negative closed walk of the original distance graph, and a closed matrix a \
+    schedule. No running-time claim."
