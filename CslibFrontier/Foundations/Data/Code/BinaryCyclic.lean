@@ -41,13 +41,13 @@ register of `p.log2` delay elements; both compute the same remainder.
 
 * `Cslib.Code.BinaryCyclic.syndrome`: the remainder modulo the generator, in `p.log2` bits.
 * `Cslib.Code.BinaryCyclic.encode`: the message in the high bits, the remainder of the shifted
-  message in the low bits.
+  message in the low bits; `Cslib.Code.BinaryCyclic.systematic` reads the message back from the
+  high bits.
 * `Cslib.Code.BinaryCyclic.shiftXorRem`: fixed-width shift-and-XOR long division.
 
 ## Main results
 
-* `Cslib.Code.BinaryCyclic.systematic`, `Cslib.Code.BinaryCyclic.encode_mem`: the encoder is
-  systematic and its words are multiples of the generator.
+* `Cslib.Code.BinaryCyclic.encode_mem`: every encoded word is a multiple of the generator.
 * `Cslib.Code.BinaryCyclic.syndrome_eq_iff_xor_mem_range`: equal remainders mean the same coset.
 * `Cslib.Code.BinaryCyclic.shiftXorRem_eq_syndrome`: the register computes the remainder.
 
