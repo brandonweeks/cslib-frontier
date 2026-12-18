@@ -54,9 +54,10 @@ register of `p.log2` delay elements; both compute the same remainder.
 ## References
 
 * [F. J. MacWilliams, N. J. A. Sloane, *The Theory of Error-Correcting Codes*]
-  [MacWilliamsSloane1977], third printing 1981, Ch. 7, §8, pp. 209–212 (Encoder #1 and the long
-  division on p. 210; over finite fields the check symbols are the negative of the remainder,
-  which in characteristic two is the remainder).
+  [MacWilliamsSloane1977], third printing 1981, Ch. 7, §8, pp. 209–212: the binary Encoder #1
+  and the long division on pp. 209–210, and the extension to other cyclic codes on p. 212. Over a
+  general field divisibility needs the negative of the remainder, which follows from the division
+  algorithm; in characteristic two it is the remainder.
 -/
 
 public section
@@ -180,27 +181,21 @@ private theorem shiftXorRem_aux (v : BitVec n) (hw : p.log2 + k ≤ n)
     have mask : (BitVec.ofNat n p <<< i).toNat = p <<< i := by
       rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_two_pow_shiftLeft_mod_two_pow,
         Nat.mod_eq_of_lt (small.trans_le (Nat.pow_le_pow_right two_pos hw))]
-    have lower (a : ℕ) (ha : a < 2 ^ (p.log2 + (i + 1)))
-        (ht : a.testBit (p.log2 + i) = false) : a < 2 ^ (p.log2 + i) := by
-      by_contra! h
-      exact Bool.false_ne_true
-        (ht.symm.trans (Nat.testBit_of_two_pow_le_and_two_pow_add_one_gt h ha))
     rw [shiftXorRem, ← BitVec.testBit_toNat]
-    by_cases hit : v.toNat.testBit (p.log2 + i) = false
-    · simpa [hit] using ih v hw'.le (lower _ hv hit)
-    · replace hit := Bool.eq_true_of_not_eq_false hit
-      simp only [hit, ↓reduceIte]
+    by_cases hlo : v.toNat < 2 ^ (p.log2 + i)
+    · simpa [Nat.testBit_lt_two_pow hlo] using ih v hw'.le hlo
+    · have hv0 : v.toNat ≠ 0 := by have := Nat.two_pow_pos (p.log2 + i); omega
+      have hlog : v.toNat.log2 = p.log2 + i := (Nat.log2_eq_iff hv0).2 ⟨by omega, hv⟩
+      simp only [← hlog, Nat.testBit_log2 hv0, ↓reduceIte]
       have zero : syndrome hp (BitVec.ofNat n p <<< i) = 0#p.log2 := by
         apply (syndrome_eq_zero_iff hp _).mpr
-        rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, mask,
-          polyOfCode_shiftLeft]
+        rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, mask, polyOfCode_shiftLeft]
         exact dvd_mul_left _ _
       rw [ih _ hw'.le, syndrome_xor, zero, BitVec.xor_zero]
       rw [BitVec.toNat_xor, mask]
-      apply lower _ (Nat.xor_lt_two_pow hv small)
-      rw [Nat.testBit_xor, hit, Nat.testBit_shiftLeft, Nat.add_sub_cancel,
-        Nat.testBit_log2 hp]
-      simp
+      have h := xor_shiftLeft_lt hp (a := v.toNat)
+        ((Nat.pow_le_pow_right two_pos (Nat.le_add_right _ i)).trans (not_lt.mp hlo))
+      rwa [hlog, Nat.add_sub_cancel_left] at h
 
 /-- Long division in a register wide enough for the dividend computes the syndrome,
 zero-extended back to the register width. -/

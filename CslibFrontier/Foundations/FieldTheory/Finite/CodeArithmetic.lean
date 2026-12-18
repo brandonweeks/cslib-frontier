@@ -103,8 +103,10 @@ def modCodeAux : ℕ → ℕ → ℕ → ℕ
 /-- **The remainder** of the code `a` modulo the code `p`. -/
 def modCode (a p : ℕ) : ℕ := modCodeAux (a.log2 + 1) a p
 
-/-- Cancelling the leading term lowers the degree. -/
-private theorem xor_shiftLeft_lt {a p : ℕ} (hp : p ≠ 0) (ha : 2 ^ p.log2 ≤ a) :
+/-- Cancelling the leading term lowers the degree: XOR with the code `p` shifted to the leading
+position of `a` leaves a code of degree below that of `a`. This is one step of binary long
+division. -/
+theorem xor_shiftLeft_lt {a p : ℕ} (hp : p ≠ 0) (ha : 2 ^ p.log2 ≤ a) :
     a ^^^ (p <<< (a.log2 - p.log2)) < 2 ^ a.log2 := by
   have ha0 : a ≠ 0 := by have := Nat.one_le_two_pow (n := p.log2); omega
   have hle : p.log2 ≤ a.log2 := (Nat.le_log2 ha0).2 ha

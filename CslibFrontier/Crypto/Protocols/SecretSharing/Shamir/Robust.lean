@@ -143,7 +143,6 @@ theorem hammingDist_share_ge [DecidableEq F] (params : Params F Party)
   have h := Cslib.Code.le_minDist_iff.mp
     (Cslib.Code.le_minDist_reedSolomon params.point_injective (params.threshold + 1)) _
     (share_mem_reedSolomon params r₁ a₁) _ (share_mem_reedSolomon params r₂ a₂) hne
-  have hlt := params.threshold_lt_card
   have := Nat.cast_le.mp h
   omega
 

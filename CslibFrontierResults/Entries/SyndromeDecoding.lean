@@ -54,7 +54,9 @@ register_result "syndrome-decoding-perfect-codes" where
     participation) independently re-checked the same pages and locator at 3426c82f69 on 2026-12-18 \
     and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; separate context, no \
     implementation or design participation) independently re-checked the same pages and locator at \
-    f16525505a on 2026-12-18 and found the scope accurate."
+    f16525505a on 2026-12-18 and found the scope accurate. astra-reviewer-5 (Codex, GPT-6; \
+    separate context, no implementation or design participation) independently re-checked these \
+    pages and locator at 6940e58c42 on 2026-12-18 and found the scope accurate."
   scope := "A syndrome is any map σ on words ι → A over an additive commutative group A with σ x = \
     σ y iff x - y ∈ C, for a set C of words (the criterion forces C to be an additive subgroup, \
     the words with the syndrome of 0); MacWilliams and Sloane take a linear code over a finite \
@@ -83,8 +85,8 @@ register_result "systematic-binary-cyclic-encoder" where
     { paper := MacWilliamsSloane1977,
       theorem := "Binary case of Encoder #1 (pp. 209–210): the check symbols are the \
         remainder of the shifted message modulo the generator, so the codeword is divisible \
-        by it (over other finite fields, p. 212, the remainder is subtracted); the remainder \
-        by detached-coefficient long division (p. 210)",
+        by it; the remainder by detached-coefficient long division (p. 210). Page 212 extends \
+        the encoder to other cyclic codes",
       locator := "Ch. 7, §8, pp. 209–212" }
   ]
   theorems := [
@@ -116,7 +118,11 @@ register_result "systematic-binary-cyclic-encoder" where
     implementation or design participation) independently re-checked the same pages and locator at \
     3426c82f69 on 2026-12-18 and found the scope accurate. astra-reviewer-4 (Codex, GPT-6; \
     separate context, no implementation or design participation) independently re-checked the same \
-    pages and locator at f16525505a on 2026-12-18 and found the scope accurate."
+    pages and locator at f16525505a on 2026-12-18 and found the scope accurate. astra-reviewer-5 \
+    (Codex, GPT-6; separate context, no implementation or design participation) independently \
+    re-checked these pages at 6940e58c42 on 2026-12-18; it found the locator supported and asked \
+    that the negative-remainder rule be presented as an algebraic reading rather than attributed \
+    to p. 212, which is now done."
   scope := "Binary words are bit vectors with bit zero the constant coefficient, and a nonzero \
     natural number p encodes the generator, of degree p.log2. The encoder places the k message \
     bits in the high positions and the remainder of the message shifted by p.log2 modulo the \
@@ -130,8 +136,10 @@ register_result "systematic-binary-cyclic-encoder" where
     delay elements, although both compute the same remainder. Differences: the book's code is \
     cyclic, the generator dividing X ^ n - 1; the statements here hold for any nonzero binary \
     generator, the code being the multiples of the generator, which is cyclic when the generator \
-    divides X ^ n - 1 and need not be otherwise. The binary field only: the book's Encoder #1 \
-    covers cyclic codes over finite fields, where the check symbols are the negative of the \
-    remainder; in characteristic two that is the remainder. The bit order is the library's, check \
-    symbols in the low positions as in Fig. 7.5. Not covered: the circuits of Figs. 7.6–7.9 as \
-    hardware, and Encoder #2."
+    divides X ^ n - 1 and need not be otherwise. The binary field only: the book's construction is \
+    binary (pp. 209–210) and p. 212 says a similar encoder works for any cyclic code. Over a \
+    general field, divisibility needs the negative of the remainder (write the shifted message as \
+    q g + r and subtract r); this is an algebraic reading, not a rule printed on p. 212. In \
+    characteristic two the negative of the remainder is the remainder. The bit order is the \
+    library's, check symbols in the low positions as in Fig. 7.5. Not covered: the circuits of \
+    Figs. 7.6–7.9 as hardware, and Encoder #2."

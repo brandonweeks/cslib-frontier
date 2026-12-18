@@ -291,8 +291,7 @@ theorem friedman_hammingBall_le_pow_rank {F : Type*} [Field F] [Fintype F] [Deci
   let S : Matrix (Fin K) (Fin N) F := G - L
   have hsumS : ∑ i : Fin K, hammingNorm (S i) = G.rigidity r := by
     rw [← hGL, diffCount_eq_sum]
-    refine sum_congr rfl fun i _ => congrArg Finset.card (Finset.ext fun j => ?_)
-    simp only [mem_filter, mem_univ, true_and, S, Matrix.sub_apply, sub_ne_zero]
+    exact sum_congr rfl fun i _ => Cslib.ForMathlib.hammingNorm_sub (G i) (L i)
   let a : ℕ := G.rigidity r / (K / 2 + 1)
   let I_good : Finset (Fin K) := univ.filter fun i : Fin K => hammingNorm (S i) ≤ a
   let I_bad : Finset (Fin K) := univ.filter fun i : Fin K => ¬ hammingNorm (S i) ≤ a

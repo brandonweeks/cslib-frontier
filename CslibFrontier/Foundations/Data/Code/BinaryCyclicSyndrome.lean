@@ -73,7 +73,8 @@ theorem mem_codewords_iff {x : BitString (k + p.log2)} :
   simp only [codewords, mem_image, mem_univ, true_and, Equiv.symm_apply_eq, Set.mem_range]
   exact ⟨fun ⟨i, h⟩ => ⟨BitVec.ofFin i, h⟩, fun ⟨m, h⟩ => ⟨m.toFin, h⟩⟩
 
-/-- The remainder is a syndrome for `codewords` in the sense of `Cslib.Code.SyndromeDecoding`:
+/-- The remainder is a syndrome for `codewords` in the sense of
+`Cslib.Code.isPerfectCode_iff_existsUnique_error`:
 two words have the same remainder exactly when their difference is a codeword. -/
 theorem syndrome_eq_iff_sub_mem_codewords (x y : BitString (k + p.log2)) :
     syndrome hp (equivBitVec x) = syndrome hp (equivBitVec y) ↔
