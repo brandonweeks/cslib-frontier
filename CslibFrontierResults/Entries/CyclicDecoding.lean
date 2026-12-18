@@ -58,8 +58,8 @@ register_result "cyclic-consecutive-roots-decoding" where
     length n whose polynomial is a multiple of g) from c + e whenever the error word e over E has \
     at most t nonzero symbols (cyclicWordWeight). The code is defined by divisibility by g alone \
     and need not be cyclic, since g need not divide X ^ n - 1; conventional Reed–Solomon codes and \
-    BCH codes are instances. For a designed distance D, that is D - 1 consecutive roots, the \
-    number of errors corrected is ⌊(D - 1) / 2⌋. Roth states the algorithm for generalized \
+    BCH codes are instances. For a designed distance d, that is d - 1 consecutive roots, the \
+    number of errors corrected is ⌊(d - 1) / 2⌋. Roth states the algorithm for generalized \
     Reed–Solomon codes and, in Example 6.1, the syndromes of a conventional Reed–Solomon code with \
     roots α ^ b, …, α ^ (b + d - 2); this entry is that special case with t = ⌊(d - 1) / 2⌋, using \
     the first 2 * t roots, and it differs as follows. The decoder solves the key equation by the \

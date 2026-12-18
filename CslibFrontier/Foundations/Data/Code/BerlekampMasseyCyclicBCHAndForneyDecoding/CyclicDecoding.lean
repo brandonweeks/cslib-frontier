@@ -18,14 +18,16 @@ locators. This module supplies those checks for the polynomial codes `cyclicCode
 words of length `n` whose polynomial is a multiple of `g`: if `g` vanishes at `2 * t` consecutive
 powers `α ^ b, …, α ^ (b + 2 * t - 1)` of an element `α` whose multiplicative order is finite and
 at least the length `n`, then the decoder with locators `1, α, …, α ^ (n - 1)` corrects every
-pattern of at most `t` errors in every codeword. In terms of a designed distance `D`, that is
-`D - 1` consecutive roots, the decoder corrects `⌊(D - 1) / 2⌋` errors.
+pattern of at most `t` errors in every codeword. In terms of a designed distance `d`, that is
+`d - 1` consecutive roots, the decoder corrects `⌊(d - 1) / 2⌋` errors.
 
 The code is defined by divisibility alone. It is cyclic when `g` divides `X ^ n - 1`, which is not
 assumed: over `ZMod 7` with `n = 4`, `α = 3`, `b = 0`, `t = 1` and `g = (X - 1) * (X - 3)`, the
-word of `X * g` is in the code and its cyclic shift is not. Conventional Reed–Solomon codes (`g`
-the product of the `X - α ^ (b + j)` over the field of `α`, with `α` of order `n`) and BCH codes
-(`g` over a subfield, vanishing at the same powers) are instances.
+word of `X * g` is in the code and its cyclic shift `cyclicShiftWord`, with polynomial
+`X ^ 2 * g - (X ^ 4 - 1)`, is not. Conventional Reed–Solomon codes (`g` the product of the
+`X - α ^ (b + j)` over the field of `α`, with `α` of order `n`) and BCH codes (`g` the polynomial
+of least degree over a subfield vanishing at the same powers, with `α` of order `n`) are
+instances.
 
 ## Main results
 
