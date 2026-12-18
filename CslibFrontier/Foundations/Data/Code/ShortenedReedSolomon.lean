@@ -207,7 +207,7 @@ theorem bmForneyDecode_encode [DecidableEq F] {t : ℕ} (hdeg : g.degree = ↑(2
     (h : hammingDist rx (encode n (fun i : Fin (2 * t) => g.coeff i) m) ≤ t) :
     bmForneyDecode (fun i : Fin n => α ^ i.val) 1 t rx =
       encode n (fun i : Fin (2 * t) => g.coeff i) m :=
-  bmForneyDecode_eq_of_mem_cyclicCodeOfGen (RingHom.id F) (Equiv.refl _) hα hn
+  bmForneyDecode_eq_of_mem_cyclicCodeOfGen_of_hammingDist_le (RingHom.id F) (Equiv.refl _) hα hn
     (b := 1) (t := t) (fun j hj => by rw [eval₂_id]; exact hroots j hj)
     (encode_mem_cyclicCodeOfGen hg hdeg m fits) h
 

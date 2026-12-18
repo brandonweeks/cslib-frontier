@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ChienSearch
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicDecoding
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import Mathlib.InformationTheory.Hamming
 
@@ -126,17 +127,21 @@ theorem boundedBerlekampMassey_chienSearch_rev [DecidableEq F] {α : F}
     boundedBerlekampMassey_chienSearch hn
       ((hα.injective_pow_fin le_rfl).comp Fin.revPerm.injective) id hc h
 
-/-- Decode directly from generator divisibility and consecutive roots. Errors can occur at any
-coordinates, and the received symbols may lie in the larger field. -/
-theorem bmForneyDecode_eq_of_mem_cyclicCodeOfGen [DecidableEq E]
+/-- `bmForneyDecode_eq_of_mem_cyclicCodeOfGen` for a received word given by its Hamming distance
+to the codeword and a root given by `IsPrimitiveRootOfOrder`. Errors can occur at any coordinates,
+and the received symbols may lie in the larger field. -/
+theorem bmForneyDecode_eq_of_mem_cyclicCodeOfGen_of_hammingDist_le [DecidableEq E]
     (ι : F →+* E) (order : Equiv.Perm (Fin n)) (hα : IsPrimitiveRootOfOrder α N)
     (hn : n ≤ N) {g : F[X]} (roots : ∀ j < 2 * t, eval₂ ι (α ^ (b + j)) g = 0)
     {c : Fin n → F} (hc : c ∈ cyclicCodeOfGen n g) {rx : Fin n → E}
     (h : hammingDist rx (fun i => ι (c (order i))) ≤ t) :
-    bmForneyDecode (fun i => α ^ (order i).val) b t rx = fun i => ι (c (order i)) :=
-  bmForneyDecode_eq_of_hammingDist_le
-    (fun i => pow_ne_zero _ (hα.ne_zero (by have := i.isLt; omega)))
-    ((hα.injective_pow_fin hn).comp order.injective)
-    (isAlternantBCHWord_of_mem_cyclicCodeOfGen ι order roots hc) h
+    bmForneyDecode (fun i => α ^ (order i).val) b t rx = fun i => ι (c (order i)) := by
+  rcases Nat.eq_zero_or_pos N with hN | hN
+  · funext i
+    exact absurd i.isLt (by omega)
+  · have ho := (IsPrimitiveRootOfOrder.iff_orderOf_eq hN).mp hα
+    rw [← cyclicWordWeight_sub] at h
+    simpa only [add_sub_cancel] using
+      bmForneyDecode_eq_of_mem_cyclicCodeOfGen ι order (ho ▸ hn) roots hc h
 
 end Cslib.Code.BerlekampMasseyBCHForney
