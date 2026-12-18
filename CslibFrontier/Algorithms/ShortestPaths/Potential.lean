@@ -143,6 +143,15 @@ theorem IsWalk.mem {G : ArcGraph V E W} {p : E → Prop} {u v : V} :
   | _ :: _, ⟨_, hp, hr⟩, a, ha =>
     (List.mem_cons.mp ha).elim (fun h => h ▸ hp) (hr.mem a)
 
+/-- Two walks that meet form a walk. -/
+theorem IsWalk.append {G : ArcGraph V E W} {p : E → Prop} {u v w : V} :
+    ∀ {as bs : List E}, G.IsWalk p u v as → G.IsWalk p v w bs → G.IsWalk p u w (as ++ bs)
+  | [], _, huv, hb => by
+    simp only [IsWalk] at huv
+    subst huv
+    exact hb
+  | _ :: _, _, ⟨hsrc, hp, hrest⟩, hb => ⟨hsrc, hp, hrest.append hb⟩
+
 theorem IsSimpleCycle.nodup {G : ArcGraph V E W} {p : E → Prop} {arcs : List E}
     (h : G.IsSimpleCycle p arcs) : arcs.Nodup := by
   cases arcs with
@@ -175,7 +184,8 @@ variable {V E W : Type*}
     (π : V → W) : Prop :=
   ∀ e, p e → π (G.dst e) ≤ π (G.src e) + G.weight e
 
-private theorem le_add_walkWeight_of_isFeasiblePotential [AddCommMonoid W] [PartialOrder W]
+/-- A feasible potential rises along a walk by at most the walk's weight. -/
+theorem IsFeasiblePotential.le_add_walkWeight [AddCommMonoid W] [PartialOrder W]
     [IsOrderedAddMonoid W] {G : ArcGraph V E W} {p : E → Prop} {π : V → W}
     (hπ : G.IsFeasiblePotential p π) :
     ∀ {u v : V} {arcs : List E}, G.IsWalk p u v arcs → π v ≤ π u + G.walkWeight arcs
@@ -183,17 +193,18 @@ private theorem le_add_walkWeight_of_isFeasiblePotential [AddCommMonoid W] [Part
     subst huv
     simp
   | u, v, a :: rest, ⟨hsrc, hpa, hrest⟩ => by
-    have ih := le_add_walkWeight_of_isFeasiblePotential hπ hrest
+    have ih := IsFeasiblePotential.le_add_walkWeight hπ hrest
     have ha := hπ a hpa
     rw [hsrc] at ha
     rw [walkWeight_cons, ← add_assoc]
     exact ih.trans (add_le_add ha le_rfl)
 
-private theorem nonneg_walkWeight_of_isFeasiblePotential [AddCommMonoid W] [PartialOrder W]
+/-- A graph with a feasible potential has no closed walk of negative weight. -/
+theorem IsFeasiblePotential.walkWeight_nonneg [AddCommMonoid W] [PartialOrder W]
     [IsOrderedCancelAddMonoid W] {G : ArcGraph V E W} {p : E → Prop} {π : V → W}
     (hπ : G.IsFeasiblePotential p π) {u : V} {arcs : List E} (h : G.IsWalk p u u arcs) :
     0 ≤ G.walkWeight arcs :=
-  (le_add_iff_nonneg_right (π u)).mp (le_add_walkWeight_of_isFeasiblePotential hπ h)
+  (le_add_iff_nonneg_right (π u)).mp (hπ.le_add_walkWeight h)
 
 end Potentials
 
@@ -541,7 +552,7 @@ theorem exists_isFeasiblePotential_iff_not_exists_negSimpleCycle [AddCommMonoid 
     cases cyc with
     | nil => exact hcyc.elim
     | cons a rest =>
-      exact (nonneg_walkWeight_of_isFeasiblePotential hπ hcyc.1).not_gt hlt
+      exact (hπ.walkWeight_nonneg hcyc.1).not_gt hlt
   · intro hno
     have hspec := findNegCycleOrPotential_spec (G := G) hvs harcs hall
     rcases hfind : G.findNegCycleOrPotential vs arcs with cyc | π <;> rw [hfind] at hspec
