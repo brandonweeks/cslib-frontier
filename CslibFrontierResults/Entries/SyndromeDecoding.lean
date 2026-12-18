@@ -90,10 +90,10 @@ register_result "systematic-binary-cyclic-encoder" where
       locator := "Ch. 7, §8, pp. 209–212" }
   ]
   theorems := [
-    Cslib.Code.BinaryCyclic.systematic,
     Cslib.Code.BinaryCyclic.encode_mem,
     Cslib.Code.BinaryCyclic.shiftXorRem_eq_syndrome
   ]
+  corollaries := [Cslib.Code.BinaryCyclic.systematic]
   review := .agentReviewed
   reviewNote := "Independent agent source check by astra-reviewer-2 (Codex, GPT-6; separate \
     context, no implementation or design participation) on 2026-12-17 at commit 7d0f8a6650, not \
@@ -136,8 +136,9 @@ register_result "systematic-binary-cyclic-encoder" where
     delay elements, although both compute the same remainder. Differences: the book's code is \
     cyclic, the generator dividing X ^ n - 1; the statements here hold for any nonzero binary \
     generator, the code being the multiples of the generator, which is cyclic when the generator \
-    divides X ^ n - 1 and need not be otherwise. The binary field only: the book's construction is \
-    binary (pp. 209–210) and p. 212 says a similar encoder works for any cyclic code. Over a \
+    divides X ^ n - 1 and need not be otherwise. The binary field only: the book works \
+    Encoder #1 on a binary example (pp. 209–210), and pp. 209 and 212 say the encoders work for \
+    any cyclic code. Over a \
     general field, divisibility needs the negative of the remainder (write the shifted message as \
     q g + r and subtract r); this is an algebraic reading, not a rule printed on p. 212. In \
     characteristic two the negative of the remainder is the remainder. The bit order is the \

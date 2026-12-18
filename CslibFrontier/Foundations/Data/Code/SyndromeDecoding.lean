@@ -57,11 +57,11 @@ variable {ι A S : Type*} [AddCommGroup A] [DecidableEq A] {t n : ℕ}
 
 /-- Coset labels distinguish all errors within a unique decoding radius. -/
 theorem injOn_syndrome_of_two_mul_lt_minDist [Fintype ι] {C : Set (ι → A)} {σ : (ι → A) → S}
-    (hσ : ∀ x y, σ x = σ y ↔ x - y ∈ C) (hd : ((2 * t : ℕ) : ℕ∞) < minDist C) :
+    (hσ : ∀ x y, σ x = σ y ↔ x - y ∈ C) (hd : 2 * (t : ℕ∞) < minDist C) :
     Set.InjOn σ {e | hammingNorm e ≤ t} := by
   intro e he f hf h
   have hz : (0 : ι → A) ∈ C := by simpa only [sub_self] using (hσ e e).mp rfl
-  refine sub_eq_zero.mp (eq_of_hammingDist_le_of_two_mul_lt_minDist (w := -f) (mod_cast hd)
+  refine sub_eq_zero.mp (eq_of_hammingDist_le_of_two_mul_lt_minDist (w := -f) hd
     ((hσ e f).mp h) hz ?_ ?_)
   · rwa [← ForMathlib.hammingNorm_sub, sub_neg_eq_add, sub_add_cancel]
   · rwa [← ForMathlib.hammingNorm_sub, zero_sub, neg_neg]

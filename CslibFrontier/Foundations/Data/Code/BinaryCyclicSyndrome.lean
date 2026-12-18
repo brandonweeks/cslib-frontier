@@ -19,20 +19,13 @@ import Mathlib.Data.LawfulXor.Basic
 /-!
 # Syndrome decoding for systematic binary polynomial codes
 
-For the systematic binary code of multiples of a nonzero generator
-(`Cslib.Code.BinaryCyclic.encode`; cyclic when the generator divides `X ^ n - 1`),
+For the systematic binary code of a nonzero generator (`Cslib.Code.BinaryCyclic.encode`, whose
+words are multiples of the generator; cyclic when the generator divides `X ^ n - 1`),
 the remainder `Cslib.Code.BinaryCyclic.syndrome` is a syndrome in the sense of
 `Cslib.Code.isPerfectCode_iff_existsUnique_error`, and every remainder value is attained. So the
 code is `t`-perfect exactly when each remainder labels a unique error of weight at most `t`
-(`Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome`). Given any error with the received
-syndrome, XOR with the received word and extraction of the high bits give a message whose encoding
-differs from the received word by exactly that error
-(`Cslib.Code.BinaryCyclic.xor_encode_extract_of_syndrome_eq`). This selects a codeword compatible
-with the received word without searching the codebook. It is the transmitted codeword exactly when
-the error supplied is the actual error: for instance, when the supplied and the actual error both
-have weight at most `t` and the received syndrome labels exactly one error of weight at most `t`.
-Without both weight bounds this can fail, in either direction. Finding an error is not part of
-this file.
+(`Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome`). Finding an error from its
+syndrome is not part of this file.
 
 ## Main definitions
 
@@ -45,8 +38,6 @@ this file.
 
 * `Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome`: perfectness as a complete,
   unambiguous table of errors indexed by the remainder.
-* `Cslib.Code.BinaryCyclic.xor_encode_extract_of_syndrome_eq`: reconstruction from a supplied error
-  with the received syndrome.
 
 ## References
 
@@ -96,13 +87,5 @@ theorem isPerfectCode_iff_unique_syndrome :
   refine forall_congr' fun s => equivBitVec.existsUnique_congr ?_
   intro x
   simp only [σ, Equiv.symm_apply_apply, weight_eq_hammingNorm]
-
-/-- Given an error with the received syndrome, removing it and reading the high bits
-gives a message whose re-encoding differs from the received word by exactly that error. -/
-theorem xor_encode_extract_of_syndrome_eq {w e : BitVec (k + p.log2)}
-    (he : syndrome hp e = syndrome hp w) :
-    w ^^^ encode hp ((w ^^^ e).extractLsb' p.log2 k) = e := by
-  obtain ⟨m, hm⟩ := (syndrome_eq_iff_xor_mem_range hp w e).mp he.symm
-  rw [← hm, systematic, hm, xor_cancel_left]
 
 end Cslib.Code.BinaryCyclic
