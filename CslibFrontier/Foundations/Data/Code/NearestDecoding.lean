@@ -35,8 +35,8 @@ from `CslibFrontier.Probability.BitString.BinarySymmetricChannel`.
 * `Cslib.BitString.exists_isNearestDecoder`: finite nonempty message sets admit a decoder.
 * `Cslib.BitString.IsNearestDecoder.leftInverse`: injective codewords decode correctly.
 * `Cslib.BitString.IsNearestDecoder.mem_nearestMessages`: the chosen message is a minimizer.
-* `Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`: unique decoding below half the
-  distance between distinct messages.
+* `Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`: a nearest-codeword decoder corrects
+  up to `t` errors when the sent codeword is more than `2 t` from every other codeword.
 * `Cslib.BitString.nearestMessages_eq_singleton`: in this radius there are no ties.
 -/
 
@@ -62,26 +62,28 @@ theorem IsNearestDecoder.leftInverse {E : M → ι → Bool} {D : (ι → Bool) 
     (hD : IsNearestDecoder E D) (hE : Function.Injective E) : Function.LeftInverse D E :=
   fun m => hE (hammingDist_eq_zero.mp (Nat.le_zero.mp ((hD (E m) m).trans_eq (hammingDist_self _))))
 
-/-- If the received word is within `t` of one codeword and that codeword is more than
-`2 * t` from every competitor, it is strictly closer than each competitor. -/
-theorem hammingDist_lt_of_two_mul_lt {β : ι → Type*} [∀ i, DecidableEq (β i)]
+/-- **Unique decoding by a nearest-codeword decoder.** If the codeword of `m` is more than `2 t`
+away from the codeword of every other message, a nearest-codeword decoder recovers `m` from every
+word within distance `t` of that codeword, however it breaks ties. -/
+theorem IsNearestDecoder.eq_of_hammingDist_le {E : M → ι → Bool} {D : (ι → Bool) → M}
+    (hD : IsNearestDecoder E D) {m : M} {t : ℕ}
+    (hsep : ∀ a, a ≠ m → 2 * t < hammingDist (E m) (E a)) {y : ι → Bool}
+    (hy : hammingDist (E m) y ≤ t) : D y = m := by
+  by_contra hne
+  exact (ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep _ hne) hy).not_ge
+    ((hD y m).trans hy)
+
+/-- Strict separation makes the codeword of `m` strictly closer to a nearby received word than
+any other codeword. -/
+private theorem hammingDist_lt_of_sep {β : ι → Type*} [∀ i, DecidableEq (β i)]
     {E : M → ∀ i, β i} {y : ∀ i, β i} {m : M} {t : ℕ}
     (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
     (hy : hammingDist y (E m) ≤ t) {a : M} (ha : m ≠ a) :
     hammingDist y (E m) < hammingDist y (E a) := by
-  have := (hsep a ha).trans_le (hammingDist_triangle_left _ _ y)
+  have := ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep a ha)
+    ((hammingDist_comm _ _).trans_le hy)
+  rw [hammingDist_comm (E a)] at this
   omega
-
-/-- A nearest decoder recovers the transmitted message within half the minimum distance
-(strictly), regardless of its rule for breaking ties. -/
-theorem IsNearestDecoder.eq_of_hammingDist_le {E : M → ι → Bool} {D : (ι → Bool) → M}
-    (hD : IsNearestDecoder E D) {y : ι → Bool} {m : M} {t : ℕ}
-    (hsep : ∀ a, m ≠ a → 2 * t < hammingDist (E m) (E a))
-    (hy : hammingDist y (E m) ≤ t) : D y = m := by
-  by_contra hne
-  apply (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge
-  rw [hammingDist_comm y, hammingDist_comm y]
-  exact hD y m
 
 /-- A nearest-message search reports both the least minimizer and its distance.
 The comparisons use the reported count directly, so a finite search can check this
@@ -100,14 +102,14 @@ theorem isLeastNearestResult_iff_of_hammingDist_le [Preorder M]
   · rintro ⟨rfl, best⟩
     have h : i = m := by
       by_contra hne
-      exact (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge (best m).1
+      exact (hammingDist_lt_of_sep hsep hy (Ne.symm hne)).not_ge (best m).1
     exact ⟨h, by rw [h]⟩
   · rintro ⟨rfl, rfl⟩
     refine ⟨rfl, fun a => ?_⟩
     by_cases he : i = a
     · subst a
       exact ⟨le_rfl, fun _ => le_rfl⟩
-    have lt := hammingDist_lt_of_two_mul_lt hsep hy he
+    have lt := hammingDist_lt_of_sep hsep hy he
     exact ⟨lt.le, fun h => (lt.not_ge h).elim⟩
 
 variable [Fintype M]
@@ -143,14 +145,14 @@ theorem nearestMessages_eq_singleton {E : M → ι → Bool} {y : ι → Bool} {
   constructor
   · intro h
     by_contra hne
-    apply (hammingDist_lt_of_two_mul_lt hsep hy (Ne.symm hne)).not_ge
+    apply (hammingDist_lt_of_sep hsep hy (Ne.symm hne)).not_ge
     rw [hammingDist_comm y, hammingDist_comm y]
     exact h m
   · rintro rfl b
     by_cases he : a = b
     · rw [he]
     rw [hammingDist_comm _ y, hammingDist_comm (E b)]
-    exact (hammingDist_lt_of_two_mul_lt hsep hy he).le
+    exact (hammingDist_lt_of_sep hsep hy he).le
 
 /-- Choosing the least nearest message breaks ties by message order. This formulation
 can be checked by comparing against each candidate in a single pass. -/
