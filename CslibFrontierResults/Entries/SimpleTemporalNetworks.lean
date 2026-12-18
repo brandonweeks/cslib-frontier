@@ -28,13 +28,15 @@ register_result "dechter-meiri-pearl-stp-consistency" where
     Cslib.Algorithms.TemporalNetworks.exists_isWalk_walkWeight_neg_of_close_eq_inl,
     Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule
   ]
-  review := .recorded
-  reviewNote := "Checked against the R-113-L reprint of Artificial Intelligence 49 (1991) 61-95: \
+  review := .agentReviewed
+  reviewNote := "Independent agent source and statement audit by Claude (Fable 5.2), a second \
+    reviewer in a fresh context, on 2026-12-18 at commit a27a9fe625 (not human review). Checked \
+    against the R-113-L reprint of Artificial Intelligence 49 (1991) 61-95: \
     Theorem 3.1 and Corollary 3.2 (p. 69), the consistency test and Fig. 4 (p. 72), and \
     Theorem 5.2 (p. 77)."
   scope := "Theorem 3.1 is credited in the source to Shostak, to Liao and Wong, and to Leiserson \
     and Saxe. Distance matrices over WithTop G for a linearly ordered cancellative commutative \
-    monoid G (the source uses the reals), with a schedule as a feasible potential of the distance \
+    monoid G (the source uses the reals; the certificates need no cancellation), with a schedule as a feasible potential of the distance \
     graph. Path consistency runs Floyd-Warshall rounds through a list of pivots containing every \
     time-point, in any order and possibly repeated, and stops before the round through the first \
     pivot whose current diagonal entry is negative; the diagonal is never reset to 0, so negative \

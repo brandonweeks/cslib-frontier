@@ -26,8 +26,8 @@ schedule of the network is a feasible potential of that graph
 
 Path consistency closes the matrix under the triangle inequality by Floyd–Warshall rounds
 (`relax`), one through each pivot of a list in turn (`close`). Before the round through a pivot
-`k`, the run stops if the current entry `D k k` is negative. This decides consistency, and
-certifies the answer either way:
+`k`, the run stops if the current entry `D k k` is negative. Through every time-point, this
+decides consistency, and it certifies the answer either way:
 
 * a stop at `k` comes with a closed walk at `k` of negative weight in the original distance
   graph (`exists_isWalk_walkWeight_neg_of_close_eq_inl`), so the network has no schedule;
@@ -63,7 +63,7 @@ established survive.
 * `Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_schedule`: the times read off a closed
   matrix are a schedule.
 * `Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr`: path
-  consistency decides whether a network has a schedule.
+  consistency through every time-point decides whether a network has a schedule.
 
 ## References
 
@@ -140,15 +140,19 @@ def schedule [Fintype V] (D : V → V → WithTop G) (j : V) : G :=
   (min (Finset.univ.inf fun i => D i j) 0).untop
     (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_right _ _))
 
+/-- The read-off time as an entry: `0` or the least entry into the time-point, whichever is
+smaller. -/
 theorem coe_schedule [Fintype V] (D : V → V → WithTop G) (j : V) :
     ((schedule D j : G) : WithTop G) = min (Finset.univ.inf fun i => D i j) 0 :=
   WithTop.coe_untop _ _
 
+/-- The read-off time is at most every entry into the time-point. -/
 theorem schedule_le [Fintype V] (D : V → V → WithTop G) (i j : V) :
     ((schedule D j : G) : WithTop G) ≤ D i j := by
   rw [coe_schedule]
   exact (min_le_left _ _).trans (Finset.inf_le (Finset.mem_univ i))
 
+/-- The read-off time is `0` or one of the entries into the time-point. -/
 theorem schedule_eq_zero_or_exists [Fintype V] (D : V → V → WithTop G) (j : V) :
     schedule D j = 0 ∨ ∃ i, D i j = schedule D j := by
   have hj : (Finset.univ : Finset V).Nonempty := ⟨j, Finset.mem_univ j⟩
@@ -175,7 +179,7 @@ private theorem sound_self (D : V → V → WithTop G) : Sound D D := by
   refine ⟨[⟨(i, j), by simp [h]⟩], ⟨rfl, trivial, rfl⟩, ?_⟩
   simp [distanceGraph, ArcGraph.walkWeight, h]
 
-variable [IsOrderedCancelAddMonoid G]
+variable [IsOrderedAddMonoid G]
 
 private theorem sound_relax {D₀ D : V → V → WithTop G} (h : Sound D₀ D) (k : V) :
     Sound D₀ (relax D k) := by
@@ -277,7 +281,7 @@ theorem le_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
   rw [h] at this
   exact this.1 i j
 
-omit [IsOrderedCancelAddMonoid G] in
+omit [IsOrderedAddMonoid G] in
 /-- On a matrix closed under the triangle inequality, times that are at most every entry into
 them, and are each `0` or one of those entries, meet every entry. -/
 private theorem le_add_of_triangle {D : V → V → WithTop G} (hD : ∀ i j k, D i j ≤ D i k + D k j)
@@ -300,6 +304,7 @@ theorem isFeasiblePotential_schedule [Fintype V]
     (schedule_eq_zero_or_exists D')
   exact (hs i j).trans (add_le_add_right (le_of_close_eq_inr h i j) _)
 
+omit [IsOrderedAddMonoid G] in
 /-- **Path consistency decides consistency**: a network has a schedule exactly when path
 consistency through every time-point closes its matrix.
 
@@ -311,7 +316,9 @@ arc graph is `exists_isFeasiblePotential_iff_not_exists_negSimpleCycle`.
 
 The setting differs from the source in these ways:
 
-* Times lie in any linearly ordered cancellative commutative monoid rather than the reals.
+* Times lie in any linearly ordered cancellative commutative monoid rather than the reals. Only
+  this theorem needs cancellation: the certificates hold in any linearly ordered commutative
+  monoid.
 * The run stops before the round through the first pivot whose current diagonal entry is
   negative, instead of a scan of the diagonal at the end; pivots may come in any order and repeat.
 * The diagonal is neither reset to `0` first nor `0` after closing, so a negative self-loop, which
@@ -321,7 +328,7 @@ The setting differs from the source in these ways:
   scenario `S₁` of Corollary 3.2 for the network extended by a fresh `X₀` with an arc of weight
   `0` to every time-point, not of a network that already contains `X₀`; that correspondence, and
   whether the schedule is the latest of its kind, are not proved here. -/
-theorem exists_isFeasiblePotential_iff_close_eq_inr
+theorem exists_isFeasiblePotential_iff_close_eq_inr [IsOrderedCancelAddMonoid G]
     {D : V → V → WithTop G} {ks : List V} (hks : ∀ v, v ∈ ks) :
     (∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) ↔
       ∃ D', close D ks = .inr D' := by
