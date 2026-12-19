@@ -31,7 +31,7 @@ register_result "errors-and-erasures-decoding" where
     Cslib.Code.BerlekampMasseyBCHForney.erasureBMDecode_eq,
     Cslib.Code.BerlekampMasseyBCHForney.erasureBM_eq_locator
   ]
-  review := .agentReviewed
+  review := .externalAgentReviewed
   reviewNote := "Agent source check by fable-reviewer-33 (Claude Fable 5.2; non-author, separate \
     context) on 2026-12-18, not human review, against Blahut, Algebraic Codes for Data \
     Transmission, CUP 2003 (doi 10.1017/CBO9780511800467), and Roth, Introduction to Coding \
@@ -51,7 +51,13 @@ register_result "errors-and-erasures-decoding" where
     (same model, separate context), who also re-read §7.5, Figure 7.10, Roth §6.5 (pp. 194–195) \
     and Problem 6.11, and confirmed the derived update L ← r − L + ρ and test 2L ≤ r + ρ − 1. \
     Not checked: Blahut's Figures 7.5 and 7.7, errata for either book, parts 1–4 and 7 of \
-    Problem 6.11 against Lean."
+    Problem 6.11 against Lean. Outside-authoring-fleet agent source check of both statements by \
+    codex-source-18172 at 9a29b646d610786500e62f09c96ca57a6013acf0, reading Blahut §7.5, pp. \
+    201–205, Figure 7.10 and Algorithm 7.2.1, pp. 185–186, and Roth §6.5, pp. 194–195, and \
+    Problem 6.11, pp. 207–208, and opening disagreementsOutside, bchSyndromePrefix, \
+    bchLocatorOn, the seeded state and run, the product-locator key equation and \
+    forney_formula_of_cover: \
+    https://github.com/cslib-community/cslib-frontier/pull/18172#issuecomment-7864973433"
   scope := "For distinct nonzero locators loc over a field, a word c with ∑ i, c i * loc i ^ (b + \
     j) = 0 for all j < r (r consecutive parity checks of a generalized Reed–Solomon code with \
     column multipliers loc i ^ b), a set E of erased positions and a received word w that differs \
