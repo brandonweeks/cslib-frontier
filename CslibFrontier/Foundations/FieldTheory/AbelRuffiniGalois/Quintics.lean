@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.DedekindFrobenius
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.KummerAndArtinSchreier
+import CslibFrontier.Foundations.FieldTheory.Finite.FrobeniusRoots
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.GroupTheory.Perm.Closure
@@ -119,21 +120,17 @@ structure QuinticGaloisUnsolvability : Prop where
   /-- `X ^ 5 - X - 1` is not solvable by radicals over `ℚ`. -/
   not_isSolvableByRadicals : ¬ IsSolvableByRadicals ℚ quinticPoly
 
-private theorem exists_monic_factor_pair_of_not_irreducible {K : Type*} [Field K] {f : Polynomial K}
-    (hmon : f.Monic) (hdeg : 2 ≤ f.natDegree) (hnot : ¬ Irreducible f) :
-    ∃ g h : Polynomial K, g.Monic ∧ h.Monic ∧ f = g * h ∧
+private theorem exists_factor_pair_of_not_irreducible {K : Type*} [Field K] {f : Polynomial K}
+    (hdeg : 2 ≤ f.natDegree) (hnot : ¬ Irreducible f) :
+    ∃ g h : Polynomial K, f = g * h ∧
       1 ≤ g.natDegree ∧ g.natDegree < f.natDegree ∧ g.natDegree + h.natDegree = f.natDegree := by
   obtain ⟨g, hg_mon, ⟨h, hh⟩, hg1, hg_lt⟩ := exists_monic_dvd_of_not_irreducible hdeg hnot
   have hh_ne : h ≠ 0 := fun h0 => by
-    rw [h0, mul_zero] at hh
-    exact hmon.ne_zero hh
+    rw [hh, h0, mul_zero, Polynomial.natDegree_zero] at hdeg
+    omega
   have hsum : g.natDegree + h.natDegree = f.natDegree := by
     rw [hh, Polynomial.natDegree_mul hg_mon.ne_zero hh_ne]
-  have hh_mon : h.Monic := by
-    have hlc := congrArg Polynomial.leadingCoeff hh
-    rw [hmon.leadingCoeff, Polynomial.leadingCoeff_mul, hg_mon.leadingCoeff, one_mul] at hlc
-    exact hlc.symm
-  exact ⟨g, h, hg_mon, hh_mon, hh, hg1, hg_lt, hsum⟩
+  exact ⟨g, h, hh, hg1, hg_lt, hsum⟩
 
 section QuinticConcreteHelpers
 
@@ -221,12 +218,11 @@ private theorem irreducible_mod2_cubic :
     Irreducible (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)) := by
   have hno : ∀ x : ZMod 2, x ^ 3 + x ^ 2 + 1 ≠ 0 := by decide
   have : Fact (Nat.Prime 2) := ⟨by decide⟩
-  have hmon : (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)).Monic := by monicity!
   have hdeg : (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)).natDegree = 3 := by
     compute_degree!
   by_contra hnot
-  obtain ⟨g, h, -, -, hh, hg1, hg_lt, hsum⟩ :=
-    exists_monic_factor_pair_of_not_irreducible hmon (by omega) hnot
+  obtain ⟨g, h, hh, hg1, hg_lt, hsum⟩ :=
+    exists_factor_pair_of_not_irreducible (by omega) hnot
   have hex_lin : ∃ u : Polynomial (ZMod 2), u.natDegree = 1 ∧
       u ∣ (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)) := by
     by_cases hg_eq1 : g.natDegree = 1
@@ -243,7 +239,6 @@ private theorem irreducible_mod3_quintic :
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
   set f3 : Polynomial (ZMod 3) := quinticIntPoly.map (Int.castRingHom (ZMod 3))
   have hf3_eq : f3 = Polynomial.X ^ 5 - Polynomial.X - 1 := by simp [f3, quinticIntPoly]
-  have hf3_mon : f3.Monic := quinticIntPoly_monic.map _
   have hf3_deg : f3.natDegree = 5 := by
     rw [quinticIntPoly_monic.natDegree_map, quinticIntPoly_natDegree]
   have hno_root : ∀ x : ZMod 3, f3.eval x ≠ 0 := fun x hx => by
@@ -252,14 +247,13 @@ private theorem irreducible_mod3_quintic :
       Polynomial.eval_one] using hx)
   -- Any reducible factor of degree `≤ 2` has degree `2` and is irreducible (no roots in `𝔽_3`).
   by_contra hnot
-  obtain ⟨g, h, hg_mon, hh_mon, hh, hg1, hg_lt, hsum⟩ :=
-    exists_monic_factor_pair_of_not_irreducible hf3_mon (by omega) hnot
-  have hex_le2 : ∃ u : Polynomial (ZMod 3),
-      u.Monic ∧ 1 ≤ u.natDegree ∧ u.natDegree ≤ 2 ∧ u ∣ f3 := by
+  obtain ⟨g, h, hh, hg1, hg_lt, hsum⟩ :=
+    exists_factor_pair_of_not_irreducible (by omega) hnot
+  have hex_le2 : ∃ u : Polynomial (ZMod 3), 1 ≤ u.natDegree ∧ u.natDegree ≤ 2 ∧ u ∣ f3 := by
     by_cases hle2 : g.natDegree ≤ 2
-    · exact ⟨g, hg_mon, hg1, hle2, ⟨h, hh⟩⟩
-    · exact ⟨h, hh_mon, by omega, by omega, ⟨g, by rw [hh, mul_comm]⟩⟩
-  obtain ⟨u, hu_mon, hu1, hu2, hu_dvd⟩ := hex_le2
+    · exact ⟨g, hg1, hle2, ⟨h, hh⟩⟩
+    · exact ⟨h, by omega, by omega, ⟨g, by rw [hh, mul_comm]⟩⟩
+  obtain ⟨u, hu1, hu2, hu_dvd⟩ := hex_le2
   have hu_ne1 : u.natDegree ≠ 1 := fun hd1 => by
     obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one hd1
     exact hno_root r (hr.dvd hu_dvd)
@@ -269,7 +263,7 @@ private theorem irreducible_mod3_quintic :
     obtain ⟨v, -, hv_dvd, hv1, hv_lt⟩ := exists_monic_dvd_of_not_irreducible (by omega) hu_not
     obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one (by omega : v.natDegree = 1)
     exact hno_root r (hr.dvd (hv_dvd.trans hu_dvd))
-  -- A root `x` of `u` lies in `𝔽_9 = AdjoinRoot u`, where `x^8 = 1` contradicts `x^5 = x + 1`.
+  -- A root `x` of `u` lies in `𝔽_9 = AdjoinRoot u`, where `x^9 = x` contradicts `x^5 = x + 1`.
   have : Fact (Irreducible u) := ⟨hu_irr⟩
   let F9 := AdjoinRoot u
   let x : F9 := AdjoinRoot.root u
@@ -280,24 +274,13 @@ private theorem irreducible_mod3_quintic :
     rw [hf3_eq] at hr
     simp only [map_sub, map_pow, Polynomial.aeval_X, map_one] at hr
     linear_combination hr
-  have hx_ne0 : x ≠ 0 := fun h0 => by
-    rw [h0, zero_pow (by decide), zero_add] at hx_f3
-    exact zero_ne_one hx_f3
-  let pb : PowerBasis (ZMod 3) F9 := AdjoinRoot.powerBasis hu_mon.ne_zero
-  have hfin9 : Module.finrank (ZMod 3) F9 = 2 := by
-    rw [pb.finrank, AdjoinRoot.powerBasis_dim, hu_deg2]
-  have : FiniteDimensional (ZMod 3) F9 := pb.finite
-  have : Finite F9 := Module.finite_of_finite (ZMod 3)
-  have : Fintype F9 := Fintype.ofFinite F9
-  have hcard9 : Fintype.card F9 = 9 := by
-    have h := Module.card_eq_pow_finrank (K := ZMod 3) (V := F9)
-    rwa [ZMod.card, hfin9] at h
-  have hx8 : x ^ 8 = 1 := by
-    have h1 := FiniteField.pow_card_sub_one_eq_one x hx_ne0
-    rwa [hcard9] at h1
+  have hx9 : x ^ 9 = x := by
+    have h := (pow_card_pow_eq_self_iff hu_irr (x := x)
+      (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) (s := 2)).mpr hu_deg2.dvd
+    simpa only [ZMod.card, Nat.reducePow] using h
   have hx2 : x ^ 2 = (x + 1) ^ 2 := by
     calc
-      x ^ 2 = x ^ 8 * x ^ 2 := by rw [hx8, one_mul]
+      x ^ 2 = x ^ 9 * x := by rw [hx9, sq]
       _ = (x ^ 5) ^ 2 := by ring
       _ = (x + 1) ^ 2 := by rw [hx_f3]
   have h2x1 : (2 : F9) * x + 1 = 0 := by linear_combination -hx2
