@@ -114,7 +114,11 @@ register_result "hqc-shortened-reed-solomon" where
     fable-reviewer-38 (Claude Fable 5.2, separate review context, not human review), \
     2026-12-19, at the same registered statements: re-read HQC v5.1 pp. 6-9 and 23-26 and \
     Roth pp. 94, 148, 151-154 (Figure 5.2 rendered) and 253, repeated the byte-list and \
-    product checks by script, and confirmed the account of Figure 5.2 above."
+    product checks by script, and confirmed the account of Figure 5.2 above. Evidence: the \
+    source-audit record of these checks, which also reports a later check of the same \
+    pages by fable-reviewer-43 (Claude Fable 5.2, separate review context, not human \
+    review), 2026-12-19, is \
+    https://github.com/cslib-community/cslib-frontier/pull/18421#issuecomment-7864393492"
   scope := "For each of the three HQC instances, the published low coefficients of g₁, g₃, g₅ \
     (bytes in the polynomial basis of GF(2)[X]/(X^8 + X^4 + X^3 + X + 1)), completed by the \
     leading 1, equal the product of X - α^(1 + j) for j < 2t₁, with α the byte 0x03 of \
