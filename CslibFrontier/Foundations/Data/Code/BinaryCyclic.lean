@@ -12,22 +12,55 @@ public import CslibFrontier.Foundations.Data.BitString.BitVec
 public import CslibFrontier.Foundations.Data.BitString.ZModSpace
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicCodes
 public import CslibFrontier.Foundations.FieldTheory.Finite.CodeArithmetic
-import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.LawfulXor.Basic
+import Mathlib.Data.Nat.Bitwise
 
 /-!
-# Systematic binary cyclic codes on bit vectors
+# Systematic binary polynomial codes on bit vectors
 
 Bit zero is the constant coefficient. A nonzero binary polynomial encoded by `p` has degree
 `p.log2`. The low bits of a systematic codeword hold the remainder of the shifted message
 modulo this polynomial. This convention does not reverse the bits.
 
 The remainder map is additive for XOR. Its kernel is precisely the words divisible by the
-generator, and every word decomposes into a codeword and its zero-extended remainder.
-The fixed-width shift-and-XOR algorithm `shiftXorRem` computes this remainder even when
-the register is wider than the input word.
+generator, so every encoded word lies in the code of multiples of the generator
+(`Cslib.Code.BinaryCyclic.encode_mem`), and two words have the same remainder iff their XOR is an
+encoded word (`Cslib.Code.BinaryCyclic.syndrome_eq_iff_xor_mem_range`). That code is
+`cyclicCodeOfGen`, defined by divisibility alone. It is cyclic when the generator divides
+`X ^ n - 1`, the setting of MacWilliams and Sloane, but the statements here do not need that, and
+for other generators it need not be cyclic.
+
+The fixed-width shift-and-XOR algorithm `shiftXorRem` holds the whole dividend in a register and
+performs the detached-coefficient long division of MacWilliams and Sloane, Ch. 7, §8: each quotient
+bit of `1` adds the generator, shifted, into the dividend. It computes this remainder whenever the
+register is at least as wide as the word (`Cslib.Code.BinaryCyclic.shiftXorRem_eq_syndrome`). It is
+not the serial feedback circuit of their Figs. 7.6–7.9, which takes one coefficient per clock in a
+register of `p.log2` delay elements; both compute the same remainder.
+
+## Main definitions
+
+* `Cslib.Code.BinaryCyclic.syndrome`: the remainder modulo the generator, in `p.log2` bits.
+* `Cslib.Code.BinaryCyclic.encode`: the message in the high bits, the remainder of the shifted
+  message in the low bits; `Cslib.Code.BinaryCyclic.systematic`: the high bits of an encoding are
+  the message.
+* `Cslib.Code.BinaryCyclic.shiftXorRem`: fixed-width shift-and-XOR long division.
+
+## Main results
+
+* `Cslib.Code.BinaryCyclic.encode_mem`: every encoded word is a multiple of the generator.
+* `Cslib.Code.BinaryCyclic.syndrome_eq_iff_xor_mem_range`: equal remainders mean the same coset.
+* `Cslib.Code.BinaryCyclic.shiftXorRem_eq_syndrome`: the register computes the remainder.
+
+## References
+
+* [F. J. MacWilliams, N. J. A. Sloane, *The Theory of Error-Correcting Codes*]
+  [MacWilliamsSloane1977], third printing 1981, Ch. 7, §8, pp. 209–212: the binary Encoder #1
+  and the long division on pp. 209–210, and the extension to other cyclic codes on p. 212. Over a
+  general field divisibility needs the negative of the remainder, which follows from the division
+  algorithm; in characteristic two it is the remainder.
 -/
 
-@[expose] public section
+public section
 
 namespace Cslib.Code.BinaryCyclic
 
@@ -36,7 +69,7 @@ open Polynomial BitString BerlekampMasseyBCHForney
 variable {n k p : ℕ}
 
 /-- Reading low bits first gives the same polynomial as the natural number representation. -/
-theorem wordToPolyF_bits (v : BitVec n) :
+private theorem wordToPolyF_bits (v : BitVec n) :
     wordToPolyF (toZModSpace _ (equivBitVec.symm v)) = polyOfCode v.toNat := by
   ext i
   rw [wordToPolyF_coeff, coeff_polyOfCode]
@@ -54,7 +87,7 @@ theorem polyOfCode_append_zero (m : BitVec k) (r : ℕ) :
 variable (hp : p ≠ 0)
 
 /-- Binary polynomial remainder in exactly as many bits as the degree of the modulus. -/
-def syndrome (hp : p ≠ 0) (v : BitVec n) : BitVec p.log2 :=
+@[expose] def syndrome (hp : p ≠ 0) (v : BitVec n) : BitVec p.log2 :=
   BitVec.ofFin ⟨modCode v.toNat p, modCode_lt hp _⟩
 
 /-- Append the remainder to the high message bits. -/
@@ -70,7 +103,7 @@ theorem encode_injective : Function.Injective (encode (k := k) hp) :=
   Function.LeftInverse.injective (g := BitVec.extractLsb' p.log2 k) (systematic hp)
 
 /-- The syndrome is additive for bitwise XOR. -/
-theorem syndrome_xor (a b : BitVec n) :
+private theorem syndrome_xor (a b : BitVec n) :
     syndrome hp (a ^^^ b) = syndrome hp a ^^^ syndrome hp b := by
   apply BitVec.eq_of_toNat_eq
   apply polyOfCode_injective
@@ -87,33 +120,28 @@ theorem encode_xor (a b : BitVec k) : encode hp (a ^^^ b) = encode hp a ^^^ enco
 /-- A word supported below the generator degree is its own remainder. -/
 theorem syndrome_low (k : ℕ) (r : BitVec p.log2) : syndrome hp (0#k ++ r) = r := by
   apply BitVec.eq_of_toNat_eq
-  apply polyOfCode_injective
-  change polyOfCode (modCode (0#k ++ r).toNat p) = _
-  rw [BitVec.toNat_append, BitVec.toNat_zero, Nat.zero_shiftLeft,
-    Nat.zero_or, polyOfCode_modCode hp, modByMonic_eq_self_iff
-      (monic_of_ne_zero (polyOfCode_ne_zero_and_natDegree hp).1)]
-  rw [degree_eq_natDegree (polyOfCode_ne_zero_and_natDegree hp).1, natDegree_polyOfCode hp,
-    ← Nat.log2_eq_log_two]
-  exact degree_polyOfCode_lt r.isLt
+  change modCode (0#k ++ r).toNat p = r.toNat
+  rw [BitVec.toNat_append, BitVec.toNat_zero, Nat.zero_shiftLeft, Nat.zero_or]
+  exact modCode_of_lt r.isLt
 
 /-- A received word's syndrome is the discrepancy between its expected and actual parity. -/
-theorem syndrome_append (m : BitVec k) (r : BitVec p.log2) :
+private theorem syndrome_append (m : BitVec k) (r : BitVec p.log2) :
     syndrome hp (m ++ r) = syndrome hp (m ++ 0#p.log2) ^^^ r := by
   have split : m ++ r = (m ++ 0#p.log2) ^^^ (0#k ++ r) := by
     rw [BitVec.xor_append, BitVec.xor_zero, BitVec.zero_xor]
   rw [split, syndrome_xor, syndrome_low]
 
 /-- Encoded words have zero syndrome. -/
-theorem syndrome_encode (m : BitVec k) : syndrome hp (encode hp m) = 0#p.log2 := by
+private theorem syndrome_encode (m : BitVec k) : syndrome hp (encode hp m) = 0#p.log2 := by
   rw [encode, syndrome_append, BitVec.xor_self]
 
 /-- A word has zero syndrome exactly when its coefficient vector belongs to the code. -/
-theorem syndrome_eq_zero_iff (v : BitVec n) :
+private theorem syndrome_eq_zero_iff (v : BitVec n) :
     syndrome hp v = 0 ↔ toZModSpace _ (equivBitVec.symm v) ∈ cyclicCodeOfGen n (polyOfCode p) := by
   rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, ← modByMonic_eq_zero_iff_dvd
     (monic_of_ne_zero (polyOfCode_ne_zero_and_natDegree hp).1), ← polyOfCode_modCode hp,
     ← polyOfCode_zero, polyOfCode_injective.eq_iff]
-  exact ⟨fun h => congrArg BitVec.toNat h, fun h => BitVec.eq_of_toNat_eq h⟩
+  exact BitVec.toNat_eq
 
 /-- The coefficient vector of every systematic encoding is divisible by the generator. -/
 theorem encode_mem (m : BitVec k) :
@@ -122,15 +150,14 @@ theorem encode_mem (m : BitVec k) :
   (syndrome_eq_zero_iff hp _).mp (syndrome_encode hp m)
 
 /-- Re-encoding the high bits and adding the padded syndrome reconstructs any word. -/
-theorem syndrome_decomposition (v : BitVec (k + p.log2)) :
+private theorem syndrome_decomposition (v : BitVec (k + p.log2)) :
     (0#k ++ syndrome hp v) ^^^ encode hp (v.extractLsb' p.log2 k) = v := by
   suffices ∀ (m : BitVec k) (r : BitVec p.log2),
       (0#k ++ syndrome hp (m ++ r)) ^^^ encode hp m = m ++ r by
     simpa only [BitVec.extractLsb'_append_extractLsb'] using
       this (v.extractLsb' p.log2 k) (v.extractLsb' 0 p.log2)
   intro m r
-  rw [syndrome_append, encode, BitVec.xor_append, BitVec.zero_xor,
-    BitVec.xor_comm _ r, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  rw [syndrome_append, encode, BitVec.xor_append, BitVec.zero_xor, xor_xor_cancel_comm]
 
 /-- Two words have equal syndromes exactly when their XOR is a systematic codeword. -/
 theorem syndrome_eq_iff_xor_mem_range (x y : BitVec (k + p.log2)) :
@@ -152,8 +179,7 @@ The scan uses a fixed number of positions, including zero bits. -/
 def shiftXorRem (p : ℕ) : ℕ → BitVec n → BitVec n
   | 0, v => v
   | i + 1, v =>
-    shiftXorRem p i (if v &&& BitVec.twoPow n (p.log2 + i) != 0 then
-      v ^^^ (BitVec.ofNat n p <<< i) else v)
+    shiftXorRem p i (if v.getLsbD (p.log2 + i) then v ^^^ (BitVec.ofNat n p <<< i) else v)
 
 private theorem shiftXorRem_aux (v : BitVec n) (hw : p.log2 + k ≤ n)
     (hv : v.toNat < 2 ^ (p.log2 + k)) :
@@ -162,46 +188,30 @@ private theorem shiftXorRem_aux (v : BitVec n) (hw : p.log2 + k ≤ n)
   | zero =>
     apply BitVec.eq_of_toNat_eq
     rw [shiftXorRem, BitVec.toNat_setWidth_of_le hw]
-    change v.toNat = modCode v.toNat p
-    rw [modCode, modCodeAux, ite_eq_left (show v.toNat < 2 ^ p.log2 from hv)]
+    exact (modCode_of_lt hv).symm
   | succ i ih =>
     have hw' : p.log2 + i < n := hw
     have small : p <<< i < 2 ^ (p.log2 + (i + 1)) := by
-      rw [Nat.shiftLeft_eq, show p.log2 + (i + 1) = p.log2 + 1 + i by omega, pow_add]
-      exact Nat.mul_lt_mul_of_pos_right Nat.lt_log2_self (Nat.two_pow_pos _)
+      rw [show p.log2 + (i + 1) = p.log2 + 1 + i by omega]
+      exact Nat.shiftLeft_lt Nat.lt_log2_self
     have mask : (BitVec.ofNat n p <<< i).toNat = p <<< i := by
-      have h : p < 2 ^ n := Nat.lt_of_lt_of_le Nat.lt_log2_self
-        (Nat.pow_le_pow_right two_pos (by omega))
-      rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h,
+      rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_two_pow_shiftLeft_mod_two_pow,
         Nat.mod_eq_of_lt (small.trans_le (Nat.pow_le_pow_right two_pos hw))]
-    have nz : BitVec.twoPow n (p.log2 + i) ≠ 0#n := by
-      intro h
-      exact (Nat.two_pow_pos _).ne' ((BitVec.toNat_twoPow_of_lt hw').symm.trans
-        (congrArg BitVec.toNat h))
-    have lower (a : ℕ) (ha : a < 2 ^ (p.log2 + (i + 1)))
-        (ht : a.testBit (p.log2 + i) = false) : a < 2 ^ (p.log2 + i) := by
-      apply Nat.lt_pow_two_of_testBit
-      intro j hj
-      rcases hj.eq_or_lt with rfl | hlt
-      · exact ht
-      exact Nat.testBit_lt_two_pow (ha.trans_le (Nat.pow_le_pow_right two_pos hlt))
-    rw [shiftXorRem, BitVec.and_twoPow]
-    by_cases hit : v.toNat.testBit (p.log2 + i) = false
-    · simpa [← BitVec.testBit_toNat, hit] using ih v hw'.le (lower _ hv hit)
-    · replace hit := Bool.eq_true_of_not_eq_false hit
-      simp only [← BitVec.testBit_toNat, hit, ↓reduceIte, bne_iff_ne, ne_eq,
-        BitVec.ofNat_eq_ofNat, nz, not_false_eq_true]
+    rw [shiftXorRem, ← BitVec.testBit_toNat]
+    by_cases hlo : v.toNat < 2 ^ (p.log2 + i)
+    · simpa [Nat.testBit_lt_two_pow hlo] using ih v hw'.le hlo
+    · have hv0 : v.toNat ≠ 0 := by have := Nat.two_pow_pos (p.log2 + i); omega
+      have hlog : v.toNat.log2 = p.log2 + i := (Nat.log2_eq_iff hv0).2 ⟨by omega, hv⟩
+      simp only [← hlog, Nat.testBit_log2 hv0, ↓reduceIte]
       have zero : syndrome hp (BitVec.ofNat n p <<< i) = 0#p.log2 := by
         apply (syndrome_eq_zero_iff hp _).mpr
-        rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, mask,
-          polyOfCode_shiftLeft]
+        rw [mem_cyclicCodeOfGen_iff, wordToPolyF_bits, mask, polyOfCode_shiftLeft]
         exact dvd_mul_left _ _
       rw [ih _ hw'.le, syndrome_xor, zero, BitVec.xor_zero]
       rw [BitVec.toNat_xor, mask]
-      apply lower _ (Nat.xor_lt_two_pow hv small)
-      rw [Nat.testBit_xor, hit, Nat.testBit_shiftLeft, Nat.add_sub_cancel,
-        Nat.testBit_log2 hp]
-      simp
+      have h := xor_shiftLeft_lt hp (a := v.toNat)
+        ((Nat.pow_le_pow_right two_pos (Nat.le_add_right _ i)).trans (not_lt.mp hlo))
+      rwa [hlog, Nat.add_sub_cancel_left] at h
 
 /-- Long division in a register wide enough for the dividend computes the syndrome,
 zero-extended back to the register width. -/
