@@ -8,12 +8,14 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Data.Code.Basic
+public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Pi
 import CslibFrontier.Foundations.Analysis.SpecialFunctions.Logb
 import CslibFrontier.Foundations.Data.BitString.Parity.Complete
+import CslibFrontier.Foundations.Data.Code.ErasureDistance
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.FieldTheory.Finiteness
@@ -66,8 +68,10 @@ code, `A(n, 2 t + 1) = A(n + 1, 2 t + 2)`
   `min (2 d₁) d₂`.
 * `Cslib.Code.card_linearCode_eq_pow_finrank`, `Cslib.Code.rate_linearCode_eq_finrank_div_card`:
   cardinality and rate of linear codes over finite fields.
-* `Cslib.Code.hammingNorm_extend`, `Cslib.Code.le_minDist_shorten`: shortening preserves Hamming
-  weights and cannot decrease minimum distance.
+* `Cslib.Code.disagreementsOutside_extend`, `Cslib.Code.hammingDist_extend`,
+  `Cslib.Code.hammingNorm_extend`: extending by zero transports the unerased error positions
+  and preserves distance and weight.
+* `Cslib.Code.le_minDist_shorten`: shortening cannot decrease minimum distance.
 * `Cslib.Code.minDist_le_minDist_puncture_add`: puncturing lowers the minimum distance by at most
   the number of deleted coordinates.
 * `Cslib.Code.exists_card_eq_and_two_mul_add_one_le_minDist_iff`: binary codes of odd minimum
@@ -279,26 +283,35 @@ theorem extendLinearMap_apply {κ ι : Type*} (R M : Type*)
   ext i
   exact Function.ExtendByZero.linearMap_apply R M emb z i
 
+/-- Extending both words by zero just transports the unerased disagreements along
+the embedding. In particular, the padded positions create no errors. -/
+theorem disagreementsOutside_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] [Zero M] [DecidableEq M]
+    (emb : κ ↪ ι) (E : Finset κ) (w x : κ → M) :
+    disagreementsOutside (E.map emb) (extend emb w) (extend emb x) =
+      (disagreementsOutside E w x).map emb := by
+  open Finset in
+  ext i
+  by_cases h : ∃ j, emb j = i
+  · obtain ⟨j, rfl⟩ := h
+    simp [disagreementsOutside, mem_map']
+  simp [disagreementsOutside, extend_of_notMem emb _ (not_exists.mp h), mem_map,
+    not_exists.mp h]
+
+/-- Zero-extension preserves Hamming distance for any pointed alphabet. -/
+theorem hammingDist_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
+    [Zero M] [DecidableEq M] (emb : κ ↪ ι) (z₁ z₂ : κ → M) :
+    hammingDist (extend emb z₁) (extend emb z₂) = hammingDist z₁ z₂ := by
+  classical
+  simpa only [Finset.map_empty, Finset.card_map, card_disagreementsOutside_empty] using
+    congrArg Finset.card (disagreementsOutside_extend emb ∅ z₁ z₂)
+
 /-- Zero-extension preserves Hamming weight. -/
 theorem hammingNorm_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
     [Zero M] [DecidableEq M] (emb : κ ↪ ι) (z : κ → M) :
     hammingNorm (extend emb z) = hammingNorm z := by
-  simp only [hammingNorm]
-  refine (Finset.card_bij (fun j _ => emb j) (fun j hj => ?_) (fun _ _ _ _ h => emb.injective h)
-    fun i hi => ?_).symm
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, extend_emb] using hj
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    by_contra! hne
-    exact hi (extend_of_notMem emb z fun j hj => hne j (by rwa [← hj, extend_emb] at hi) hj)
-
-/-- Zero-extension preserves Hamming distance. -/
-theorem hammingDist_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
-    [AddCommGroup M] [DecidableEq M] (emb : κ ↪ ι) (z₁ z₂ : κ → M) :
-    hammingDist (extend emb z₁) (extend emb z₂) = hammingDist z₁ z₂ := by
-  rw [hammingDist_eq_hammingNorm, hammingDist_eq_hammingNorm,
-    ← extendLinearMap_apply ℤ M emb z₁, ← extendLinearMap_apply ℤ M emb z₂,
-    ← (extendLinearMap ℤ M emb).map_neg, ← (extendLinearMap ℤ M emb).map_add]
-  exact hammingNorm_extend emb (-z₁ + z₂)
+  have hz : extend emb (0 : κ → M) = 0 := by simp [extend]
+  simpa only [hz, hammingDist_zero_right] using hammingDist_extend emb z 0
 
 /-- Puncturing a code `C` along coordinate map `emb : κ → ι`: restricting words to `emb`. -/
 def puncture {κ ι : Type*} {α : Type*} (C : Set (ι → α)) (emb : κ → ι) : Set (κ → α) :=
@@ -399,7 +412,7 @@ theorem coe_shortenLinear {κ ι R M : Type*} [Semiring R]
 
 /-- Shortening cannot decrease minimum distance. -/
 theorem le_minDist_shorten {κ ι M : Type*} [Fintype κ] [Fintype ι]
-    [AddCommGroup M] [DecidableEq M] (C : Set (ι → M)) (emb : κ ↪ ι) :
+    [Zero M] [DecidableEq M] (C : Set (ι → M)) (emb : κ ↪ ι) :
     minDist C ≤ minDist (shorten C emb) := by
   refine le_minDist_iff.2 fun z₁ hz₁ z₂ hz₂ hne => ?_
   rw [← hammingDist_extend emb z₁ z₂]
