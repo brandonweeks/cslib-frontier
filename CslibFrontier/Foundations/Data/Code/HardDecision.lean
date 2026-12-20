@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Concatenation
 public import CslibFrontier.Foundations.Data.Code.NearestDecoding
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Hard decisions for concatenated codes
@@ -47,8 +46,7 @@ private theorem hardDecision_distance_le
     exact Finset.sum_le_sum fun i _ => hd (fun j => y (i, j)) (c i)
   refine (mul_hammingDist_le_hammingDist_concat hinner z c).trans ?_
   rw [two_mul]
-  refine (hammingDist_triangle _ y _).trans (Nat.add_le_add near ?_)
-  exact (hammingDist_comm _ _).le
+  exact (hammingDist_triangle_right _ _ y).trans (Nat.add_le_add near le_rfl)
 
 /-- [GuruswamiRudraSudan2025], Algorithm 14.1.1 and Proposition 14.1.1. A hard
 decision per inner block followed by an outer unique decoder recovers the message
