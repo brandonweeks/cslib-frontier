@@ -33,9 +33,9 @@ register_result "cyclic-generator-matrix" where
     relation between (8.2) and (8.3). See the source check at \
     https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
   scope := "Multiplication by the shifted rows computes ordinary polynomial multiplication \
-    over a semiring. Over a field the range is the code of multiples of g. For nonzero g, \
-    the dimension is n minus deg g, truncated at zero. The same rank formula for the \
-    matrix holds over any integral domain. \
+    over a semiring. The code of multiples of g is defined over a commutative semiring. \
+    Over an integral domain this code is the row space, and for nonzero g the rank is \
+    n minus deg g, truncated at zero. Over a field this is also the code dimension. \
     Roth takes a monic divisor of X^n - 1 and displays the matrix for positive dimension. \
     Without the divisibility condition the polynomial code need not be cyclic."
 

@@ -57,7 +57,7 @@ field `F` via the quotient identification `Fin n → F ≃ F[X] / (X ^ n - 1)`:
 * `Cslib.Code.BerlekampMasseyBCHForney.wordToPolyF_vecMul_cyclicGeneratorMatrix` identifies
   encoding with polynomial multiplication.
 * `Cslib.Code.BerlekampMasseyBCHForney.range_vecMulLinear_cyclicGeneratorMatrix` identifies
-  the row space with the code.
+  the row space with the code over an integral domain.
 * `Cslib.Code.BerlekampMasseyBCHForney.rank_cyclicGeneratorMatrix` gives full row rank over
   an integral domain for nonzero `g`. Over a field,
   `Cslib.Code.BerlekampMasseyBCHForney.finrank_cyclicCodeOfGen` gives dimension `n - g.natDegree`.
@@ -203,12 +203,12 @@ theorem wordToPolyF_polyToWordF_eq_self {F : Type u} [Ring F] {n : ℕ} {p : Pol
     exact ((Polynomial.degree_lt_iff_coeff_zero _ _).mp
       (poly_degree_lt_of_eq_zero_or_natDegree_lt hp) k (Nat.le_of_not_lt hk)).symm
 
-section Field
+section CommSemiring
 
-variable {F : Type u} [Field F]
+variable {F : Type u} [CommSemiring F]
 
 /-- The length-`n` linear code of words whose polynomials are divisible by `g`.
-It is cyclic when `g` divides `X ^ n - 1`. -/
+Over a field it is cyclic when `g` divides `X ^ n - 1`. -/
 noncomputable def cyclicCodeOfGen (n : ℕ) (g : Polynomial F) : Submodule F (Fin n → F) where
   carrier := {c | g ∣ wordToPolyF c}
   zero_mem' := by simp [wordToPolyF]
@@ -225,6 +225,12 @@ noncomputable def cyclicCodeOfGen (n : ℕ) (g : Polynomial F) : Submodule F (Fi
 @[simp] theorem mem_cyclicCodeOfGen_iff {n : ℕ} (g : Polynomial F) (c : Fin n → F) :
     c ∈ cyclicCodeOfGen n g ↔ g ∣ wordToPolyF c :=
   Iff.rfl
+
+end CommSemiring
+
+section Field
+
+variable {F : Type u} [Field F]
 
 /-- Standard dot-product dual `{y | ∀ x ∈ C, ∑ i, x i * y i = 0}` of a linear code. -/
 noncomputable def cyclicDualSubmodule {n : ℕ} (C : Submodule F (Fin n → F)) :
@@ -535,7 +541,8 @@ theorem wordToPolyF_vecMul_cyclicGeneratorMatrix {R : Type*} [Semiring R] (n : �
 
 /-- The bounded multiples in [Roth2006], (8.2), p. 245, form exactly the row space of
 (8.3). This also holds for polynomial codes where `g` need not divide `X ^ n - 1`. -/
-theorem range_vecMulLinear_cyclicGeneratorMatrix (n : ℕ) (g : F[X]) :
+theorem range_vecMulLinear_cyclicGeneratorMatrix {R : Type*} [CommRing R] [IsDomain R]
+    (n : ℕ) (g : R[X]) :
     LinearMap.range (cyclicGeneratorMatrix n g).vecMulLinear = cyclicCodeOfGen n g := by
   ext c
   rw [LinearMap.mem_range, mem_cyclicCodeOfGen_iff]
