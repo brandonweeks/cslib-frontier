@@ -26,13 +26,11 @@ register_result "cyclic-generator-matrix" where
     Cslib.Code.BerlekampMasseyBCHForney.rank_cyclicGeneratorMatrix,
     Cslib.Code.BerlekampMasseyBCHForney.finrank_cyclicCodeOfGen
   ]
-  review := .agentReviewed
-  reviewNote := "Independent Codex GPT-6 agents within the authoring fleet checked Roth, \
-    Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, Ch. 2, pp. 26–29 \
-    and Ch. 8, pp. 242–247. Agent codex-parity-source-1 verified coefficient order, encoding \
-    and dimension in (8.2)–(8.3). Agent codex-generator-source-5 rechecked all four statements \
-    including the semiring range and integral-domain dimension generalizations. See \
-    https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-source-cyclic-split checked Roth, Introduction to Coding \
+    Theory, Cambridge 2006, corrected reprint 2007, printed pp. 245–246. Verified (8.2)–(8.3), \
+    the dimension relation, the coefficient order and all four generalized statements. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19049#pullrequestreview-6428366955"
   scope := "Multiplication by the shifted rows computes ordinary polynomial multiplication \
     over a semiring. The code of multiples of g is defined over a commutative semiring. \
     Without zero divisors this code equals the row space. Over an integral domain, \

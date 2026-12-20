@@ -23,6 +23,7 @@ Strict `module` client tests verifying:
   `ZMod 7`, and `ℚ`, plus symbolic witnesses over `ZMod 2` and `ℚ` (Fibonacci) exercising
   `massey_length_lower_bound`, `bmStep_len_eq`, `berlekampMasseyLFSR_generates_and_minimal`, both
   directions of `berlekampMasseyLFSR_unique_iff`, and `seqHankelMatrix_rank_eq_bmLen`;
+* the coefficient order and zero padding of the length-three generator matrix over ℕ;
 * public `polyToWordF_wordToPolyF` / `wordToPolyF_polyToWordF` round-trip identities, Prange's
   cyclic `[7, 4, 3]_2` Hamming code, reciprocal `[7, 3, 4]_2` simplex dual, separable generating
   idempotent existence at `n = 7` over `ZMod 2`, and failure at `n = 2` over `ZMod 2`;
@@ -224,7 +225,20 @@ theorem bm_uniqueness_dichotomy_witness :
   rw [berlekampMasseyLFSR_unique_iff seqBin7 5]
   omega
 
-/-! ### 2. Binary `[7, 4, 3]_2` cyclic Hamming code, simplex dual, and idempotents -/
+/-! ### 2. Generator rows, `[7, 4, 3]_2` Hamming code, simplex dual and idempotents -/
+
+-- Unequal coefficients check the order. The second row needs a leading zero
+-- even though truncated subtraction gives 0 at its first column.
+open Polynomial in
+private example :
+    let g : ℕ[X] := 1 + C 2 * X
+    ∃ i j : Fin (3 - g.natDegree), i.val = 0 ∧ j.val = 1 ∧
+      cyclicGeneratorMatrix 3 g i = ![1, 2, 0] ∧ cyclicGeneratorMatrix 3 g j = ![0, 1, 2] := by
+  intro g
+  have hd : g.natDegree = 1 := by simp [g]
+  refine ⟨⟨0, by omega⟩, ⟨1, by omega⟩, rfl, rfl, ?_⟩
+  constructor <;> funext k <;> fin_cases k <;>
+    simp [cyclicGeneratorMatrix, g, coeff_X, coeff_one]
 
 noncomputable def ham7GenPoly : Polynomial (ZMod 2) :=
   Polynomial.X ^ 3 + Polynomial.X + 1
