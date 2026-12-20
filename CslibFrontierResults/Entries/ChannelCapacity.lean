@@ -18,8 +18,6 @@ register_result "weakly-symmetric-channel-capacity" where
   title := "Uniform input achieves the capacity of a weakly symmetric channel"
   topic := "probability"
   sources := [
-    { paper := CoverThomas2006, theorem := "Theorem 7.2.1",
-      locator := "2nd edition, §7.2, pp. 190–191, equation (7.25)" },
     { paper := Shannon1948, theorem := "Capacity formula for symmetric transition matrices",
       locator := "Part II, §16, corrected reprint p. 26, final display" }
   ]
@@ -28,17 +26,17 @@ register_result "weakly-symmetric-channel-capacity" where
     Cslib.Probability.PMF.IsWeaklySymmetric.mutualInfo_uniform
   ]
   review := .agentReviewed
-  reviewNote := "Codex non-author agent (review, 2026-12-19) checked the row permutations, \
-    column sums, formula and uniform attainment against Cover and Thomas pp. 190–191 \
-    (https://pages.hmc.edu/ruye/book2/ElementsofInformationTheory.pdf) and Shannon's \
-    corrected reprint p. 26. The latter treats the symmetric special case."
-  scope := "Finite nonempty alphabets. Rows are permutations and uniform input gives uniform \
-    output, equivalently the column sums agree. Shannon assumes the stronger column permutation \
-    condition. The supremum of single-use mutual information in bits is log₂ of the output \
-    size minus the entropy of any row, attained by the uniform prior."
+  reviewNote := "Non-author Codex agent codex-capacity-1 checked the weakly symmetric \
+    generalization against CoverThomas2006, 2nd edition, §7.2, pp. 190–191, (7.25). \
+    The outside agent src-comm-19082 verified Shannon’s symmetric case only \
+    (https://github.com/cslib-community/cslib-frontier/pull/19082#issuecomment-7879869969)."
+  scope := "Finite nonempty alphabets. The rows are permutations. Uniform input gives \
+    uniform output, equivalently the column sums agree. This generalizes Shannon’s symmetric \
+    case, which requires column permutations, to weak symmetry (CoverThomas2006, Theorem \
+    7.2.1). The uniform prior attains the single-use capacity in bits, log₂ of the output \
+    size minus the entropy of any row."
   corollaries := [
     Cslib.Probability.PMF.infoCapacity_additiveChannel,
-    Cslib.Probability.PMF.infoCapacity_coordAdditiveChannel,
     Cslib.Probability.PMF.infoCapacity_additiveChannel_pi
   ]
 
@@ -46,8 +44,6 @@ register_result "memoryless-channel-capacity" where
   title := "Mutual information is subadditive and information capacity adds for product channels"
   topic := "probability"
   sources := [
-    { paper := CoverThomas2006, theorem := "Lemma 7.9.2",
-      locator := "2nd edition, §7.9, pp. 206–207, equations (7.94)–(7.97)" },
     { paper := PolyanskiyWu2025,
       theorem := "Theorem 6.1(a), inequality (6.1), and Proposition 19.10, first assertion",
       locator := "CUP prepublication PDF (2024-08-16), §6.1, p. 106 and §19.2, p. 377" }
@@ -57,15 +53,14 @@ register_result "memoryless-channel-capacity" where
     Cslib.Probability.PMF.mutualInfo_piChannel_le_sum_infoCapacity,
     Cslib.Probability.PMF.infoCapacity_piChannel
   ]
-  review := .agentReviewed
-  reviewNote := "Codex non-author agent (review, 2026-12-19) checked the repeated-channel \
-    bound against Cover and Thomas pp. 206–207 and the product inequality and supremum \
-    identity against Polyanskiy and Wu pp. 106 and 377 \
-    (https://people.lids.mit.edu/yp/homepage/data/itbook-export.pdf)."
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent src-comm-19082 verified the product inequality and supremum \
+    identity against Polyanskiy and Wu pp. 106 and 377 at c98ac3cc9a \
+    (https://github.com/cslib-community/cslib-frontier/pull/19082#issuecomment-7879869969)."
   scope := "Given any joint prior, outputs are sampled independently from the coordinate \
     channels. The sum of coordinate mutual informations bounds the joint mutual information \
     in bits. Product inputs attain equality. For nonempty input alphabets the supremum over \
     joint priors is the sum of the individual suprema. Finite alphabets and channels may vary \
-    across a finite index set, generalizing the repeated channel of Lemma 7.9.2. This covers \
-    the inequality in (6.1) without claiming its equality characterization."
+    across a finite index set, generalizing CoverThomas2006, §7.9, Lemma 7.9.2, pp. 206–207. \
+    This covers the inequality in (6.1) without claiming its equality characterization."
   corollaries := [Cslib.Probability.PMF.mutualInfo_piChannel_pi]

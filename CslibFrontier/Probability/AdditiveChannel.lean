@@ -12,10 +12,10 @@ public import CslibFrontier.Probability.MutualInformation
 public import CslibFrontier.Probability.Product
 import CslibFrontier.Probability.Entropy.Pi
 import CslibFrontier.Probability.MutualInformation.DataProcessing
-import CslibFrontier.Probability.PMF.Expect
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.RealExpect
 import CslibFrontier.Probability.Shearer
+import CslibFrontier.Probability.Uniform
 
 /-!
 # Information capacity of finite channels
@@ -26,7 +26,7 @@ import CslibFrontier.Probability.Shearer
   their mutual information in bits over all priors for one use. Operational achievability
   for the binary symmetric channel is treated separately by `Cslib.BitString.IsAchievableRate`.
 * `IsWeaklySymmetric` requires row permutations and uniform output under uniform input.
-* `additiveChannel` adds independent noise. `coordAdditiveChannel` also carries a label intact.
+* `additiveChannel` adds independent noise on the right. The group may be nonabelian.
 * `piChannel` draws the outputs independently given the input vector.
 
 ## Main results
@@ -193,52 +193,39 @@ theorem infoCapacity_of_isWeaklySymmetric (hw : IsWeaklySymmetric W) (a : α) :
 
 end Symmetry
 
-private theorem uniform_bind_random_perm [Fintype α] [Nonempty α] (ν : PMF β)
-    (e : β → Equiv.Perm α) :
-    (uniformOfFintype α).bind (fun a => ν.map fun b => e b a) = uniformOfFintype α := by
-  refine (PMF.bind_comm (uniformOfFintype α) ν (fun a b => PMF.pure (e b a))).trans ?_
-  refine Eq.trans ?_ (PMF.bind_const ν (uniformOfFintype α))
-  exact congrArg ν.bind (funext fun b => uniformOfFintype_map_equiv (e b))
-
 section Additive
 
-variable {G A : Type*} [AddCommGroup G] (ν : PMF G)
+variable {G : Type*}
 
-/-- A group-noise channel with independent additive noise of law `ν`. -/
-@[expose] def additiveChannel (g : G) : PMF G := ν.map (g + ·)
+/-- Add independent noise on the right of the input. -/
+@[expose] def additiveChannel [Add G] (ν : PMF G) (g : G) : PMF G := ν.map (g + ·)
 
-/-- Translating the input translates the output by the same amount. -/
-theorem additiveChannel_add (g d : G) :
-    additiveChannel ν (g + d) = (additiveChannel ν g).map (· + d) := by
-  simp only [additiveChannel, PMF.map_comp, Function.comp_def, add_right_comm g d]
+/-- Left translation of the input gives the same left translation of the output. -/
+theorem additiveChannel_add [AddSemigroup G] (ν : PMF G) (d g : G) :
+    additiveChannel ν (d + g) = (additiveChannel ν g).map (d + ·) := by
+  simp only [additiveChannel, PMF.map_comp, Function.comp_def, add_assoc]
+
+variable [AddGroup G] (ν : PMF G)
 
 /-- A fixed input only relabels the noise. -/
 theorem entropy_additiveChannel [Finite G] (g : G) :
     entropy (additiveChannel ν g) = entropy ν :=
   entropy_map_of_injective ν (Equiv.addLeft g).injective
 
-/-- The label in `A` passes through unchanged while the group component receives noise. -/
-@[expose] def coordAdditiveChannel (ag : A × G) : PMF (A × G) :=
-  ν.map fun d => (ag.1, ag.2 + d)
-
-/-- The first output coordinate is deterministically the input label. -/
-theorem coordAdditiveChannel_map_fst (ag : A × G) :
-    (coordAdditiveChannel ν ag).map Prod.fst = PMF.pure ag.1 := by
-  rw [coordAdditiveChannel, PMF.map_comp]
-  exact PMF.map_const ν _
-
 variable [Fintype G]
 
 /-- Uniform inputs remain uniform under independent additive noise. -/
 theorem uniformOfFintype_bind_additiveChannel :
-    (uniformOfFintype G).bind (additiveChannel ν) = uniformOfFintype G :=
-  uniform_bind_random_perm ν Equiv.addRight
+    (uniformOfFintype G).bind (additiveChannel ν) = uniformOfFintype G := by
+  refine (PMF.bind_comm (uniformOfFintype G) ν (fun g d => PMF.pure (g + d))).trans ?_
+  refine Eq.trans ?_ (PMF.bind_const ν (uniformOfFintype G))
+  exact congrArg ν.bind (funext uniformOfFintype_map_add_right)
 
 /-- Translations witness weak symmetry for every noise law. -/
 theorem isWeaklySymmetric_additiveChannel : IsWeaklySymmetric (additiveChannel ν) where
-  rows g g' := ⟨Equiv.addRight (g' - g), by
-    change (additiveChannel ν g).map (· + (g' - g)) = _
-    rw [← additiveChannel_add, add_sub_cancel]⟩
+  rows g g' := ⟨Equiv.addLeft (g' - g), by
+    change (additiveChannel ν g).map ((g' - g) + ·) = _
+    rw [← additiveChannel_add, sub_add_cancel]⟩
   uniform := uniformOfFintype_bind_additiveChannel ν
 
 /-- The capacity of an additive channel is the entropy deficit of its noise. -/
@@ -256,28 +243,6 @@ theorem infoCapacity_additiveChannel_pi (ι : Type*) [Fintype ι] :
   rw [infoCapacity_additiveChannel, Fintype.card_fun, Nat.cast_pow, Real.logb_pow,
     entropy_pi, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_sub]
 
-variable (A) [Fintype A] [Nonempty A]
-
-/-- A permutation of labels and a translation of the group align any two rows. -/
-theorem isWeaklySymmetric_coordAdditiveChannel :
-    IsWeaklySymmetric (coordAdditiveChannel (A := A) ν) where
-  rows x y := by
-    classical
-    refine ⟨Equiv.prodCongr (Equiv.swap x.1 y.1) (Equiv.addLeft (y.2 - x.2)), ?_⟩
-    simp [coordAdditiveChannel, PMF.map_comp, Function.comp_def, ← add_assoc]
-  uniform := uniform_bind_random_perm ν fun d =>
-    Equiv.prodCongr (Equiv.refl A) (Equiv.addRight d)
-
-/-- A noiseless label contributes its full log-cardinality to capacity. -/
-theorem infoCapacity_coordAdditiveChannel :
-    infoCapacity (coordAdditiveChannel (A := A) ν) =
-      Real.logb 2 (Fintype.card A) + Real.logb 2 (Fintype.card G) - entropy ν := by
-  let a := Classical.arbitrary A
-  rw [infoCapacity_of_isWeaklySymmetric (isWeaklySymmetric_coordAdditiveChannel A ν) (a, 0),
-    coordAdditiveChannel, entropy_map_of_injective ν (fun x y h => add_left_cancel
-      (congrArg Prod.snd h)), Fintype.card_prod, Nat.cast_mul, Real.logb_mul (by positivity)
-      (by positivity)]
-
 end Additive
 
 section Product
@@ -288,8 +253,8 @@ variable {ι : Type*} [Fintype ι] {X Y : ι → Type*} [∀ i, Finite (Y i)]
 @[expose] def piChannel (W : ∀ i, X i → PMF (Y i)) (x : ∀ i, X i) : PMF (∀ i, Y i) :=
   pi fun i => W i (x i)
 
-/-- Independent coordinate noises give exactly the additive channel on the product group. -/
-theorem piChannel_additiveChannel {G : ι → Type*} [∀ i, AddCommGroup (G i)]
+/-- Independent coordinate noises give exactly the additive channel on the product. -/
+theorem piChannel_additiveChannel {G : ι → Type*} [∀ i, Add (G i)]
     [∀ i, Finite (G i)] (ν : ∀ i, PMF (G i)) :
     piChannel (fun i => additiveChannel (ν i)) = additiveChannel (pi ν) := by
   funext x

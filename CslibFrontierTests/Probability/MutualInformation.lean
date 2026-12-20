@@ -145,10 +145,16 @@ example :
   rwa [infoCapacity_additiveChannel, entropy_uniform, sub_self, sub_zero, hs,
     entropy_uniform, ZMod.card, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two] at h
 
-/-- Keeping a label bit while erasing the group component leaves exactly one bit of capacity. -/
-example : infoCapacity (coordAdditiveChannel (A := Bool) (uniformOfFintype (ZMod 2))) = 1 := by
-  rw [infoCapacity_coordAdditiveChannel, entropy_uniform, add_sub_cancel_right,
-    Fintype.card_bool, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+/-- Left translation works even when the shift and the input do not commute. -/
+example (ν : PMF (Additive (Equiv.Perm (Fin 3)))) :
+    let d := Additive.ofMul (Equiv.swap (0 : Fin 3) 1)
+    let g := Additive.ofMul (Equiv.swap (1 : Fin 3) 2)
+    d + g ≠ g + d ∧ additiveChannel ν (d + g) = (additiveChannel ν g).map (d + ·) := by
+  intro d g
+  refine ⟨fun h => ?_, additiveChannel_add ν d g⟩
+  have he := congrArg (fun x : Additive (Equiv.Perm (Fin 3)) => x.toMul 0) h
+  change (1 : Fin 3) = 2 at he
+  exact absurd he (by decide)
 
 /-- A constant channel has identical rows but fails the column condition. -/
 example : ¬ IsWeaklySymmetric (fun _ : Bool => PMF.pure false) := by

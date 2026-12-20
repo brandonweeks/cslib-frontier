@@ -26,7 +26,8 @@ General finite mutual-information and conditional mutual-information identities 
 * `Cslib.Probability.PMF.mutualInfo_map_swap`,
   `Cslib.Probability.PMF.mutualInfo_le_entropy_map_fst`:
   symmetry of mutual information and the first-marginal entropy upper bound.
-* `conditionalEntropy_bind_fst_ge`, `mutualInfo_bind_fst_le`: stochastic data processing.
+* `Cslib.Probability.PMF.conditionalEntropy_bind_fst_ge`,
+  `Cslib.Probability.PMF.mutualInfo_bind_fst_le`: stochastic data processing.
 * `Cslib.Probability.PMF.condMutualInfo_map_congr_cond`,
   `Cslib.Probability.PMF.condMutualInfo_map_pair_self`: invariance under injective re-encoding of
   the conditioning variable and appending the conditioning variable to both foreground variables.
