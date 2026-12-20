@@ -7,20 +7,20 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.List.FindLastMatchIdx
 public import Mathlib.Data.Set.Function
 public import Mathlib.Logic.Equiv.Defs
-import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Logic.Equiv.Fintype
 
 /-!
 # Parameterized String Equivalence and Baker's `prev` Encoding
 
-In Baker's parameterized pattern-matching model (`[Baker1996]`, Section 2), a *p-string* is a word
-over the disjoint union `σ ⊕ α` of a static (constant) alphabet `σ` and a parameter alphabet `α`.
-Two equal-length p-strings match when static characters agree identically at every position and
+In Baker's parameterized pattern-matching model (`[Baker1996]`), a *p-string* is a word over the
+disjoint union `σ ⊕ α` of a static (constant) alphabet `σ` and a parameter alphabet `α`. Two
+equal-length p-strings match when static characters agree identically at every position and
 parameter characters match via a consistent bijection. When `σ` is empty (all positions are
-parameters, as in `[AmirFarachMuthukrishnan1994]` and monoalphabetic substitution "isomorphs" in
-cryptanalysis), p-matching reduces to preservation of pairwise character equalities.
+parameters, as for monoalphabetic substitution "isomorphs" in cryptanalysis), p-matching reduces
+to preservation of pairwise character equalities.
 
 Baker's transformation `pPrevEncode` replaces the first occurrence of each parameter by `0` and
 each subsequent occurrence by the index distance to its most recent occurrence, leaving static
@@ -32,8 +32,9 @@ parameter distance exceeding the local offset `k` to `0` (`pClipPrev`).
 
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsPMatch`: parameterized match relation between
   `List (σ ⊕ α)` and `List (σ ⊕ β)`.
-* `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevEncode`: Baker's `prev` encoding into
-  `List (σ ⊕ ℕ)`.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevToken`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevEncode`: Baker's `prev` code of one symbol
+  after a prefix, and the `prev` encoding of a p-string into `List (σ ⊕ ℕ)`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.pClipPrev`: window-horizon clipping of a `prev`
   code at local offset `k`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsIsomorph`,
@@ -48,9 +49,9 @@ parameter distance exceeding the local offset `k` to `0` (`pClipPrev`).
   mapping `u` to `v` while fixing static symbols.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.isPMatch_iff_exists_perm`: over a shared parameter
   type `α` (finite or infinite), `IsPMatch u v` holds iff some global permutation
-  `π : Equiv.Perm α` satisfies `u.map (Sum.map id π) = v` (`[Baker1996]`, Section 2).
+  `π : Equiv.Perm α` satisfies `u.map (Sum.map id π) = v`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevEncode_eq_iff_isPMatch`:
-  `pPrevEncode u = pPrevEncode v ↔ IsPMatch u v` (`[Baker1996]`, Section 2).
+  `pPrevEncode u = pPrevEncode v ↔ IsPMatch u v` (`[Baker1996]`).
 * `Cslib.Algorithms.Lean.ParameterizedMatching.getElem_pPrevEncode_drop`:
   `(pPrevEncode (t.drop s))[k] = pClipPrev ((pPrevEncode t)[s + k]) k` for `s + k < t.length`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.prevEncode_eq_iff_isIsomorph`,
@@ -61,9 +62,9 @@ parameter distance exceeding the local offset `k` to `0` (`pClipPrev`).
 ## References
 
 * [B. S. Baker, *Parameterized Pattern Matching: Algorithms and Applications*][Baker1996],
-  Section 2
-* [A. Amir, M. Farach, and S. Muthukrishnan, *Alphabet Dependence in Parameterized
-  Matching*][AmirFarachMuthukrishnan1994]
+  Section 2, p. 30: definitions of p-matches, `prev`, and the clipping transform `f`, and the
+  statement that two p-strings p-match iff their `prev` encodings are equal (credited there to
+  Baker's 1993 STOC paper, without proof)
 -/
 
 public section
@@ -74,11 +75,39 @@ namespace Cslib.Algorithms.Lean.ParameterizedMatching
 
 /-- Two p-strings `u : List (σ ⊕ α)` and `v : List (σ ⊕ β)` p-match when they have the same
 length, static symbols from `σ` agree at every position, and pairwise symbol equalities match at
-all position pairs (`[Baker1996]`, Section 2). -/
+all position pairs (`[Baker1996]`). -/
 @[expose] def IsPMatch {σ α β : Type*} (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) : Prop :=
   u.length = v.length ∧
     (∀ (i : ℕ) (c : σ), u[i]? = some (.inl c) ↔ v[i]? = some (.inl c)) ∧
     (∀ i j : ℕ, u[i]? = u[j]? ↔ v[i]? = v[j]?)
+
+/-- In-bounds form of `IsPMatch`: equal lengths, and at every pair of positions the static symbols
+and the pairwise equalities agree. -/
+theorem isPMatch_iff_getElem {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} :
+    IsPMatch u v ↔ ∃ h : u.length = v.length, ∀ i (hi : i < u.length),
+      (∀ c, u[i] = .inl c ↔ v[i]'(h ▸ hi) = .inl c) ∧
+        ∀ j (hj : j < u.length), u[i] = u[j] ↔ v[i]'(h ▸ hi) = v[j]'(h ▸ hj) := by
+  constructor
+  · rintro ⟨h, hs, hp⟩
+    refine ⟨h, fun i hi => ⟨fun c => ?_, fun j hj => ?_⟩⟩
+    · simpa [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (h ▸ hi)] using hs i c
+    · simpa [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (h ▸ hi),
+        List.getElem?_eq_getElem hj, List.getElem?_eq_getElem (h ▸ hj)] using hp i j
+  · rintro ⟨h, H⟩
+    refine ⟨h, fun i c => ?_, fun i j => ?_⟩
+    · by_cases hi : i < u.length
+      · simpa [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (h ▸ hi)] using (H i hi).1 c
+      · simp [List.getElem?_eq_none (Nat.le_of_not_lt hi),
+          List.getElem?_eq_none (h ▸ Nat.le_of_not_lt hi)]
+    · rcases Nat.lt_or_ge i u.length with hi | hi <;> rcases Nat.lt_or_ge j u.length with hj | hj
+      · simpa [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (h ▸ hi),
+          List.getElem?_eq_getElem hj, List.getElem?_eq_getElem (h ▸ hj)] using (H i hi).2 j hj
+      · simp [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (h ▸ hi),
+          List.getElem?_eq_none hj, List.getElem?_eq_none (h ▸ hj : v.length ≤ j)]
+      · simp [List.getElem?_eq_none hi, List.getElem?_eq_none (h ▸ hi : v.length ≤ i),
+          List.getElem?_eq_getElem hj, List.getElem?_eq_getElem (h ▸ hj)]
+      · simp [List.getElem?_eq_none hi, List.getElem?_eq_none (h ▸ hi : v.length ≤ i),
+          List.getElem?_eq_none hj, List.getElem?_eq_none (h ▸ hj : v.length ≤ j)]
 
 namespace IsPMatch
 
@@ -124,98 +153,13 @@ theorem take {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} (h
 
 /-- Under `IsPMatch u v`, a position in `u` holds a parameter iff the corresponding position in
 `v` holds a parameter. -/
-theorem isRight_iff {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} (h : IsPMatch u v)
+theorem isRight_eq {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} (h : IsPMatch u v)
     {i : ℕ} (hi : i < u.length) :
     (u[i]'hi).isRight = (v[i]'(h.1 ▸ hi)).isRight := by
-  have hv : i < v.length := h.1 ▸ hi
-  rcases hu : u[i]'hi with c | a
-  · have hc : v[i]? = some (.inl c) :=
-      (h.2.1 i c).mp (by rw [List.getElem?_eq_getElem hi, hu])
-    rw [List.getElem?_eq_getElem hv, Option.some.injEq] at hc
-    simp only [hc, Sum.isRight_inl]
-  · rcases hv_eq : v[i]'hv with c | b
-    · have hc : u[i]? = some (.inl c) :=
-        (h.2.1 i c).mpr (by rw [List.getElem?_eq_getElem hv, hv_eq])
-      rw [List.getElem?_eq_getElem hi, Option.some.injEq] at hc
-      cases hu.symm.trans hc
-    · rfl
+  have hs := ((isPMatch_iff_getElem.mp h).2 i hi).1
+  rcases hu : u[i]'hi with c | a <;> rcases hv : v[i]'(h.1 ▸ hi) with c' | b <;> simp_all
 
 end IsPMatch
-
-/-! ### Decidability of `IsPMatch` -/
-
-/-- Executable Boolean check for `IsPMatch`, exposed for kernel `decide` evaluation in downstream
-`module` clients. -/
-@[expose] def decidePMatch {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
-    (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) : Bool :=
-  decide (u.length = v.length) &&
-    (List.range u.length).all (fun i =>
-      match u[i]?, v[i]? with
-      | some (.inl c₁), some (.inl c₂) => decide (c₁ = c₂)
-      | some (.inr _), some (.inr _) => true
-      | _, _ => false) &&
-    (List.range u.length).all (fun i =>
-      (List.range u.length).all (fun j =>
-        decide (u[i]? = u[j]?) == decide (v[i]? = v[j]?)))
-
-theorem decidePMatch_eq_true_iff {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
-    (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) :
-    decidePMatch u v = true ↔ IsPMatch u v := by
-  unfold decidePMatch IsPMatch
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true, List.mem_range]
-  constructor
-  · rintro ⟨⟨hlen, hstat⟩, hpair⟩
-    refine ⟨hlen, fun i c => ?_, fun i j => ?_⟩
-    · by_cases hi : i < u.length
-      · have hv : i < v.length := hlen ▸ hi
-        have hs := hstat i hi
-        rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hv] at hs ⊢
-        simp only [Option.some.injEq]
-        rcases hui : u[i]'hi with c₁ | a <;> rcases hvi : v[i]'hv with c₂ | b
-        · simp only [hui, hvi, decide_eq_true_eq] at hs
-          simp [hs]
-        · simp only [hui, hvi, Bool.false_eq_true] at hs
-        · simp only [hui, hvi, Bool.false_eq_true] at hs
-        · simp
-      · have hu : u[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-        have hv : v[i]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hi)
-        simp only [hu, hv, reduceCtorEq]
-    · by_cases hi : i < u.length
-      · by_cases hj : j < u.length
-        · exact decide_eq_decide.mp (hpair i hi j hj)
-        · have hu_j : u[j]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hj)
-          have hv_j : v[j]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hj)
-          rw [hu_j, hv_j, List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (hlen ▸ hi)]
-          simp
-      · have hu_i : u[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-        have hv_i : v[i]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hi)
-        rw [hu_i, hv_i]
-        by_cases hj : j < u.length
-        · rw [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem (hlen ▸ hj)]
-          simp
-        · rw [List.getElem?_eq_none (Nat.le_of_not_lt hj),
-            List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hj)]
-          simp
-  · rintro ⟨hlen, hstat, hpair⟩
-    refine ⟨⟨hlen, fun i hi => ?_⟩, fun i _ j _ => ?_⟩
-    · have hv : i < v.length := hlen ▸ hi
-      rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hv]
-      rcases hui : u[i]'hi with c₁ | a <;> rcases hvi : v[i]'hv with c₂ | b
-      · have hc := (hstat i c₁).mp (by rw [List.getElem?_eq_getElem hi, hui])
-        rw [List.getElem?_eq_getElem hv, hvi, Option.some.injEq, Sum.inl.injEq] at hc
-        simp only [decide_eq_true_eq, hc.symm]
-      · have hc := (hstat i c₁).mp (by rw [List.getElem?_eq_getElem hi, hui])
-        rw [List.getElem?_eq_getElem hv, hvi] at hc
-        cases hc
-      · have hc := (hstat i c₂).mpr (by rw [List.getElem?_eq_getElem hv, hvi])
-        rw [List.getElem?_eq_getElem hi, hui] at hc
-        cases hc
-      · rfl
-    · exact decide_eq_decide.mpr (hpair i j)
-
-instance {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
-    (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) : Decidable (IsPMatch u v) :=
-  decidable_of_iff (decidePMatch u v = true) (decidePMatch_eq_true_iff u v)
 
 /-! ## Bijection and `Set.InjOn` characterizations -/
 
@@ -265,61 +209,34 @@ theorem getElem_mapActiveParam_inr {σ α β : Type*} (u : List (σ ⊕ α))
     cases Sum.inr.inj ((ha.symm.trans hval.symm).trans heq)
     rfl
 
+
 theorem isPMatch_mapActiveParam {σ α β : Type*} (u : List (σ ⊕ α))
     {f : {a : α // .inr a ∈ u} → β} (hf : Function.Injective f) :
     IsPMatch u (mapActiveParam u f) := by
-  refine ⟨(length_mapActiveParam u f).symm, fun i c => ?_, fun i j => ?_⟩
-  · by_cases hi : i < u.length
-    · have him : i < (mapActiveParam u f).length := by simp only [length_mapActiveParam]; exact hi
-      rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem him,
-        Option.some.injEq, Option.some.injEq]
-      rcases hu : u[i]'hi with c' | a
-      · rw [getElem_mapActiveParam_inl u f hi hu]
-        simp
-      · rw [getElem_mapActiveParam_inr u f hi hu]
-        simp
-    · have hui : u[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-      have hmi : (mapActiveParam u f)[i]? = none :=
-        List.getElem?_eq_none (by simp only [length_mapActiveParam]; omega)
-      rw [hui, hmi]
-      simp
-  · by_cases hi : i < u.length
-    · by_cases hj : j < u.length
-      · have him : i < (mapActiveParam u f).length := by
-          simp only [length_mapActiveParam]; exact hi
-        have hjm : j < (mapActiveParam u f).length := by
-          simp only [length_mapActiveParam]; exact hj
-        rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj,
-          List.getElem?_eq_getElem him, List.getElem?_eq_getElem hjm,
-          Option.some.injEq, Option.some.injEq]
-        rcases hui : u[i]'hi with ci | ai <;> rcases huj : u[j]'hj with cj | aj
-        · rw [getElem_mapActiveParam_inl u f hi hui, getElem_mapActiveParam_inl u f hj huj]
-          simp
-        · rw [getElem_mapActiveParam_inl u f hi hui, getElem_mapActiveParam_inr u f hj huj]
-          simp
-        · rw [getElem_mapActiveParam_inr u f hi hui, getElem_mapActiveParam_inl u f hj huj]
-          simp
-        · rw [getElem_mapActiveParam_inr u f hi hui, getElem_mapActiveParam_inr u f hj huj]
-          simp only [Sum.inr.injEq, hf.eq_iff, Subtype.mk.injEq]
-      · have huj : u[j]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hj)
-        have hmj : (mapActiveParam u f)[j]? = none :=
-          List.getElem?_eq_none (by simp only [length_mapActiveParam]; omega)
-        rw [huj, hmj, List.getElem?_eq_getElem hi,
-          List.getElem?_eq_getElem (by simp only [length_mapActiveParam]; exact hi)]
-        simp
-    · have hui : u[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-      have hmi : (mapActiveParam u f)[i]? = none :=
-        List.getElem?_eq_none (by simp only [length_mapActiveParam]; omega)
-      rw [hui, hmi]
-      by_cases hj : j < u.length
-      · rw [List.getElem?_eq_getElem hj,
-          List.getElem?_eq_getElem (by simp only [length_mapActiveParam]; exact hj)]
-        simp
-      · have huj : u[j]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hj)
-        have hmj : (mapActiveParam u f)[j]? = none :=
-          List.getElem?_eq_none (by simp only [length_mapActiveParam]; omega)
-        rw [huj, hmj]
-        simp
+  refine isPMatch_iff_getElem.mpr ⟨(length_mapActiveParam u f).symm, fun i hi =>
+    ⟨fun c => ?_, fun j hj => ?_⟩⟩
+  · rcases hu : u[i]'hi with c' | a
+    · simp [getElem_mapActiveParam_inl u f hi hu]
+    · simp [getElem_mapActiveParam_inr u f hi hu]
+  · rcases hui : u[i]'hi with ci | ai <;> rcases huj : u[j]'hj with cj | aj
+    · simp [getElem_mapActiveParam_inl u f hi hui, getElem_mapActiveParam_inl u f hj huj]
+    · simp [getElem_mapActiveParam_inl u f hi hui, getElem_mapActiveParam_inr u f hj huj]
+    · simp [getElem_mapActiveParam_inr u f hi hui, getElem_mapActiveParam_inl u f hj huj]
+    · simp [getElem_mapActiveParam_inr u f hi hui, getElem_mapActiveParam_inr u f hj huj,
+        hf.eq_iff]
+
+/-- `mapActiveParam` along the restriction of a total map is `List.map`. -/
+theorem mapActiveParam_eq_map {σ α β : Type*} (u : List (σ ⊕ α))
+    {g : {a : α // .inr a ∈ u} → β} {f : α → β} (h : ∀ x, g x = f x.val) :
+    mapActiveParam u g = u.map (Sum.map id f) := by
+  refine List.ext_getElem (by simp) fun i hi _ => ?_
+  have hi' : i < u.length := by simpa using hi
+  rw [List.getElem_map]
+  rcases hui : u[i]'hi' with c | a
+  · rw [getElem_mapActiveParam_inl u g hi' hui]
+    rfl
+  · rw [getElem_mapActiveParam_inr u g hi' hui, h]
+    rfl
 
 private noncomputable def partnerParam {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)}
     (h : IsPMatch u v) (x : {a : α // .inr a ∈ u}) : {b : β // .inr b ∈ v} :=
@@ -330,7 +247,7 @@ private noncomputable def partnerParam {σ α β : Type*} {u : List (σ ⊕ α)}
   have hi_v : i < v.length := h.1 ▸ hi_u
   match hvi : v[i]'hi_v with
   | .inl c => False.elim (by
-      have hr := h.isRight_iff hi_u
+      have hr := h.isRight_eq hi_u
       simp [hui, hvi] at hr)
   | .inr b => ⟨b, hvi ▸ List.getElem_mem hi_v⟩
 
@@ -354,7 +271,7 @@ private theorem partnerParam_spec {σ α β : Type*} {u : List (σ ⊕ α)} {v :
   dsimp only
   split
   · rename_i c hvi
-    have hr := h.isRight_iff hi_u
+    have hr := h.isRight_eq hi_u
     change v[i]'hi_v = .inl c at hvi
     rw [hui, hvi] at hr
     cases hr
@@ -398,113 +315,26 @@ theorem isPMatch_iff_exists_equiv {σ α β : Type*} (u : List (σ ⊕ α)) (v :
     rw [← he]
     exact isPMatch_mapActiveParam u (Subtype.val_injective.comp e.injective)
 
-/-- Any equivalence between two finite subsets `A` and `B` of the same type `α` extends to a
-global permutation `Equiv.Perm α` fixing `(A ∪ B)ᶜ`. -/
-private noncomputable def extendFinsetEquiv {α : Type*} [DecidableEq α]
-    (A B : Finset α) (e : {a // a ∈ A} ≃ {b // b ∈ B}) : Equiv.Perm α :=
-  have hsdiff : (B \ A).card = (A \ B).card := by
-    have hcardAB : A.card = B.card := by
-      simpa only [Fintype.card_coe] using Fintype.card_congr e
-    have h1 := Finset.card_sdiff_add_card_inter A B
-    have h2 := Finset.card_sdiff_add_card_inter B A
-    rw [Finset.inter_comm] at h2
-    omega
-  let ψ : {x // x ∈ B \ A} ≃ {x // x ∈ A \ B} :=
-    Fintype.equivOfCardEq (by simpa only [Fintype.card_coe] using hsdiff)
-  { toFun := fun x =>
-      if hxA : x ∈ A then (e ⟨x, hxA⟩).val
-      else if hxBA : x ∈ B \ A then (ψ ⟨x, hxBA⟩).val
-      else x
-    invFun := fun y =>
-      if hyB : y ∈ B then (e.symm ⟨y, hyB⟩).val
-      else if hyAB : y ∈ A \ B then (ψ.symm ⟨y, hyAB⟩).val
-      else y
-    left_inv := fun x => by
-      by_cases hxA : x ∈ A
-      · simp only [hxA, ↓reduceDIte, (e ⟨x, hxA⟩).property]
-        exact congrArg Subtype.val (e.symm_apply_apply ⟨x, hxA⟩)
-      · by_cases hxBA : x ∈ B \ A
-        · have hψ_mem : (ψ ⟨x, hxBA⟩).val ∈ A \ B := (ψ ⟨x, hxBA⟩).property
-          have hnotB : (ψ ⟨x, hxBA⟩).val ∉ B := (Finset.mem_sdiff.mp hψ_mem).2
-          simp only [hxA, hxBA, ↓reduceDIte, hnotB, hψ_mem]
-          exact congrArg Subtype.val (ψ.symm_apply_apply ⟨x, hxBA⟩)
-        · have hnotB : x ∉ B := fun hxB => hxBA (Finset.mem_sdiff.mpr ⟨hxB, hxA⟩)
-          have hnotAB : x ∉ A \ B := fun hxAB => hxA (Finset.mem_sdiff.mp hxAB).1
-          simp only [hxA, hxBA, hnotB, hnotAB, ↓reduceDIte]
-    right_inv := fun y => by
-      by_cases hyB : y ∈ B
-      · simp only [hyB, ↓reduceDIte, (e.symm ⟨y, hyB⟩).property]
-        exact congrArg Subtype.val (e.apply_symm_apply ⟨y, hyB⟩)
-      · by_cases hyAB : y ∈ A \ B
-        · have hψ_mem : (ψ.symm ⟨y, hyAB⟩).val ∈ B \ A := (ψ.symm ⟨y, hyAB⟩).property
-          have hnotA : (ψ.symm ⟨y, hyAB⟩).val ∉ A := (Finset.mem_sdiff.mp hψ_mem).2
-          simp only [hyB, hyAB, ↓reduceDIte, hnotA, hψ_mem]
-          exact congrArg Subtype.val (ψ.apply_symm_apply ⟨y, hyAB⟩)
-        · have hnotA : y ∉ A := fun hyA => hyAB (Finset.mem_sdiff.mpr ⟨hyA, hyB⟩)
-          have hnotBA : y ∉ B \ A := fun hyBA => hyB (Finset.mem_sdiff.mp hyBA).1
-          simp only [hyB, hyAB, hnotA, hnotBA, ↓reduceDIte] }
-
-private theorem extendFinsetEquiv_apply_of_mem {α : Type*} [DecidableEq α]
-    (A B : Finset α) (e : {a // a ∈ A} ≃ {b // b ∈ B}) {x : α} (hx : x ∈ A) :
-    extendFinsetEquiv A B e x = (e ⟨x, hx⟩).val := by
-  simp only [extendFinsetEquiv, Equiv.coe_fn_mk, hx, ↓reduceDIte]
-
 /-- Any mapping `Sum.map id f` that is injective on `u`'s active parameters produces a p-match. -/
 theorem isPMatch_of_injOn_map {σ α β : Type*} (u : List (σ ⊕ α)) {f : α → β}
     (hf : Set.InjOn f {a : α | .inr a ∈ u}) :
     IsPMatch u (u.map (Sum.map id f)) := by
-  have heq : u.map (Sum.map id f) = mapActiveParam u (fun x => f x.val) := by
-    refine List.ext_getElem (by simp only [List.length_map, length_mapActiveParam])
-      fun i hi1 _ => ?_
-    have hi : i < u.length := by simpa only [List.length_map] using hi1
-    rw [List.getElem_map]
-    rcases hui : u[i]'hi with c | a
-    · rw [getElem_mapActiveParam_inl u _ hi hui]
-      rfl
-    · rw [getElem_mapActiveParam_inr u _ hi hui]
-      rfl
-  rw [heq]
+  rw [← mapActiveParam_eq_map u (g := fun x => f x.val) fun _ => rfl]
   exact isPMatch_mapActiveParam u fun x₁ x₂ hfx => Subtype.ext (hf x₁.property x₂.property hfx)
 
 /-- Over a common parameter alphabet `α` (finite or infinite), two p-strings p-match iff there
 exists a global permutation `π : Equiv.Perm α` renaming parameters of `u` to `v` while fixing
-static symbols (`[Baker1996]`, Section 2). -/
+static symbols. -/
 theorem isPMatch_iff_exists_perm {σ α : Type*} (u v : List (σ ⊕ α)) :
     IsPMatch u v ↔ ∃ π : Equiv.Perm α, u.map (Sum.map id π) = v := by
   classical
-  constructor
-  · intro h
-    obtain ⟨e, he⟩ := (isPMatch_iff_exists_equiv u v).mp h
-    let A : Finset α := (u.filterMap Sum.getRight?).toFinset
-    let B : Finset α := (v.filterMap Sum.getRight?).toFinset
-    have hmem (w : List (σ ⊕ α)) (a : α) :
-        a ∈ (w.filterMap Sum.getRight?).toFinset ↔ (.inr a : σ ⊕ α) ∈ w := by
-      simp only [List.mem_toFinset, List.mem_filterMap]
-      refine ⟨fun ⟨x, hx, hget⟩ => ?_, fun hx => ⟨.inr a, hx, rfl⟩⟩
-      rcases x with c | a'
-      · simp at hget
-      · simp only [Sum.getRight?_inr, Option.some.injEq] at hget
-        exact hget ▸ hx
-    let eFin : {a // a ∈ A} ≃ {b // b ∈ B} :=
-      ((Equiv.subtypeEquivRight (hmem u)).trans e).trans
-        (Equiv.subtypeEquivRight (hmem v)).symm
-    let π := extendFinsetEquiv A B eFin
-    refine ⟨π, ?_⟩
-    rw [← he]
-    refine List.ext_getElem (by simp only [List.length_map, length_mapActiveParam])
-      fun i hi1 _ => ?_
-    have hi : i < u.length := by simpa only [List.length_map] using hi1
-    rw [List.getElem_map]
-    rcases hui : u[i]'hi with c | a
-    · rw [getElem_mapActiveParam_inl u _ hi hui]
-      rfl
-    · rw [getElem_mapActiveParam_inr u _ hi hui]
-      have ha_A : a ∈ A := (hmem u a).mpr (hui ▸ List.getElem_mem hi)
-      simp only [Sum.map_inr]
-      rw [extendFinsetEquiv_apply_of_mem A B eFin ha_A]
-      rfl
-  · rintro ⟨π, rfl⟩
-    exact isPMatch_of_injOn_map u π.injective.injOn
+  refine ⟨fun h => ?_, fun ⟨π, hπ⟩ => hπ ▸ isPMatch_of_injOn_map u π.injective.injOn⟩
+  obtain ⟨e, he⟩ := (isPMatch_iff_exists_equiv u v).mp h
+  have : Finite {a : α | .inr a ∈ u} :=
+    Finite.of_injective (β := {y // y ∈ u}) (fun x => ⟨.inr x.val, x.property⟩)
+      fun x y hxy => Subtype.ext (Sum.inr_injective (congrArg Subtype.val hxy))
+  exact ⟨e.extendSubtype, (mapActiveParam_eq_map u fun x =>
+    (e.extendSubtype_apply_of_mem x.val x.property).symm).symm.trans he⟩
 
 /-- When `β` is nonempty, `IsPMatch u v` yields a total parameter renaming `f : α → β` injective
 on active parameters of `u`. -/
@@ -513,190 +343,47 @@ theorem exists_injOn_map_of_isPMatch {σ α β : Type*} [Nonempty β]
     ∃ f : α → β, Set.InjOn f {a : α | .inr a ∈ u} ∧ u.map (Sum.map id f) = v := by
   classical
   obtain ⟨e, he⟩ := (isPMatch_iff_exists_equiv u v).mp h
-  let b₀ : β := Classical.arbitrary β
-  let f : α → β := fun a => if ha : (.inr a : σ ⊕ α) ∈ u then (e ⟨a, ha⟩).val else b₀
-  refine ⟨f, fun a₁ ha₁ a₂ ha₂ hfeq => ?_, ?_⟩
-  · change (.inr a₁ : σ ⊕ α) ∈ u at ha₁
-    change (.inr a₂ : σ ⊕ α) ∈ u at ha₂
-    dsimp only [f] at hfeq
-    simp only [ha₁, ha₂, ↓reduceDIte] at hfeq
+  let f : α → β := fun a =>
+    if ha : (.inr a : σ ⊕ α) ∈ u then (e ⟨a, ha⟩).val else Classical.arbitrary β
+  refine ⟨f, fun a₁ ha₁ a₂ ha₂ hfeq => ?_, he ▸ (mapActiveParam_eq_map u fun x => ?_).symm⟩
+  · have ha₁' : (.inr a₁ : σ ⊕ α) ∈ u := ha₁
+    have ha₂' : (.inr a₂ : σ ⊕ α) ∈ u := ha₂
+    simp only [f, ha₁', ha₂', ↓reduceDIte] at hfeq
     exact congrArg Subtype.val (e.injective (Subtype.ext hfeq))
-  · rw [← he]
-    refine List.ext_getElem (by simp only [List.length_map, length_mapActiveParam])
-      fun i hi1 _ => ?_
-    have hi : i < u.length := by simpa only [List.length_map] using hi1
-    rw [List.getElem_map]
-    rcases hui : u[i]'hi with c | a
-    · rw [getElem_mapActiveParam_inl u _ hi hui]
-      rfl
-    · rw [getElem_mapActiveParam_inr u _ hi hui]
-      have ha : (.inr a : σ ⊕ α) ∈ u := hui ▸ List.getElem_mem hi
-      simp only [Sum.map_inr, f, ha, ↓reduceDIte]
+  · simp [f, x.property]
+
+/-- Extending two equal-length p-strings by one symbol each preserves a p-match iff the new symbols
+agree on static symbols and repeat exactly the same earlier positions. -/
+theorem isPMatch_append_singleton_iff {σ α β : Type*} {u : List (σ ⊕ α)} {v : List (σ ⊕ β)}
+    {x : σ ⊕ α} {y : σ ⊕ β} (hlen : u.length = v.length) :
+    IsPMatch (u ++ [x]) (v ++ [y]) ↔ IsPMatch u v ∧ (∀ c, x = .inl c ↔ y = .inl c) ∧
+      ∀ j (hj : j < u.length), u[j] = x ↔ v[j]'(hlen ▸ hj) = y := by
+  constructor
+  · intro h
+    obtain ⟨_, H⟩ := isPMatch_iff_getElem.mp h
+    have hn : u.length < (u ++ [x]).length := by simp
+    refine ⟨by simpa [hlen] using h.take u.length, fun c => ?_, fun j hj => ?_⟩
+    · simpa [List.getElem_append, hlen] using (H u.length hn).1 c
+    · have := (H j (by simp; omega)).2 _ hn
+      have hjv : j < v.length := hlen ▸ hj
+      simpa [List.getElem_append_left hj, List.getElem_append_left hjv, List.getElem_append,
+        hlen] using this
+  · rintro ⟨h, hx, hp⟩
+    obtain ⟨_, H⟩ := isPMatch_iff_getElem.mp h
+    refine isPMatch_iff_getElem.mpr ⟨by simp [hlen], fun i hi => ⟨fun c => ?_, fun j hj => ?_⟩⟩
+    · have : (u ++ [x]).length = u.length + 1 := by simp
+      simp only [List.getElem_append, List.getElem_singleton]
+      split_ifs with h₁ h₂ h₂ <;> first | exact (H i h₁).1 c | exact hx c | omega
+    · have : (u ++ [x]).length = u.length + 1 := by simp
+      simp only [List.getElem_append, List.getElem_singleton]
+      split_ifs <;> first
+        | exact (H i ‹_›).2 j ‹_› | exact hp i ‹_› | exact eq_comm.trans ((hp j ‹_›).trans eq_comm)
+        | omega | simp
 
 /-! ## Baker's `prev` encoding (`pPrevEncode`) and substring horizon clipping (`pClipPrev`) -/
 
-/-- Distance from the right end of `w` (`1`-based) to the last occurrence of `x` in `w`, or `0`
-if `x ∉ w`. -/
-private def lastDist {γ : Type*} [DecidableEq γ] (x : γ) : List γ → ℕ
-  | [] => 0
-  | y :: ys =>
-    let d := lastDist x ys
-    if d = 0 then
-      if x = y then ys.length + 1 else 0
-    else
-      d
-
-private theorem lastDist_le_length {γ : Type*} [DecidableEq γ] (x : γ) (w : List γ) :
-    lastDist x w ≤ w.length := by
-  induction w with
-  | nil => exact Nat.le_refl 0
-  | cons y ys ih =>
-    dsimp only [lastDist]
-    split_ifs <;> simp only [List.length_cons] <;> omega
-
-private theorem lastDist_eq_zero_iff {γ : Type*} [DecidableEq γ] (x : γ) (w : List γ) :
-    lastDist x w = 0 ↔ ∀ j (hj : j < w.length), w[j]'hj ≠ x := by
-  induction w with
-  | nil => simp [lastDist]
-  | cons y ys ih =>
-    dsimp only [lastDist]
-    constructor
-    · intro h j hj
-      by_cases hd : lastDist x ys = 0
-      · simp only [hd, ↓reduceIte] at h
-        by_cases hxy : x = y
-        · simp only [hxy, ↓reduceIte, Nat.add_one_ne_zero] at h
-        · rcases j with _ | j'
-          · exact fun hyx => hxy hyx.symm
-          · exact ih.mp hd j' (by simp only [List.length_cons] at hj; omega)
-      · simp only [hd, ↓reduceIte] at h
-    · intro hall
-      have hd : lastDist x ys = 0 :=
-        ih.mpr fun j hj => hall (j + 1) (by simp only [List.length_cons]; omega)
-      have hxy : x ≠ y := fun h => hall 0 (by simp) h.symm
-      simp only [hd, hxy, ↓reduceIte]
-
-private theorem lastDist_pos_spec {γ : Type*} [DecidableEq γ] (x : γ) (w : List γ)
-    (hpos : 0 < lastDist x w) :
-    ∃ (hle : lastDist x w ≤ w.length),
-      w[w.length - lastDist x w]'(Nat.sub_lt (by omega) hpos) = x ∧
-      ∀ j, w.length - lastDist x w < j → (hj : j < w.length) → w[j]'hj ≠ x := by
-  induction w with
-  | nil => simp [lastDist] at hpos
-  | cons y ys ih =>
-    refine ⟨lastDist_le_length x (y :: ys), ?_⟩
-    by_cases hd : lastDist x ys = 0
-    · have hxy : x = y := by
-        by_contra hne
-        dsimp only [lastDist] at hpos
-        simp only [hd, hne, ↓reduceIte, Nat.lt_irrefl] at hpos
-      subst hxy
-      have hval : lastDist x (x :: ys) = ys.length + 1 := by
-        dsimp only [lastDist]
-        simp only [hd, ↓reduceIte]
-      have hidx : (x :: ys).length - lastDist x (x :: ys) = 0 := by
-        simp only [hval, List.length_cons, Nat.sub_self]
-      refine ⟨?_, fun j hjlt hj => ?_⟩
-      · simp only [hidx, List.getElem_cons_zero]
-      · rcases j with _ | j'
-        · simp only [hidx] at hjlt; omega
-        · exact (lastDist_eq_zero_iff x ys).mp hd j'
-            (by simp only [List.length_cons] at hj; omega)
-    · have hd_pos : 0 < lastDist x ys := Nat.pos_of_ne_zero hd
-      obtain ⟨_, hget, hnone⟩ := ih hd_pos
-      have hval : lastDist x (y :: ys) = lastDist x ys := by
-        dsimp only [lastDist]
-        simp only [hd, ↓reduceIte]
-      have hsub : (y :: ys).length - lastDist x (y :: ys) = (ys.length - lastDist x ys) + 1 := by
-        have := lastDist_le_length x ys
-        simp only [hval, List.length_cons]
-        omega
-      refine ⟨?_, fun j hjlt hj => ?_⟩
-      · have hcons : (y :: ys)[(y :: ys).length - lastDist x (y :: ys)] =
-            ys[ys.length - lastDist x ys] := by
-          simp only [hsub, List.getElem_cons_succ]
-        exact hcons.trans hget
-      · rcases j with _ | j'
-        · simp only [hsub] at hjlt; omega
-        · exact hnone j' (by simp only [hsub] at hjlt; omega)
-            (by simp only [List.length_cons] at hj; omega)
-
-private theorem lastDist_append {γ : Type*} [DecidableEq γ] (x : γ) (u v : List γ) :
-    lastDist x (u ++ v) =
-      if lastDist x v = 0 then
-        if lastDist x u = 0 then 0 else lastDist x u + v.length
-      else
-        lastDist x v := by
-  induction u with
-  | nil =>
-    simp only [List.nil_append, lastDist]
-    split_ifs with hv
-    · exact hv
-    · rfl
-  | cons y ys ih =>
-    dsimp only [List.cons_append, lastDist]
-    rw [ih]
-    by_cases hv : lastDist x v = 0
-    · simp only [hv, ↓reduceIte]
-      by_cases hys : lastDist x ys = 0
-      · simp only [hys, ↓reduceIte]
-        by_cases hxy : x = y
-        · have hne : ys.length + 1 ≠ 0 := Nat.succ_ne_zero _
-          simp only [hxy, hne, ↓reduceIte, List.length_append]
-          omega
-        · simp only [hxy, ↓reduceIte]
-      · have hne : lastDist x ys + v.length ≠ 0 := by omega
-        simp only [hys, hne, ↓reduceIte]
-    · simp only [hv, ↓reduceIte]
-
-private theorem lastDist_eq_of_iff {γ₁ γ₂ : Type*} [DecidableEq γ₁] [DecidableEq γ₂]
-    {x₁ : γ₁} {x₂ : γ₂} {w₁ : List γ₁} {w₂ : List γ₂}
-    (hlen : w₁.length = w₂.length)
-    (hiff : ∀ j (hj : j < w₁.length), w₁[j]'hj = x₁ ↔ w₂[j]'(hlen ▸ hj) = x₂) :
-    lastDist x₁ w₁ = lastDist x₂ w₂ := by
-  induction w₁ generalizing w₂ with
-  | nil =>
-    obtain rfl : w₂ = [] := List.eq_nil_of_length_eq_zero hlen.symm
-    rfl
-  | cons y₁ ys₁ ih =>
-    rcases w₂ with _ | ⟨y₂, ys₂⟩
-    · simp at hlen
-    · have hlen' : ys₁.length = ys₂.length := Nat.succ.inj hlen
-      have htail : lastDist x₁ ys₁ = lastDist x₂ ys₂ :=
-        ih hlen' fun j hj => hiff (j + 1) (Nat.succ_lt_succ hj)
-      have hhead : x₁ = y₁ ↔ x₂ = y₂ := by
-        simpa only [List.getElem_cons_zero, eq_comm] using hiff 0 (Nat.zero_lt_succ _)
-      dsimp only [lastDist]
-      rw [htail, hlen']
-      by_cases hd : lastDist x₂ ys₂ = 0
-      · simp only [hd, ↓reduceIte]
-        by_cases hx : x₁ = y₁
-        · simp only [hx, hhead.mp hx, ↓reduceIte]
-        · have hx₂ : x₂ ≠ y₂ := fun h => hx (hhead.mpr h)
-          simp only [hx, hx₂, ↓reduceIte]
-      · simp only [hd, ↓reduceIte]
-
-private def revDist {γ : Type*} [DecidableEq γ] (x : γ) : List γ → ℕ
-  | [] => 0
-  | y :: ys =>
-    if x = y then 1
-    else
-      let d := revDist x ys
-      if d = 0 then 0 else d + 1
-
-private theorem revDist_reverse {γ : Type*} [DecidableEq γ] (x : γ) (w : List γ) :
-    revDist x w.reverse = lastDist x w := by
-  induction w using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton u y ih =>
-    rw [List.reverse_append, List.reverse_singleton, List.singleton_append, revDist,
-      lastDist_append]
-    by_cases hxy : x = y
-    · simp only [hxy, lastDist, List.length_nil, Nat.zero_add, Nat.one_ne_zero, ↓reduceIte]
-    · simp only [hxy, ih, lastDist, List.length_singleton, ↓reduceIte]
-
 /-- Clip a `prev` code `x : σ ⊕ ℕ` to a local window offset `k`: parameter offsets exceeding `k`
-referred to occurrences before the window start and become `0` (`[Baker1996]`, Section 2). -/
+referred to occurrences before the window start and become `0`. -/
 @[expose] def pClipPrev {σ : Type*} (x : σ ⊕ ℕ) (k : ℕ) : σ ⊕ ℕ :=
   match x with
   | .inl c => .inl c
@@ -709,303 +396,242 @@ theorem pClipPrev_inl {σ : Type*} (c : σ) (k : ℕ) : pClipPrev (.inl c : σ �
 theorem pClipPrev_inr {σ : Type*} (d k : ℕ) :
     pClipPrev (.inr d : σ ⊕ ℕ) k = .inr (if d ≤ k then d else 0) := rfl
 
-private theorem clip_lastDist_append {γ : Type*} [DecidableEq γ] (x : γ) (u v : List γ) :
-    (if lastDist x (u ++ v) ≤ v.length then lastDist x (u ++ v) else 0) = lastDist x v := by
-  rw [lastDist_append]
-  by_cases hv : lastDist x v = 0
-  · simp only [hv, ↓reduceIte]
-    by_cases hu : lastDist x u = 0
-    · simp only [hu, ↓reduceIte, Nat.zero_le]
-    · have hgt : ¬ (lastDist x u + v.length ≤ v.length) := by omega
-      simp only [hu, hgt, ↓reduceIte]
-  · simp only [hv, ↓reduceIte, lastDist_le_length]
+/-- The last index of the parameter `a` in `pref`, if any. -/
+@[expose] def pLastIdx? {σ α : Type*} [DecidableEq α] (pref : List (σ ⊕ α)) (a : α) :
+    Option ℕ :=
+  List.findLastMatchIdx? (fun y => decide (y.getRight? = some a)) pref
 
-/-- Encode a single symbol `x : σ ⊕ α` preceded by prefix `pref : List (σ ⊕ α)`. -/
-def pPrevToken {σ α : Type*} [DecidableEq α] (pref : List (σ ⊕ α)) : (σ ⊕ α) → (σ ⊕ ℕ)
+private theorem pLastIdx?_eq_none_iff {σ α : Type*} [DecidableEq α] {pref : List (σ ⊕ α)}
+    {a : α} : pLastIdx? pref a = none ↔ (.inr a : σ ⊕ α) ∉ pref := by
+  simp only [pLastIdx?, List.findLastMatchIdx?_eq_none_iff, decide_eq_false_iff_not,
+    Sum.getRight?_eq_some_iff]
+  exact ⟨fun h hm => h _ hm rfl, fun h y hy hya => h (hya ▸ hy)⟩
+
+private theorem pLastIdx?_eq_some_iff {σ α : Type*} [DecidableEq α] {pref : List (σ ⊕ α)}
+    {a : α} {r : ℕ} : pLastIdx? pref a = some r ↔ ∃ hr : r < pref.length,
+      pref[r] = .inr a ∧ ∀ j (hj : j < pref.length), r < j → pref[j] ≠ .inr a := by
+  simp [pLastIdx?, List.findLastMatchIdx?_eq_some_iff]
+
+private theorem findLastMatchIdx?_eq_id_map {γ : Type*} (p : γ → Bool) (l : List γ) :
+    List.findLastMatchIdx? p l = List.findLastMatchIdx? id (l.map p) := by
+  simp [List.findLastMatchIdx?, List.foldl_map]
+
+private theorem pLastIdx?_eq_of_forall_iff {σ α β : Type*} [DecidableEq α] [DecidableEq β]
+    {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} {a : α} {b : β} (hlen : u.length = v.length)
+    (h : ∀ j (hj : j < u.length), u[j] = .inr a ↔ v[j]'(hlen ▸ hj) = .inr b) :
+    pLastIdx? u a = pLastIdx? v b := by
+  have hmap : u.map (fun y => decide (y.getRight? = some a)) =
+      v.map (fun y => decide (y.getRight? = some b)) :=
+    List.ext_getElem (by simp [hlen]) fun j h₁ _ => by
+      simpa [Sum.getRight?_eq_some_iff] using h j (by simpa using h₁)
+  rw [pLastIdx?, pLastIdx?, findLastMatchIdx?_eq_id_map _ u, findLastMatchIdx?_eq_id_map _ v,
+    hmap]
+
+/-- Baker's `prev` code of the symbol `x` following the prefix `pref`: a static symbol is kept; a
+parameter becomes `0` if it does not occur in `pref`, and otherwise the distance from the end of
+`pref` back to its last occurrence there. -/
+@[expose] def pPrevToken {σ α : Type*} [DecidableEq α] (pref : List (σ ⊕ α)) :
+    (σ ⊕ α) → (σ ⊕ ℕ)
   | .inl c => .inl c
-  | .inr a => .inr (lastDist (some a) (pref.map Sum.getRight?))
+  | .inr a => .inr ((pLastIdx? pref a).elim 0 (pref.length - ·))
 
-private def pPrevEncodeGo {σ α : Type*} [DecidableEq α]
-    (revPref : List (Option α)) : List (σ ⊕ α) → List (σ ⊕ ℕ)
-  | [] => []
-  | .inl c :: xs => .inl c :: pPrevEncodeGo (none :: revPref) xs
-  | .inr a :: xs => .inr (revDist (some a) revPref) :: pPrevEncodeGo (some a :: revPref) xs
+@[simp]
+theorem pPrevToken_inl {σ α : Type*} [DecidableEq α] (pref : List (σ ⊕ α)) (c : σ) :
+    pPrevToken pref (.inl c) = .inl c := rfl
 
-/-- Baker's `prev` encoding of a p-string `u : List (σ ⊕ α)` (`[Baker1996]`, Section 2): static
-symbols `.inl c` are preserved, and parameter symbols `.inr a` are replaced by `0` on their first
-occurrence or by the positive distance to their most recent prior occurrence. -/
-def pPrevEncode {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α)) : List (σ ⊕ ℕ) :=
-  pPrevEncodeGo [] u
+/-- A parameter gets `prev` code `0` exactly on its first occurrence. -/
+theorem pPrevToken_inr_eq_zero_iff {σ α : Type*} [DecidableEq α] {pref : List (σ ⊕ α)}
+    {a : α} : pPrevToken pref (.inr a) = .inr 0 ↔ (.inr a : σ ⊕ α) ∉ pref := by
+  simp only [pPrevToken, Sum.inr.injEq, ← pLastIdx?_eq_none_iff]
+  rcases h : pLastIdx? pref a with _ | j
+  · simp
+  · have := (pLastIdx?_eq_some_iff.mp h).1
+    simp only [Option.elim_some, reduceCtorEq, iff_false]
+    omega
 
-private theorem pPrevEncodeGo_append {σ α : Type*} [DecidableEq α]
-    (revPref : List (Option α)) (u v : List (σ ⊕ α)) :
-    pPrevEncodeGo revPref (u ++ v) =
-      pPrevEncodeGo revPref u ++ pPrevEncodeGo ((u.map Sum.getRight?).reverse ++ revPref) v := by
-  induction u generalizing revPref with
-  | nil => simp [pPrevEncodeGo]
-  | cons x xs ih =>
-    rcases x with c | a
-    · simp only [List.cons_append, pPrevEncodeGo, ih (none :: revPref), List.map_cons,
-        Sum.getRight?_inl, List.reverse_cons, List.append_assoc]
-      rfl
-    · simp only [List.cons_append, pPrevEncodeGo, ih (some a :: revPref), List.map_cons,
-        Sum.getRight?_inr, List.reverse_cons, List.append_assoc]
-      rfl
+/-- A repeated parameter gets as `prev` code the positive distance `d` back to its most recent
+occurrence. -/
+theorem pPrevToken_inr_eq_inr_iff {σ α : Type*} [DecidableEq α] {pref : List (σ ⊕ α)}
+    {a : α} {d : ℕ} (hd : 0 < d) :
+    pPrevToken pref (.inr a) = .inr d ↔ ∃ hdl : d ≤ pref.length,
+      pref[pref.length - d]'(by omega) = .inr a ∧
+        ∀ j (hj : j < pref.length), pref.length - d < j → pref[j] ≠ .inr a := by
+  simp only [pPrevToken, Sum.inr.injEq]
+  rcases h : pLastIdx? pref a with _ | r
+  · have := pLastIdx?_eq_none_iff.mp h
+    exact iff_of_false (by simp; omega) fun ⟨_, hm, _⟩ => this (hm ▸ List.getElem_mem _)
+  · obtain ⟨hr, hp, hl⟩ := pLastIdx?_eq_some_iff.mp h
+    simp only [Option.elim_some]
+    constructor
+    · rintro rfl
+      exact ⟨by omega, by simpa [Nat.sub_sub_self hr.le] using hp, fun j hj hrj =>
+        hl j hj (by omega)⟩
+    · rintro ⟨hdl, hm, hlast⟩
+      rcases lt_trichotomy r (pref.length - d) with hlt | heq | hgt
+      · exact absurd hm (hl _ _ hlt)
+      · omega
+      · exact absurd hp (hlast r hr hgt)
 
-private theorem length_pPrevEncodeGo {σ α : Type*} [DecidableEq α]
-    (revPref : List (Option α)) (u : List (σ ⊕ α)) :
-    (pPrevEncodeGo revPref u).length = u.length := by
-  induction u generalizing revPref with
-  | nil => rfl
-  | cons x xs ih =>
-    rcases x with c | a <;> simp only [pPrevEncodeGo, List.length_cons, ih]
+/-- Baker's `prev` encoding of a p-string `u : List (σ ⊕ α)` (`[Baker1996]`): position `i` holds
+`pPrevToken (u.take i) u[i]`, so static symbols are preserved and each parameter is replaced by
+`0` on its first occurrence or by the positive distance to its most recent prior occurrence. -/
+@[expose] def pPrevEncode {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α)) : List (σ ⊕ ℕ) :=
+  u.mapIdx fun i x => pPrevToken (u.take i) x
 
 @[simp]
 theorem pPrevEncode_nil {σ α : Type*} [DecidableEq α] :
-    pPrevEncode ([] : List (σ ⊕ α)) = [] := by
+    pPrevEncode ([] : List (σ ⊕ α)) = [] :=
   rfl
 
 @[simp]
 theorem length_pPrevEncode {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α)) :
     (pPrevEncode u).length = u.length :=
-  length_pPrevEncodeGo [] u
-
-theorem pPrevEncode_append_singleton {σ α : Type*} [DecidableEq α]
-    (u : List (σ ⊕ α)) (x : σ ⊕ α) :
-    pPrevEncode (u ++ [x]) = pPrevEncode u ++ [pPrevToken u x] := by
-  rw [pPrevEncode, pPrevEncodeGo_append, List.append_nil]
-  rcases x with c | a
-  · rfl
-  · simp only [pPrevEncode, pPrevEncodeGo, pPrevToken, revDist_reverse]
-
-@[simp]
-theorem pPrevEncode_take {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α)) (k : ℕ) :
-    pPrevEncode (u.take k) = (pPrevEncode u).take k := by
-  rcases le_or_gt k u.length with hle | hgt
-  · have hsplit : u = u.take k ++ u.drop k := (List.take_append_drop k u).symm
-    conv_rhs => rw [hsplit, pPrevEncode, pPrevEncodeGo_append]
-    rw [List.take_left' (by rw [length_pPrevEncodeGo, List.length_take_of_le hle])]
-    rfl
-  · rw [List.take_of_length_le hgt.le,
-      List.take_of_length_le (by rw [length_pPrevEncode]; exact hgt.le)]
+  List.length_mapIdx
 
 theorem getElem_pPrevEncode {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α))
     {i : ℕ} (hi : i < u.length) :
     (pPrevEncode u)[i]'(by rw [length_pPrevEncode]; exact hi) =
-      pPrevToken (u.take i) (u[i]'hi) := by
-  have htake : u.take (i + 1) = u.take i ++ [u[i]'hi] := by
-    rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
-  have h1 : (pPrevEncode (u.take (i + 1)))[i]'(by
-      rw [length_pPrevEncode, List.length_take_of_le (Nat.succ_le_of_lt hi)]; omega) =
-      (pPrevEncode u)[i]'(by rw [length_pPrevEncode]; exact hi) := by
-    simp only [pPrevEncode_take, List.getElem_take]
-  rw [← h1]
-  simp only [htake, pPrevEncode_append_singleton]
-  rw [List.getElem_append_right (by rw [length_pPrevEncode, List.length_take_of_le hi.le])]
-  simp only [length_pPrevEncode, List.length_take_of_le hi.le, Nat.sub_self,
-    List.getElem_singleton]
+      pPrevToken (u.take i) (u[i]'hi) :=
+  List.getElem_mapIdx ..
 
-theorem pClipPrev_getElem_pPrevEncode_self {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α))
-    {i : ℕ} (hi : i < u.length) :
-    pClipPrev ((pPrevEncode u)[i]'(by rw [length_pPrevEncode]; exact hi)) i =
-      (pPrevEncode u)[i]'(by rw [length_pPrevEncode]; exact hi) := by
-  rw [getElem_pPrevEncode u hi]
-  rcases u[i]'hi with c | a
+theorem pPrevEncode_append_singleton {σ α : Type*} [DecidableEq α]
+    (u : List (σ ⊕ α)) (x : σ ⊕ α) :
+    pPrevEncode (u ++ [x]) = pPrevEncode u ++ [pPrevToken u x] := by
+  refine List.ext_getElem (by simp) fun i h₁ _ => ?_
+  simp only [length_pPrevEncode, List.length_append, List.length_singleton] at h₁
+  rw [getElem_pPrevEncode _ (by simpa using h₁)]
+  rcases Nat.lt_succ_iff_lt_or_eq.mp h₁ with hi | rfl
+  · rw [List.getElem_append_left (as := pPrevEncode u) (by simpa using hi),
+      getElem_pPrevEncode u hi, List.getElem_append_left hi, List.take_append_of_le_length hi.le]
+  · simp
+
+@[simp]
+theorem pPrevEncode_take {σ α : Type*} [DecidableEq α] (u : List (σ ⊕ α)) (k : ℕ) :
+    pPrevEncode (u.take k) = (pPrevEncode u).take k := by
+  refine List.ext_getElem (by simp) fun i h₁ _ => ?_
+  simp only [length_pPrevEncode, List.length_take] at h₁
+  rw [getElem_pPrevEncode _ (by simpa using h₁), List.getElem_take, List.getElem_take,
+    getElem_pPrevEncode u (by omega), List.take_take, Nat.min_eq_left (by omega)]
+
+private theorem pLastIdx?_append {σ α : Type*} [DecidableEq α] (l₁ l₂ : List (σ ⊕ α)) (a : α) :
+    pLastIdx? (l₁ ++ l₂) a = (pLastIdx? l₂ a).elim (pLastIdx? l₁ a) (some <| l₁.length + ·) := by
+  induction l₂ using List.reverseRecOn with
+  | nil => simp [pLastIdx?]
+  | append_singleton l₂ y ih =>
+    simp only [pLastIdx?] at ih ⊢
+    rw [← List.append_assoc, List.findLastMatchIdx?_append_singleton,
+      List.findLastMatchIdx?_append_singleton, ih]
+    split <;> simp
+
+/-- Clipping the `prev` code after `l₁ ++ l₂` to the horizon `l₂.length` gives the code after
+`l₂` alone. -/
+private theorem pClipPrev_pPrevToken_append {σ α : Type*} [DecidableEq α]
+    (l₁ l₂ : List (σ ⊕ α)) (x : σ ⊕ α) :
+    pClipPrev (pPrevToken (l₁ ++ l₂) x) l₂.length = pPrevToken l₂ x := by
+  rcases x with c | a
   · rfl
-  · simp only [pPrevToken, pClipPrev_inr]
-    have hle : lastDist (some a) ((u.take i).map Sum.getRight?) ≤ i := by
-      refine (lastDist_le_length _ _).trans ?_
-      simp only [List.length_map, List.length_take, Nat.min_eq_left hi.le, le_rfl]
-    simp only [hle, ↓reduceIte]
+  simp only [pPrevToken, pClipPrev_inr, Sum.inr.injEq, pLastIdx?_append, List.length_append]
+  rcases h₂ : pLastIdx? l₂ a with _ | j
+  · rcases h₁ : pLastIdx? l₁ a with _ | j
+    · simp
+    · have := (pLastIdx?_eq_some_iff.mp h₁).1
+      simp
+      omega
+  · have := (pLastIdx?_eq_some_iff.mp h₂).1
+    simp only [Option.elim_some, show l₁.length + l₂.length - (l₁.length + j) = l₂.length - j by
+      omega]
+    simp
 
-/-- **Substring horizon-clipping identity** (`[Baker1996]`, Section 2): at offset `k` inside the
-suffix `t.drop s`, the `prev` code equals `pClipPrev` of the global `prev` code at `s + k`. -/
+/-- **Substring horizon-clipping identity**: at offset `k` inside the suffix `t.drop s`, the
+`prev` code equals `pClipPrev` of the global `prev` code at `s + k` (Baker's transform `f`,
+`[Baker1996]`, Section 2, p. 30). -/
 theorem getElem_pPrevEncode_drop {σ α : Type*} [DecidableEq α] (t : List (σ ⊕ α))
     {s k : ℕ} (hsk : s + k < t.length) :
     (pPrevEncode (t.drop s))[k]'(by rw [length_pPrevEncode, List.length_drop]; omega) =
       pClipPrev ((pPrevEncode t)[s + k]'(by rw [length_pPrevEncode]; exact hsk)) k := by
-  have hk_drop : k < (t.drop s).length := by rw [List.length_drop]; omega
-  rw [getElem_pPrevEncode (t.drop s) hk_drop, getElem_pPrevEncode t hsk, List.getElem_drop]
-  rcases t[s + k]'hsk with c | a
-  · rfl
-  · simp only [pPrevToken, pClipPrev_inr, Sum.inr.injEq]
-    have hsplit : t.take (s + k) = t.take s ++ (t.drop s).take k := List.take_add
-    have hlen : (((t.drop s).take k).map Sum.getRight?).length = k := by
-      rw [List.length_map, List.length_take_of_le hk_drop.le]
-    rw [hsplit, List.map_append]
-    simpa only [hlen] using
-      (clip_lastDist_append (some a) ((t.take s).map Sum.getRight?)
-        (((t.drop s).take k).map Sum.getRight?)).symm
+  rw [getElem_pPrevEncode _ (by simp; omega), getElem_pPrevEncode t hsk, List.getElem_drop,
+    List.take_add]
+  have h := pClipPrev_pPrevToken_append (t.take s) ((t.drop s).take k) (t[s + k]'hsk)
+  rw [List.length_take_of_le (by simp; omega)] at h
+  exact h.symm
 
 /-- Clipping `pPrevToken t x` to horizon `j ≤ t.length` equals `pPrevToken` on the length-`j`
 suffix `t.drop (t.length - j)`. -/
 theorem pClipPrev_pPrevToken_eq_drop {σ α : Type*} [DecidableEq α]
     (t : List (σ ⊕ α)) (x : σ ⊕ α) {j : ℕ} (hj : j ≤ t.length) :
     pClipPrev (pPrevToken t x) j = pPrevToken (t.drop (t.length - j)) x := by
-  rcases x with c | a
-  · rfl
-  · simp only [pPrevToken, pClipPrev_inr, Sum.inr.injEq]
-    have hsplit : t = t.take (t.length - j) ++ t.drop (t.length - j) :=
-      (List.take_append_drop (t.length - j) t).symm
-    have hlen : ((t.drop (t.length - j)).map Sum.getRight?).length = j := by
-      rw [List.length_map, List.length_drop]
-      omega
-    conv_lhs => rw [hsplit, List.map_append]
-    simpa only [hlen] using
-      clip_lastDist_append (some a) ((t.take (t.length - j)).map Sum.getRight?)
-        ((t.drop (t.length - j)).map Sum.getRight?)
+  have h := pClipPrev_pPrevToken_append (t.take (t.length - j)) (t.drop (t.length - j)) x
+  rwa [List.take_append_drop, List.length_drop, Nat.sub_sub_self hj] at h
 
-/-- **Baker's canonical `prev`-encoding theorem** (`[Baker1996]`, Section 2):
+/-- Under `IsPMatch u v`, the next `prev` codes agree iff the next symbols extend the p-match. -/
+private theorem pPrevToken_eq_iff {σ α β : Type*} [DecidableEq α] [DecidableEq β]
+    {u : List (σ ⊕ α)} {v : List (σ ⊕ β)} (h : IsPMatch u v) (x : σ ⊕ α) (y : σ ⊕ β) :
+    pPrevToken u x = pPrevToken v y ↔ (∀ c, x = .inl c ↔ y = .inl c) ∧
+      ∀ j (hj : j < u.length), u[j] = x ↔ v[j]'(h.1 ▸ hj) = y := by
+  obtain ⟨hlen, H⟩ := isPMatch_iff_getElem.mp h
+  rcases x with c | a <;> rcases y with c' | b
+  · simp only [pPrevToken_inl, Sum.inl.injEq]
+    exact ⟨by rintro rfl; exact ⟨fun _ => Iff.rfl, fun j hj => (H j hj).1 c⟩,
+      fun ⟨hc, _⟩ => ((hc c).mp rfl).symm⟩
+  · simp [pPrevToken]
+  · simp [pPrevToken]
+  simp only [pPrevToken, Sum.inr.injEq, reduceCtorEq, iff_self, implies_true, true_and]
+  refine ⟨fun hd j hj => ?_, fun hp => by rw [pLastIdx?_eq_of_forall_iff hlen hp, hlen]⟩
+  obtain hou | ⟨r, hou⟩ := Option.eq_none_or_eq_some (pLastIdx? u a)
+  · have hov : pLastIdx? v b = none := by
+      rcases hov : pLastIdx? v b with _ | r
+      · rfl
+      · have := (pLastIdx?_eq_some_iff.mp hov).1
+        simp only [hou, hov, Option.elim_none, Option.elim_some] at hd
+        omega
+    exact iff_of_false (fun he => pLastIdx?_eq_none_iff.mp hou (he ▸ List.getElem_mem hj))
+      fun he => pLastIdx?_eq_none_iff.mp hov (he ▸ List.getElem_mem _)
+  obtain ⟨hr, pu, lu⟩ := pLastIdx?_eq_some_iff.mp hou
+  obtain ⟨_, pv, lv⟩ : ∃ hr : r < v.length, v[r] = .inr b ∧
+      ∀ j (hj : j < v.length), r < j → v[j] ≠ .inr b := by
+    rw [← pLastIdx?_eq_some_iff]
+    rcases hov : pLastIdx? v b with _ | r'
+    · simp only [hou, hov, Option.elim_none, Option.elim_some] at hd
+      omega
+    · have := (pLastIdx?_eq_some_iff.mp hov).1
+      simp only [hou, hov, Option.elim_some] at hd
+      congr 1
+      omega
+  rcases lt_trichotomy j r with hjr | rfl | hrj
+  · rw [← pu, ← pv]
+    exact (H j hj).2 r hr
+  · exact iff_of_true pu pv
+  · exact iff_of_false (lu j hj hrj) (lv j _ hrj)
+
+/-- **Baker's canonical `prev`-encoding theorem** (`[Baker1996]`, Section 2, p. 30):
 two p-strings p-match if and only if their `prev` encodings are equal. -/
 theorem pPrevEncode_eq_iff_isPMatch {σ α β : Type*} [DecidableEq α] [DecidableEq β]
     (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) :
     pPrevEncode u = pPrevEncode v ↔ IsPMatch u v := by
-  constructor
-  · intro henc
-    have hlen : u.length = v.length := by
-      simpa only [length_pPrevEncode] using congrArg List.length henc
-    have hstatic : ∀ (i : ℕ) (c : σ), u[i]? = some (.inl c) ↔ v[i]? = some (.inl c) := by
-      intro i c
-      by_cases hi : i < u.length
-      · have hv : i < v.length := hlen ▸ hi
-        have helem : (pPrevEncode u)[i]'(by rw [length_pPrevEncode]; exact hi) =
-            (pPrevEncode v)[i]'(by rw [length_pPrevEncode]; exact hv) := by
-          simp only [henc]
-        rw [getElem_pPrevEncode u hi, getElem_pPrevEncode v hv] at helem
-        rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hv,
-          Option.some.injEq, Option.some.injEq]
-        rcases hui : u[i]'hi with c₁ | a <;> rcases hvi : v[i]'hv with c₂ | b <;>
-          simp only [hui, hvi, pPrevToken] at helem ⊢ <;> grind
-      · rw [List.getElem?_eq_none (Nat.le_of_not_lt hi),
-          List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hi)]
-        simp
-    have hpair_le : ∀ (i : ℕ) (hi : i < u.length) (j : ℕ) (_hj : j ≤ i),
-        u[j]'(Nat.lt_of_le_of_lt _hj hi) = u[i]'hi ↔
-          v[j]'(hlen ▸ Nat.lt_of_le_of_lt _hj hi) = v[i]'(hlen ▸ hi) := by
-      intro i
-      induction i using Nat.strong_induction_on with
-      | ind i ih =>
-        intro hi j hjle
-        rcases Nat.eq_or_lt_of_le hjle with rfl | hjlt
-        · exact ⟨fun _ => rfl, fun _ => rfl⟩
-        · have hj : j < u.length := hjlt.trans hi
-          have hvi : i < v.length := hlen ▸ hi
-          have hvj : j < v.length := hlen ▸ hj
-          have helem : pPrevToken (u.take i) (u[i]'hi) = pPrevToken (v.take i) (v[i]'hvi) := by
-            rw [← getElem_pPrevEncode u hi, ← getElem_pPrevEncode v hvi]
-            simp only [henc]
-          rcases hui : u[i]'hi with ci | ai
-          · have hvi_eq : v[i]'hvi = .inl ci := by
-              have := (hstatic i ci).mp (by rw [List.getElem?_eq_getElem hi, hui])
-              rwa [List.getElem?_eq_getElem hvi, Option.some.injEq] at this
-            rw [hvi_eq]
-            simpa only [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hvj,
-              Option.some.injEq] using hstatic j ci
-          · rcases hvi_eq : v[i]'hvi with cv | bi
-            · simp only [hui, hvi_eq, pPrevToken, reduceCtorEq] at helem
-            · simp only [hui, hvi_eq, pPrevToken, Sum.inr.injEq] at helem
-              let wu := (u.take i).map Sum.getRight?
-              let wv := (v.take i).map Sum.getRight?
-              change lastDist (some ai) wu = lastDist (some bi) wv at helem
-              have hwu_len : wu.length = i := by
-                simp only [wu, List.length_map, List.length_take_of_le hi.le]
-              have hwv_len : wv.length = i := by
-                simp only [wv, List.length_map, List.length_take_of_le hvi.le]
-              have hwu_eq (m : ℕ) (hm : m < i) :
-                  wu[m]'(hwu_len ▸ hm) = some ai ↔ u[m]'(hm.trans hi) = .inr ai := by
-                simp only [wu, List.getElem_map, List.getElem_take]
-                rcases u[m]'(hm.trans hi) with _ | _ <;> simp
-              have hwv_eq (m : ℕ) (hm : m < i) :
-                  wv[m]'(hwv_len ▸ hm) = some bi ↔ v[m]'(hm.trans hvi) = .inr bi := by
-                simp only [wv, List.getElem_map, List.getElem_take]
-                rcases v[m]'(hm.trans hvi) with _ | _ <;> simp
-              by_cases hd0 : lastDist (some ai) wu = 0
-              · have hdv0 : lastDist (some bi) wv = 0 := helem ▸ hd0
-                have hnu := (lastDist_eq_zero_iff (some ai) wu).mp hd0 j (hwu_len ▸ hjlt)
-                have hnv := (lastDist_eq_zero_iff (some bi) wv).mp hdv0 j (hwv_len ▸ hjlt)
-                exact iff_of_false (fun h => hnu ((hwu_eq j hjlt).mpr h))
-                  (fun h => hnv ((hwv_eq j hjlt).mpr h))
-              · have hd_pos : 0 < lastDist (some ai) wu := Nat.pos_of_ne_zero hd0
-                have hdv_pos : 0 < lastDist (some bi) wv := helem ▸ hd_pos
-                obtain ⟨_, hmatch_u, hnone_u⟩ := lastDist_pos_spec (some ai) wu hd_pos
-                obtain ⟨_, hmatch_v, hnone_v⟩ := lastDist_pos_spec (some bi) wv hdv_pos
-                let r := i - lastDist (some ai) wu
-                have hr_lt : r < i := Nat.sub_lt (by omega) hd_pos
-                have hr_v : wv.length - lastDist (some bi) wv = r := by
-                  rw [hwv_len, ← helem]
-                have hur : u[r]'(hr_lt.trans hi) = .inr ai :=
-                  (hwu_eq r hr_lt).mp (by simpa only [hwu_len, r] using hmatch_u)
-                have hvr : v[r]'(hr_lt.trans hvi) = .inr bi :=
-                  (hwv_eq r hr_lt).mp (by simpa only [hr_v] using hmatch_v)
-                rcases lt_trichotomy r j with hrj | rfl | hjr
-                · have hnu := hnone_u j (by simpa only [hwu_len, r] using hrj) (hwu_len ▸ hjlt)
-                  have hnv := hnone_v j (by simpa only [hr_v] using hrj) (hwv_len ▸ hjlt)
-                  exact iff_of_false (fun h => hnu ((hwu_eq j hjlt).mpr h))
-                    (fun h => hnv ((hwv_eq j hjlt).mpr h))
-                · exact iff_of_true hur hvr
-                · rw [← hur, ← hvr]
-                  exact ih r hr_lt (hr_lt.trans hi) j hjr.le
-    refine ⟨hlen, hstatic, fun i j => ?_⟩
-    by_cases hi : i < u.length
-    · by_cases hj : j < u.length
-      · rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj,
-          List.getElem?_eq_getElem (hlen ▸ hi), List.getElem?_eq_getElem (hlen ▸ hj),
-          Option.some.injEq, Option.some.injEq]
-        rcases le_total j i with hji | hij
-        · exact ⟨fun h => (hpair_le i hi j hji).mp h.symm |>.symm,
-            fun h => (hpair_le i hi j hji).mpr h.symm |>.symm⟩
-        · exact hpair_le j hj i hij
-      · have huj : u[j]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hj)
-        have hvj : v[j]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hj)
-        rw [huj, hvj, List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (hlen ▸ hi)]
-        simp
-    · have hui : u[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-      have hvi : v[i]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hi)
-      rw [hui, hvi]
-      by_cases hj : j < u.length
-      · rw [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem (hlen ▸ hj)]
-        simp
-      · have huj : u[j]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hj)
-        have hvj : v[j]? = none := List.getElem?_eq_none (hlen ▸ Nat.le_of_not_lt hj)
-        rw [huj, hvj]
-        simp
-  · intro h
-    refine List.ext_getElem (by simp only [length_pPrevEncode, h.1]) fun i hi1 _ => ?_
-    have hiu : i < u.length := by simpa only [length_pPrevEncode] using hi1
-    have hiv : i < v.length := h.1 ▸ hiu
-    rw [getElem_pPrevEncode u hiu, getElem_pPrevEncode v hiv]
-    rcases hui : u[i]'hiu with c | a
-    · have hvc : v[i]'hiv = .inl c := by
-        have := (h.2.1 i c).mp (by rw [List.getElem?_eq_getElem hiu, hui])
-        rwa [List.getElem?_eq_getElem hiv, Option.some.injEq] at this
-      rw [hvc]
-      rfl
-    · rcases hvi : v[i]'hiv with c | b
-      · have huc : u[i]'hiu = .inl c := by
-          have := (h.2.1 i c).mpr (by rw [List.getElem?_eq_getElem hiv, hvi])
-          rwa [List.getElem?_eq_getElem hiu, Option.some.injEq] at this
-        cases hui.symm.trans huc
-      · simp only [pPrevToken, Sum.inr.injEq]
-        refine lastDist_eq_of_iff
-          (by simp only [List.length_map, List.length_take, h.1]) fun j hj => ?_
-        have hji : j < i := by
-          simpa only [List.length_map, List.length_take_of_le hiu.le] using hj
-        have hju : j < u.length := hji.trans hiu
-        have hjv : j < v.length := h.1 ▸ hju
-        simp only [List.getElem_map, List.getElem_take]
-        have hp := h.2.2 j i
-        rw [List.getElem?_eq_getElem hju, List.getElem?_eq_getElem hiu,
-          List.getElem?_eq_getElem hjv, List.getElem?_eq_getElem hiv,
-          Option.some.injEq, Option.some.injEq, hui, hvi] at hp
-        rcases hju_eq : u[j]'hju with cu | au <;> rcases hjv_eq : v[j]'hjv with cv | bv <;>
-          simp only [hju_eq, hjv_eq, Sum.getRight?_inl, Sum.getRight?_inr] at hp ⊢
-        · simp
-        · simp only [Sum.inr.injEq] at hp
-          exact iff_of_false (by simp) (fun hbv => by cases hp.mpr (Option.some.inj hbv))
-        · simp only [Sum.inr.injEq] at hp
-          exact iff_of_false (fun hau => by cases hp.mp (Option.some.inj hau)) (by simp)
-        · simp only [Sum.inr.injEq, Option.some.injEq] at hp ⊢
-          exact hp
+  induction u using List.reverseRecOn generalizing v with
+  | nil =>
+    rw [IsPMatch.nil_iff_nil, pPrevEncode_nil, eq_comm, ← List.length_eq_zero_iff,
+      length_pPrevEncode, List.length_eq_zero_iff]
+  | append_singleton u x ih =>
+    rcases List.eq_nil_or_concat' v with rfl | ⟨v, y, rfl⟩
+    · exact iff_of_false (fun he => by simpa using congrArg List.length he)
+        fun h => by simpa using h.1
+    by_cases hlen : u.length = v.length
+    · rw [pPrevEncode_append_singleton, pPrevEncode_append_singleton,
+        isPMatch_append_singleton_iff hlen]
+      constructor
+      · intro he
+        obtain ⟨h₁, h₂⟩ := List.append_inj' he rfl
+        have h := (ih v).mp h₁
+        exact ⟨h, (pPrevToken_eq_iff h x y).mp (List.singleton_inj.mp h₂)⟩
+      · rintro ⟨h, hxy⟩
+        rw [(ih v).mpr h, (pPrevToken_eq_iff h x y).mpr hxy]
+    · exact iff_of_false (fun he => hlen (by simpa using congrArg List.length he))
+        fun h => hlen (by simpa using h.1)
+
+instance {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
+    (u : List (σ ⊕ α)) (v : List (σ ⊕ β)) : Decidable (IsPMatch u v) :=
+  decidable_of_iff _ (pPrevEncode_eq_iff_isPMatch u v)
 
 /-! ## Pure-parameter ("isomorph") specialization -/
 
@@ -1142,7 +768,7 @@ theorem exists_injOn_map_of_isIsomorph {α β : Type*} [Nonempty β]
 
 /-- Pure-parameter `prev` encoding (`List α → List ℕ`), replacing each first occurrence by `0`
 and each subsequent occurrence by the distance to its most recent occurrence. -/
-def prevEncode {α : Type*} [DecidableEq α] (u : List α) : List ℕ :=
+@[expose] def prevEncode {α : Type*} [DecidableEq α] (u : List α) : List ℕ :=
   (pPrevEncode (u.map (.inr : α → Empty ⊕ α))).map fun
     | .inl c => c.elim
     | .inr d => d

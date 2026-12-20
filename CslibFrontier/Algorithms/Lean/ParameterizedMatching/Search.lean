@@ -13,9 +13,12 @@ public import CslibFrontier.Algorithms.Lean.ParameterizedMatching.Basic
 /-!
 # Parameterized Borders and Parameterized Knuth–Morris–Pratt Matching
 
-Adapts the Knuth–Morris–Pratt failure-table construction and streaming matcher
-(`[KnuthMorrisPratt1977]`) to parameterized strings over `σ ⊕ α` and `σ ⊕ β` following
-`[AmirFarachMuthukrishnan1994]` and Baker's `prev`-clipping encoding (`[Baker1996]`, Section 2).
+Adapts the Knuth–Morris–Pratt failure-table construction and matcher of
+`Cslib.Algorithms.Lean.KMP` to parameterized strings over `σ ⊕ α` and `σ ⊕ β`, comparing Baker's
+`prev` codes with horizon clipping (`[Baker1996]`, Section 2, p. 30). This is the
+previous-occurrence comparison with which `[AmirFarachMuthukrishnan1994]` (Theorem 2.4) run KMP
+on parameter-only strings; they reduce static symbols to that case (Lemma 2.3), whereas here the
+comparison is applied to `σ ⊕ α` directly. The text is encoded with `pPrevEncode` up front.
 
 Once pattern `p` and text `t` are transformed via `pPrevEncode` into arrays over `σ ⊕ ℕ`, a
 prefix match of length `k < |p|` extends across text code `d = (pPrevEncode t)[i]` if and only if
@@ -34,25 +37,27 @@ with `pi[q] = pBorderLen p.toList (q + 1)`.
 * **Scope:** establishes functional soundness, completeness, strict output ordering, agreement
   with `KMP.kmpMatchesList` on static words, and pure-parameter ("isomorph") crib refutation;
   makes no machine-level running-time claim.
-* **Kernel evaluation:** for large family-wide refutations (hundreds of transformed texts checked
-  via `decide +kernel` through `isomorphMatchesList_eq_filter_range`), split checks into smaller
-  declarations (e.g. ~50–100 texts per theorem) to avoid excessive kernel memory consumption.
 
 ## Main definitions
 
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsPSuffix`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.IsProperPBorderLen`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.pBorderLen`: parameterized suffix and proper border
-  specifications.
+  specifications, with the bounded border search
+  `Cslib.Algorithms.Lean.ParameterizedMatching.maxPPrefixSuffixUpTo`, its pattern-only form
+  `Cslib.Algorithms.Lean.ParameterizedMatching.maxPBorderLen`, the fallback step
+  `Cslib.Algorithms.Lean.ParameterizedMatching.pNextLen`, and the table predicate
+  `Cslib.Algorithms.Lean.ParameterizedMatching.IsPPrefixTableFor`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsPMatchAt`: parameterized occurrence of `p` in `t`
   at `0`-indexed shift `s`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.pAdvance`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.computePPrefix`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.pKmpMatches`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.pKmpSearchWithPrefix`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.pKmpMatchesList`: parameterized KMP automaton step,
   failure-table builder, and exact shift matchers.
-* `Cslib.Algorithms.Lean.ParameterizedMatching.isomorphMatches`,
-  `Cslib.Algorithms.Lean.ParameterizedMatching.isomorphMatchesList`: pure-parameter specializations.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.isomorphMatchesList`: pure-parameter
+  specialization.
 
 ## Main results
 
@@ -72,12 +77,18 @@ with `pi[q] = pBorderLen p.toList (q + 1)`.
   `Cslib.Algorithms.Lean.ParameterizedMatching.no_injOn_infix_of_isomorphMatchesList_eq_nil`:
   pure-parameter matching and monoalphabetic crib refutation.
 
+## Implementation notes
+
+For refutations over many texts with `decide +kernel` through
+`isomorphMatchesList_eq_filter_range`, kernel memory grows with the number and length of the
+texts checked in one declaration; split large families across several declarations.
+
 ## References
 
 * [A. Amir, M. Farach, and S. Muthukrishnan, *Alphabet Dependence in Parameterized
-  Matching*][AmirFarachMuthukrishnan1994]
+  Matching*][AmirFarachMuthukrishnan1994], Section 2, pp. 112–114 (Lemmas 2.2–2.3, Theorem 2.4)
 * [B. S. Baker, *Parameterized Pattern Matching: Algorithms and Applications*][Baker1996],
-  Section 2
+  Section 2, p. 30
 -/
 
 public section
@@ -640,7 +651,7 @@ def pKmpSearchWithPrefix {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [D
     pKmpSearchLoop (pPrevEncode p.toList).toArray pi (pPrevEncode t.toList).toArray 0 0
 
 /-- Parameterized KMP matcher returning all `0`-indexed match shifts of `p` in `t` in strictly
-increasing order (`[AmirFarachMuthukrishnan1994]`; `[Baker1996]`, Section 2). -/
+increasing order (`[AmirFarachMuthukrishnan1994]`, Theorem 2.4; `[Baker1996]`, Section 2). -/
 def pKmpMatches {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
     (p : Array (σ ⊕ α)) (t : Array (σ ⊕ β)) : List ℕ :=
   pKmpSearchWithPrefix p (computePPrefix p) t
@@ -824,11 +835,6 @@ theorem pKmpMatchesList_map_inl {σ : Type*} [DecidableEq σ] (p t : List σ) :
     exact ⟨hlen, heq ▸ IsPMatch.refl _⟩
 
 /-! ## Pure-parameter ("isomorph") KMP matching and crib refutation -/
-
-/-- Pure-parameter KMP matcher on `Array α` and `Array β`. -/
-def isomorphMatches {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (p : Array α) (t : Array β) : List ℕ :=
-  pKmpMatches (p.map (.inr : α → Empty ⊕ α)) (t.map (.inr : β → Empty ⊕ β))
 
 /-- Pure-parameter KMP matcher on `List α` and `List β`, returning all `0`-indexed shifts `s`
 where `p` is isomorphic to `(t.drop s).take p.length`. -/

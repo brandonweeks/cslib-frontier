@@ -23,8 +23,8 @@ register_result "baker-prev-encoding-equivalence" where
   title := "Baker's prev encoding characterizes parameterized string equivalence"
   topic := "string algorithms"
   sources := [
-    { paper := Baker1996, theorem := unverified,
-      locator := "Section 2, pp. 28–42" }
+    { paper := Baker1996, theorem := "Section 2: p-match iff equal prev encodings",
+      locator := "Section 2, p. 30" }
   ]
   theorems := [
     pPrevEncode_eq_iff_isPMatch,
@@ -40,17 +40,19 @@ register_result "baker-prev-encoding-equivalence" where
     with decidable parameter equality, pPrevEncode u = pPrevEncode v holds iff IsPMatch u v; \
     when α = β (finite or infinite), IsPMatch u v holds iff some global permutation \
     π : Equiv.Perm α renames parameters of u to v while fixing static symbols. Suffix \
-    restriction t.drop s clips prev offsets exceeding the local index k to 0. Primary paper \
-    text not locally inspected."
+    restriction t.drop s clips prev offsets exceeding the local index k to 0, matching Baker's \
+    transform f. Baker defines p-matches by a renaming bijection on finite disjoint alphabets and \
+    states the prev characterization without proof, crediting it to her 1993 STOC paper; here \
+    the alphabets are arbitrary types and the statement is proved."
 
 register_result "parameterized-kmp-correctness" where
   title := "Functional correctness of parameterized Knuth–Morris–Pratt matching"
   topic := "string algorithms"
   sources := [
-    { paper := AmirFarachMuthukrishnan1994, theorem := unverified,
-      locator := "pp. 111–115" },
-    { paper := Baker1996, theorem := unverified,
-      locator := "Section 2, pp. 28–42" }
+    { paper := AmirFarachMuthukrishnan1994, theorem := "Theorem 2.4",
+      locator := "Section 2, pp. 113–114" },
+    { paper := Baker1996, theorem := "Section 2: p-match at i iff prev(P) prefixes psuffix(T, i)",
+      locator := "Section 2, p. 30" }
   ]
   theorems := [
     mem_pKmpMatches_iff,
@@ -68,8 +70,10 @@ register_result "parameterized-kmp-correctness" where
     decidable equality, computePPrefix constructs the 0-indexed parameterized border table \
     and pKmpMatches returns all 0-indexed parameterized match shifts in strictly increasing \
     order (including empty patterns and overlapping matches), agreeing with KMP.kmpMatchesList \
-    on static words. Pure functional specification; makes no machine-level O(n log σ) \
-    running-time claim. Primary paper texts not locally inspected."
+    on static words. Amir, Farach and Muthukrishnan run KMP with a previous-occurrence comparison \
+    on parameter-only strings and reduce static symbols to that case (Lemma 2.3); here the \
+    comparison is applied to prev codes over σ ⊕ α directly. Functional correctness only: their \
+    O(n log min(m, |Π|)) running-time bound is not formalized."
 
 register_result "compatible-parameterized-matching-cnf" where
   title := "Candidate-pruned search and equisatisfiable CNF/LRUP reduction for \
@@ -80,11 +84,11 @@ register_result "compatible-parameterized-matching-cnf" where
   theorems := [
     hasCompatibleIsomorph_eq_true_iff,
     mem_compatibleIsomorphMatches_iff,
-    satisfiable_compatibleIsomorphCNF_iff,
-    isSat_solve_compatibleIsomorphCNF_iff,
-    not_isCompatibleIsomorphIn_of_checkLRUP
+    satisfiable_compatibleIsomorphCNF_iff
   ]
   corollaries := [
+    isSat_solve_compatibleIsomorphCNF_iff,
+    not_isCompatibleIsomorphIn_of_checkLRUP,
     isCompatibleIsomorph_eq_iff,
     no_compatible_injOn_infix_of_eq_nil,
     no_compatible_injOn_infix_of_forall₂,
@@ -92,9 +96,11 @@ register_result "compatible-parameterized-matching-cnf" where
   ]
   scope := "Library-original generalization of pure-parameter (isomorph) matching to an \
     arbitrary decidable ternary compatibility relation compat : α → β → γ → Prop over a target \
-    domain dom : List β, supporting both observation noise and per-letter side conditions. \
+    domain dom : List β, with decidable equality on α and β, supporting both observation noise \
+    and per-letter side conditions. \
     Certifies unconditional soundness and completeness of candidate-pruned backtracking search \
-    (hasCompatibleIsomorph, compatibleIsomorphMatches), List.Forall₂ infix refutation bridges, \
+    (hasCompatibleIsomorph, compatibleIsomorphMatches), List.Forall₂ infix refutation bridges \
+    (which require dom to contain every letter of the realized text ct), \
     and equisatisfiability of compatibleIsomorphCNF : CNF ℕ, enabling kernel-verified DPLL and \
     LRUP refutation certificates via CNF.checkLRUP."
 
