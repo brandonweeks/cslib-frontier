@@ -49,12 +49,11 @@ register_result "cyclic-parity-check-matrix" where
     Cslib.Code.parityCheckCode_cyclicParityCheck,
     Cslib.Code.rank_cyclicParityCheck
   ]
-  review := .agentReviewed
-  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) read \
-    Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 2, pp. 26–29 and Ch. 8, \
-    pp. 242–247. Checked the check polynomial, shifts, syndrome and right kernel, \
-    including (8.4). See the source check at \
-    https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-source-cyclic-split checked Roth, Introduction to Coding \
+    Theory, Cambridge 2006, corrected reprint 2007, printed pp. 245–246. Verified the shifts, \
+    syndrome coefficients, rank and kernel in Proposition 8.3, including (8.4). See \
+    https://github.com/cslib-community/cslib-frontier/pull/19114#pullrequestreview-6428367056"
   scope := "Over any field, for every n and g h = X^n - 1, the n - deg h shifted rows \
     of descending coefficients of h have kernel exactly the words divisible by g in \
     ascending coefficient order. At n = 0 both codes contain only the empty word. \
