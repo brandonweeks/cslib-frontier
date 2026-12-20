@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Data.Code.RootGenerator
 import CslibFrontier.Foundations.Data.Code.RootParityCheck
 
 /-!
@@ -32,16 +33,18 @@ register_result "cyclic-root-generator" where
     Cslib.Code.natDegree_rootGenerator_le
   ]
   review := .agentReviewed
-  reviewNote := "Independent agent codex-root-checks-source-1 (Codex GPT-6, authoring fleet) \
+  reviewNote := "Independent agent codex-root-checks-source-2 (Codex GPT-6, authoring fleet) \
     checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, \
-    printed pp. 248–250. See the statement comparison at \
-    https://github.com/brandonweeks/cslib-frontier/commit/b858b5973e51b5021d5afa36297cc158a62d5036"
-  scope := "For any field extension, the product of distinct minimal polynomials \
-    tests vanishing on a finite set of roots. It recovers any monic separable \
-    polynomial splitting there from its roots. For n-th roots of unity this \
-    product divides X^n - 1. For algebraic extensions one representative per \
-    conjugacy class suffices and the degree is the sum of the degrees of the distinct \
-    factors. For t classes in an extension of degree m, the degree is at most t times m."
+    §§8.3–8.4, printed pp. 247–253, including Examples 8.6 and 8.7. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19182#issuecomment-7884362499"
+  scope := "Over any field extension, a polynomial vanishes on the prescribed points \
+    iff the product of their distinct minimal polynomials divides it. A transcendental \
+    point makes the generator zero. For n-th roots of unity it divides X^n - 1. \
+    For integral points its roots in the extension are precisely their conjugates \
+    and its degree is the sum of the distinct factor degrees. In an extension of \
+    degree m this is at most m times the number of classes. A monic separable \
+    polynomial splitting in the extension is recovered from its roots, and one \
+    can select roots with distinct minimal polynomials giving the same product."
 
 register_result "cyclic-root-checks" where
   title := "Power checks expanded in a field basis"
@@ -57,11 +60,15 @@ register_result "cyclic-root-checks" where
     Cslib.Code.rank_rootParityCheck
   ]
   review := .agentReviewed
-  reviewNote := "Independent agent codex-root-checks-source-1 (Codex GPT-6, authoring fleet) \
+  reviewNote := "Independent agent codex-root-checks-source-2 (Codex GPT-6, authoring fleet) \
     checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, \
-    printed pp. 248–250. See the statement comparison at \
-    https://github.com/brandonweeks/cslib-frontier/commit/b858b5973e51b5021d5afa36297cc158a62d5036"
-  scope := "Expanding power checks in a basis cuts out precisely the multiples of \
-    the product of distinct minimal polynomials over any field extension. For roots of \
-    unity of order dividing n, the code is cyclic. For an algebraic extension the \
-    rank is the lesser of n and the degree of the product. Rows may be redundant."
+    §§8.3–8.4, printed pp. 247–253, including Examples 8.6 and 8.7. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19182#issuecomment-7884362499"
+  scope := "For a semiring algebra free over a commutative ring, each syndrome \
+    block lists basis coordinates of the evaluation of the length-n word in \
+    ascending coefficient order. The basis index need not be finite. Over any \
+    field extension, the kernel consists precisely of multiples of the generator. \
+    For n-th roots of unity, cyclicity follows from the kernel equality, \
+    rootGenerator_dvd_X_pow_sub_one and isCyclicSubmodule_cyclicCodeOfGen. For \
+    integral points the rank is the lesser of n and the generator degree. Rows \
+    may be redundant."
