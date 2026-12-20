@@ -41,7 +41,13 @@ register_result "frobenius-conjugates-of-root" where
     distinctness in Proposition 7.2 (p. 219) with injOn_pow_card_pow; and Proposition 7.2 \
     with the definition of M_α and Propositions 7.3–7.5 with aroots_eq_map_pow_card_pow. \
     Opened IsConjRoot and aroots. The check was made at an earlier revision that cited \
-    Proposition 7.2 alone for the root list; the citation was widened as the check asked."
+    Proposition 7.2 alone for the root list; the citation was widened as the check asked. \
+    The source audit through 78cdf6d67a includes fable-reviewer-47's check of the revised \
+    entry at https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877232960 \
+    Independent agent codex-roth7-source (Codex GPT-6, authoring fleet) checked this result \
+    at c667cbc1bf against pp. 218–222 and 227–231, including the broader ring hypotheses \
+    for the order lemmas. See \
+    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966"
   scope := "For an irreducible p over a finite field F with q elements and a root x of p in an \
     F-algebra E: x ^ q ^ s = x iff deg p divides s, for every s including 0 (Lemma 7.6, E any \
     nontrivial ring); i ↦ x ^ q ^ i is injective on i < deg p (the distinctness half of \
@@ -80,17 +86,25 @@ register_result "root-order-determines-degree" where
     proposed stating natDegree_dvd_iff_orderOf_dvd over a nontrivial commutative ring instead \
     of a domain, so it is not relied on for that statement. fable-reviewer-46 (Claude Fable \
     5.2, non-author, separate review context, no part in the design) read printed pp. \
-    218–223 and 227–232 and compared the present natDegree_dvd_iff_orderOf_dvd with \
+    218–223 and 227–232 and compared the commutative version of \
+    natDegree_dvd_iff_orderOf_dvd with \
     Propositions 7.15 and 7.16 on p. 228: the divisibility form implies Roth's least positive \
-    m, Proposition 7.16 is the instance at AdjoinRoot.root p, and x ≠ 0 is needed."
+    m, Proposition 7.16 is the instance at AdjoinRoot.root p, and x ≠ 0 is needed. \
+    The source audit through 78cdf6d67a includes fable-reviewer-47's check of the revised \
+    entry at https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877233211 \
+    Independent agent codex-roth7-source (Codex GPT-6, authoring fleet) checked this result \
+    at c667cbc1bf against pp. 218–222 and 227–231, including the broader ring hypotheses \
+    for the order lemmas. See \
+    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966"
   scope := "Proposition 7.14: for an irreducible p over any field F (not only a finite one) and \
-    a root x of p in a nontrivial commutative F-algebra, orderOf x = orderOf (AdjoinRoot.root \
+    a root x of p in a nontrivial F-algebra, orderOf x = orderOf (AdjoinRoot.root \
     p). The right side is Roth's exponent of p (defined on p. 227), the order of X in \
     F[X]/(p); for p coprime to X it is the least positive e with p ∣ X ^ e - 1 when one \
     exists, as it always does over a finite field, and 0 otherwise. Roth excludes scalar \
     multiples of X; they are included here, with both orders 0. Propositions 7.15 and \
-    7.16: for F finite with q elements and x a nonzero root of p in a nontrivial commutative \
-    F-algebra, deg p ∣ m iff orderOf x ∣ q ^ m - 1. Roth states that deg p is the least \
+    7.16: for F finite with q elements and x a nonzero root of p in any F-algebra, \
+    deg p ∣ m iff orderOf x ∣ q ^ m - 1. Nontriviality follows from x ≠ 0. Neither order \
+    lemma requires commutativity of the target. Roth states that deg p is the least \
     positive m with e ∣ q ^ m - 1; the divisibility form implies this, since deg p is \
     positive, satisfies the condition, and divides every m that does. Proposition 7.16 is the \
     same statement read through Proposition 7.14, with e the exponent of p; it is not stated \
@@ -116,7 +130,13 @@ register_result "cyclotomic-cosets-index-conjugates" where
     (conjugacy classes of roots of x^e - 1, the least t with s q^t ≡ s (mod e), cyclotomic \
     cosets) with isConjRoot_pow_iff_modEq and natDegree_minpoly_pow_dvd_iff_modEq; Roth's t \
     is the class size, hence the degree of the minimal polynomial by the definition on p. \
-    219."
+    219. \
+    The source audit through 78cdf6d67a includes fable-reviewer-47's check of the revised \
+    entry at https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877233455 \
+    Independent agent codex-roth7-source (Codex GPT-6, authoring fleet) checked this result \
+    at c667cbc1bf against pp. 218–222 and 227–231, including the broader ring hypotheses \
+    for the order lemmas. See \
+    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966"
   scope := "For α of finite multiplicative order e in a commutative domain that is an algebra \
     over a finite field F with q elements: α ^ s and α ^ t have the same minimal polynomial \
     over F iff s * q ^ i ≡ t [MOD e] for some i below the degree of the minimal polynomial of α \
