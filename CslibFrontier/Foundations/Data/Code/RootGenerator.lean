@@ -17,7 +17,17 @@ import Mathlib.FieldTheory.Minpoly.Finite
 Prescribing a root forces all its conjugates. Forming a finite set of minimal polynomials
 before taking their product counts each conjugacy class exactly once.
 
+## Main definitions
+
+* `rootGenerator` takes the product of distinct minimal polynomials.
+  Use `rootGenerator_eq_prod` with any choice of decidable equality.
+
 ## Main results
+
+* `rootGenerator_monic` needs integrality only at the prescribed points.
+* `rootGenerator_dvd_X_pow_sub_one` handles prescribed roots of unity.
+* `natDegree_rootGenerator_le` bounds the degree by the number of classes
+  times the extension degree.
 
 * `rootGenerator_dvd_iff` identifies divisibility with vanishing at the prescribed roots.
 * `aeval_rootGenerator_eq_zero_iff` describes the full set of roots in the extension.
@@ -44,24 +54,29 @@ For an algebraic extension, these factors are indexed by the conjugacy classes m
 `s` since `IsConjRoot F x y` means equality of their minimal polynomials. -/
 noncomputable def rootGenerator : F[X] := ∏ p ∈ s.image (minpoly F), p
 
-open scoped Classical in
-private theorem monic_of_mem_minpoly_image (hs : ∀ x ∈ s, IsIntegral F x)
+/-- The defining product, using the caller's decidable equality on the base field. -/
+theorem rootGenerator_eq_prod [dec : DecidableEq F] :
+    rootGenerator F s = ∏ p ∈ s.image (minpoly F), p := by
+  cases Subsingleton.elim (Classical.typeDecidableEq F) dec
+  rfl
+
+private theorem monic_of_mem_minpoly_image [DecidableEq F] (hs : ∀ x ∈ s, IsIntegral F x)
     (p : F[X]) (hp : p ∈ s.image (minpoly F)) : p.Monic := by
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hp
   exact minpoly.monic (hs x hx)
 
-/-- The generator is monic, including for the empty root set. -/
-theorem rootGenerator_monic [Algebra.IsIntegral F E] : (rootGenerator F s).Monic :=
-  monic_prod_of_monic _ _
-    (monic_of_mem_minpoly_image F s fun x _ => Algebra.IsIntegral.isIntegral x)
+/-- The generator is monic when all prescribed points are integral, including for
+the empty set. The ambient extension may contain transcendental elements. -/
+theorem rootGenerator_monic (hs : ∀ x ∈ s, IsIntegral F x) : (rootGenerator F s).Monic := by
+  classical
+  rw [rootGenerator_eq_prod]
+  exact monic_prod_of_monic _ _ (monic_of_mem_minpoly_image F s hs)
 
-open scoped Classical in
 /-- Each conjugacy class contributes its degree once to the generator degree. -/
-theorem natDegree_rootGenerator [Algebra.IsIntegral F E] [dec : DecidableEq F] :
+theorem natDegree_rootGenerator [DecidableEq F] (hs : ∀ x ∈ s, IsIntegral F x) :
     (rootGenerator F s).natDegree = ∑ p ∈ s.image (minpoly F), p.natDegree := by
-  cases Subsingleton.elim (Classical.typeDecidableEq F) dec
-  exact natDegree_prod_of_monic _ _
-    (monic_of_mem_minpoly_image F s fun x _ => Algebra.IsIntegral.isIntegral x)
+  rw [rootGenerator_eq_prod]
+  exact natDegree_prod_of_monic _ _ (monic_of_mem_minpoly_image F s hs)
 
 open scoped Classical in
 private theorem pairwise_minpoly_image (hs : ∀ x ∈ s, IsIntegral F x) :
@@ -103,11 +118,13 @@ theorem rootGenerator_dvd_X_pow_sub_one {s : Finset E} {n : ℕ} (h : ∀ x ∈ 
   simp [h x hx]
 
 /-- The generator has as roots precisely the conjugates of the prescribed elements. -/
-theorem aeval_rootGenerator_eq_zero_iff [Algebra.IsIntegral F E] (y : E) :
+theorem aeval_rootGenerator_eq_zero_iff (hs : ∀ x ∈ s, IsIntegral F x) (y : E) :
     aeval y (rootGenerator F s) = 0 ↔ ∃ x ∈ s, IsConjRoot F x y := by
-  simp only [rootGenerator, map_prod, Finset.prod_eq_zero_iff, Finset.exists_mem_image]
-  exact exists_congr fun x => and_congr_right fun _ =>
-    (isConjRoot_iff_aeval_eq_zero (Algebra.IsIntegral.isIntegral x)).symm
+  classical
+  rw [rootGenerator_eq_prod]
+  simp only [map_prod, Finset.prod_eq_zero_iff, Finset.exists_mem_image]
+  exact exists_congr fun x => and_congr_right fun hx =>
+    (isConjRoot_iff_aeval_eq_zero (hs x hx)).symm
 
 /-- A monic separable polynomial is recovered from its roots in any field extension
 in which it splits. In [Roth2006], §8.3, pp. 248–249, the polynomial generates a cyclic code
@@ -117,8 +134,7 @@ theorem rootGenerator_rootSet {g : F[X]} (hg : g.Monic) (hsep : g.Separable)
     rootGenerator F (g.rootSet E).toFinset = g := by
   have hs (x) (hx : x ∈ (g.rootSet E).toFinset) : IsIntegral F x :=
     (isAlgebraic_of_mem_rootSet (Set.mem_toFinset.mp hx)).isIntegral
-  have hm : (rootGenerator F (g.rootSet E).toFinset).Monic :=
-    monic_prod_of_monic _ _ (monic_of_mem_minpoly_image F _ hs)
+  have hm := rootGenerator_monic F _ hs
   symm
   apply eq_of_monic_of_dvd_of_natDegree_le hm hg
   · simp [rootGenerator_dvd_iff, mem_rootSet_of_ne hg.ne_zero]
@@ -144,11 +160,10 @@ theorem exists_rootGenerator_eq {g : F[X]} (hg : g.Monic) (hsep : g.Separable)
   unfold rootGenerator
   rw [he]
 
-open scoped Classical in
 /-- In an extension of degree `m`, each conjugacy class costs at most `m` dimensions. -/
 theorem natDegree_rootGenerator_le [FiniteDimensional F E] [DecidableEq F] :
     (rootGenerator F s).natDegree ≤ (s.image (minpoly F)).card * Module.finrank F E := by
-  rw [natDegree_rootGenerator, ← smul_eq_mul]
+  rw [natDegree_rootGenerator F s (fun x _ => Algebra.IsIntegral.isIntegral x), ← smul_eq_mul]
   apply Finset.sum_le_card_nsmul
   intro p hp
   obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hp

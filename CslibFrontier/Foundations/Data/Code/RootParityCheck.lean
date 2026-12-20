@@ -21,6 +21,10 @@ cyclic code with a separable generator, one root from each conjugacy class in a 
 field suffices ([Roth2006], §8.3, pp. 249–250).
 The same matrix construction works for arbitrary evaluation points.
 
+## Main definitions
+
+* `rootParityCheck` has one row per prescribed point and basis index.
+
 ## Main results
 
 * `syndrome_rootParityCheck` identifies the syndrome blocks with polynomial evaluations.
@@ -43,7 +47,7 @@ variable {F E ι : Type*}
 
 section Algebra
 
-variable [CommRing F] [Semiring E] [Algebra F E] {n : ℕ}
+variable [CommSemiring F] [Semiring E] [Algebra F E] {n : ℕ}
 
 /-- Expand the powers of each root into a block of rows, one row per coordinate of the
 extension basis. Column `j` corresponds to the coefficient of `X ^ j`. -/
@@ -55,7 +59,13 @@ noncomputable def rootParityCheck (n : ℕ) (b : Module.Basis ι F E) (s : Finse
 @[simp] theorem rootParityCheck_apply (b : Module.Basis ι F E) (s : Finset E)
     (x : s) (i : ι) (j : Fin n) :
     rootParityCheck n b s (x, i) j = b.coord i (x.val ^ j.val) := by
-  simp only [rootParityCheck, Matrix.of_apply]
+  rfl
+
+end Algebra
+
+section Syndrome
+
+variable [CommRing F] [Semiring E] [Algebra F E] {n : ℕ}
 
 /-- Each block of the syndrome lists the coordinates of the word evaluated at its root. -/
 theorem syndrome_rootParityCheck (b : Module.Basis ι F E) (s : Finset E) (c : Fin n → F)
@@ -73,7 +83,7 @@ theorem mem_parityCheckCode_rootParityCheck (b : Module.Basis ι F E) (s : Finse
   simp only [Prod.forall, syndrome_rootParityCheck, Module.Basis.coord_apply, Pi.zero_apply,
     b.ext_elem_iff, map_zero, zero_apply, Subtype.forall]
 
-end Algebra
+end Syndrome
 
 variable [Field F] [Field E] [Algebra F E]
 
@@ -87,12 +97,12 @@ theorem parityCheckCode_rootParityCheck (n : ℕ) (b : Module.Basis ι F E) (s :
 /-- The rank is the generator degree capped at the number of columns. For roots of
 `X ^ n - 1` with `n > 0` the degree is already at most `n`, as in the rank calculation
 for the BCH code in [Roth2006], Example 8.7, pp. 252–253. -/
-theorem rank_rootParityCheck [Algebra.IsIntegral F E] (n : ℕ) (b : Module.Basis ι F E)
-    (s : Finset E) :
+theorem rank_rootParityCheck (n : ℕ) (b : Module.Basis ι F E) (s : Finset E)
+    (hs : ∀ x ∈ s, IsIntegral F x) :
     (rootParityCheck n b s).rank = min n (rootGenerator F s).natDegree := by
   have hr := finrank_parityCheckCode_add_rank (rootParityCheck n b s)
   rw [parityCheckCode_rootParityCheck, finrank_cyclicCodeOfGen n _
-    (rootGenerator_monic F s).ne_zero, Fintype.card_fin] at hr
+    (rootGenerator_monic F s hs).ne_zero, Fintype.card_fin] at hr
   omega
 
 -- Algebraicity matters for rank. A transcendental point gives a zero generator,
