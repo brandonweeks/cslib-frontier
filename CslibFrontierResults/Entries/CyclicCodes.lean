@@ -62,7 +62,7 @@ register_result "cyclic-parity-check-matrix" where
     The rank formula holds for every nonzero h over an integral domain."
 
 register_result "cyclic-generator" where
-  title := "The generator polynomial of a nonzero cyclic code is unique and divides Xⁿ − 1"
+  title := "A nonzero cyclic code has a unique monic generator, which divides Xⁿ − 1"
   topic := "coding theory"
   sources := [
     { paper := Roth2006,
@@ -82,10 +82,12 @@ register_result "cyclic-generator" where
     checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
     pp. 242–247 and p. 256. Source comparison at \
     https://github.com/brandonweeks/cslib-frontier/commit/684d04fe6ad2465eb46b5d83dfb5eaa3deeb908a"
-  scope := "For n > 0 in ascending order, rotation multiplies by X modulo Xⁿ − 1. \
+  scope := "In ascending coefficient order, rotation multiplies by X modulo Xⁿ − 1. \
     Over any field a nonzero cyclic code has exactly one monic membership generator. \
-    Any polynomial giving that test for this nonzero code divides Xⁿ − 1. At positive length \
-    the zero code has Xⁿ − 1 as its canonical monic divisor, as in Roth on p. 245. \
+    The rotation identity includes the empty word. Proposition 8.2 states that the monic \
+    generator divides Xⁿ − 1. Lean extends this to every polynomial describing the nonzero \
+    code by divisibility. At positive length the zero code has Xⁿ − 1 as its canonical \
+    monic divisor, as in Roth on p. 245. \
     Unrestricted uniqueness would fail there. Every divisor gives a cyclic code. \
     Only the cyclicity part of Problem 8.1 is claimed."
 

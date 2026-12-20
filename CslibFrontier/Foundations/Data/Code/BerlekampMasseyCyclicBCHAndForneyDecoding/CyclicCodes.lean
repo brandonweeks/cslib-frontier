@@ -21,9 +21,11 @@ import Mathlib.Tactic.Ring
 # Cyclic Codes, Reciprocal Duals, and Separable Generating Idempotents
 
 Purely algebraic, zero-`Real`, zero-`Complex` theory of length-`n` cyclic codes over an arbitrary
-field `F` via the quotient identification `Fin n → F ≃ F[X] / (X ^ n - 1)`:
+field `F`. For positive length the quotient identification is `(Fin n → F) ≃ F[X] / (X ^ n - 1)`.
+At length zero the word space contains only the empty word, whereas the quotient is `F[X]`.
 
-* Prange's canonical bijection between cyclic submodules of `Fin n → F` and monic divisors
+* Prange's canonical bijection for `1 ≤ n` between cyclic submodules of `Fin n → F`
+  and monic divisors
   `g ∣ X ^ n - 1`;
 * the exact dimension formula `finrank F (cyclicCodeOfGen n g) = n - g.natDegree` for `g ≠ 0`;
 * the reciprocal check-polynomial theorem identifying `cyclicDualSubmodule (cyclicCodeOfGen n g)`
@@ -323,10 +325,12 @@ private theorem polyToWordF_C_mul {n : ℕ} (r : F) (p : Polynomial F) :
     AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
 
 /-- A right rotation of the coefficient vector multiplies the word by `X` modulo
-`X ^ n - 1` ([Roth2006], §8.1, p. 243). -/
-theorem wordToPolyF_cyclicShiftWord {n : ℕ} (hn : 1 ≤ n) (c : Fin n → F) :
+`X ^ n - 1` ([Roth2006], §8.1, p. 243). At length zero both sides vanish. -/
+theorem wordToPolyF_cyclicShiftWord {n : ℕ} (c : Fin n → F) :
     wordToPolyF (cyclicShiftWord c) =
       (Polynomial.X * wordToPolyF c) %ₘ (Polynomial.X ^ n - 1) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [wordToPolyF]
   have hM := monic_X_pow_sub_one (F := F) hn
   -- Compare coefficients of `X * wordToPolyF c - wordToPolyF (cyclicShiftWord c)`.
   have hdiff : Polynomial.X * wordToPolyF c - wordToPolyF (cyclicShiftWord c) =
@@ -382,20 +386,10 @@ private theorem cyclicShiftWord_polyToWordF {n : ℕ} (hn : 1 ≤ n) (p : Polyno
     cyclicShiftWord (polyToWordF n p) = polyToWordF n (Polynomial.X * p) := by
   apply wordToPolyF_injective
   have hM := monic_X_pow_sub_one (F := F) hn
-  rw [wordToPolyF_cyclicShiftWord hn, wordToPolyF_polyToWordF hn, wordToPolyF_polyToWordF hn]
-  have hdm := Polynomial.modByMonic_add_div p ((Polynomial.X : Polynomial F) ^ n - 1)
-  have hmod : Polynomial.X * (p %ₘ (Polynomial.X ^ n - 1)) +
-      (Polynomial.X ^ n - 1) * (Polynomial.X * (p /ₘ (Polynomial.X ^ n - 1))) =
-      Polynomial.X * p := by
-    calc Polynomial.X * (p %ₘ (Polynomial.X ^ n - 1)) +
-          (Polynomial.X ^ n - 1) * (Polynomial.X * (p /ₘ (Polynomial.X ^ n - 1)))
-        = Polynomial.X * (p %ₘ (Polynomial.X ^ n - 1) +
-            (Polynomial.X ^ n - 1) * (p /ₘ (Polynomial.X ^ n - 1))) := by ring
-      _ = Polynomial.X * p := by rw [hdm]
-  have hmul0 : ((Polynomial.X ^ n - 1) * (Polynomial.X * (p /ₘ (Polynomial.X ^ n - 1)))) %ₘ
-      (Polynomial.X ^ n - 1) = 0 :=
-    (Polynomial.modByMonic_eq_zero_iff_dvd hM).mpr (dvd_mul_right _ _)
-  rw [← hmod, Polynomial.add_modByMonic, hmul0, add_zero]
+  rw [wordToPolyF_cyclicShiftWord, wordToPolyF_polyToWordF hn, wordToPolyF_polyToWordF hn]
+  apply Polynomial.modByMonic_eq_of_dvd_sub hM
+  rw [← mul_sub]
+  exact dvd_mul_of_dvd_right (Polynomial.dvd_modByMonic_sub _ _) _
 
 private theorem dvd_modByMonic_iff {g M p : Polynomial F} (hdvd : g ∣ M) :
     g ∣ p %ₘ M ↔ g ∣ p :=
@@ -447,10 +441,8 @@ No monicity or separability assumption is necessary. -/
 theorem isCyclicSubmodule_cyclicCodeOfGen {n : ℕ} {g : Polynomial F}
     (hdvd : g ∣ Polynomial.X ^ n - 1) : IsCyclicSubmodule (cyclicCodeOfGen n g) := by
   intro c hc
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rwa [Subsingleton.elim (cyclicShiftWord c) c]
   rw [mem_cyclicCodeOfGen_iff] at hc ⊢
-  rw [wordToPolyF_cyclicShiftWord hn, dvd_modByMonic_iff hdvd]
+  rw [wordToPolyF_cyclicShiftWord, dvd_modByMonic_iff hdvd]
   exact dvd_mul_of_dvd_right hc Polynomial.X
 
 /-- **Canonical generator theorem for cyclic codes (Prange 1957):** for `1 ≤ n`, a linear code
@@ -591,8 +583,9 @@ theorem finrank_cyclicCodeOfGen {R : Type*} [CommRing R] [IsDomain R] (n : ℕ)
 end GeneratorMatrix
 
 /-- Every polynomial describing a nonzero cyclic code by divisibility divides
-`X ^ n - 1` ([Roth2006], Proposition 8.2). Monicity is unnecessary. For the zero
-code Roth chooses `X ^ n - 1` by convention. At positive length the alternative
+`X ^ n - 1`. This extends [Roth2006], Proposition 8.2, from the monic generator to
+arbitrary polynomial descriptions. For the zero code Roth chooses `X ^ n - 1`
+by convention. At positive length the alternative
 description by `X ^ n` shows why the nonzero premise matters. -/
 theorem IsCyclicSubmodule.dvd_X_pow_sub_one {n : ℕ} {C : Submodule F (Fin n → F)}
     (hc : IsCyclicSubmodule C) (hne : C ≠ ⊥) {g : Polynomial F} (hg : C = cyclicCodeOfGen n g) :
