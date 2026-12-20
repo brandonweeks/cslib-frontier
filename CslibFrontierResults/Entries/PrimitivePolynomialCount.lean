@@ -24,7 +24,11 @@ register_result "finite-field-primitive-polynomial-count" where
     Cslib.isPrimitivePolynomial_iff_exists_minpoly_eq,
     Cslib.totient_eq_mul_ncard_isPrimitivePolynomial
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-primitive-source-1 (Codex GPT-6, authoring fleet) \
+    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
+    pp. 227–229 and the conventions on pp. 51, 62, 219–221 and 522. Source comparison at \
+    https://github.com/brandonweeks/cslib-frontier/commit/4b58446988a55ff7305044f12a77aa7ea2674bed"
   scope := "For a finite field L extending F, the monic primitive polynomials \
     of degree [L : F] are exactly the minimal polynomials of generators of the \
     multiplicative group of L. For any finite field F of size q and positive degree r, \
