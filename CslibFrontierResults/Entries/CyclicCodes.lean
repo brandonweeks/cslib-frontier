@@ -81,7 +81,7 @@ register_result "cyclic-generator" where
   reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
     checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
     pp. 242–247 and p. 256. Source comparison at \
-    https://github.com/brandonweeks/cslib-frontier/commit/684d04fe6ad2465eb46b5d83dfb5eaa3deeb908a"
+    https://github.com/cslib-community/cslib-frontier/pull/19133#issuecomment-7882150456"
   scope := "In ascending coefficient order, rotation multiplies by X modulo Xⁿ − 1. \
     Over any field a nonzero cyclic code has exactly one monic membership generator. \
     The rotation identity includes the empty word. Proposition 8.2 states that the monic \
@@ -104,7 +104,7 @@ register_result "cyclic-dual-generator" where
   reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
     checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
     pp. 242–247 and p. 256. Source comparison at \
-    https://github.com/brandonweeks/cslib-frontier/commit/684d04fe6ad2465eb46b5d83dfb5eaa3deeb908a"
+    https://github.com/cslib-community/cslib-frontier/pull/19133#issuecomment-7882150456"
   scope := "In positive length over any field, for monic g dividing Xⁿ − 1, reverse the \
     check polynomial h and divide by h(0). This gives a monic divisor of degree n − deg g \
     that generates the ordinary dot-product dual. The divisor and dimension results give \
