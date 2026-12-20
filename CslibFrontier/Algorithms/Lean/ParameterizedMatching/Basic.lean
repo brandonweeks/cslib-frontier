@@ -32,9 +32,13 @@ parameter distance exceeding the local offset `k` to `0` (`pClipPrev`).
 
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsPMatch`: parameterized match relation between
   `List (σ ⊕ α)` and `List (σ ⊕ β)`.
-* `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevToken`,
-  `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevEncode`: Baker's `prev` code of one symbol
-  after a prefix, and the `prev` encoding of a p-string into `List (σ ⊕ ℕ)`.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.mapActiveParam`: renaming of the parameter
+  symbols that occur in a p-string.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.pLastIdx?`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevToken`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.pPrevEncode`: the last occurrence of a parameter in
+  a prefix, Baker's `prev` code of one symbol after a prefix, and the `prev` encoding of a
+  p-string into `List (σ ⊕ ℕ)`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.pClipPrev`: window-horizon clipping of a `prev`
   code at local offset `k`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.IsIsomorph`,
@@ -208,7 +212,6 @@ theorem getElem_mapActiveParam_inr {σ α β : Type*} (u : List (σ ⊕ α))
     have hval : (u.attach[i]'hia).val = u[i]'hi := congrArg Subtype.val (List.getElem_attach hia)
     cases Sum.inr.inj ((ha.symm.trans hval.symm).trans heq)
     rfl
-
 
 theorem isPMatch_mapActiveParam {σ α β : Type*} (u : List (σ ⊕ α))
     {f : {a : α // .inr a ∈ u} → β} (hf : Function.Injective f) :

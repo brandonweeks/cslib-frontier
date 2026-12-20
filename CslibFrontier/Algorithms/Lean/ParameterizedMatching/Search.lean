@@ -512,12 +512,7 @@ theorem toList_isPSuffix_take_iff_isPMatchAt {σ α β : Type*}
       List.length_take_of_le (by rw [Array.length_toList]; omega)
     have hdrop_take : (t.toList.take (i + 1)).drop (i + 1 - p.size) =
         (t.toList.drop (i + 1 - p.size)).take p.size := by
-      have hsplit : i + 1 = (i + 1 - p.size) + p.size := by omega
-      have htake : t.toList.take (i + 1) =
-          t.toList.take (i + 1 - p.size) ++ (t.toList.drop (i + 1 - p.size)).take p.size := by
-        conv_lhs => rw [hsplit]
-        exact List.take_add
-      rw [htake, List.drop_left' (List.length_take_of_le (by rw [Array.length_toList]; omega))]
+      rw [List.drop_take, show i + 1 - (i + 1 - p.size) = p.size by omega]
     rw [Array.length_toList, hlen_take, hdrop_take]
     simp only [hle, true_and]
     exact ⟨fun h => ⟨by omega, h⟩, And.right⟩
@@ -651,7 +646,9 @@ def pKmpSearchWithPrefix {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [D
     pKmpSearchLoop (pPrevEncode p.toList).toArray pi (pPrevEncode t.toList).toArray 0 0
 
 /-- Parameterized KMP matcher returning all `0`-indexed match shifts of `p` in `t` in strictly
-increasing order (`[AmirFarachMuthukrishnan1994]`, Theorem 2.4; `[Baker1996]`, Section 2). -/
+increasing order. This is the functional-correctness part of
+`[AmirFarachMuthukrishnan1994]`, Theorem 2.4, applied to Baker's clipped `prev` codes over
+`σ ⊕ α` (`[Baker1996]`, Section 2, p. 30). -/
 def pKmpMatches {σ α β : Type*} [DecidableEq σ] [DecidableEq α] [DecidableEq β]
     (p : Array (σ ⊕ α)) (t : Array (σ ⊕ β)) : List ℕ :=
   pKmpSearchWithPrefix p (computePPrefix p) t

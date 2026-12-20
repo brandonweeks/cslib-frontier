@@ -40,11 +40,11 @@ refutations are checked by the kernel without first building the graph.
 This module provides two verified, kernel-reducible decision and refutation paths:
 
 1. **Candidate-pruned backtracking search** (`hasCompatibleIsomorph`,
-   `compatibleIsomorphMatches`): prefilters `dom` for each distinct pattern symbol against all of
-   that symbol's occurrences in the window, then searches injective assignments by structural
-   recursion.
-2. **Propositional CNF encoding** (`compatibleIsomorphCNF`): one-hot `CNF.atLeastOne` and
-   `CNF.atMostOne` constraints over (symbol, target) pairs, proved equisatisfiable with
+   `compatibleIsomorphMatches`): searches injective assignments of the distinct pattern symbols
+   by structural recursion, trying for each symbol only the targets of `dom` that are valid at
+   all of that symbol's occurrences in the window.
+2. **Propositional CNF encoding** (`compatibleIsomorphCNF`): `CNF.atLeastOne` per symbol and
+   `CNF.atMostOne` per target over (symbol, target) pairs, proved equisatisfiable with
    `IsCompatibleIsomorphIn` so `Cslib.Algorithms.Lean.DPLL.solve` and
    `Cslib.Logic.PL.CNF.checkLRUP` decide it and check LRUP refutation certificates.
 
@@ -62,8 +62,12 @@ solver and check its LRUP certificates with `not_isCompatibleIsomorphIn_of_check
 * `Cslib.Algorithms.Lean.ParameterizedMatching.hasCompatibleIsomorph`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.compatibleIsomorphMatches`: candidate-pruned
   executable window checker and substring matcher.
-* `Cslib.Algorithms.Lean.ParameterizedMatching.compatibleIsomorphCNF`: equisatisfiable `CNF ℕ`
-  encoding of `IsCompatibleIsomorphIn`.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.validTargetFor`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.searchInjAssign`: the per-symbol target filter and
+  the injective-assignment search behind `hasCompatibleIsomorph`.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.compatPairCNF`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.compatibleIsomorphCNF`: the index-level clauses
+  and the equisatisfiable `CNF ℕ` encoding of `IsCompatibleIsomorphIn`.
 
 ## Main results
 
@@ -443,7 +447,7 @@ theorem no_injOn_infix_of_forall₂_of_eq_nil {α β γ : Type*} [DecidableEq α
 
 /-! ## Equisatisfiable propositional CNF encoding and LRUP refutation -/
 
-/-- One-hot CNF over pairs `(i, j)` meaning "the `i`-th symbol of `syms` takes the `j`-th target of
+/-- CNF over pairs `(i, j)` meaning "the `i`-th symbol of `syms` takes the `j`-th target of
 `dom'`": each symbol takes at least one valid target (`CNF.atLeastOne`), and each target is taken
 by at most one symbol for which it is valid (`CNF.atMostOne`). -/
 def compatPairCNF {α β γ : Type*} [DecidableEq α]
@@ -579,7 +583,7 @@ private example {ct : List (Fin 8)} (hrel : List.Forall₂ near8 ct [0, 4]) :
 
 -- Non-trivial pigeonhole CNF/LRUP refutation: 4 distinct letters `['A', 'B', 'C', 'D']` against
 -- `[0, 0, 0, 0]` under `near8`, where every letter has 3 valid candidates `{7, 0, 1}` (no empty
--- unary domain) yet DPLL produces a multi-step LRUP certificate accepted by `checkLRUP`.
+-- unary domain), yet `DPLL.solve` reports the CNF encoding unsatisfiable.
 private example :
     ¬ IsCompatibleIsomorph (fun _ => near8) ['A', 'B', 'C', 'D']
       ([0, 0, 0, 0] : List (Fin 8)) := by

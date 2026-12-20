@@ -23,7 +23,8 @@ register_result "baker-prev-encoding-equivalence" where
   title := "Baker's prev encoding characterizes parameterized string equivalence"
   topic := "string algorithms"
   sources := [
-    { paper := Baker1996, theorem := "Section 2: p-match iff equal prev encodings",
+    { paper := Baker1996,
+      theorem := "Unnumbered statement in Section 2: p-match iff equal prev encodings",
       locator := "Section 2, p. 30" }
   ]
   theorems := [
@@ -49,10 +50,9 @@ register_result "parameterized-kmp-correctness" where
   title := "Functional correctness of parameterized Knuth–Morris–Pratt matching"
   topic := "string algorithms"
   sources := [
-    { paper := AmirFarachMuthukrishnan1994, theorem := "Theorem 2.4",
-      locator := "Section 2, pp. 113–114" },
-    { paper := Baker1996, theorem := "Section 2: p-match at i iff prev(P) prefixes psuffix(T, i)",
-      locator := "Section 2, p. 30" }
+    { paper := AmirFarachMuthukrishnan1994,
+      theorem := "Correctness part of Theorem 2.4 (KMP with the previous-occurrence comparison)",
+      locator := "Section 2, pp. 113–114" }
   ]
   theorems := [
     mem_pKmpMatches_iff,
@@ -72,8 +72,10 @@ register_result "parameterized-kmp-correctness" where
     order (including empty patterns and overlapping matches), agreeing with KMP.kmpMatchesList \
     on static words. Amir, Farach and Muthukrishnan run KMP with a previous-occurrence comparison \
     on parameter-only strings and reduce static symbols to that case (Lemma 2.3); here the \
-    comparison is applied to prev codes over σ ⊕ α directly. Functional correctness only: their \
-    O(n log min(m, |Π|)) running-time bound is not formalized."
+    comparison is applied to prev codes over σ ⊕ α directly, computed for p and t up front. \
+    The clipped comparison follows Baker's transform f (Baker 1996, Section 2, p. 30). \
+    Functional correctness only: their O(n log min(m, |Π|)) running-time bound is not \
+    formalized."
 
 register_result "compatible-parameterized-matching-cnf" where
   title := "Candidate-pruned search and equisatisfiable CNF/LRUP reduction for \
