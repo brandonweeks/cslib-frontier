@@ -7,6 +7,7 @@ Authors: Edward Lockhart
 module
 -- upstream: local-only (test driver)
 
+import CslibFrontier.Probability.AdditiveChannel
 import CslibFrontier.Probability.MutualInformation.DirectSum
 import CslibFrontier.Probability.MutualInformation.KLBridge
 import CslibFrontier.Probability.SDPI.VectorChannel
@@ -127,5 +128,49 @@ example :
     rw [hmap]
     exact Cslib.Probability.PMF.mutualInfo_bind_map_prodMk _ _
   exact le_antisymm (hle.trans_eq hzero) (Cslib.Probability.PMF.mutualInfo_nonneg _)
+
+open Cslib.Probability.PMF
+
+/-- A ciphertext equal to a uniform key reveals the entire key before observation.
+Independent uniform noise restores a full bit of key uncertainty. -/
+example :
+    let j := (uniformOfFintype (ZMod 2)).map fun k => (k, k)
+    1 ≤ conditionalEntropy (j.bind fun z =>
+      (additiveChannel (uniformOfFintype (ZMod 2)) z.1).map (·, z.2)) := by
+  intro j
+  have h := entropy_sub_infoCapacity_le_conditionalEntropy j
+    (additiveChannel (uniformOfFintype (ZMod 2)))
+  have hs : j.map Prod.snd = uniformOfFintype (ZMod 2) :=
+    (PMF.map_comp ..).trans (PMF.map_id _)
+  rwa [infoCapacity_additiveChannel, entropy_uniform, sub_self, sub_zero, hs,
+    entropy_uniform, ZMod.card, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two] at h
+
+/-- Keeping a label bit while erasing the group component leaves exactly one bit of capacity. -/
+example : infoCapacity (coordAdditiveChannel (A := Bool) (uniformOfFintype (ZMod 2))) = 1 := by
+  rw [infoCapacity_coordAdditiveChannel, entropy_uniform, add_sub_cancel_right,
+    Fintype.card_bool, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+
+/-- A constant channel has identical rows but fails the column condition. -/
+example : ¬ IsWeaklySymmetric (fun _ : Bool => PMF.pure false) := by
+  intro hw
+  have h := congrArg entropy hw.uniform
+  rw [PMF.bind_const, entropy_pure, entropy_uniform, Fintype.card_bool, Nat.cast_ofNat,
+    Real.logb_self_eq_one one_lt_two] at h
+  exact zero_ne_one h
+
+/-- The empty block carries no information even when each coordinate would be noiseless. -/
+example :
+    infoCapacity (piChannel fun _ : Fin 0 => additiveChannel (PMF.pure (0 : ZMod 2))) = 0 := by
+  rw [infoCapacity_piChannel]
+  exact Finset.sum_of_isEmpty _
+
+/-- A noiseless two-bit block attains two bits with uniform input. -/
+example :
+    let W := piChannel fun _ : Fin 2 => additiveChannel (PMF.pure (0 : ZMod 2))
+    mutualInfo (channelJoint (uniformOfFintype (Fin 2 → ZMod 2)) W) = 2 := by
+  dsimp only
+  rw [piChannel_additiveChannel, (isWeaklySymmetric_additiveChannel _).mutualInfo_uniform,
+    infoCapacity_additiveChannel_pi, entropy_pure, sub_zero, ZMod.card, Fintype.card_fin,
+    Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two, mul_one]
 
 end CslibFrontierTests.Probability.MutualInformation
