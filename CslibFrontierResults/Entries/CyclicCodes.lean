@@ -30,11 +30,12 @@ register_result "cyclic-generator-matrix" where
   reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) read \
     Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 2, pp. 26–29 and Ch. 8, \
     pp. 242–247. Checked the ascending coefficient order, row-vector encoding and dimension \
-    relation between (8.2) and (8.3). Evidence in the implementation commit message at \
-    https://github.com/brandonweeks/cslib-frontier/commit/bb4d116ecc79cabaf8523c572216feaa95cc44c6"
+    relation between (8.2) and (8.3). See the source check at \
+    https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
   scope := "Multiplication by the shifted rows computes ordinary polynomial multiplication \
-    over a semiring. Over any field the range consists of the words divisible by g. For \
-    nonzero g, the rank and dimension are n minus the degree of g, truncated at zero. \
+    over a semiring. Over a field the range is the code of multiples of g. For nonzero g, \
+    the dimension is n minus deg g, truncated at zero. The same rank formula for the \
+    matrix holds over any integral domain. \
     Roth takes a monic divisor of X^n - 1 and displays the matrix for positive dimension. \
     Without the divisibility condition the polynomial code need not be cyclic."
 
@@ -52,10 +53,11 @@ register_result "cyclic-parity-check-matrix" where
   reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) read \
     Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 2, pp. 26–29 and Ch. 8, \
     pp. 242–247. Checked the check polynomial, shifts, syndrome and right kernel, \
-    including (8.4). Evidence in the implementation commit message at \
-    https://github.com/brandonweeks/cslib-frontier/commit/bb4d116ecc79cabaf8523c572216feaa95cc44c6"
-  scope := "Over any field, for positive n and g h = X^n - 1, the n - deg h shifted rows \
+    including (8.4). See the source check at \
+    https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
+  scope := "Over any field, for every n and g h = X^n - 1, the n - deg h shifted rows \
     of descending coefficients of h have kernel exactly the words divisible by g in \
-    ascending coefficient order. Roth takes g monic. Scaling g by a nonzero scalar \
+    ascending coefficient order. At n = 0 both codes contain only the empty word. \
+    Roth takes g monic and n positive. Scaling g by a nonzero scalar \
     inversely scales the matrix, preserving its kernel. This includes zero and full codes. \
     The rank formula holds for every nonzero h over an integral domain."

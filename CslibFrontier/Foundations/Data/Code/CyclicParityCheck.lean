@@ -38,11 +38,21 @@ open Polynomial BerlekampMasseyBCHForney
 variable {F : Type*} {n : ℕ}
 
 /-- Row `i` places `hₖ, …, h₀` starting at column `i`, where `k = h.natDegree`.
-Coefficients above degree `k` give the leading zeros. The guard pads the right with zeros. -/
+Reversing both indices of the generator matrix preserves the row count even when
+the constant coefficient of `h` vanishes. -/
 @[expose] noncomputable def cyclicParityCheck [Semiring F] (n : ℕ) (h : F[X]) :
     Matrix (Fin (n - h.natDegree)) (Fin n) F :=
-  Matrix.of fun i j =>
-    if j.val ≤ h.natDegree + i.val then h.coeff (h.natDegree + i.val - j.val) else 0
+  (cyclicGeneratorMatrix n h).submatrix Fin.revPerm Fin.revPerm
+
+/-- An entry reads a descending coefficient, padded with zeros past the right edge. -/
+theorem cyclicParityCheck_apply [Semiring F] (h : F[X]) (i : Fin (n - h.natDegree))
+    (j : Fin n) : cyclicParityCheck n h i j =
+      if j.val ≤ h.natDegree + i.val then h.coeff (h.natDegree + i.val - j.val) else 0 := by
+  change (if i.rev.val ≤ j.rev.val then h.coeff (j.rev.val - i.rev.val) else 0) = _
+  simp only [Fin.val_rev]
+  rw [show n - (j.val + 1) - (n - h.natDegree - (i.val + 1)) = h.natDegree + i.val - j.val
+    by omega]
+  split_ifs <;> first | rfl | omega
 
 /-- The syndrome reads the middle coefficients of the product with the check polynomial. -/
 theorem syndrome_cyclicParityCheck [CommRing F] (h : F[X]) (x : Fin n → F)
@@ -51,41 +61,24 @@ theorem syndrome_cyclicParityCheck [CommRing F] (h : F[X]) (x : Fin n → F)
   rw [syndrome_eq, Matrix.mulVec, dotProduct, wordToPolyF, Finset.mul_sum, finsetSum_coeff]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [← C_mul_X_pow_eq_monomial, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  simp [cyclicParityCheck, ite_mul]
+  simp [cyclicParityCheck_apply, ite_mul]
 
-/-- The first `n - deg h` columns form an upper triangular matrix with the leading
-coefficient of `h` on the diagonal. Thus all rows are independent, even when `h` is not monic. -/
+/-- Reversing the rows and columns preserves the full row rank of the generator matrix. -/
 theorem rank_cyclicParityCheck [CommRing F] [IsDomain F] (n : ℕ) {h : F[X]} (hh : h ≠ 0) :
     (cyclicParityCheck n h).rank = n - h.natDegree := by
-  let col := Fin.castLE (Nat.sub_le n h.natDegree)
-  let A := (cyclicParityCheck n h).submatrix id col
-  have upper : A.IsUpperTriangular := by
-    intro i j hji
-    change j.val < i.val at hji
-    change (if j.val ≤ h.natDegree + i.val then h.coeff (h.natDegree + i.val - j.val)
-      else 0) = 0
-    rw [ite_eq_left (by omega)]
-    exact coeff_eq_zero_of_natDegree_lt (by omega)
-  have hdet : A.det ≠ 0 := by
-    apply upper.det_ne_zero_iff.mpr
-    intro i
-    simp only [A, Matrix.diag_apply, Matrix.submatrix_apply, id_eq, col, Fin.val_castLE,
-      cyclicParityCheck, Matrix.of_apply, Nat.le_add_left, ite_true, Nat.add_sub_cancel]
-    exact leadingCoeff_ne_zero.mpr hh
-  apply le_antisymm
-  · simpa using Matrix.rank_le_card_height (cyclicParityCheck n h)
-  · have hle : A.rank ≤ _ := Matrix.rank_submatrix_le (cyclicParityCheck n h) id col
-    rwa [Matrix.rank_of_det_ne_zero hdet, Fintype.card_fin] at hle
+  rw [cyclicParityCheck, Matrix.rank_submatrix, rank_cyclicGeneratorMatrix n h hh]
 
-/-- Roth [Roth2006], Proposition 8.3, p. 246. For a length-`n` cyclic code with
-generator `g`, the check polynomial `h` is specified by `g * h = X ^ n - 1`. Its degree
+/-- Roth [Roth2006], Proposition 8.3, p. 246. For a cyclic code of positive length `n`
+with generator `g`, the check polynomial `h` satisfies `g * h = X ^ n - 1`. Its degree
 is the dimension `k` of the code. Over any field the displayed `(n - k) × n` matrix has
 kernel exactly this code and has full row rank by `rank_cyclicParityCheck`.
 Roth takes `g` monic. Scaling `g` scales the check matrix by the inverse factor and
-preserves the kernel. -/
-theorem parityCheckCode_cyclicParityCheck [Field F] (hn : 1 ≤ n) {g h : F[X]}
+preserves the kernel. At length zero both codes consist of the unique empty word. -/
+theorem parityCheckCode_cyclicParityCheck [Field F] {g h : F[X]}
     (hgh : g * h = X ^ n - 1) :
     parityCheckCode (cyclicParityCheck n h) = cyclicCodeOfGen n g := by
+  obtain rfl | hn := Nat.eq_zero_or_pos n
+  · exact Subsingleton.elim _ _
   have hne : g * h ≠ 0 := by simpa [hgh] using X_pow_sub_C_ne_zero hn (1 : F)
   have hg := left_ne_zero_of_mul hne
   have hh := right_ne_zero_of_mul hne
@@ -120,7 +113,7 @@ private example :
       natDegree_add_eq_left_of_natDegree_lt (by simp), natDegree_X_pow]
   refine ⟨⟨1, by omega⟩, rfl, ?_⟩
   rw [funext_iff]
-  simp only [cyclicParityCheck, Matrix.of_apply, hd]
+  simp only [cyclicParityCheck_apply, hd]
   simp only [h, coeff_add, coeff_X_pow, coeff_X, coeff_one]
   decide
 
