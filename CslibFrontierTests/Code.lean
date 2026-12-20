@@ -227,32 +227,60 @@ example {x y w : Fin 5 → ZMod 5} (hx : x ∈ reedSolomon points5 2) (hy : y �
 
 /-! ### Weighted parity checks -/
 
+private def nonzero5 : Fin 4 → ZMod 5 := ![1, 2, 3, 4]
+
+private theorem nonzero5_injective : Function.Injective nonzero5 := by decide +kernel
+
 open Cslib.Code.BerlekampMasseyBCHForney Finset in
 /-- Three weighted checks on the nonzero field elements annihilate the all-ones word.
 Erase index zero, corrupt index one and use the entire budget. A unit-weight check fails. -/
 example :
-    let loc : Fin 4 → ZMod 5 := ![1, 2, 3, 4]
+    let loc := nonzero5
     let c : Fin 4 → ZMod 5 := 1
     let w : Fin 4 → ZMod 5 := ![0, 2, 1, 1]
     c ∈ parityCheckCode (grsParityCheck loc loc 3) ∧
     c ∉ parityCheckCode (grsParityCheck loc 1 3) ∧
     erasureBMDecode loc 0 3 {0} (w * loc) / loc = c ∧
-    bchSyndromePrefix loc 0 3 (w * loc) ≠ 0 := by
+    syndrome (grsParityCheck loc loc 3) w 0 = 1 ∧
+    erasureBMDecode loc 0 3 {0} (w * Lagrange.nodalWeight univ loc) /
+      Lagrange.nodalWeight univ loc = c := by
   intro loc c w
   have hn : ∀ i, loc i ≠ 0 := by decide +kernel
-  have hi : Function.Injective loc := by
-    intro i j
-    fin_cases i <;> fin_cases j <;> decide +kernel
+  have hi : Function.Injective loc := nonzero5_injective
   have hc : c ∈ parityCheckCode (grsParityCheck loc loc 3) := by
     apply mem_parityCheckCode_grsParityCheck.mpr
     intro j hj
     interval_cases j <;> decide +kernel
   have hw : c ∉ parityCheckCode (grsParityCheck loc 1 3) := by
     intro h
-    exact (by decide +kernel : (∑ i, (c * (1 : Fin 4 → ZMod 5)) i * loc i ^ (0 + 0)) ≠ 0)
+    exact (by decide +kernel : (∑ i, (c * (1 : Fin 4 → ZMod 5)) i * loc i ^ (0 : ℕ)) ≠ 0)
       (mem_parityCheckCode_grsParityCheck.mp h 0 (by decide))
-  obtain ⟨he, hz⟩ := grs_erasureBMDecode_eq hn hi hn hc (E := {0}) (w := w) (by decide +kernel)
-  exact ⟨hc, hw, he, hz.not.mpr (by decide +kernel)⟩
+  have hrs : c ∈ reedSolomon loc 1 := by
+    simpa only [c, eval_one, Pi.one_def] using
+      (eval_mem_reedSolomon loc (p := (1 : (ZMod 5)[X])) (k := 1) (by simp))
+  refine ⟨hc, hw, grs_erasureBMDecode_eq hn hi hn hc (by decide +kernel), ?_,
+    reedSolomon_erasureBMDecode_eq hn hi hrs (by decide +kernel)⟩
+  rw [syndrome_grsParityCheck, bchSyndromePrefix_coeff _ _ _ _ (Fin.isLt _)]
+  decide +kernel
+
+open Cslib.Code.BerlekampMasseyBCHForney in
+/-- Three checks detect a change at three positions. A change at all four can go undetected. -/
+example :
+    let loc := nonzero5
+    let w : Fin 4 → ZMod 5 := ![0, 0, 0, 4]
+    hammingDist w loc = 3 ∧ bchSyndromePrefix loc 0 3 w ≠ 0 ∧
+      hammingDist 0 loc = 4 ∧ bchSyndromePrefix loc 0 3 0 = bchSyndromePrefix loc 0 3 loc := by
+  intro loc w
+  have hn : ∀ i, loc i ≠ 0 := by decide +kernel
+  have hi : Function.Injective loc := nonzero5_injective
+  have hc : ∀ j < 3, ∑ i, loc i * loc i ^ (0 + j) = 0 := by
+    intro j hj
+    interval_cases j <;> decide +kernel
+  have hd : hammingDist w loc = 3 := by decide +kernel
+  exact ⟨hd, (bchSyndromePrefix_eq_zero_iff hn hi hc hd.le).not.mpr (by decide +kernel),
+    by decide +kernel,
+    by rw [(bchSyndromePrefix_eq_zero_iff hn hi hc (w := loc) (by simp)).mpr rfl]
+       simp [bchSyndromePrefix]⟩
 
 /-! ### A ternary BCH code -/
 

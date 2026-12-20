@@ -28,7 +28,8 @@ the locations of errors. After decoding, divide out the weights to recover the f
 ## Main results
 
 * `syndrome_grsParityCheck` identifies the matrix syndrome with polynomial coefficients.
-* `grs_erasureBMDecode_eq` recovers the word and characterizes a zero syndrome.
+* `bchSyndromePrefix_eq_zero_iff` detects up to `r` errors with `r` consecutive checks.
+* `grs_erasureBMDecode_eq` recovers the word within the mixed correction radius.
 * `reedSolomon_erasureBMDecode_eq` uses the Lagrange weights at arbitrary distinct
   nonzero evaluation points.
 
@@ -67,21 +68,27 @@ theorem syndrome_grsParityCheck (loc v w : Fin n → F) (j : Fin r) :
 theorem mem_parityCheckCode_grsParityCheck {ι R : Type*} [Fintype ι] [CommRing R]
     {loc v c : ι → R} :
     c ∈ parityCheckCode (grsParityCheck loc v r) ↔
-      ∀ j < r, ∑ i, (c * v) i * loc i ^ (0 + j) = 0 := by
+      ∀ j < r, ∑ i, (c * v) i * loc i ^ j = 0 := by
   rw [mem_parityCheckCode_iff_forall_dotProduct, Fin.forall_iff]
   simp [grsParityCheck, dotProduct, mul_comm, mul_left_comm, mul_assoc]
 
 variable [DecidableEq F]
 
-/-- Within the mixed decoding radius the raw syndrome vanishes exactly when the received
-word agrees with the codeword even at the erased positions. -/
+/-- With `r` consecutive checks the syndrome detects up to `r` errors.
+For the proof, mark every disagreement as an erasure. -/
 theorem bchSyndromePrefix_eq_zero_iff (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc)
-    {w c : Fin n → F} {E : Finset (Fin n)}
+    {w c : Fin n → F}
     (hc : ∀ j < r, ∑ i, c i * loc i ^ (b + j) = 0)
-    (budget : 2 * (disagreementsOutside E w c).card + E.card ≤ r) :
+    (hd : hammingDist w c ≤ r) :
     bchSyndromePrefix loc b r w = 0 ↔ w = c := by
   constructor
   · intro hz
+    let D := univ.filter fun i => w i ≠ c i
+    have hD : disagreementsOutside D w c = ∅ := by
+      ext i
+      simp [disagreementsOutside, D]
+    have budget : 2 * (disagreementsOutside D w c).card + D.card ≤ r := by
+      simpa only [hD, card_empty, mul_zero, zero_add, hammingDist, D] using hd
     rw [← erasureBMDecode_eq hne hinj hc budget]
     funext i
     simp [erasureBMDecode, hz]
@@ -90,22 +97,20 @@ theorem bchSyndromePrefix_eq_zero_iff (hne : ∀ i, loc i ≠ 0) (hinj : Functio
     exact sum_eq_zero fun i hi => by rw [hc i (mem_range.mp hi), map_zero]
 
 /-- Scaling preserves disagreements on unerased coordinates. The mixed decoder
-recovers the entire word and the syndrome vanishes precisely for an unchanged
-word, including the values supplied at erased coordinates. -/
+recovers the entire word, including erased symbols. -/
 theorem grs_erasureBMDecode_eq (hn : ∀ i, loc i ≠ 0) (hi : Function.Injective loc)
     (hv : ∀ i, v i ≠ 0) (hc : c ∈ parityCheckCode (grsParityCheck loc v r))
     {w : Fin n → F} {E : Finset (Fin n)}
     (budget : 2 * (disagreementsOutside E w c).card + E.card ≤ r) :
-    erasureBMDecode loc 0 r E (w * v) / v = c ∧
-      (bchSyndromePrefix loc 0 r (w * v) = 0 ↔ w = c) := by
-  have checks := mem_parityCheckCode_grsParityCheck.mp hc
+    erasureBMDecode loc 0 r E (w * v) / v = c := by
+  have checks : ∀ j < r, ∑ i, (c * v) i * loc i ^ (0 + j) = 0 := by
+    simpa only [zero_add] using mem_parityCheckCode_grsParityCheck.mp hc
   have h : disagreementsOutside E (w * v) (c * v) = disagreementsOutside E w c := by
     ext i
     simp [disagreementsOutside, hv i]
   rw [← h] at budget
-  rw [erasureBMDecode_eq hn hi checks budget, bchSyndromePrefix_eq_zero_iff hn hi checks budget]
-  refine ⟨funext fun i => mul_div_cancel_right₀ _ (hv i), ?_⟩
-  simp only [funext_iff, Pi.mul_apply, mul_left_inj' (hv _)]
+  rw [erasureBMDecode_eq hn hi checks budget]
+  exact funext fun i => mul_div_cancel_right₀ _ (hv i)
 
 /-- Mixed decoding of the evaluation code on arbitrary distinct nonzero points.
 The inverse Lagrange denominators supply the parity-check weights. -/
@@ -121,8 +126,8 @@ theorem reedSolomon_erasureBMDecode_eq {k : ℕ}
     apply mem_parityCheckCode_grsParityCheck.mpr
     intro j hj
     simpa only [v, Pi.mul_apply, Lagrange.nodalWeight_eq_eval_nodal_erase_inv,
-      Lagrange.eval_nodal, zero_add] using
+      Lagrange.eval_nodal] using
       (LinearCodeIOPP.mem_reedSolomon_iff_orthog (by omega : k ≤ n) hi c).mp hc ⟨j, hj⟩
-  exact (grs_erasureBMDecode_eq hn hi hv h budget).1
+  exact grs_erasureBMDecode_eq hn hi hv h budget
 
 end Cslib.Code
