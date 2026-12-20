@@ -86,13 +86,16 @@ register_result "compatible-parameterized-matching-cnf" where
   ]
   corollaries := [
     isCompatibleIsomorph_eq_iff,
-    no_compatible_injOn_infix_of_eq_nil
+    no_compatible_injOn_infix_of_eq_nil,
+    no_compatible_injOn_infix_of_forall₂,
+    no_injOn_infix_of_forall₂_of_eq_nil
   ]
   scope := "Library-original generalization of pure-parameter (isomorph) matching to an \
-    arbitrary decidable compatibility relation compat : β → γ → Prop over a target domain \
-    dom : List β. Certifies unconditional soundness and completeness of candidate-pruned \
-    backtracking search (hasCompatibleIsomorph, compatibleIsomorphMatches) and \
-    equisatisfiability of compatibleIsomorphCNF : CNF ℕ, enabling kernel-verified DPLL and \
+    arbitrary decidable ternary compatibility relation compat : α → β → γ → Prop over a target \
+    domain dom : List β, supporting both observation noise and per-letter side conditions. \
+    Certifies unconditional soundness and completeness of candidate-pruned backtracking search \
+    (hasCompatibleIsomorph, compatibleIsomorphMatches), List.Forall₂ infix refutation bridges, \
+    and equisatisfiability of compatibleIsomorphCNF : CNF ℕ, enabling kernel-verified DPLL and \
     LRUP refutation certificates via CNF.checkLRUP."
 
 end

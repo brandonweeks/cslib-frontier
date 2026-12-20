@@ -13,17 +13,19 @@ public import CslibFrontier.Algorithms.Lean.ParameterizedMatching.Search
 /-!
 # Compatibility-Tolerant Parameterized Matching and CNF/LRUP Reduction
 
-Extends pure-parameter matching (`IsIsomorph`) from exact equality to an arbitrary compatibility
-relation `compat : β → γ → Prop` between latent target symbols `β` and observed text symbols `γ`
-(library-original infrastructure motivating noisy substitution / multi-transcription crib
-analysis).
+Extends pure-parameter matching (`IsIsomorph`) from exact equality to an arbitrary ternary
+compatibility relation `compat : α → β → γ → Prop` relating pattern letters `α`, latent target
+symbols `β`, and observed text symbols `γ` (library-original infrastructure motivating noisy
+substitution, per-letter structural side conditions, and multi-transcription crib analysis).
 
 Given a pattern `pat : List α`, a candidate target alphabet `dom : List β`, and a window
 `sub : List γ`, `IsCompatibleIsomorphIn compat dom pat sub` holds when `|pat| = |sub|` and there
 is an injective assignment `f : {a // a ∈ pat} → β` taking values in `dom` such that
-`compat (f pat[k]) sub[k]` holds at every position `k < |pat|`. When `compat` is not an
-equivalence relation (for example, nearest-neighbor `±1` jitter on a cycle), `prev`-encoding no
-longer applies because compatibility is not transitive.
+`compat pat[k] (f pat[k]) sub[k]` holds at every position `k < |pat|`. Pure observation noise
+`R : β → γ → Prop` is the special case `compat := fun _ => R`, while combining a per-letter
+side condition `side : α → β → Prop` with `R` is `compat := fun a b c => side a b ∧ R b c`. When
+`compat` is not an equivalence relation (for example, nearest-neighbor `±1` jitter on a cycle),
+`prev`-encoding no longer applies because compatibility is not transitive.
 
 This module provides two verified, kernel-reducible decision and refutation paths:
 
@@ -36,6 +38,14 @@ This module provides two verified, kernel-reducible decision and refutation path
    sharing a candidate target, proved equisatisfiable with `IsCompatibleIsomorphIn` so
    `Cslib.Algorithms.Lean.DPLL.solve` and `Cslib.Logic.PL.CNF.checkLRUP` produce and check LRUP
    refutation certificates.
+
+## Implementation notes
+
+When verifying large families of transformed texts or parameter sweeps via `decide +kernel`,
+batching hundreds of full-text searches into a single kernel reduction can exhaust memory; split
+large sweeps into smaller declarations (for example, a few dozen candidates per theorem) or export
+CNF instances to an external SAT solver and verify LRUP certificates via
+`not_isCompatibleIsomorphIn_of_checkLRUP`.
 
 ## Main definitions
 
@@ -50,13 +60,16 @@ This module provides two verified, kernel-reducible decision and refutation path
 
 ## Main results
 
-* `Cslib.Algorithms.Lean.ParameterizedMatching.isCompatibleIsomorph_eq_iff`: for `compat = Eq`,
-  `IsCompatibleIsomorph Eq pat sub ↔ IsIsomorph pat sub`.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.isCompatibleIsomorph_eq_iff`: for
+  `compat = fun _ => Eq`, `IsCompatibleIsomorph (fun _ => Eq) pat sub ↔ IsIsomorph pat sub`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.hasCompatibleIsomorph_eq_true_iff` and
   `Cslib.Algorithms.Lean.ParameterizedMatching.mem_compatibleIsomorphMatches_iff`: unconditional
   soundness and completeness of candidate-pruned backtracking search.
-* `Cslib.Algorithms.Lean.ParameterizedMatching.no_compatible_injOn_infix_of_eq_nil`: refutation of
-  noisy injective occurrences across all shifts.
+* `Cslib.Algorithms.Lean.ParameterizedMatching.no_compatible_injOn_infix_of_eq_nil`,
+  `Cslib.Algorithms.Lean.ParameterizedMatching.no_compatible_injOn_infix_of_forall₂`, and
+  `Cslib.Algorithms.Lean.ParameterizedMatching.no_injOn_infix_of_forall₂_of_eq_nil`: refutation
+  of noisy and side-constrained injective occurrences across all shifts, including direct bridges
+  from `List.Forall₂ R ct obs`.
 * `Cslib.Algorithms.Lean.ParameterizedMatching.satisfiable_compatibleIsomorphCNF_iff`,
   `Cslib.Algorithms.Lean.ParameterizedMatching.isSat_solve_compatibleIsomorphCNF_iff`, and
   `Cslib.Algorithms.Lean.ParameterizedMatching.not_isCompatibleIsomorphIn_of_checkLRUP`:
@@ -72,54 +85,54 @@ open Std.Tactic.BVDecide (LRAT.IntAction)
 
 /-! ## Specifications and structural laws -/
 
-/-- `pat` matches `sub` up to injective assignment into `dom : List β` under compatibility
-relation `compat : β → γ → Prop`. -/
-def IsCompatibleIsomorphIn {α β γ : Type*} (compat : β → γ → Prop) (dom : List β)
+/-- `pat` matches `sub` up to injective assignment into `dom : List β` under ternary compatibility
+relation `compat : α → β → γ → Prop`. -/
+def IsCompatibleIsomorphIn {α β γ : Type*} (compat : α → β → γ → Prop) (dom : List β)
     (pat : List α) (sub : List γ) : Prop :=
   pat.length = sub.length ∧
     ∃ f : {a : α // a ∈ pat} → β,
       Function.Injective f ∧
       (∀ x : {a : α // a ∈ pat}, f x ∈ dom) ∧
       (∀ (k : ℕ) (hk : k < pat.length) (hsub : k < sub.length),
-        compat (f ⟨pat[k]'hk, List.getElem_mem hk⟩) (sub[k]'hsub))
+        compat (pat[k]'hk) (f ⟨pat[k]'hk, List.getElem_mem hk⟩) (sub[k]'hsub))
 
 /-- Unconstrained compatibility-tolerant isomorph over all of `β`. -/
-def IsCompatibleIsomorph {α β γ : Type*} (compat : β → γ → Prop)
+def IsCompatibleIsomorph {α β γ : Type*} (compat : α → β → γ → Prop)
     (pat : List α) (sub : List γ) : Prop :=
   pat.length = sub.length ∧
     ∃ f : {a : α // a ∈ pat} → β,
       Function.Injective f ∧
       (∀ (k : ℕ) (hk : k < pat.length) (hsub : k < sub.length),
-        compat (f ⟨pat[k]'hk, List.getElem_mem hk⟩) (sub[k]'hsub))
+        compat (pat[k]'hk) (f ⟨pat[k]'hk, List.getElem_mem hk⟩) (sub[k]'hsub))
 
 /-- When `dom` enumerates every element of `β` (for instance `List.finRange n` on `Fin n`),
 `IsCompatibleIsomorphIn` coincides with `IsCompatibleIsomorph`. -/
-theorem isCompatibleIsomorphIn_iff_of_forall_mem {α β γ : Type*} (compat : β → γ → Prop)
+theorem isCompatibleIsomorphIn_iff_of_forall_mem {α β γ : Type*} (compat : α → β → γ → Prop)
     {dom : List β} (hdom : ∀ b : β, b ∈ dom) (pat : List α) (sub : List γ) :
     IsCompatibleIsomorphIn compat dom pat sub ↔ IsCompatibleIsomorph compat pat sub := by
   unfold IsCompatibleIsomorphIn IsCompatibleIsomorph
   exact and_congr_right fun _ => exists_congr fun f => and_congr_right fun _ =>
     ⟨And.right, fun h => ⟨fun x => hdom (f x), h⟩⟩
 
-theorem IsCompatibleIsomorphIn.mono {α β γ : Type*} {compat₁ compat₂ : β → γ → Prop}
-    (himp : ∀ b c, compat₁ b c → compat₂ b c) {dom₁ dom₂ : List β}
+theorem IsCompatibleIsomorphIn.mono {α β γ : Type*} {compat₁ compat₂ : α → β → γ → Prop}
+    (himp : ∀ a b c, compat₁ a b c → compat₂ a b c) {dom₁ dom₂ : List β}
     (hdom : ∀ b ∈ dom₁, b ∈ dom₂) {pat : List α} {sub : List γ}
     (h : IsCompatibleIsomorphIn compat₁ dom₁ pat sub) :
     IsCompatibleIsomorphIn compat₂ dom₂ pat sub := by
   rcases h with ⟨hlen, f, hinj, hfdom, hcomp⟩
   exact ⟨hlen, f, hinj, fun x => hdom _ (hfdom x),
-    fun k hk hsub => himp _ _ (hcomp k hk hsub)⟩
+    fun k hk hsub => himp _ _ _ (hcomp k hk hsub)⟩
 
-theorem IsCompatibleIsomorph.mono {α β γ : Type*} {compat₁ compat₂ : β → γ → Prop}
-    (himp : ∀ b c, compat₁ b c → compat₂ b c) {pat : List α} {sub : List γ}
+theorem IsCompatibleIsomorph.mono {α β γ : Type*} {compat₁ compat₂ : α → β → γ → Prop}
+    (himp : ∀ a b c, compat₁ a b c → compat₂ a b c) {pat : List α} {sub : List γ}
     (h : IsCompatibleIsomorph compat₁ pat sub) :
     IsCompatibleIsomorph compat₂ pat sub := by
   rcases h with ⟨hlen, f, hinj, hcomp⟩
-  exact ⟨hlen, f, hinj, fun k hk hsub => himp _ _ (hcomp k hk hsub)⟩
+  exact ⟨hlen, f, hinj, fun k hk hsub => himp _ _ _ (hcomp k hk hsub)⟩
 
-/-- Under exact equality `Eq`, `IsCompatibleIsomorph` reduces to `IsIsomorph`. -/
+/-- Under exact equality `fun _ => Eq`, `IsCompatibleIsomorph` reduces to `IsIsomorph`. -/
 theorem isCompatibleIsomorph_eq_iff {α β : Type*} (pat : List α) (sub : List β) :
-    IsCompatibleIsomorph Eq pat sub ↔ IsIsomorph pat sub := by
+    IsCompatibleIsomorph (fun _ => Eq) pat sub ↔ IsIsomorph pat sub := by
   constructor
   · rintro ⟨hlen, f, hinj, hcomp⟩
     rw [isIsomorph_iff_exists_equiv]
@@ -165,13 +178,13 @@ theorem isCompatibleIsomorph_eq_iff {α β : Type*} (pat : List α) (sub : List 
 
 /-- A total map `f : α → β` injective on `pat`'s letters and compatible pointwise with `sub`
 witnesses `IsCompatibleIsomorphIn`. -/
-theorem isCompatibleIsomorphIn_of_injOn {α β γ : Type*} {compat : β → γ → Prop}
+theorem isCompatibleIsomorphIn_of_injOn {α β γ : Type*} {compat : α → β → γ → Prop}
     {dom : List β} {pat : List α} {sub : List γ} {f : α → β}
     (hlen : pat.length = sub.length)
     (hinj : Set.InjOn f {a : α | a ∈ pat})
     (hdom : ∀ a ∈ pat, f a ∈ dom)
     (hcomp : ∀ (k : ℕ) (hk : k < pat.length) (hsub : k < sub.length),
-      compat (f (pat[k]'hk)) (sub[k]'hsub)) :
+      compat (pat[k]'hk) (f (pat[k]'hk)) (sub[k]'hsub)) :
     IsCompatibleIsomorphIn compat dom pat sub :=
   ⟨hlen, fun x => f x.val, fun x₁ x₂ h => Subtype.ext (hinj x₁.property x₂.property h),
     fun x => hdom x.val x.property, fun k hk hsub => hcomp k hk hsub⟩
@@ -204,21 +217,21 @@ theorem nodup_dedupFirst {α : Type*} [DecidableEq α] (l : List α) :
     refine List.Nodup.cons ?_ (ih.filter _)
     simp [List.mem_filter]
 
-/-- Check whether assigning pattern symbol `a` to target `b` satisfies `compat b sub[k]` at every
+/-- Check whether assigning pattern symbol `a` to target `b` satisfies `compat a b sub[k]` at every
 position `k` where `pat[k] = a`. -/
-def validTargetFor {α β γ : Type*} [DecidableEq α] (compat : β → γ → Prop)
-    [DecidableRel compat] (pat : List α) (sub : List γ) (a : α) (b : β) : Bool :=
+def validTargetFor {α β γ : Type*} [DecidableEq α] (compat : α → β → γ → Prop)
+    [∀ a b c, Decidable (compat a b c)] (pat : List α) (sub : List γ) (a : α) (b : β) : Bool :=
   (List.range pat.length).all fun k =>
     match pat[k]?, sub[k]? with
-    | some a', some c => !decide (a' = a) || decide (compat b c)
+    | some a', some c => !decide (a' = a) || decide (compat a b c)
     | _, _ => true
 
 theorem validTargetFor_eq_true_iff {α β γ : Type*} [DecidableEq α]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     {pat : List α} {sub : List γ} (hlen : pat.length = sub.length) (a : α) (b : β) :
     validTargetFor compat pat sub a b = true ↔
       ∀ (k : ℕ) (hk : k < pat.length) (hsub : k < sub.length),
-        pat[k]'hk = a → compat b (sub[k]'hsub) := by
+        pat[k]'hk = a → compat a b (sub[k]'hsub) := by
   unfold validTargetFor
   simp only [List.all_eq_true, List.mem_range]
   constructor
@@ -235,8 +248,9 @@ theorem validTargetFor_eq_true_iff {α β γ : Type*} [DecidableEq α]
     · simp only [hka, decide_false, Bool.not_false, Bool.true_or]
 
 /-- Prefiltered candidate list for pattern symbol `a` within `dom`. -/
-def candidatesFor {α β γ : Type*} [DecidableEq α] (compat : β → γ → Prop)
-    [DecidableRel compat] (dom : List β) (pat : List α) (sub : List γ) (a : α) : List β :=
+def candidatesFor {α β γ : Type*} [DecidableEq α] (compat : α → β → γ → Prop)
+    [∀ a b c, Decidable (compat a b c)] (dom : List β) (pat : List α) (sub : List γ)
+    (a : α) : List β :=
   dom.filter (validTargetFor compat pat sub a)
 
 /-- Backtracking search over duplicate-free remaining pattern symbols `rem`, avoiding `used`
@@ -311,13 +325,13 @@ private theorem searchInjAssign_eq_true_iff {α β : Type*} [DecidableEq β]
 
 /-- Executable check for `IsCompatibleIsomorphIn compat dom pat sub`. -/
 def hasCompatibleIsomorph {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (sub : List γ) : Bool :=
   decide (pat.length = sub.length) &&
     searchInjAssign (candidatesFor compat (dedupFirst dom) pat sub) [] (dedupFirst pat)
 
 theorem hasCompatibleIsomorph_eq_true_iff {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (sub : List γ) :
     hasCompatibleIsomorph compat dom pat sub = true ↔
       IsCompatibleIsomorphIn compat dom pat sub := by
@@ -350,20 +364,20 @@ theorem hasCompatibleIsomorph_eq_true_iff {α β γ : Type*} [DecidableEq α] [D
       have harg : (⟨pat[k]'hk, List.getElem_mem hk⟩ : {a // a ∈ pat}) =
           ⟨x.val, mem_dedupFirst.mp x.property⟩ := Subtype.ext hka
       dsimp only [g]
-      rw [← harg]
+      rw [← harg, ← hka]
       exact hf_comp k hk hsub
 
 /-- Return all `0`-indexed shifts `s` where `pat` has a `compat`-tolerant match in `ct` over
 target domain `dom`, in strictly increasing order. -/
 def compatibleIsomorphMatches {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (ct : List γ) : List ℕ :=
   (List.range (ct.length + 1)).filter fun s =>
     decide (s + pat.length ≤ ct.length) &&
       hasCompatibleIsomorph compat dom pat ((ct.drop s).take pat.length)
 
 theorem mem_compatibleIsomorphMatches_iff {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (ct : List γ) (s : ℕ) :
     s ∈ compatibleIsomorphMatches compat dom pat ct ↔
       s + pat.length ≤ ct.length ∧
@@ -373,13 +387,13 @@ theorem mem_compatibleIsomorphMatches_iff {α β γ : Type*} [DecidableEq α] [D
   exact ⟨And.right, fun ⟨hle, hm⟩ => ⟨by omega, hle, hm⟩⟩
 
 theorem pairwise_lt_compatibleIsomorphMatches {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (ct : List γ) :
     (compatibleIsomorphMatches compat dom pat ct).Pairwise (· < ·) :=
   List.pairwise_lt_range.filter _
 
 theorem nodup_compatibleIsomorphMatches {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (ct : List γ) :
     (compatibleIsomorphMatches compat dom pat ct).Nodup :=
   (pairwise_lt_compatibleIsomorphMatches compat dom pat ct).imp fun h => Nat.ne_of_lt h
@@ -388,7 +402,7 @@ theorem nodup_compatibleIsomorphMatches {α β γ : Type*} [DecidableEq α] [Dec
 then no `f : α → β` injective on `pat` with `f '' pat ⊆ dom` can map `pat` to a `compat`-noisy
 window anywhere inside `ct`. -/
 theorem no_compatible_injOn_infix_of_eq_nil {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    {compat : β → γ → Prop} [DecidableRel compat]
+    {compat : α → β → γ → Prop} [∀ a b c, Decidable (compat a b c)]
     {dom : List β} {pat : List α} {ct : List γ}
     (hempty : compatibleIsomorphMatches compat dom pat ct = []) :
     ¬ ∃ (f : α → β) (pre sub suf : List γ),
@@ -397,7 +411,7 @@ theorem no_compatible_injOn_infix_of_eq_nil {α β γ : Type*} [DecidableEq α] 
         ct = pre ++ sub ++ suf ∧
         pat.length = sub.length ∧
         ∀ (k : ℕ) (hk : k < pat.length) (hsub : k < sub.length),
-          compat (f (pat[k]'hk)) (sub[k]'hsub) := by
+          compat (pat[k]'hk) (f (pat[k]'hk)) (sub[k]'hsub) := by
   rintro ⟨f, pre, sub, suf, hinj, hdom, rfl, hlen, hcomp⟩
   have hbound : pre.length + pat.length ≤ (pre ++ sub ++ suf).length := by
     simp only [List.length_append, hlen]
@@ -409,6 +423,70 @@ theorem no_compatible_injOn_infix_of_eq_nil {α β γ : Type*} [DecidableEq α] 
     exact ⟨hbound, isCompatibleIsomorphIn_of_injOn hlen hinj hdom hcomp⟩
   rw [hempty] at hmem
   exact List.not_mem_nil hmem
+
+/-- **Noise- and side-condition-tolerant crib refutation via `List.Forall₂`**: if `ct` is
+pointwise `R`-related to `obs` (`List.Forall₂ R ct obs`), `side a b` and `R b c` imply
+`compat a b c`, and `compatibleIsomorphMatches compat dom pat obs = []` over a complete target
+domain `dom`, then no injective map `f : α → β` satisfying `side` on `pat` realizes `pat.map f`
+as an infix of `ct`. -/
+theorem no_compatible_injOn_infix_of_forall₂ {α β γ : Type*} [DecidableEq α] [DecidableEq β]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
+    {R : β → γ → Prop} {side : α → β → Prop}
+    (hcompat : ∀ a b c, side a b → R b c → compat a b c)
+    {dom : List β} (hdom : ∀ b : β, b ∈ dom)
+    {pat : List α} {ct : List β} {obs : List γ}
+    (hrel : List.Forall₂ R ct obs)
+    (hempty : compatibleIsomorphMatches compat dom pat obs = []) :
+    ¬ ∃ (f : α → β) (pre suf : List β),
+        Set.InjOn f {a : α | a ∈ pat} ∧
+        (∀ a ∈ pat, side a (f a)) ∧
+        ct = pre ++ pat.map f ++ suf := by
+  rintro ⟨f, pre, suf, hinj, hside, hct⟩
+  have hlen_obs : ct.length = obs.length := hrel.length_eq
+  have hbound : pre.length + pat.length ≤ obs.length := by
+    rw [← hlen_obs, hct]
+    simp only [List.length_append, List.length_map]
+    omega
+  have hsub_len : pat.length = ((obs.drop pre.length).take pat.length).length := by
+    simp only [List.length_take, List.length_drop]
+    omega
+  have hmem : pre.length ∈ compatibleIsomorphMatches compat dom pat obs := by
+    rw [mem_compatibleIsomorphMatches_iff]
+    refine ⟨hbound, isCompatibleIsomorphIn_of_injOn hsub_len hinj (fun a _ => hdom (f a))
+      fun k hk hsub => ?_⟩
+    have hct_k : pre.length + k < ct.length := by omega
+    have hobs_k : pre.length + k < obs.length := by omega
+    have hR : R (ct[pre.length + k]'hct_k) (obs[pre.length + k]'hobs_k) :=
+      hrel.get hct_k hobs_k
+    have hct_eq : ct[pre.length + k]'hct_k = f (pat[k]'hk) := by
+      subst hct
+      rw [List.getElem_append_left (by simp only [List.length_append, List.length_map]; omega),
+        List.getElem_append_right (Nat.le_add_right _ _)]
+      simp only [Nat.add_sub_cancel_left, List.getElem_map]
+    have hobs_eq : ((obs.drop pre.length).take pat.length)[k]'hsub =
+        obs[pre.length + k]'hobs_k := by
+      rw [List.getElem_take, List.getElem_drop]
+    rw [hobs_eq]
+    exact hcompat (pat[k]'hk) (f (pat[k]'hk)) (obs[pre.length + k]'hobs_k)
+      (hside _ (List.getElem_mem hk)) (hct_eq ▸ hR)
+  rw [hempty] at hmem
+  exact List.not_mem_nil hmem
+
+/-- **Noise-tolerant crib refutation via `List.Forall₂`**: specializes
+`no_compatible_injOn_infix_of_forall₂` to a pure observation relation `R : β → γ → Prop` with no
+per-letter side condition. -/
+theorem no_injOn_infix_of_forall₂_of_eq_nil {α β γ : Type*} [DecidableEq α] [DecidableEq β]
+    {R : β → γ → Prop} [DecidableRel R]
+    {dom : List β} (hdom : ∀ b : β, b ∈ dom)
+    {pat : List α} {ct : List β} {obs : List γ}
+    (hrel : List.Forall₂ R ct obs)
+    (hempty : compatibleIsomorphMatches (fun _ => R) dom pat obs = []) :
+    ¬ ∃ (f : α → β) (pre suf : List β),
+        Set.InjOn f {a : α | a ∈ pat} ∧
+        ct = pre ++ pat.map f ++ suf := by
+  rintro ⟨f, pre, suf, hinj, hct⟩
+  exact no_compatible_injOn_infix_of_forall₂ (fun _ => R) (side := fun _ _ => True)
+    (fun _ _ _ _ hr => hr) hdom hrel hempty ⟨f, pre, suf, hinj, fun _ _ => trivial, hct⟩
 
 /-! ## Equisatisfiable propositional CNF encoding and LRUP refutation -/
 
@@ -428,7 +506,7 @@ private theorem compatVar_mod {n : ℕ} (i : ℕ) {j : ℕ} (hj : j < n) :
 
 /-- At-least-one compatible target clause for distinct pattern symbol `i < syms.length`. -/
 def compatAtLeastOneClause {α β γ : Type*} [DecidableEq α]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (syms : List α) (dom' : List β) (pat : List α) (sub : List γ) (i : ℕ) : Clause ℕ :=
   match syms[i]? with
   | none => []
@@ -442,7 +520,7 @@ def compatAtLeastOneClause {α β γ : Type*} [DecidableEq α]
 /-- Binary alldifferent clauses forbidding distinct pattern symbols `i₁ < i₂` from sharing target
 `j < dom'.length`. -/
 def compatAllDiffClauses {α β γ : Type*} [DecidableEq α]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (syms : List α) (dom' : List β) (pat : List α) (sub : List γ) : CNF ℕ :=
   (List.range syms.length).flatMap fun i₂ =>
     (List.range i₂).flatMap fun i₁ =>
@@ -455,7 +533,7 @@ def compatAllDiffClauses {α β γ : Type*} [DecidableEq α]
 
 /-- Propositional CNF formula equisatisfiable with `IsCompatibleIsomorphIn compat dom pat sub`. -/
 def compatibleIsomorphCNF {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (sub : List γ) : CNF ℕ :=
   if pat.length = sub.length then
     let syms := dedupFirst pat
@@ -466,7 +544,7 @@ def compatibleIsomorphCNF {α β γ : Type*} [DecidableEq α] [DecidableEq β]
     [[]]
 
 private structure PickedTarget {α β γ : Type*} [DecidableEq α]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (syms : List α) (dom' : List β) (pat : List α) (sub : List γ)
     (σ : ℕ → Bool) (i : ℕ) (hi : i < syms.length) where
   j : ℕ
@@ -477,7 +555,7 @@ private structure PickedTarget {α β γ : Type*} [DecidableEq α]
 /-- **Equisatisfiability of `compatibleIsomorphCNF`**: the generated `CNF ℕ` formula is
 satisfiable if and only if `IsCompatibleIsomorphIn compat dom pat sub` holds. -/
 theorem satisfiable_compatibleIsomorphCNF_iff {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (sub : List γ) :
     (compatibleIsomorphCNF compat dom pat sub).Satisfiable ↔
       IsCompatibleIsomorphIn compat dom pat sub := by
@@ -621,7 +699,7 @@ theorem satisfiable_compatibleIsomorphCNF_iff {α β γ : Type*} [DecidableEq α
           intro k hk hsub hka
           have harg : (⟨pat[k]'hk, List.getElem_mem hk⟩ : {a // a ∈ pat}) = xi :=
             Subtype.ext hka
-          rw [← harg]
+          rw [← harg, ← hka]
           exact hf_comp k hk hsub
         rw [Clause.eval_eq_true_iff]
         refine ⟨(compatVar dom'.length i j, true), ?_, ?_⟩
@@ -665,7 +743,7 @@ theorem satisfiable_compatibleIsomorphCNF_iff {α β γ : Type*} [DecidableEq α
 
 /-- Running `DPLL.solve` on `compatibleIsomorphCNF` decides `IsCompatibleIsomorphIn`. -/
 theorem isSat_solve_compatibleIsomorphCNF_iff {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    (compat : β → γ → Prop) [DecidableRel compat]
+    (compat : α → β → γ → Prop) [∀ a b c, Decidable (compat a b c)]
     (dom : List β) (pat : List α) (sub : List γ) :
     (DPLL.solve (compatibleIsomorphCNF compat dom pat sub)).isSat = true ↔
       IsCompatibleIsomorphIn compat dom pat sub :=
@@ -674,7 +752,7 @@ theorem isSat_solve_compatibleIsomorphCNF_iff {α β γ : Type*} [DecidableEq α
 /-- Any LRUP certificate accepted by `CNF.checkLRUP` on `compatibleIsomorphCNF` refutes
 `IsCompatibleIsomorphIn`. -/
 theorem not_isCompatibleIsomorphIn_of_checkLRUP {α β γ : Type*} [DecidableEq α] [DecidableEq β]
-    {compat : β → γ → Prop} [DecidableRel compat]
+    {compat : α → β → γ → Prop} [∀ a b c, Decidable (compat a b c)]
     {dom : List β} {pat : List α} {sub : List γ} {cert : Array LRAT.IntAction}
     (hcert : (compatibleIsomorphCNF compat dom pat sub).checkLRUP cert = true) :
     ¬ IsCompatibleIsomorphIn compat dom pat sub :=
@@ -694,19 +772,42 @@ private instance : DecidableRel near8 := fun b c =>
 -- via `A ↦ 0, B ↦ 4` (`near8 0 1`).
 private example :
     isomorphMatchesList ['A', 'B', 'A'] ([0, 4, 1] : List (Fin 8)) = [] ∧
-      compatibleIsomorphMatches near8 (List.finRange 8) ['A', 'B', 'A'] [0, 4, 1] = [0] :=
+      compatibleIsomorphMatches (fun _ => near8) (List.finRange 8) ['A', 'B', 'A'] [0, 4, 1] =
+        [0] :=
   ⟨by rw [isomorphMatchesList_eq_filter_range]; decide, by decide⟩
+
+-- Per-letter side condition + `List.Forall₂` bridge: requiring `'A'` to map to `≥ 4` rules out
+-- the common `near8` neighbors `{7, 0, 1} ∩ {0, 1, 2} = {0, 1}` of `0` and `1`, refuting
+-- `['A', 'B', 'A']` in one line even though `near8` alone matched at shift 0 above.
+private example {ct : List (Fin 8)} (hrel : List.Forall₂ near8 ct [0, 4, 1]) :
+    ¬ ∃ (f : Char → Fin 8) (pre suf : List (Fin 8)),
+      Set.InjOn f {a : Char | a ∈ ['A', 'B', 'A']} ∧
+      (∀ a ∈ ['A', 'B', 'A'], (a = 'A' → 4 ≤ (f a).val)) ∧
+      ct = pre ++ ['A', 'B', 'A'].map f ++ suf :=
+  no_compatible_injOn_infix_of_forall₂
+    (fun a b c => (a = 'A' → 4 ≤ b.val) ∧ near8 b c)
+    (fun _ _ _ hs hr => ⟨hs, hr⟩) List.mem_finRange hrel (by decide)
+
+-- Pure-observation `List.Forall₂` refutation one-liner (no side condition): `['A', 'A']` cannot
+-- occur in any `near8`-noisy realization of `[0, 4]`.
+private example {ct : List (Fin 8)} (hrel : List.Forall₂ near8 ct [0, 4]) :
+    ¬ ∃ (f : Char → Fin 8) (pre suf : List (Fin 8)),
+      Set.InjOn f {a : Char | a ∈ ['A', 'A']} ∧
+      ct = pre ++ ['A', 'A'].map f ++ suf :=
+  no_injOn_infix_of_forall₂_of_eq_nil List.mem_finRange hrel (by decide)
 
 -- Non-trivial pigeonhole CNF/LRUP refutation: 4 distinct letters `['A', 'B', 'C', 'D']` against
 -- `[0, 0, 0, 0]` under `near8`, where every letter has 3 valid candidates `{7, 0, 1}` (no empty
 -- unary domain) yet DPLL produces a multi-step LRUP certificate accepted by `checkLRUP`.
 private example :
-    ¬ IsCompatibleIsomorph near8 ['A', 'B', 'C', 'D'] ([0, 0, 0, 0] : List (Fin 8)) := by
-  rw [← isCompatibleIsomorphIn_iff_of_forall_mem near8 List.mem_finRange]
-  let φ := compatibleIsomorphCNF near8 (List.finRange 8) ['A', 'B', 'C', 'D'] [0, 0, 0, 0]
+    ¬ IsCompatibleIsomorph (fun _ => near8) ['A', 'B', 'C', 'D']
+      ([0, 0, 0, 0] : List (Fin 8)) := by
+  rw [← isCompatibleIsomorphIn_iff_of_forall_mem (fun _ => near8) List.mem_finRange]
+  let φ := compatibleIsomorphCNF (fun _ => near8) (List.finRange 8) ['A', 'B', 'C', 'D']
+    [0, 0, 0, 0]
   have hunsat : (DPLL.solve φ).isSat = false := by decide
   intro h
-  have hsat := (isSat_solve_compatibleIsomorphCNF_iff near8 (List.finRange 8)
+  have hsat := (isSat_solve_compatibleIsomorphCNF_iff (fun _ => near8) (List.finRange 8)
     ['A', 'B', 'C', 'D'] [0, 0, 0, 0]).mpr h
   rw [hunsat] at hsat
   cases hsat

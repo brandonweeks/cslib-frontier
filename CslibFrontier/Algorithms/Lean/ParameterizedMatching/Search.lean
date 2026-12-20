@@ -34,6 +34,9 @@ with `pi[q] = pBorderLen p.toList (q + 1)`.
 * **Scope:** establishes functional soundness, completeness, strict output ordering, agreement
   with `KMP.kmpMatchesList` on static words, and pure-parameter ("isomorph") crib refutation;
   makes no machine-level running-time claim.
+* **Kernel evaluation:** for large family-wide refutations (hundreds of transformed texts checked
+  via `decide +kernel` through `isomorphMatchesList_eq_filter_range`), split checks into smaller
+  declarations (e.g. ~50–100 texts per theorem) to avoid excessive kernel memory consumption.
 
 ## Main definitions
 
