@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Data.Code.Basic
-public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
+public import CslibFrontier.Foundations.Data.Code.CoordinateErasures
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -17,9 +17,7 @@ import CslibFrontier.Foundations.Analysis.SpecialFunctions.Logb
 import CslibFrontier.Foundations.Data.BitString.Parity.Complete
 import CslibFrontier.Foundations.Data.Code.ErasureDistance
 import CslibFrontier.Foundations.Data.Hamming
-import Mathlib.Data.Fintype.BigOperators
 import Mathlib.FieldTheory.Finiteness
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -236,23 +234,6 @@ end KerBounds
 
 section ExtendAndShorten
 
-/-- Extending a word `z : κ → M` by zero outside the image of an embedding `emb : κ ↪ ι`. -/
-noncomputable def extend {κ ι M : Type*} [Zero M]
-    (emb : κ ↪ ι) (z : κ → M) : ι → M :=
-  Function.extend emb z 0
-
-/-- Extension agrees with `z` on the retained coordinates. -/
-@[simp]
-theorem extend_emb {κ ι M : Type*} [Zero M]
-    (emb : κ ↪ ι) (z : κ → M) (j : κ) : extend emb z (emb j) = z j :=
-  emb.injective.extend_apply z 0 j
-
-/-- Extension vanishes outside the image of `emb`. -/
-theorem extend_of_notMem {κ ι M : Type*} [Zero M]
-    (emb : κ ↪ ι) (z : κ → M) {i : ι} (hi : ∀ j, emb j ≠ i) : extend emb z i = 0 :=
-  by simpa only [extend, Pi.zero_apply] using
-    Function.extend_apply' (f := emb) z 0 i (not_exists.2 hi)
-
 /-- Finite-sum representation of `extend emb z` as an indicator sum over `emb`. -/
 theorem extend_eq_sum {κ ι M : Type*} [Fintype κ] [DecidableEq ι] [AddCommMonoid M]
     (emb : κ ↪ ι) (z : κ → M) (i : ι) :
@@ -265,11 +246,6 @@ theorem extend_eq_sum {κ ι M : Type*} [Fintype κ] [DecidableEq ι] [AddCommMo
   · push Not at h
     simp [extend_of_notMem emb z h, h]
 
-/-- Zero-extension along an embedding is injective. -/
-theorem extend_injective {κ ι M : Type*} [Zero M]
-    (emb : κ ↪ ι) : Function.Injective (extend (M := M) emb) := fun z₁ z₂ h =>
-  funext fun j => by simpa only [extend_emb] using congrFun h (emb j)
-
 /-- Zero-extension as an `R`-linear map `(κ → M) →ₗ[R] (ι → M)`. -/
 noncomputable def extendLinearMap {κ ι : Type*} (R M : Type*)
     [Semiring R] [AddCommMonoid M] [Module R M] (emb : κ ↪ ι) : (κ → M) →ₗ[R] (ι → M) :=
@@ -280,23 +256,9 @@ noncomputable def extendLinearMap {κ ι : Type*} (R M : Type*)
 theorem extendLinearMap_apply {κ ι : Type*} (R M : Type*)
     [Semiring R] [AddCommMonoid M] [Module R M] (emb : κ ↪ ι) (z : κ → M) :
     extendLinearMap R M emb z = extend emb z := by
+  rw [extend_eq]
   ext i
   exact Function.ExtendByZero.linearMap_apply R M emb z i
-
-/-- Extending both words by zero just transports the unerased disagreements along
-the embedding. In particular, the padded positions create no errors. -/
-theorem disagreementsOutside_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
-    [DecidableEq κ] [DecidableEq ι] [Zero M] [DecidableEq M]
-    (emb : κ ↪ ι) (E : Finset κ) (w x : κ → M) :
-    disagreementsOutside (E.map emb) (extend emb w) (extend emb x) =
-      (disagreementsOutside E w x).map emb := by
-  open Finset in
-  ext i
-  by_cases h : ∃ j, emb j = i
-  · obtain ⟨j, rfl⟩ := h
-    simp [disagreementsOutside, mem_map']
-  simp [disagreementsOutside, extend_of_notMem emb _ (not_exists.mp h), mem_map,
-    not_exists.mp h]
 
 /-- Zero-extension preserves Hamming distance for any pointed alphabet. -/
 theorem hammingDist_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
@@ -310,7 +272,7 @@ theorem hammingDist_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
 theorem hammingNorm_extend {κ ι M : Type*} [Fintype κ] [Fintype ι]
     [Zero M] [DecidableEq M] (emb : κ ↪ ι) (z : κ → M) :
     hammingNorm (extend emb z) = hammingNorm z := by
-  have hz : extend emb (0 : κ → M) = 0 := by simp [extend]
+  have hz : extend emb (0 : κ → M) = 0 := by simp [extend_eq]
   simpa only [hz, hammingDist_zero_right] using hammingDist_extend emb z 0
 
 /-- Puncturing a code `C` along coordinate map `emb : κ → ι`: restricting words to `emb`. -/
