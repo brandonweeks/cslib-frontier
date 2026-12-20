@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.DedekindFrobenius
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.KummerAndArtinSchreier
 import CslibFrontier.Foundations.FieldTheory.Finite.FrobeniusRoots
-import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Data.Nat.Prime.Int
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.GroupTheory.Perm.Closure
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple

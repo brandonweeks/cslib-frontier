@@ -241,10 +241,10 @@ private theorem frobenius_orbit_poly_props {p r : ℕ} [Fact p.Prime] (hr : 1 �
       injOn_pow_card_pow hPz_irr hz_root hi hj (by simpa only [hcard_F₀] using heq)
   -- Phase 2: over the closure `P_z` is the orbit polynomial `Q_z`.
   let Q_z : K_alg[X] := ∏ j ∈ range d_z, (X - C (z ^ (q ^ j)))
+  have hroots : (P_z.map ι₀).roots = (Multiset.range d_z).map fun j => z ^ q ^ j := by
+    rw [← hcard_F₀]
+    exact aroots_eq_map_pow_card_pow hPz_irr hz_root
   have hPz_map : P_z.map ι₀ = Q_z := by
-    have hroots : (P_z.map ι₀).roots = (Multiset.range d_z).map fun j => z ^ q ^ j := by
-      rw [← hcard_F₀]
-      exact aroots_eq_map_pow_card_pow hPz_irr hz_root
     rw [(IsAlgClosed.splits (P_z.map ι₀)).eq_prod_roots_of_monic (hPz_mon.map ι₀), hroots,
       Multiset.map_map]
     rfl
@@ -260,9 +260,8 @@ private theorem frobenius_orbit_poly_props {p r : ℕ} [Fact p.Prime] (hr : 1 �
         fun hz0 => ⟨0, hd_pos, by rw [hz0, pow_zero, pow_one]⟩⟩
     rw [← map_eq_zero_iff ι₀ ι₀.injective, hmap0, hQ0]
   have hQz_roots : Q_z.roots = (range d_z).val.map (fun j => z ^ (q ^ j)) := by
-    dsimp only [Q_z]
-    rw [roots_prod _ _ hQz_mon.ne_zero]
-    simp only [roots_X_sub_C, Multiset.bind_singleton]
+    rw [← hPz_map, hroots]
+    rfl
   have hQz_nodup : Q_z.roots.Nodup := by
     rw [hQz_roots, Multiset.nodup_map_iff_inj_on (range d_z).nodup]
     intro i hi j hj heq
