@@ -26,7 +26,11 @@ register_result "cyclic-hamming-parameters" where
     Cslib.Code.three_le_minDist_cyclicCodeOfGen_minpoly_iff,
     Cslib.Code.cyclicHamming_parameters
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-cyclic-hamming-source-1 (Codex GPT-6, authoring \
+    fleet) checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected reprint \
+    2007, pp. 244 and 253–254. See \
+    https://github.com/brandonweeks/cslib-frontier/commit/ae2fbaac88f6079215f99ccb1a7b763388af2833"
   scope := "For an element of positive order n over the field of q elements the code of \
     multiples of its minimal polynomial has distance at least three iff n and q - \
     1 are coprime. For extension degree m > 1 and n(q - 1) = q^m - 1, coprimality \
