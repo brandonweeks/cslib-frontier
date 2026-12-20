@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Basic
 import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 import Batteries.Data.Vector.Lemmas
-import Mathlib.LinearAlgebra.Lagrange
 
 /-!
 # Executable systematic words in a prescribed order of roots of unity
