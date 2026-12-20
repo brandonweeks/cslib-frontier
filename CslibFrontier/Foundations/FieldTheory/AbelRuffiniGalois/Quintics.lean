@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.DedekindFrobenius
 import CslibFrontier.Foundations.FieldTheory.AbelRuffiniGalois.KummerAndArtinSchreier
 import CslibFrontier.Foundations.FieldTheory.Finite.FrobeniusRoots
+import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.GroupTheory.Perm.Closure
@@ -120,18 +121,6 @@ structure QuinticGaloisUnsolvability : Prop where
   /-- `X ^ 5 - X - 1` is not solvable by radicals over `ℚ`. -/
   not_isSolvableByRadicals : ¬ IsSolvableByRadicals ℚ quinticPoly
 
-private theorem exists_factor_pair_of_not_irreducible {K : Type*} [Field K] {f : Polynomial K}
-    (hdeg : 2 ≤ f.natDegree) (hnot : ¬ Irreducible f) :
-    ∃ g h : Polynomial K, f = g * h ∧
-      1 ≤ g.natDegree ∧ g.natDegree < f.natDegree ∧ g.natDegree + h.natDegree = f.natDegree := by
-  obtain ⟨g, hg_mon, ⟨h, hh⟩, hg1, hg_lt⟩ := exists_monic_dvd_of_not_irreducible hdeg hnot
-  have hh_ne : h ≠ 0 := fun h0 => by
-    rw [hh, h0, mul_zero, Polynomial.natDegree_zero] at hdeg
-    omega
-  have hsum : g.natDegree + h.natDegree = f.natDegree := by
-    rw [hh, Polynomial.natDegree_mul hg_mon.ne_zero hh_ne]
-  exact ⟨g, h, hh, hg1, hg_lt, hsum⟩
-
 section QuinticConcreteHelpers
 
 private theorem quinticIntPoly_monic : quinticIntPoly.Monic := by
@@ -206,31 +195,18 @@ private theorem quinticIntPoly_discr : quinticIntPoly.discr = 2869 := by
 private theorem irreducible_mod2_quad :
     Irreducible (Polynomial.X ^ 2 + Polynomial.X + 1 : Polynomial (ZMod 2)) := by
   have hno : ∀ x : ZMod 2, x ^ 2 + x + 1 ≠ 0 := by decide
-  have : Fact (Nat.Prime 2) := ⟨by decide⟩
   have hdeg : (Polynomial.X ^ 2 + Polynomial.X + 1 : Polynomial (ZMod 2)).natDegree = 2 := by
     compute_degree!
-  by_contra hnot
-  obtain ⟨g, -, hg_dvd, hg1, hg_lt⟩ := exists_monic_dvd_of_not_irreducible (by omega) hnot
-  obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one (by omega : g.natDegree = 1)
-  exact hno r (by simpa [Polynomial.IsRoot] using hr.dvd hg_dvd)
+  apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot (by rw [hdeg]; decide)
+  simpa [Polynomial.IsRoot] using hno
 
 private theorem irreducible_mod2_cubic :
     Irreducible (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)) := by
   have hno : ∀ x : ZMod 2, x ^ 3 + x ^ 2 + 1 ≠ 0 := by decide
-  have : Fact (Nat.Prime 2) := ⟨by decide⟩
   have hdeg : (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)).natDegree = 3 := by
     compute_degree!
-  by_contra hnot
-  obtain ⟨g, h, hh, hg1, hg_lt, hsum⟩ :=
-    exists_factor_pair_of_not_irreducible (by omega) hnot
-  have hex_lin : ∃ u : Polynomial (ZMod 2), u.natDegree = 1 ∧
-      u ∣ (Polynomial.X ^ 3 + Polynomial.X ^ 2 + 1 : Polynomial (ZMod 2)) := by
-    by_cases hg_eq1 : g.natDegree = 1
-    · exact ⟨g, hg_eq1, ⟨h, hh⟩⟩
-    · exact ⟨h, by omega, ⟨g, by rw [hh, mul_comm]⟩⟩
-  obtain ⟨u, hu1, hu_dvd⟩ := hex_lin
-  obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one hu1
-  exact hno r (by simpa [Polynomial.IsRoot] using hr.dvd hu_dvd)
+  apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot (by rw [hdeg]; decide)
+  simpa [Polynomial.IsRoot] using hno
 
 private theorem irreducible_mod3_quintic :
     Irreducible (quinticIntPoly.map (Int.castRingHom (ZMod 3))) := by
@@ -245,24 +221,19 @@ private theorem irreducible_mod3_quintic :
     rw [hf3_eq] at hx
     exact hno3 x (by simpa [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
       Polynomial.eval_one] using hx)
-  -- Any reducible factor of degree `≤ 2` has degree `2` and is irreducible (no roots in `𝔽_3`).
-  by_contra hnot
-  obtain ⟨g, h, hh, hg1, hg_lt, hsum⟩ :=
-    exists_factor_pair_of_not_irreducible (by omega) hnot
-  have hex_le2 : ∃ u : Polynomial (ZMod 3), 1 ≤ u.natDegree ∧ u.natDegree ≤ 2 ∧ u ∣ f3 := by
-    by_cases hle2 : g.natDegree ≤ 2
-    · exact ⟨g, hg1, hle2, ⟨h, hh⟩⟩
-    · exact ⟨h, by omega, by omega, ⟨g, by rw [hh, mul_comm]⟩⟩
-  obtain ⟨u, hu1, hu2, hu_dvd⟩ := hex_le2
-  have hu_ne1 : u.natDegree ≠ 1 := fun hd1 => by
-    obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one hd1
+  -- A proper factor of degree at most two has no root in 𝔽₃, so it is quadratic.
+  have hpos : 0 < f3.natDegree := by omega
+  apply (Polynomial.irreducible_iff_lt_natDegree_lt (Polynomial.ne_zero_of_natDegree_gt hpos)
+    (Polynomial.not_isUnit_of_natDegree_pos _ hpos)).mpr
+  intro u _ hu hu_dvd
+  rw [Finset.mem_Ioc, hf3_deg] at hu
+  have hu_deg2 : u.natDegree = 2 := by
+    by_contra h
+    obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one (by omega : u.natDegree = 1)
     exact hno_root r (hr.dvd hu_dvd)
-  have hu_deg2 : u.natDegree = 2 := by omega
-  have hu_irr : Irreducible u := by
-    by_contra hu_not
-    obtain ⟨v, -, hv_dvd, hv1, hv_lt⟩ := exists_monic_dvd_of_not_irreducible (by omega) hu_not
-    obtain ⟨r, hr⟩ := Polynomial.exists_root_of_natDegree_eq_one (by omega : v.natDegree = 1)
-    exact hno_root r (hr.dvd (hv_dvd.trans hu_dvd))
+  have hu_irr : Irreducible u :=
+    Polynomial.irreducible_of_degree_le_three_of_not_isRoot (by rw [hu_deg2]; decide)
+      fun r hr => hno_root r (hr.dvd hu_dvd)
   -- A root `x` of `u` lies in `𝔽_9 = AdjoinRoot u`, where `x^9 = x` contradicts `x^5 = x + 1`.
   have : Fact (Irreducible u) := ⟨hu_irr⟩
   let F9 := AdjoinRoot u

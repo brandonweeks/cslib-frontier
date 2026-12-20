@@ -236,9 +236,6 @@ private theorem frobenius_orbit_poly_props {p r : ℕ} [Fact p.Prime] (hr : 1 �
   have hd_iff : ∀ m : ℕ, 1 ≤ m → (z ^ ((p ^ r) ^ m) = z ↔ d_z ∣ m) := fun m _ => by
     rw [← hq_def, ← hcard_F₀]
     exact pow_card_pow_eq_self_iff hPz_irr hz_root
-  have horb_inj : ∀ i < d_z, ∀ j < d_z, z ^ (q ^ i) = z ^ (q ^ j) → i = j :=
-    fun i hi j hj heq =>
-      injOn_pow_card_pow hPz_irr hz_root hi hj (by simpa only [hcard_F₀] using heq)
   -- Phase 2: over the closure `P_z` is the orbit polynomial `Q_z`.
   let Q_z : K_alg[X] := ∏ j ∈ range d_z, (X - C (z ^ (q ^ j)))
   have hroots : (P_z.map ι₀).roots = (Multiset.range d_z).map fun j => z ^ q ^ j := by
@@ -248,24 +245,14 @@ private theorem frobenius_orbit_poly_props {p r : ℕ} [Fact p.Prime] (hr : 1 �
     rw [(IsAlgClosed.splits (P_z.map ι₀)).eq_prod_roots_of_monic (hPz_mon.map ι₀), hroots,
       Multiset.map_map]
     rfl
-  have hQz_mon : Q_z.Monic := monic_prod_of_monic _ _ fun j _ => monic_X_sub_C _
-  have hPz_c0 : P_z.coeff 0 = 0 ↔ z = 0 := by
-    have hmap0 : ι₀ (P_z.coeff 0) = Q_z.coeff 0 := by rw [← coeff_map, hPz_map]
-    have hQ0 : Q_z.coeff 0 = 0 ↔ z = 0 := by
-      rw [coeff_zero_eq_eval_zero]
-      dsimp only [Q_z]
-      rw [eval_prod, prod_eq_zero_iff]
-      simp only [mem_range, eval_sub, eval_X, eval_C, zero_sub, neg_eq_zero]
-      exact ⟨fun ⟨j, _, hj0⟩ => eq_zero_of_pow_eq_zero hj0,
-        fun hz0 => ⟨0, hd_pos, by rw [hz0, pow_zero, pow_one]⟩⟩
-    rw [← map_eq_zero_iff ι₀ ι₀.injective, hmap0, hQ0]
+  have hQz_mon : Q_z.Monic := hPz_map ▸ hPz_mon.map ι₀
+  have hPz_c0 : P_z.coeff 0 = 0 ↔ z = 0 := minpoly.coeff_zero_eq_zero hz_int
   have hQz_roots : Q_z.roots = (range d_z).val.map (fun j => z ^ (q ^ j)) := by
     rw [← hPz_map, hroots]
     rfl
   have hQz_nodup : Q_z.roots.Nodup := by
-    rw [hQz_roots, Multiset.nodup_map_iff_inj_on (range d_z).nodup]
-    intro i hi j hj heq
-    exact horb_inj i (mem_range.mp hi) j (mem_range.mp hj) heq
+    rw [← hPz_map]
+    exact nodup_roots (show P_z.Separable from Algebra.IsSeparable.isSeparable F₀ z).map
   have hPz_map_pr : P_z.map ι₀ = (∏ j ∈ range d_z, (X - C (z ^ ((p ^ r) ^ j)))) :=
     hq_def ▸ hPz_map
   -- Phase 3: characterize `P_z ^ k ∣ g` by the root multiplicity of `z` in `g.map ι₀`.
