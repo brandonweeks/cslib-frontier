@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicCodes
 import CslibFrontier.Foundations.Data.List.OfFnPositions
+import CslibFrontier.Tactic.FinIndex
 
 /-!
 # Systematic cyclic encoding by a feedback shift register
@@ -211,17 +212,14 @@ variable [Ring F] (taps : Fin r → F)
 theorem encodeTransmission_zero (m : Fin k → F)
     (i : Fin n) (hi : i.val < n - (k + r)) :
     encodeTransmission n taps m i = 0 :=
-  encode_zero_of_le _ _ i.rev (by rw [Fin.val_rev]; omega)
+  encode_zero_of_le _ _ i.rev (by fin_index)
 
 /-- In descending coefficient order the systematic block follows the known leading zeros. -/
 theorem encodeTransmission_systematic (m : Fin k → F)
     (fits : k + r ≤ n) (i : Fin k) :
     encodeTransmission n taps m ⟨n - (k + r) + i.val, by omega⟩ = m i := by
   have pos : (⟨n - (k + r) + i.val, by omega⟩ : Fin n).rev =
-      (⟨i.rev.val + r, by omega⟩ : Fin n) := by
-    ext
-    simp only [Fin.val_rev]
-    omega
+      (⟨i.rev.val + r, by omega⟩ : Fin n) := by fin_index
   rw [encodeTransmission, Function.comp_apply, pos, encode_systematic _ _ fits i.rev,
     Function.comp_apply, Fin.rev_rev]
 
@@ -237,10 +235,7 @@ theorem encodeTransmission_parity (m : Fin k → F)
     (hr : r ≤ n) (i : Fin r) :
     encodeTransmission n taps m ⟨n - r + i.val, by omega⟩ =
       (List.ofFn m).foldl (step taps) 0 i.rev := by
-  have pos : (⟨n - r + i.val, by omega⟩ : Fin n).rev = Fin.castLE hr i.rev := by
-    ext
-    simp only [Fin.val_rev, Fin.val_castLE]
-    omega
+  have pos : (⟨n - r + i.val, by omega⟩ : Fin n).rev = Fin.castLE hr i.rev := by fin_index
   rw [encodeTransmission, Function.comp_apply, pos]
   rw [encode, dite_eq_left (show (Fin.castLE hr i.rev).val < r from i.rev.isLt), parity_eq_foldl]
   simp only [Cslib.ForMathlib.List.reverse_ofFn, Function.comp_apply, Fin.rev_rev]
@@ -262,9 +257,9 @@ theorem ofFn_encodeTransmission (m : Fin k → F)
     · rw [List.getElem_replicate, encodeTransmission_zero taps m _ (by dsimp; omega)]
     · rw [← encodeTransmission_systematic taps m fits]
       congr 1
-      exact Fin.ext (by dsimp; omega)
+      fin_index
   · rw [← encodeTransmission_parity taps m (by omega : r ≤ n)]
     congr 1
-    exact Fin.ext (by dsimp; omega)
+    fin_index
 
 end Cslib.Code.SystematicCyclic
