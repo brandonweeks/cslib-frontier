@@ -77,11 +77,12 @@ register_result "cyclic-generator" where
     Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_iff_existsUnique_monic_gen,
     Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_cyclicCodeOfGen
   ]
-  review := .agentReviewed
-  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
-    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
-    pp. 242–247 and p. 256. Source comparison at \
-    https://github.com/cslib-community/cslib-frontier/pull/19133#issuecomment-7882150456"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-source-edemaine-19133 checked Roth, Introduction to Coding \
+    Theory, Cambridge 2006, corrected reprint 2007, printed \
+    pp. 242–247 and p. 256. Verified rotation, polynomial closure, monic uniqueness, \
+    divisibility and the cyclicity part of Problem 8.1. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19133#pullrequestreview-6428917538"
   scope := "In ascending coefficient order, rotation multiplies by X modulo Xⁿ − 1. \
     Over any field a nonzero cyclic code has exactly one monic membership generator. \
     The rotation identity includes the empty word. Proposition 8.2 states that the monic \
@@ -100,11 +101,12 @@ register_result "cyclic-dual-generator" where
   theorems := [
     Cslib.Code.BerlekampMasseyBCHForney.cyclicDualSubmodule_eq_reciprocal
   ]
-  review := .agentReviewed
-  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
-    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
-    pp. 242–247 and p. 256. Source comparison at \
-    https://github.com/cslib-community/cslib-frontier/pull/19133#issuecomment-7882150456"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-source-edemaine-19133 checked Roth, Introduction to Coding \
+    Theory, Cambridge 2006, corrected reprint 2007, printed \
+    pp. 242–247. Verified Corollary 8.4 for the ordinary dot-product dual, including \
+    the normalization of the reciprocal check polynomial. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19133#pullrequestreview-6428917538"
   scope := "In positive length over any field, for monic g dividing Xⁿ − 1, reverse the \
     check polynomial h and divide by h(0). This gives a monic divisor of degree n − deg g \
     that generates the ordinary dot-product dual. The divisor and dimension results give \
