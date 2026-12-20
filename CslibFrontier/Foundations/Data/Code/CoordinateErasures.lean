@@ -60,8 +60,8 @@ theorem extend_of_notMem {κ ι M : Type*} [Zero M]
 
 /-- Zero-extension along an embedding is injective. -/
 theorem extend_injective {κ ι M : Type*} [Zero M]
-    (emb : κ ↪ ι) : Function.Injective (extend (M := M) emb) := fun z₁ z₂ h =>
-  funext fun j => by simpa only [extend_emb] using congrFun h (emb j)
+    (emb : κ ↪ ι) : Function.Injective (extend (M := M) emb) :=
+  Function.extend_injective emb.injective (0 : ι → M)
 
 open Finset
 
