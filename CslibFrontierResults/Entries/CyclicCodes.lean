@@ -27,10 +27,11 @@ register_result "cyclic-generator-matrix" where
     Cslib.Code.BerlekampMasseyBCHForney.finrank_cyclicCodeOfGen
   ]
   review := .agentReviewed
-  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) read \
-    Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 2, pp. 26–29 and Ch. 8, \
-    pp. 242–247. Checked the ascending coefficient order, row-vector encoding and dimension \
-    relation between (8.2) and (8.3). See the source check at \
+  reviewNote := "Independent Codex GPT-6 agents within the authoring fleet checked Roth, \
+    Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, Ch. 2, pp. 26–29 \
+    and Ch. 8, pp. 242–247. Agent codex-parity-source-1 verified coefficient order, encoding \
+    and dimension in (8.2)–(8.3). Agent codex-generator-source-5 rechecked all four statements \
+    including the semiring range and integral-domain dimension generalizations. See \
     https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
   scope := "Multiplication by the shifted rows computes ordinary polynomial multiplication \
     over a semiring. The code of multiples of g is defined over a commutative semiring. \
