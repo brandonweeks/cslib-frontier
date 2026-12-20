@@ -22,11 +22,12 @@ register_result "finite-field-minpoly-range" where
   theorems := [Cslib.mem_range_minpoly_iff]
   review := .agentReviewed
   reviewNote := "Independent agent codex-minpoly-source-1 (Codex GPT-6, separate context within \
-    the authoring fleet) read Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 7, \
-    doi 10.1017/CBO9780511808968.008, pp. 218–223, 228–229 and 240. Compared Proposition 7.9 \
-    with the range equivalence and checked the minimal polynomial convention on pp. 219–221. \
-    Evidence in the commit message at \
-    https://github.com/brandonweeks/cslib-frontier/commit/a37575f5b966341e76e3a72f22a8c6e706f639aa"
+    the authoring fleet) read Roth, Introduction to Coding Theory, Cambridge 2006, corrected \
+    reprint 2007, Ch. 7, doi 10.1017/CBO9780511808968.008, pp. 218–223, 228–229 and 240. \
+    Compared Proposition 7.9 with the equivalence and checked the minimal polynomial \
+    convention on pp. 219–221. \
+    Independent source check at \
+    https://github.com/cslib-community/cslib-frontier/pull/18930#issuecomment-7877980293"
   scope := "For a finite field L over F and any polynomial p over F, some element of L has \
     minimal polynomial p exactly when p is monic and irreducible and its degree divides \
     [L : F]. Finiteness of L implies that F is finite and the extension degree is positive. \
