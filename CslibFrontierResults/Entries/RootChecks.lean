@@ -31,7 +31,11 @@ register_result "cyclic-root-generator" where
     Cslib.Code.natDegree_rootGenerator,
     Cslib.Code.natDegree_rootGenerator_le
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-root-checks-source-1 (Codex GPT-6, authoring fleet) \
+    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, \
+    printed pp. 248–250. See the statement comparison at \
+    https://github.com/brandonweeks/cslib-frontier/commit/b858b5973e51b5021d5afa36297cc158a62d5036"
   scope := "For any field extension, the product of distinct minimal polynomials \
     tests vanishing on a finite set of roots. It recovers any monic separable \
     polynomial splitting there from its roots. For n-th roots of unity this \
@@ -52,7 +56,11 @@ register_result "cyclic-root-checks" where
     Cslib.Code.parityCheckCode_rootParityCheck,
     Cslib.Code.rank_rootParityCheck
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-root-checks-source-1 (Codex GPT-6, authoring fleet) \
+    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected reprint 2007, \
+    printed pp. 248–250. See the statement comparison at \
+    https://github.com/brandonweeks/cslib-frontier/commit/b858b5973e51b5021d5afa36297cc158a62d5036"
   scope := "Expanding power checks in a basis cuts out precisely the multiples of \
     the product of distinct minimal polynomials over any field extension. For roots of \
     unity of order dividing n, the code is cyclic. For an algebraic extension the \
