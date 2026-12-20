@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
