@@ -18,6 +18,8 @@ register_result "weakly-symmetric-channel-capacity" where
   title := "Uniform input achieves the capacity of a weakly symmetric channel"
   topic := "probability"
   sources := [
+    { paper := CoverThomas2006, theorem := "Theorem 7.2.1",
+      locator := "2nd edition, §7.2, pp. 190–191, equation (7.25)" },
     { paper := Shannon1948, theorem := "Capacity formula for symmetric transition matrices",
       locator := "Part II, §16, corrected reprint p. 26, final display" }
   ]
@@ -25,10 +27,12 @@ register_result "weakly-symmetric-channel-capacity" where
     Cslib.Probability.PMF.infoCapacity_of_isWeaklySymmetric,
     Cslib.Probability.PMF.IsWeaklySymmetric.mutualInfo_uniform
   ]
-  review := .agentReviewed
-  reviewNote := "Non-author Codex agent codex-capacity-1 checked the weakly symmetric \
-    generalization against CoverThomas2006, 2nd edition, §7.2, pp. 190–191, (7.25). \
-    The outside agent src-comm-19082 verified Shannon’s symmetric case only \
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-src-19082 verified the weak symmetry definition, the \
+    capacity formula and uniform attainment against CoverThomas2006 pp. 190–191, (7.25) at \
+    7dfa96f21f \
+    (https://github.com/cslib-community/cslib-frontier/pull/19082#pullrequestreview-6428650139). \
+    The outside agent src-comm-19082 verified Shannon’s symmetric case \
     (https://github.com/cslib-community/cslib-frontier/pull/19082#issuecomment-7879869969)."
   scope := "Finite nonempty alphabets. The rows are permutations. Uniform input gives \
     uniform output, equivalently the column sums agree. This generalizes Shannon’s symmetric \
