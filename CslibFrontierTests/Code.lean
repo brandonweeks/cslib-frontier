@@ -15,7 +15,7 @@ import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.HammingCode
 import CslibFrontier.Foundations.Data.Code.HardDecision
 import CslibFrontier.Foundations.Data.Code.ReedMuller
-import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Vector
+import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Concatenated
 import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.Code.SystematicCyclic
@@ -38,7 +38,8 @@ binary Hamming code, and the absence of a binary perfect single-error-correcting
 `4`; the Singleton bound on a Reed–Solomon code, which meets it; the distance and
 dimension of a Reed–Solomon code over `ZMod 5`, the zero code of dimension zero, and unique
 decoding below half its distance; shortening versus puncturing;
-correction at the exact budget after both operations; weighted recovery with
+correction at the exact budget after both operations, threshold decoding after
+threefold repetition, weighted recovery with
 one erasure and one error over
 `ZMod 5`; a ternary BCH code attaining its designed distance and the
 effect of shifting its first root; the distance of a Reed–Muller code over `ZMod 3`; and a
@@ -603,6 +604,22 @@ run_cmd do
     throwError "two marked erasures should be corrected"
   unless p.decodeVectorAt x {0, 1, 2} ![1, 2, 3] = none do
     throwError "three erasures exceed the budget even on a correct word"
+
+-- The first unanimous block is wrong. At threshold two the outer decoder
+-- can correct it. Four of nine symbols differ from the transmitted word.
+private def repeatThree (a : ZMod 7) : Fin 3 → ZMod 7 := fun _ => a
+
+private def majority (w : Fin 3 → ZMod 7) : ZMod 7 :=
+  if w 1 = w 2 then w 1 else w 0
+
+private def blocks (ij : Fin 3 × Fin 3) : ZMod 7 :=
+  ![![0, 0, 0], ![2, 2, 0], ![3, 3, 3]] ij.1 ij.2
+
+run_cmd do
+  unless p.decodeConcatVectorAt x repeatThree majority 3 blocks = some ![1] do
+    throwError "the last threshold should recover the message"
+  unless p.decodeConcatVectorAt x repeatThree majority 3 (fun ij => ij.2.val) = none do
+    throwError "three distinct symbols in each block exceed the product radius"
 
 end ShortenedLayout
 
