@@ -26,16 +26,16 @@ register_result "cyclic-generator-matrix" where
     Cslib.Code.BerlekampMasseyBCHForney.rank_cyclicGeneratorMatrix,
     Cslib.Code.BerlekampMasseyBCHForney.finrank_cyclicCodeOfGen
   ]
-  review := .agentReviewed
-  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) read \
-    Roth, Introduction to Coding Theory, Cambridge 2006, Ch. 2, pp. 26–29 and Ch. 8, \
-    pp. 242–247. Checked the ascending coefficient order, row-vector encoding and dimension \
-    relation between (8.2) and (8.3). See the source check at \
-    https://github.com/cslib-community/cslib-frontier/pull/19049#issuecomment-7879197035"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-source-cyclic-split checked Roth, Introduction to Coding \
+    Theory, Cambridge 2006, corrected reprint 2007, printed pp. 245–246. Verified (8.2)–(8.3), \
+    the dimension relation, the coefficient order and all four generalized statements. See \
+    https://github.com/cslib-community/cslib-frontier/pull/19049#pullrequestreview-6428366955"
   scope := "Multiplication by the shifted rows computes ordinary polynomial multiplication \
     over a semiring. The code of multiples of g is defined over a commutative semiring. \
-    Over an integral domain this code is the row space, and for nonzero g the rank is \
-    n minus deg g, truncated at zero. Over a field this is also the code dimension. \
+    Without zero divisors this code equals the row space. Over an integral domain, \
+    for nonzero g both the matrix rank and the module rank of the code are n minus \
+    deg g, truncated at zero. \
     Roth takes a monic divisor of X^n - 1 and displays the matrix for positive dimension. \
     Without the divisibility condition the polynomial code need not be cyclic."
 
