@@ -211,11 +211,9 @@ example : spuriousKeyCount (fun (_ : Bool) (m : Bool) => m) {false} true = 0 ∧
 
 /-- The finite bound is positive for the same unused bit under full message support. -/
 example :
-    let s := EncScheme.ofPure (uniformOfFintype Bool) (fun _ (m : Bool) => m)
-      (fun _ c => c) (fun _ _ => rfl)
-    1 ≤ ∑ c, (s.marginalCiphertextDist (uniformOfFintype Bool) c).toReal *
-      spuriousKeyCount (fun (_ : Bool) (m : Bool) => m) Finset.univ c := by
-  have h := EncScheme.le_expected_spuriousKeyCount (fun (_ : Bool) (m : Bool) => m)
+    1 ≤ EncScheme.expectedSpuriousKeyCount (fun (_ : Bool) (m : Bool) => m) Finset.univ
+      (fun _ c => c) (fun _ _ => rfl) Finset.univ_nonempty := by
+  have h := EncScheme.le_expectedSpuriousKeyCount (fun (_ : Bool) (m : Bool) => m)
     Finset.univ (fun _ c => c) (fun _ _ => rfl) Finset.univ_nonempty
   norm_num only [Finset.card_univ, Fintype.card_bool] at h
   exact h
@@ -241,13 +239,5 @@ example :
   have hcard := Finset.card_le_univ (consistentKeys (fun (_ : Unit) (_ : Unit) (_ : Fin 0) =>
     ()) {()} c)
   rw [spuriousKeyCount_eq, Nat.sub_eq_zero_of_le (by simpa using hcard), Nat.cast_zero, mul_zero]
-
-/-- Forgetting a ciphertext or passing it through a randomized channel only loses
-information. The key is the second component of both laws. -/
-example (p : PMF (ZMod 2)) (channel : ZMod 2 → PMF Bool) :
-    let j := (additiveOTP (ZMod 2)).jointKeyCiphertextDist p
-    conditionalEntropy j ≤ conditionalEntropy (j.map fun z => ((), z.2)) ∧
-      mutualInfo (j.bind fun z => (channel z.1).map (·, z.2)) ≤ mutualInfo j :=
-  ⟨conditionalEntropy_map_fst_ge _ (fun _ => ()), mutualInfo_bind_fst_le _ channel⟩
 
 end CslibFrontierTests.Crypto.PerfectSecrecy

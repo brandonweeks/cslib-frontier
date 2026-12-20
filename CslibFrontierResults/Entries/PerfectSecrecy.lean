@@ -25,6 +25,6 @@ register_result "deterministic-key-equivocation" where
   ]
   theorems := [Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme.keyEquivocation_ofPure]
   scope := "For arbitrary independent PMFs on finite keys K and messages M, ofPure encrypts \
-    deterministically to C and decryption inverts encryption for every key. With ciphertext \
-    first in the joint law, H(K | C) = H(K) + H(M) − H(C) in bits. C denotes Shannon's E \
-    and M denotes Stinson and Paterson's P. No adversary or computational bound."
+    deterministically to a finite C and decryption inverts encryption for every key. With \
+    ciphertext first in the joint law, H(K | C) = H(K) + H(M) − H(C) in bits. C denotes \
+    Shannon's E and M denotes Stinson and Paterson's P. No adversary or computational bound."

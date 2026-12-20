@@ -11,11 +11,11 @@ public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Data.ENat.Lattice
 public import Cslib.Crypto.Protocols.PerfectSecrecy.Basic
-public import CslibFrontier.Probability.Entropy
-public import CslibFrontier.Probability.MutualInformation.DataProcessing
+public import CslibFrontier.Probability.MutualInformation
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Characterization
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Entropy.Fano
+import CslibFrontier.Probability.MutualInformation.DataProcessing
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.Marginal
@@ -31,13 +31,15 @@ are in bits and the observation is the first component of each conditional law.
 ## Main definitions
 
 * `EncScheme.jointKeyCiphertextDist` retains the sampled key alongside the ciphertext.
-* `consistentKeys` and `spuriousKeyCount` describe the finite plaintext support.
+* `consistentKeys` and `spuriousKeyCount` describe the finite plaintext support, and
+  `EncScheme.expectedSpuriousKeyCount` averages the extra keys over uniform inputs.
 * `EncScheme.unicityDistance` is the first length with no expected extra keys, or infinity.
 
 ## Main results
 
 * `EncScheme.perfectlySecret_iff_mutualInfo_eq_zero` characterizes perfect secrecy.
-* `EncScheme.entropy_le_entropy_gen` bounds message entropy for perfectly secret schemes.
+* `EncScheme.entropy_le_entropy_gen` bounds message entropy for perfectly secret schemes,
+  for any ciphertext type.
 * `EncScheme.le_keyEquivocation` bounds key uncertainty, with equality for pure encryption
   in `EncScheme.keyEquivocation_ofPure`. The separate chain rule
   `EncScheme.keyEquivocation_eq_add` locates key uncertainty given message and ciphertext.
@@ -45,7 +47,9 @@ are in bits and the observation is the first component of each conditional law.
   deterministic observation. For random channels, `mutualInfo_bind_fst_le` and
   `conditionalEntropy_bind_fst_ge` apply directly to the same law.
 * `EncScheme.keyError_pos` rules out zero error below the joint entropy budget.
-* `EncScheme.le_expected_spuriousKeyCount` bounds the expected number of extra keys.
+* `EncScheme.le_expectedSpuriousKeyCount` bounds the expected number of extra keys.
+* `EncScheme.unicityDistance_eq_coe_iff` and `EncScheme.unicityDistance_eq_top_iff`
+  characterize the unicity distance.
 
 The randomized, Fano and finite counting bounds are original applications of the finite
 PMF calculus. They concern a single encryption of a whole message.
@@ -68,8 +72,21 @@ universe u
 variable {M K C : Type u} (scheme : EncScheme M K C) (msgDist : PMF M)
 
 /-- Draw the message and key independently, then retain the ciphertext and key in that order. -/
-noncomputable def jointKeyCiphertextDist : PMF (C × K) :=
+@[expose] noncomputable def jointKeyCiphertextDist : PMF (C × K) :=
   msgDist.bind fun m => scheme.gen.bind fun k => (scheme.enc k m).map (·, k)
+
+/-- The probability of a ciphertext-key pair: the key probability times the probability that
+encryption under that key of a fresh message gives the ciphertext. -/
+theorem jointKeyCiphertextDist_apply (c : C) (k : K) :
+    scheme.jointKeyCiphertextDist msgDist (c, k) =
+      scheme.gen k * (msgDist.bind fun m => scheme.enc k m) c := by
+  have he : scheme.jointKeyCiphertextDist msgDist =
+      (scheme.gen.bind fun k => (msgDist.bind fun m => scheme.enc k m).map (k, ·)).map
+        Prod.swap := by
+    simp only [jointKeyCiphertextDist, PMF.map_bind, PMF.map_comp]
+    exact PMF.bind_comm _ _ _
+  rw [he, show ((c, k) : C × K) = Prod.swap (k, c) from rfl,
+    map_apply_of_injective _ Prod.swap_injective, bind_map_prodMk_apply]
 
 /-- The observed ciphertext has the scheme's usual marginal law. -/
 @[simp] theorem jointKeyCiphertextDist_map_fst :
@@ -152,8 +169,7 @@ theorem keyEquivocation_eq_add :
   unfold j
   ring
 
-/-- Under perfect secrecy, the key must carry at least as much entropy as the message. -/
-theorem entropy_le_entropy_gen (h : scheme.PerfectlySecret) :
+private theorem entropy_le_entropy_gen_of_finite (h : scheme.PerfectlySecret) :
     entropy msgDist ≤ entropy scheme.gen := by
   have hind := (mutualInfo_eq_zero_iff _).mp
     ((scheme.perfectlySecret_iff_mutualInfo_eq_zero.mp h) msgDist)
@@ -205,11 +221,6 @@ theorem le_keyEquivocation_channel {D : Type*} [Finite D] (channel : C → PMF D
 
 end FiniteKey
 
-/-- A cardinality bound on the entropy of any perfectly concealed prior. -/
-theorem entropy_le_log_card_key [Fintype K] (h : scheme.PerfectlySecret) :
-    entropy msgDist ≤ Real.logb 2 (Fintype.card K) :=
-  (scheme.entropy_le_entropy_gen msgDist h).trans (entropy_le_log_card _)
-
 section Fano
 
 variable [Fintype K]
@@ -233,6 +244,39 @@ theorem keyEquivocationBudget_sub_one_le (g : C → K) :
 
 end Fano
 end FiniteCiphertext
+
+/-- Replace each ciphertext by its table of decryptions under all keys. The table lives in the
+finite type `K → M` and still determines the message for every key in the support. -/
+private noncomputable def decryptionTable : EncScheme M K (K → M) where
+  gen := scheme.gen
+  enc k m := (scheme.enc k m).map fun c k' => scheme.dec k' c
+  dec k t := t k
+  correct k hk m t ht := by
+    obtain ⟨c, hc, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp ht
+    exact scheme.correct k hk m c hc
+
+omit [Finite M] in
+private theorem perfectlySecret_decryptionTable (h : scheme.PerfectlySecret) :
+    scheme.decryptionTable.PerfectlySecret := by
+  rw [perfectlySecret_iff_ciphertextIndist] at h ⊢
+  intro m₀ m₁
+  have he (m : M) : scheme.decryptionTable.ciphertextDist m =
+      (scheme.ciphertextDist m).map fun c k' => scheme.dec k' c := by
+    simp only [ciphertextDist, decryptionTable]
+    exact (PMF.map_bind _ _ _).symm
+  rw [he, he, h m₀ m₁]
+
+/-- Under perfect secrecy, the key must carry at least as much entropy as the message.
+The ciphertext type may be infinite: the proof passes to the finite table of decryptions. -/
+theorem entropy_le_entropy_gen [Finite K] (h : scheme.PerfectlySecret) :
+    entropy msgDist ≤ entropy scheme.gen :=
+  scheme.decryptionTable.entropy_le_entropy_gen_of_finite msgDist
+    (scheme.perfectlySecret_decryptionTable h)
+
+/-- A cardinality bound on the entropy of any perfectly concealed prior. -/
+theorem entropy_le_log_card_key [Fintype K] (h : scheme.PerfectlySecret) :
+    entropy msgDist ≤ Real.logb 2 (Fintype.card K) :=
+  (scheme.entropy_le_entropy_gen msgDist h).trans (entropy_le_log_card _)
 
 /-- The ciphertext alphabet can account for at most its log cardinality in bits. -/
 theorem log_card_le_keyEquivocation [Finite K] [Fintype C] :
@@ -309,7 +353,7 @@ noncomputable def consistentKeys : Finset K := open Classical in
 noncomputable def spuriousKeyCount : ℕ := (consistentKeys enc L c).card - 1
 
 /-- Truncated subtraction also covers an empty fiber. -/
-theorem spuriousKeyCount_eq :
+@[simp] theorem spuriousKeyCount_eq :
     spuriousKeyCount enc L c = (consistentKeys enc L c).card - 1 := by rfl
 
 namespace EncScheme
@@ -369,13 +413,19 @@ theorem le_expected_consistentKeys :
       refine Finset.sum_congr rfl fun c _ => ?_
       rw [card_consistentKeys_eq enc L c dec h hL, sq, mul_assoc]
 
-/-- An exact finite-support analogue of the redundancy estimate in [StinsonPaterson2019],
-§3.5, Theorem 3.11, p. 79. The message is uniform on `L` and the key uniform on `K`.
-It requires neither equal alphabet sizes nor a language entropy rate approximation. -/
-theorem le_expected_spuriousKeyCount :
+/-- Expected number of spurious keys for a uniform key on `K` and a uniform message on `L`:
+the spurious-key count averaged over the ciphertext law. -/
+@[expose] noncomputable def expectedSpuriousKeyCount : ℝ :=
+  ∑ c, (((ofPure (uniformOfFintype K) enc dec h).marginalCiphertextDist
+    (uniformOfFinset L hL)) c).toReal * spuriousKeyCount enc L c
+
+/-- A non-asymptotic finite-support analogue of the redundancy estimate in
+[StinsonPaterson2019], §3.5, Theorem 3.11, p. 79. The message is uniform on `L` and the key
+uniform on `K`. It requires neither equal alphabet sizes nor a language entropy rate
+approximation. -/
+theorem le_expectedSpuriousKeyCount :
     (Fintype.card K : ℝ) * L.card / Fintype.card C - 1 ≤
-      ∑ c, (((ofPure (uniformOfFintype K) enc dec h).marginalCiphertextDist
-        (uniformOfFinset L hL)) c).toReal * spuriousKeyCount enc L c := by
+      expectedSpuriousKeyCount enc L dec h hL := by
   let p := (ofPure (uniformOfFintype K) enc dec h).marginalCiphertextDist
     (uniformOfFinset L hL)
   refine (sub_le_sub (le_expected_consistentKeys enc L dec h hL) le_rfl).trans ?_
@@ -392,10 +442,9 @@ accommodate all key-message pairs. See [StinsonPaterson2019], Definition 3.8, p.
 theorem card_mul_le_pow_of_unicity {A : Type u} [Fintype A] {n : ℕ}
     (e : K → M → Fin n → A) (d : K → (Fin n → A) → M)
     (hd : ∀ k, Function.LeftInverse (d k) (e k))
-    (hz : ∑ c, (((ofPure (uniformOfFintype K) e d hd).marginalCiphertextDist
-        (uniformOfFinset L hL)) c).toReal * spuriousKeyCount e L c = 0) :
+    (hz : expectedSpuriousKeyCount e L d hd hL = 0) :
     Fintype.card K * L.card ≤ Fintype.card A ^ n := by
-  have bound := le_expected_spuriousKeyCount e L d hd hL
+  have bound := le_expectedSpuriousKeyCount e L d hd hL
   rw [hz, sub_nonpos, Fintype.card_fun, Fintype.card_fin] at bound
   have : Nonempty (Fin n → A) :=
     ⟨e (Classical.arbitrary K) (Classical.choose hL)⟩
@@ -414,30 +463,55 @@ variable {P : ℕ → Type u} {A : Type u} [Fintype A]
 This specializes [StinsonPaterson2019], Definition 3.8, p. 79, to uniform keys and a
 uniform plaintext on each finite language. Length zero is included. No monotonicity
 or consistency between the laws at different lengths is required. -/
-noncomputable def unicityDistance : ℕ∞ :=
-  ⨅ (n : ℕ) (_ : ∑ c,
-    (((ofPure (uniformOfFintype K) (E n) (D n) (correct n)).marginalCiphertextDist
-      (uniformOfFinset (language n) (hne n))) c).toReal *
-      spuriousKeyCount (E n) (language n) c = 0),
+@[expose] noncomputable def unicityDistance : ℕ∞ :=
+  ⨅ (n : ℕ) (_ : expectedSpuriousKeyCount (E n) (language n) (D n) (correct n) (hne n) = 0),
     (n : ℕ∞)
 
 /-- Any length with zero expected spurious keys bounds the first such length above. -/
 theorem unicityDistance_le {n : ℕ}
-    (hz : ∑ c, (((ofPure (uniformOfFintype K) (E n) (D n) (correct n)).marginalCiphertextDist
-      (uniformOfFinset (language n) (hne n))) c).toReal *
-      spuriousKeyCount (E n) (language n) c = 0) :
+    (hz : expectedSpuriousKeyCount (E n) (language n) (D n) (correct n) (hne n) = 0) :
     unicityDistance E D correct language hne ≤ n :=
   iInf₂_le n hz
+
+/-- Lower bounds on the unicity distance are lower bounds on every length with zero expected
+spurious keys. -/
+theorem le_unicityDistance_iff {N : ℕ∞} :
+    N ≤ unicityDistance E D correct language hne ↔
+      ∀ n : ℕ, expectedSpuriousKeyCount (E n) (language n) (D n) (correct n) (hne n) = 0 →
+        N ≤ n :=
+  le_iInf₂_iff
+
+/-- The unicity distance is infinite exactly when no length has zero expected spurious keys. -/
+theorem unicityDistance_eq_top_iff :
+    unicityDistance E D correct language hne = ⊤ ↔
+      ∀ n : ℕ, expectedSpuriousKeyCount (E n) (language n) (D n) (correct n) (hne n) ≠ 0 := by
+  simp [unicityDistance, iInf_eq_top]
+
+/-- A finite unicity distance is the first length with zero expected spurious keys. -/
+theorem unicityDistance_eq_coe_iff {n : ℕ} :
+    unicityDistance E D correct language hne = n ↔
+      expectedSpuriousKeyCount (E n) (language n) (D n) (correct n) (hne n) = 0 ∧
+        ∀ m < n, expectedSpuriousKeyCount (E m) (language m) (D m) (correct m) (hne m) ≠ 0 := by
+  classical
+  by_cases hex : ∃ m, expectedSpuriousKeyCount (E m) (language m) (D m) (correct m) (hne m) = 0
+  · have hfind : unicityDistance E D correct language hne = (Nat.find hex : ℕ∞) :=
+      le_antisymm (unicityDistance_le E D correct language hne (Nat.find_spec hex))
+        ((le_unicityDistance_iff E D correct language hne).mpr fun m hm =>
+          Nat.cast_le.mpr (Nat.find_min' hex hm))
+    rw [hfind, Nat.cast_inj, Nat.find_eq_iff]
+  · simp only [not_exists] at hex
+    rw [(unicityDistance_eq_top_iff E D correct language hne).mpr hex]
+    simpa using fun h => absurd h (hex n)
 
 /-- No length below `N` can give unicity if each has more input pairs than ciphertexts.
 Taking `N = ⊤` covers families that never attain unicity. -/
 theorem le_unicityDistance {N : ℕ∞}
     (hshort : ∀ n : ℕ, (n : ℕ∞) < N →
       Fintype.card A ^ n < Fintype.card K * (language n).card) :
-    N ≤ unicityDistance E D correct language hne := by
-  refine le_iInf₂ fun n hz => le_of_not_gt fun hn => ?_
-  exact (hshort n hn).not_ge
-    (card_mul_le_pow_of_unicity (language n) (hne n) (E n) (D n) (correct n) hz)
+    N ≤ unicityDistance E D correct language hne :=
+  (le_unicityDistance_iff E D correct language hne).mpr fun n hz => le_of_not_gt fun hn =>
+    (hshort n hn).not_ge
+      (card_mul_le_pow_of_unicity (language n) (hne n) (E n) (D n) (correct n) hz)
 
 end Family
 
