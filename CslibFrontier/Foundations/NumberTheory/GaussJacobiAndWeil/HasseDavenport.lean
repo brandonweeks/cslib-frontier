@@ -391,12 +391,9 @@ private theorem norm_and_trace_of_minpoly {F : Type u} {E : Type v}
       Algebra.trace F E α = s • (-P.nextCoeff) := by
   intro P d s
   have hx : IsIntegral F α := Algebra.IsIntegral.isIntegral α
-  have hd_eq : Module.finrank F F⟮α⟯ = d := IntermediateField.adjoin.finrank hx
-  have hmul : Module.finrank F F⟮α⟯ * Module.finrank F⟮α⟯ E = Module.finrank F E :=
-    Module.finrank_mul_finrank F F⟮α⟯ E
-  have hd_pos : 1 ≤ d := hd_eq ▸ Module.finrank_pos
   have hs_eq : Module.finrank F⟮α⟯ E = s := by
-    dsimp [s]; rw [← hmul, hd_eq, Nat.mul_div_cancel_left _ hd_pos]
+    rw [← Module.finrank_div_finrank_cancel_left_of_nontrivial F F⟮α⟯ E,
+      IntermediateField.adjoin.finrank hx]
   have hnorm : Algebra.norm F α = ((-1 : F) ^ d * P.coeff 0) ^ s := by
     rw [Algebra.norm_eq_norm_adjoin F α, hs_eq]; congr 1
     let pb := IntermediateField.adjoin.powerBasis hx
