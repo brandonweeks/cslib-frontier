@@ -40,7 +40,7 @@ variable {F : Type*} {n : ℕ}
 /-- Row `i` places `hₖ, …, h₀` starting at column `i`, where `k = h.natDegree`.
 Reversing both indices of the generator matrix preserves the row count even when
 the constant coefficient of `h` vanishes. -/
-@[expose] noncomputable def cyclicParityCheck [Semiring F] (n : ℕ) (h : F[X]) :
+noncomputable def cyclicParityCheck [Semiring F] (n : ℕ) (h : F[X]) :
     Matrix (Fin (n - h.natDegree)) (Fin n) F :=
   (cyclicGeneratorMatrix n h).submatrix Fin.revPerm Fin.revPerm
 
