@@ -60,3 +60,42 @@ register_result "cyclic-parity-check-matrix" where
     Roth takes g monic and n positive. Scaling g by a nonzero scalar \
     inversely scales the matrix, preserving its kernel. This includes zero and full codes. \
     The rank formula holds for every nonzero h over an integral domain."
+
+register_result "cyclic-generator" where
+  title := "The generator polynomial of a nonzero cyclic code is unique and divides Xⁿ − 1"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006,
+      theorem := "Equation (8.1), Propositions 8.1 and 8.2, Problem 8.1 (cyclicity)",
+      locator := "Ch. 8, §§8.1–8.2, pp. 242–246 and p. 256" }
+  ]
+  theorems := [
+    Cslib.Code.BerlekampMasseyBCHForney.wordToPolyF_cyclicShiftWord,
+    Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.polyToWordF_mul_mem,
+    Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.existsUnique_monic_of_ne_bot,
+    Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.dvd_X_pow_sub_one,
+    Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_iff_existsUnique_monic_gen,
+    Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_cyclicCodeOfGen
+  ]
+  review := .recorded
+  scope := "For n > 0 in ascending order, rotation multiplies by X modulo Xⁿ − 1. \
+    Over any field a nonzero cyclic code has exactly one monic membership generator. \
+    Any polynomial giving that test for this nonzero code divides Xⁿ − 1. At positive length \
+    the zero code has Xⁿ − 1 as its canonical monic divisor, as in Roth on p. 245. \
+    Unrestricted uniqueness would fail there. Every divisor gives a cyclic code. \
+    Only the cyclicity part of Problem 8.1 is claimed."
+
+register_result "cyclic-dual-generator" where
+  title := "Dual generator of a cyclic code"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Corollary 8.4", locator := "Ch. 8, §8.2, p. 247" }
+  ]
+  theorems := [
+    Cslib.Code.BerlekampMasseyBCHForney.cyclicDualSubmodule_eq_reciprocal
+  ]
+  review := .recorded
+  scope := "In positive length over any field, for monic g dividing Xⁿ − 1, reverse the \
+    check polynomial h and divide by h(0). This gives a monic divisor of degree n − deg g \
+    that generates the ordinary dot-product dual. The divisor and dimension results give \
+    cyclicity and dimension n − k of the dual when the original code has dimension k."
