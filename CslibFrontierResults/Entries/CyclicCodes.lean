@@ -77,7 +77,11 @@ register_result "cyclic-generator" where
     Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_iff_existsUnique_monic_gen,
     Cslib.Code.BerlekampMasseyBCHForney.isCyclicSubmodule_cyclicCodeOfGen
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
+    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
+    pp. 242–247 and p. 256. Source comparison at \
+    https://github.com/brandonweeks/cslib-frontier/commit/684d04fe6ad2465eb46b5d83dfb5eaa3deeb908a"
   scope := "For n > 0 in ascending order, rotation multiplies by X modulo Xⁿ − 1. \
     Over any field a nonzero cyclic code has exactly one monic membership generator. \
     Any polynomial giving that test for this nonzero code divides Xⁿ − 1. At positive length \
@@ -94,7 +98,11 @@ register_result "cyclic-dual-generator" where
   theorems := [
     Cslib.Code.BerlekampMasseyBCHForney.cyclicDualSubmodule_eq_reciprocal
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent agent codex-parity-source-1 (Codex GPT-6, authoring fleet) \
+    checked Roth, Introduction to Coding Theory, Cambridge 2006, corrected 2007, \
+    pp. 242–247 and p. 256. Source comparison at \
+    https://github.com/brandonweeks/cslib-frontier/commit/684d04fe6ad2465eb46b5d83dfb5eaa3deeb908a"
   scope := "In positive length over any field, for monic g dividing Xⁿ − 1, reverse the \
     check polynomial h and divide by h(0). This gives a monic divisor of degree n − deg g \
     that generates the ordinary dot-product dual. The divisor and dimension results give \
