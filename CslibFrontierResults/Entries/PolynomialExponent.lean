@@ -9,6 +9,7 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.FieldTheory.Finite.ExponentSplittingField
+import CslibFrontier.Foundations.FieldTheory.Finite.PolynomialExponent
 
 /-!
 # Polynomial exponents and splitting fields

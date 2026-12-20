@@ -8,8 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.FieldTheory.Finite.PolynomialExponent
 public import Mathlib.FieldTheory.SplittingField.IsSplittingField
+import CslibFrontier.Foundations.FieldTheory.Finite.PolynomialExponent
 import Mathlib.FieldTheory.Finite.Basic
 
 /-!
