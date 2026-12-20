@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.Combinatorics.Pigeonhole
-import Mathlib.Data.ZMod.Defs
 import Mathlib.LinearAlgebra.Vandermonde
 import CslibFrontier.Foundations.Data.Hamming
 
