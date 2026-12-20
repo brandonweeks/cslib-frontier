@@ -14,6 +14,7 @@ import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.HammingCode
 import CslibFrontier.Foundations.Data.Code.ReedMuller
 import CslibFrontier.Foundations.Data.Code.Singleton
+import CslibFrontier.Foundations.Data.Code.WeightedChecks
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
@@ -28,7 +29,8 @@ bound; the minimum distance of a Hadamard code; the size and perfection of the `
 binary Hamming code, and the absence of a binary perfect single-error-correcting code of length
 `4`; the Singleton bound on a Reed–Solomon code, which meets it; the distance and
 dimension of a Reed–Solomon code over `ZMod 5`, the zero code of dimension zero, and unique
-decoding below half its distance; a ternary BCH code attaining its designed distance and the
+decoding below half its distance; weighted recovery with one erasure and one error over
+`ZMod 5`; a ternary BCH code attaining its designed distance and the
 effect of shifting its first root; the distance of a Reed–Muller code over `ZMod 3`; and a
 complete Berlekamp–Welch decoding over `ZMod 7` with two errors, the largest number it corrects
 at that length and dimension; and the bound of `16` words on a binary code of length `8` and
@@ -222,6 +224,35 @@ example {x y w : Fin 5 → ZMod 5} (hx : x ∈ reedSolomon points5 2) (hy : y �
   obtain ⟨q, hq, rfl⟩ := mem_reedSolomon.1 hv
   rw [Nat.cast_zero, Nat.WithBot.lt_zero_iff, degree_eq_bot] at hp hq
   rw [hp, hq]
+
+/-! ### Weighted parity checks -/
+
+open Cslib.Code.BerlekampMasseyBCHForney Finset in
+/-- Three weighted checks on the nonzero field elements annihilate the all-ones word.
+Erase index zero, corrupt index one and use the entire budget. A unit-weight check fails. -/
+example :
+    let loc : Fin 4 → ZMod 5 := ![1, 2, 3, 4]
+    let c : Fin 4 → ZMod 5 := 1
+    let w : Fin 4 → ZMod 5 := ![0, 2, 1, 1]
+    c ∈ parityCheckCode (grsParityCheck loc loc 3) ∧
+    c ∉ parityCheckCode (grsParityCheck loc 1 3) ∧
+    erasureBMDecode loc 0 3 {0} (w * loc) / loc = c ∧
+    bchSyndromePrefix loc 0 3 (w * loc) ≠ 0 := by
+  intro loc c w
+  have hn : ∀ i, loc i ≠ 0 := by decide +kernel
+  have hi : Function.Injective loc := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> decide +kernel
+  have hc : c ∈ parityCheckCode (grsParityCheck loc loc 3) := by
+    apply mem_parityCheckCode_grsParityCheck.mpr
+    intro j hj
+    interval_cases j <;> decide +kernel
+  have hw : c ∉ parityCheckCode (grsParityCheck loc 1 3) := by
+    intro h
+    exact (by decide +kernel : (∑ i, (c * (1 : Fin 4 → ZMod 5)) i * loc i ^ (0 + 0)) ≠ 0)
+      (mem_parityCheckCode_grsParityCheck.mp h 0 (by decide))
+  obtain ⟨he, hz⟩ := grs_erasureBMDecode_eq hn hi hn hc (E := {0}) (w := w) (by decide +kernel)
+  exact ⟨hc, hw, he, hz.not.mpr (by decide +kernel)⟩
 
 /-! ### A ternary BCH code -/
 
