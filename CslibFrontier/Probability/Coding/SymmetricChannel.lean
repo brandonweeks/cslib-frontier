@@ -7,10 +7,12 @@ Authors: Sam McGuire, Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.NearestDecoding
 public import CslibFrontier.Probability.Coding.Concatenation
 public import CslibFrontier.Probability.Coding.ConcatenationExponent
-public import CslibFrontier.Probability.Coding.RandomLinear
+public import Mathlib.Algebra.Module.LinearMap.Defs
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
+import CslibFrontier.Probability.Coding.RandomLinear
 import Mathlib.Algebra.Field.ZMod  -- shake: keep (Field instance for the binary example)
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -45,7 +47,7 @@ namespace Cslib.Code
 
 open Finset Real Cslib.Probability
 
-variable {F : Type*} [Fintype F] [DecidableEq F] {p r : ℝ} {n k : ℕ}
+variable {ι F : Type*} [Fintype ι] [Fintype F] [DecidableEq F] {p r : ℝ} {n k : ℕ}
 
 section Noise
 
@@ -76,14 +78,15 @@ theorem qaryNoise_apply_toReal (hp : p ∈ Set.Icc 0 1) (x : F) :
     · positivity
 
 /-- The probability of a specified noise pattern depends only on its weight. -/
-theorem qaryNoise_mass (hp : p ∈ Set.Icc 0 1) (e : Fin n → F) :
+theorem qaryNoise_mass (hp : p ∈ Set.Icc 0 1) (e : ι → F) :
     ((PMF.pi (fun _ => qaryNoise hp)) e).toReal =
-      (p / (Fintype.card F - 1 : ℝ)) ^ hammingNorm e * (1 - p) ^ (n - hammingNorm e) := by
+      (p / (Fintype.card F - 1 : ℝ)) ^ hammingNorm e *
+        (1 - p) ^ (Fintype.card ι - hammingNorm e) := by
   rw [PMF.pi_apply, ENNReal.toReal_prod]
   simp only [qaryNoise_apply_toReal]
   rw [prod_ite, prod_const, prod_const]
   have hc := card_filter_add_card_filter_not (s := univ) (fun i => e i ≠ 0)
-  rw [card_univ, Fintype.card_fin] at hc
+  rw [card_univ] at hc
   unfold hammingNorm
   rw [Nat.sub_eq_of_eq_add (hc.symm.trans (add_comm _ _))]
 
@@ -108,9 +111,9 @@ theorem qarySymmetric_apply_toReal (hp : p ∈ Set.Icc 0 1) (x y : F) :
 /-- Send a fixed vector through independent channel uses, or equivalently add
 independent symbol errors to it. -/
 theorem memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1) {M : Type*}
-    (x : Fin n → F) (D : (Fin n → F) → M) (m : M) :
+    (x : ι → F) (D : (ι → F) → M) (m : M) :
     memorylessError (qarySymmetric hp) x D m =
-      ((PMF.pi (fun _ : Fin n => qaryNoise hp)).toOuterMeasure {e | D (x + e) ≠ m}).toReal := by
+      ((PMF.pi (fun _ : ι => qaryNoise hp)).toOuterMeasure {e | D (x + e) ≠ m}).toReal := by
   unfold memorylessError
   simp only [Function.comp_def, qarySymmetric, PMF.pi_map, PMF.toOuterMeasure_map_apply]
   rfl
@@ -173,8 +176,8 @@ for any choice of nearest decoder. At zero crossover any linear injection works.
 No complexity bound is asserted for finding the encoder. -/
 theorem exists_linear_qarySymmetric_error_le (F : Type*) [Field F] [Fintype F] [DecidableEq F]
     (hp : p ∈ Set.Icc 0 1) (hp' : p < 1 - 1 / (Fintype.card F : ℝ))
-    (hr : r ∈ Set.Ico 0 (1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F)))
-    (hn : 0 < n) (hk : (k : ℝ) ≤ r * n) :
+    (hr : r < 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F))
+    (hk : (k : ℝ) ≤ r * n) :
     let q := Fintype.card F
     ∃ E : (Fin k → F) →ₗ[F] (Fin n → F), Function.Injective E ∧
       ∀ D, BitString.IsNearestDecoder E D → ∀ m,
@@ -184,12 +187,18 @@ theorem exists_linear_qarySymmetric_error_le (F : Type*) [Field F] [Fintype F] [
   have hq : 2 ≤ q := Fintype.one_lt_card
   have hq1 : (1 : ℝ) < q := by exact_mod_cast hq
   have hq0 := zero_lt_one.trans hq1
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hk0 : k = 0 := by simpa using hk
+    subst k
+    refine ⟨0, Function.injective_of_subsingleton _, fun D _ m => ?_⟩
+    simp [memorylessError, show ∀ y, D y = m from fun _ => Subsingleton.elim _ _]
+  have hr0 := nonneg_of_mul_nonneg_left ((Nat.cast_nonneg k).trans hk)
+    (by exact_mod_cast hn : (0 : ℝ) < n)
   rcases hp.1.eq_or_lt with he | hp0
   · subst p
     have hkn : k ≤ n := by
-      have h := hr.2
-      simp only [qaryEntropy_zero, zero_div, sub_zero] at h
-      exact_mod_cast hk.trans (mul_le_of_le_one_left (Nat.cast_nonneg _) h.le)
+      simp only [qaryEntropy_zero, zero_div, sub_zero] at hr
+      exact_mod_cast hk.trans (mul_le_of_le_one_left (Nat.cast_nonneg _) hr.le)
     obtain ⟨E, hi⟩ : ∃ E : (Fin k → F) →ₗ[F] (Fin n → F), Function.Injective E :=
       finrank_le_iff_exists_linearMap.mp (by simpa using hkn)
     have hz : qarySymmetric (F := F) hp = PMF.pure := by
@@ -201,7 +210,7 @@ theorem exists_linear_qarySymmetric_error_le (F : Type*) [Field F] [Fintype F] [
     refine ⟨E, hi, fun D hd m => ?_⟩
     rw [hz, (memorylessError_pure_eq_zero_iff _ _ _).mpr (hd.leftInverse hi m)]
     positivity
-  obtain ⟨hE, θ, ht, heq, he⟩ := qaryInnerExponent_spec hq ⟨hp0, hp'⟩ hr
+  obtain ⟨hE, θ, ht, heq, he⟩ := qaryInnerExponent_spec hq ⟨hp0, hp'⟩ ⟨hr0, hr⟩
   have ht' : θ ∈ Set.Icc 0 1 :=
     ⟨(hp0.trans ht.1).le, ht.2.le.trans (sub_le_self _ (by positivity))⟩
   let μ (x : ℝ) (h : x ∈ Set.Icc 0 1) := PMF.pi (fun _ : Fin n => qaryNoise (F := F) h)
@@ -214,7 +223,7 @@ theorem exists_linear_qarySymmetric_error_le (F : Type*) [Field F] [Fintype F] [
         apply sum_le_sum
         intro e _
         unfold μ R
-        rw [qaryNoise_mass, qaryNoise_mass, he]
+        rw [qaryNoise_mass, qaryNoise_mass, Fintype.card_fin, he]
         have hw : hammingNorm e ≤ n := by
           simpa using (hammingNorm_le_card_fintype (x := e))
         exact likelihood_le hq ⟨hp0, hp'⟩ ht heq hk hw
@@ -242,7 +251,7 @@ private example :
     linarith [one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)]
   obtain ⟨E, hi, herr⟩ := exists_linear_qarySymmetric_error_le (ZMod 2)
     (p := 1 / 16) (r := 1 / 2) (k := 1) (n := 2) (by constructor <;> norm_num)
-    (by norm_num [ZMod.card]) (by simpa [ZMod.card] using hr) (by decide) (by norm_num)
+    (by norm_num [ZMod.card]) (by simpa [ZMod.card] using hr.2) (by norm_num)
   obtain ⟨D, hd⟩ := BitString.exists_isNearestDecoder E
   refine ⟨E, D, hi, hd, fun m => (herr D hd m).trans_lt ?_⟩
   rw [ZMod.card]
