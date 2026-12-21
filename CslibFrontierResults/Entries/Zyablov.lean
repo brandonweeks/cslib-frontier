@@ -22,10 +22,13 @@ register_result "zyablov-bound" where
       locator := "Ch. 12, §12.3, pp. 372–373, (12.5)" }
   ]
   theorems := [Cslib.Code.exists_linearConcatCode_zyablov]
-  review := .agentReviewed
-  reviewNote := "Independent source check by gv_primary_recheck on 2026-12-20, following \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-fleet agent codex-edemaine-source-20169 checked Roth (12.3)–(12.5) \
+    on 2026-12-21 UTC (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/pull/20169#pullrequestreview-6434829999 \
+    Independent source check by gv_primary_recheck on 2026-12-20, following \
     gvsrc on 2026-12-18 (0 human reviews). \
-    https://github.com/cslib-community/cslib-frontier/commit/19bc2ef3947f8a8ef7d44bcb94f55c86378fc23b"
+    https://github.com/cslib-community/cslib-frontier/pull/20169#issuecomment-7900586505"
   scope := "For 0 < δ < 1−1/q and every positive inner length, the constructed image \
     has rate at least the optimized bound and relative distance strictly above δ. \
     This gives unbounded lengths without a construction time bound."
