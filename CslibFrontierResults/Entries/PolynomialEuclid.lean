@@ -33,7 +33,8 @@ register_result "polynomial-euclid-approximation" where
   review := .agentReviewed
   reviewNote := "Independent agent source check by roth6_euclid_sources on 2026-12-21 \
     (0 human reviews). Checked row indices, (C1)–(C3), the zero numerator extension \
-    on p. 193, crossing and scalar normalization. Source row i is Lean row i + 1."
+    on p. 193, crossing and scalar normalization. Source row i is Lean row i + 1. \
+    https://github.com/cslib-community/cslib-frontier/pull/20369"
   scope := "Over any field with deg b < deg a, the trace has the Bézout and degree identities \
     through the first zero remainder. Coprime t, r with nonzero t, a dividing t b - r and \
     deg t + deg r < deg a arise up to a common nonzero scalar at the stated row. Under the \
