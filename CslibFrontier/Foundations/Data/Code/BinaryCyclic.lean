@@ -172,7 +172,7 @@ theorem xor_encode_extract_of_syndrome_eq {w e : BitVec (k + p.log2)}
     (he : syndrome hp e = syndrome hp w) :
     w ^^^ encode hp ((w ^^^ e).extractLsb' p.log2 k) = e := by
   obtain ⟨m, hm⟩ := (syndrome_eq_iff_xor_mem_range hp w e).mp he.symm
-  rw [← hm, systematic, hm, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
+  rw [← hm, systematic, hm, xor_cancel_left]
 
 /-! ## Fixed-width polynomial long division -/
 

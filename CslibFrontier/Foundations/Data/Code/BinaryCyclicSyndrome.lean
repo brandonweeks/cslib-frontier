@@ -15,6 +15,7 @@ import CslibFrontier.Foundations.Data.BitString.Neg
 import CslibFrontier.Foundations.Data.BitString.WordOps
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 import CslibFrontier.Foundations.Data.Hamming
+import Mathlib.Data.LawfulXor.Basic
 
 /-!
 # Syndrome decoding for systematic binary polynomial codes
@@ -25,7 +26,8 @@ the remainder `Cslib.Code.BinaryCyclic.syndrome` is a syndrome in the sense of
 `Cslib.Code.isPerfectCode_iff_existsUnique_error`, and every remainder value is attained. So the
 code is `t`-perfect exactly when each remainder labels a unique error of weight at most `t`
 (`Cslib.Code.BinaryCyclic.isPerfectCode_iff_unique_syndrome`).
-A lower bound on nonzero weights also gives a direct test for perfectness by counting.
+The following library corollaries use a lower bound on nonzero weights. Combining this bound
+with the volume of a Hamming ball gives a direct test for perfectness by counting.
 Within the correction radius, checking the distance to a proposed codeword determines the
 message and error count. Finding an error from its syndrome is outside these guarantees.
 
@@ -48,8 +50,8 @@ message and error count. Finding an error from its syndrome is outside these gua
 ## References
 
 * [F. J. MacWilliams, N. J. A. Sloane, *The Theory of Error-Correcting Codes*]
-  [MacWilliamsSloane1977], Ch. 1, §§4–5 (syndrome decoding, perfect codes) and Ch. 7, §8
-  (systematic encoding).
+  [MacWilliamsSloane1977], third printing 1981, Ch. 1, §3, p. 10 (weight and correction radius),
+  §§4–5, pp. 15–20 (syndromes and perfect codes), and Ch. 7, §8, pp. 209–212 (Encoder #1).
 -/
 
 public section
@@ -130,8 +132,8 @@ theorem decoded_iff_of_weight
     {a : BitVec k} {n : ℕ} :
     (weight (equivBitVec.symm (encode hp m ^^^ e ^^^ encode hp a)) = n ∧ n ≤ t) ↔
       a = m ∧ n = weight (equivBitVec.symm e) := by
-  have self : encode hp m ^^^ e ^^^ encode hp m = e := by
-    rw [BitVec.xor_comm _ e, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  have self : encode hp m ^^^ e ^^^ encode hp m = e :=
+    xor_xor_cancel_comm _ _
   constructor
   · rintro ⟨eq, hn⟩
     have ha : a = m := by
@@ -139,7 +141,7 @@ theorem decoded_iff_of_weight
       have hsep := Nat.lt_of_succ_le (le_hammingDist_of_weight hp hw (Ne.symm hne))
       have hclose : hammingDist (equivBitVec.symm (encode hp m))
           (equivBitVec.symm (encode hp m ^^^ e)) ≤ t := by
-        rw [hammingDist_equivBitVec_symm, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
+        rw [hammingDist_equivBitVec_symm, xor_cancel_left]
         exact he
       have hfar := ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep) hclose
       rw [hammingDist_comm, hammingDist_equivBitVec_symm, eq] at hfar
