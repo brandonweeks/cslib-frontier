@@ -8,8 +8,12 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.ConvolutionalBasis
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
+public import CslibFrontier.Foundations.Data.Code.ConvolutionalGenerator
+public import CslibFrontier.Foundations.Data.Code.TrellisLinear
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import Mathlib.LinearAlgebra.Span.Defs
+import CslibFrontier.Foundations.Data.Code.ConvolutionalBasis
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!

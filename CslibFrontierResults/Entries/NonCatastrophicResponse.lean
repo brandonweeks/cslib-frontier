@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Data.Code.ConvolutionalBasis
 import CslibFrontier.Foundations.Data.Code.NonCatastrophicResponse
 
 /-!
