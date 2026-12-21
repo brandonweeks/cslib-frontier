@@ -157,7 +157,7 @@ private theorem syndrome_decomposition (v : BitVec (k + p.log2)) :
 
 /-- Two words have equal syndromes exactly when re-encoding the high bits of their XOR
 reproduces that XOR. In particular, taking the second word to be a proposed error gives
-the corrected message without searching the code. -/
+a compatible message without searching the code. -/
 theorem syndrome_eq_iff_encode_extract (x y : BitVec (k + p.log2)) :
     syndrome hp x = syndrome hp y ↔
       encode hp ((x ^^^ y).extractLsb' p.log2 k) = x ^^^ y := by
