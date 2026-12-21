@@ -29,7 +29,7 @@ open Matrix Trellis
 variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
 
 /-- The tagged encoder with transition and label given by (14.15) and (14.16). -/
-def encoder [Semiring F] : Encoder (Fin m → F) (Fin k → F) (Fin n → F) where
+@[expose] def encoder [Semiring F] : Encoder (Fin m → F) (Fin k → F) (Fin n → F) where
   tr s a := s ᵥ* G.P + a ᵥ* G.B
   label s a := s ᵥ* G.Q + a ᵥ* G.D
 

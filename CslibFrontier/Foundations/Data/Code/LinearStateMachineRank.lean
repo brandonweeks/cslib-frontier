@@ -57,7 +57,7 @@ tags. Only the prefix of length `l` of either input stream belongs to the path. 
       ∀ t < l, u t = v t
 
 /-- Outgoing edges at each state have distinct labels. -/
-def Deterministic : Prop :=
+@[expose] def Deterministic : Prop :=
   ∀ s : Fin m → F, Function.Injective fun u : Fin k → F => s ᵥ* G.Q + u ᵥ* G.D
 
 /-- The terminal state only depends on the tags of the path up to that point. -/
@@ -73,7 +73,7 @@ end
 variable [Field F]
 
 /-- The response matrix of (14.22) over the rational function field. -/
-noncomputable def rationalResponse : Matrix (Fin k) (Fin n) (RatFunc F) :=
+@[expose] noncomputable def rationalResponse : Matrix (Fin k) (Fin n) (RatFunc F) :=
   (RatFunc.X : RatFunc F) • G.B.map RatFunc.C *
     (1 - (RatFunc.X : RatFunc F) • G.P.map RatFunc.C)⁻¹ * G.Q.map RatFunc.C + G.D.map RatFunc.C
 
