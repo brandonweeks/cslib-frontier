@@ -8,10 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.Algebra.GCDMonoid.Finset
+import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.AdjoinRoot
 import CslibFrontier.Foundations.Data.Code.ConvolutionalRank
