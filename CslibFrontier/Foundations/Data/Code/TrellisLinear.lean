@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachine
 public import CslibFrontier.Foundations.Data.Code.TrellisEncoder
-import Mathlib.Data.List.OfFn
 
 /-!
 # Linear state machines as tagged trellis encoders
