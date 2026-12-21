@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.Wozencraft
 public import CslibFrontier.Foundations.Data.Code.Zyablov
 import CslibFrontier.Foundations.Data.Code.BallVolume
 import CslibFrontier.Foundations.Data.Hamming
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finite.Extension
 
 /-!
