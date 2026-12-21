@@ -33,7 +33,8 @@ register_result "polynomial-recurrence-synthesis" where
   review := .agentReviewed
   reviewNote := "Independent agent source check by roth6_bm_sources on 2026-12-21 \
     (0 human reviews). Checked normalization, the zero evaluator, failing minimizers, the shifted \
-    backup including initialization, discrepancy updates and the LFSR length bridge."
+    backup including initialization, discrepancy updates and the LFSR length bridge. \
+    https://github.com/cslib-community/cslib-frontier/pull/20361"
   scope := "Over any field, least-order normalized pairs are coprime and unique when twice \
     the order fits the prefix. The minimum is monotone and obeys the failure bound. \
     Figure 6.5 returns a minimizing pair at every prefix. Its recurrence property gives \
