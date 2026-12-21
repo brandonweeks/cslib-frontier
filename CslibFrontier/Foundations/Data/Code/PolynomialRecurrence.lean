@@ -183,10 +183,8 @@ private theorem order_shift_le (P : RecurrencePair F) (c : F) :
   unfold order shift
   dsimp only
   rw [mul_left_comm X (C c) P.ω]
-  have h (p : F[X]) : (X * (C c * p)).natDegree ≤ p.natDegree + 1 :=
-    natDegree_mul_le.trans (by
-      rw [natDegree_X, add_comm]
-      exact Nat.add_le_add_right (natDegree_C_mul_le _ _) _)
+  have h (p : F[X]) : (X * (C c * p)).natDegree ≤ 1 + p.natDegree := by
+    compute_degree!
   exact max_le (le_trans (h _) (by omega)) (le_trans (h _) (by omega))
 
 private theorem order_update_le (P Q : RecurrencePair F) (d : F) :
@@ -195,8 +193,8 @@ private theorem order_update_le (P Q : RecurrencePair F) (d : F) :
   dsimp only
   rw [mul_sub, mul_left_comm X (C d)]
   have h (p q : F[X]) :
-      (p - C d * q).natDegree ≤ max p.natDegree q.natDegree :=
-    (natDegree_sub_le _ _).trans (max_le_max le_rfl (natDegree_C_mul_le _ _))
+      (p - C d * q).natDegree ≤ max p.natDegree q.natDegree := by
+    compute_degree!
   exact max_le ((h _ _).trans (by omega)) ((h _ _).trans (by omega))
 
 private def IsBackup (Q : RecurrencePair F) (b : F[X]) (n : ℕ) : Prop :=
