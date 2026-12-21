@@ -46,8 +46,7 @@ private theorem card_blockCode_le [Fintype α] (T : Set σ) (l : ℕ) :
     Set.image_subset_range _ _
   refine (Nat.card_mono (Set.toFinite _) hsub).trans ?_
   refine (Nat.card_le_card_of_surjective _ Set.rangeFactorization_surjective).trans_eq ?_
-  rw [Nat.card_congr (Equiv.vectorEquivFin α l), Nat.card_eq_fintype_card, Fintype.card_fun,
-    Fintype.card_fin]
+  rw [Nat.card_eq_fintype_card, card_vector]
 
 private def pathsTo (t : σ) (l : ℕ) := {u : List.Vector α l // G.mtr s u.toList = t}
 
@@ -60,8 +59,7 @@ private theorem exists_large_class [Fintype σ] [Fintype α] (l : ℕ) :
   obtain ⟨t, _, ht⟩ := univ.exists_max_image c univ_nonempty
   refine ⟨t, ?_⟩
   calc
-    Fintype.card α ^ l = Fintype.card (List.Vector α l) := by
-      rw [Fintype.card_congr (Equiv.vectorEquivFin α l), Fintype.card_fun, Fintype.card_fin]
+    Fintype.card α ^ l = Fintype.card (List.Vector α l) := (card_vector l).symm
     _ = ∑ t, c t := by rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv f), Fintype.card_sigma]
     _ ≤ #(@univ σ _) • c t := sum_le_card_nsmul _ _ _ ht
     _ = _ := by rw [card_univ, smul_eq_mul, pathsTo, Nat.card_eq_fintype_card]
