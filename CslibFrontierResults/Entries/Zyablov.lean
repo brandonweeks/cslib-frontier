@@ -43,7 +43,8 @@ register_result "zyablov-limit" where
   theorems := [Cslib.Code.zyablov_bounds, Cslib.Code.tendsto_zyablov]
   review := .agentReviewed
   reviewNote := "Independent agent zy_limit_source checked Roth pp. 372–373 and 386–387 \
-    on 2026-12-21 (0 human reviews). The finite bound also covers the singleton interval."
+    on 2026-12-21 (0 human reviews). The finite bound also covers the singleton interval. \
+    https://github.com/cslib-community/cslib-frontier/pull/20363"
   scope := "For integer q ≥ 2 and 0 < δ ≤ 1 − 1/q the optimized rate lies between \
     (1 − √δ)² − 1/log₂ q and (1 − √δ)². At fixed 0 < δ < 1 it therefore converges \
     to (1 − √δ)² as q tends to infinity."
