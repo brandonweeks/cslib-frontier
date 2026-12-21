@@ -76,21 +76,28 @@ private theorem dim_pos : 0 < k := by
 
 variable [Fintype F] [DecidableEq F]
 
-/-- [Roth2006, (12.9), p. 377]. A strict lower bound for every threshold `d > 0`.
+/-- [Roth2006, (12.9), p. 377]. A strict lower bound for every threshold `d`.
 Here `N = |K|`, `D = N - m + 1`, and `V` counts the words in a radius-`d-1` Hamming ball.
-Subtraction is in `ℝ` since the lower bound can be negative. -/
-theorem minDist_gt (hm : 0 < m) (hm' : m ≤ Fintype.card K) {d : ℕ} (hd : 0 < d) :
+Subtraction is in `ℝ` since the lower bound can be negative. Roth takes `d > 0` and `m ≤ N`.
+At `d = 0` the bound expresses positivity. For `m > N`, `m` is a polynomial degree cutoff
+and `D` is only a lower bound on outer distance. -/
+theorem minDist_gt (hm : 0 < m) (d : ℕ) :
     let V := #{w : Fin k ⊕ Fin l → F | hammingNorm w ≤ d - 1}
     (d : ℝ) * ((Fintype.card K - (m : ℝ) + 1) - (Fintype.card F : ℝ) ^ (k - l) * V) <
       (minDist (code e hl α σ m : Set (K × (Fin k ⊕ Fin l) → F))).toNat := by
   intro V
   classical
-  have hn : (code e hl α σ m : Set (K × (Fin k ⊕ Fin l) → F)).Nontrivial :=
-    Set.nontrivial_coe_sort.mp ((Module.finrank_pos_iff (R := F) (M := code e hl α σ m)).mp
-      (by
-        rw [finrank_code e hl α σ hm']
-        exact Nat.mul_pos (dim_pos e) hm))
+  have h₁ : (code e hl α σ 1 : Set (K × (Fin k ⊕ Fin l) → F)).Nontrivial :=
+    Set.nontrivial_coe_sort.mp ((Module.finrank_pos_iff (R := F) (M := code e hl α σ 1)).mp
+      (by rw [finrank_code e hl α σ (m := 1) Fintype.card_pos, mul_one]; exact dim_pos e))
+  have hn : (code e hl α σ m : Set (K × (Fin k ⊕ Fin l) → F)).Nontrivial := by
+    apply h₁.mono
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨x, reedSolomon_mono hm hx, rfl⟩
   obtain ⟨_, ⟨x, hx, rfl⟩, _, ⟨y, hy, rfl⟩, hne, hdist⟩ := exists_hammingDist_eq_minDist hn
+  rw [← hdist, ENat.toNat_natCast]
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simpa using hammingDist_pos.mpr hne
   let S : Finset _ := {a : K | x a ≠ y a}
   let B : Finset _ :=
     {a : K | minDist (LinearMap.range (encode e hl a) : Set (Fin k ⊕ Fin l → F)) < (d : ℕ∞)}
@@ -115,12 +122,14 @@ theorem minDist_gt (hm : 0 < m) (hm' : m ≤ Fintype.card K) {d : ℕ} (hd : 0 <
       ((encode_injective e hl a).ne ((σ a).injective.ne (mem_filter.mp haS).2)))
   have hlt : Fintype.card K - m + 1 < #(S \ B) + Fintype.card F ^ (k - l) * V :=
     (hS.trans card_le_card_sdiff_add_card).trans_lt (Nat.add_lt_add_left hB _)
-  rw [← hdist, ENat.toNat_natCast]
   refine lt_of_lt_of_le ?_ (Nat.cast_le.mpr hw)
   rw [Nat.cast_mul]
   apply mul_lt_mul_of_pos_left _ (by positivity)
   rw [sub_lt_iff_lt_add]
-  rw [← Nat.cast_sub hm', ← Nat.cast_one (R := ℝ), ← Nat.cast_add]
+  have hsub : (Fintype.card K : ℝ) - m ≤ ((Fintype.card K - m : ℕ) : ℝ) := by
+    rw [sub_le_iff_le_add]
+    exact_mod_cast Nat.sub_le_iff_le_add.mp (le_refl (Fintype.card K - m))
+  refine (add_le_add_left hsub 1).trans_lt ?_
   exact_mod_cast hlt
 
 -- For two binary blocks of length two, the strict inequality at d = 1 rules out distance one.
@@ -130,7 +139,7 @@ private example :
     1 < (minDist (C : Set (ZMod 2 × (Fin 1 ⊕ Fin 1) → ZMod 2))).toNat := by
   intro b C
   have h := minDist_gt b (le_refl 1) (Equiv.refl _) (fun _ => LinearEquiv.refl _ _)
-    (m := 1) (by decide) (by simp [ZMod.card]) (d := 1) (by decide)
+    (m := 1) (by decide) 1
   norm_num [ZMod.card, hammingNorm_eq_zero, Finset.filter_eq'] at h
   exact h
 
@@ -168,8 +177,9 @@ private theorem loss_le_exp {θ : ℝ} (hθ : 0 < θ) (hθ' : θ ≤ 1 - 1 / (Fi
 /-- Explicit finite versions of [Roth2006, (12.10)–(12.11), p. 377]. Here `R` is the
 target outer rate. The dimension is rounded up, with minimum one for the endpoint `R = 0`.
 Mathlib's entropy is in nats, so the exponential loss equals `q ^ (-n ε)` when
-`qaryEntropy q θ / log q = 1 - k/n - ε`. -/
-theorem rate_minDist {R θ : ℝ} (hR : 0 ≤ R) (hR' : R ≤ 1) (hθ : 0 < θ)
+`qaryEntropy q θ / log q = 1 - k/n - ε`. The extension to `θ = 0` gives strict
+positivity of the relative distance. -/
+theorem rate_minDist {R θ : ℝ} (hR : 0 ≤ R) (hR' : R ≤ 1) (hθ : 0 ≤ θ)
     (hθ' : θ ≤ 1 - 1 / (Fintype.card F : ℝ)) :
     let q := Fintype.card F
     let n : ℝ := k + (l : ℝ)
@@ -199,7 +209,10 @@ theorem rate_minDist {R θ : ℝ} (hR : 0 ≤ R) (hR' : R ≤ 1) (hθ : 0 < θ)
       _ = k * (R * N) := by field_simp
       _ ≤ k * (m : ℝ) := mul_le_mul_of_nonneg_left
         ((Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right _ _))) (by positivity)
-  · let err := exp (n * qaryEntropy q θ - l * log q)
+  · rcases hθ.eq_or_lt with rfl | hθ
+    · rw [zero_mul]
+      exact div_pos (by simpa using minDist_gt e hl α σ hm 0) (mul_pos hN hn)
+    let err := exp (n * qaryEntropy q θ - l * log q)
     have hmR : (m : ℝ) ≤ R * N + 1 := by
       unfold m
       rw [Nat.cast_max, Nat.cast_one]
@@ -207,7 +220,7 @@ theorem rate_minDist {R θ : ℝ} (hR : 0 ≤ R) (hR' : R ≤ 1) (hθ : 0 < θ)
         (Nat.ceil_lt_add_one (mul_nonneg hR hN.le)).le
     by_cases h : 0 ≤ 1 - R - err
     · apply (lt_div_iff₀ (mul_pos hN hn)).mpr
-      refine lt_of_le_of_lt ?_ (minDist_gt e hl α σ hm hm' (Nat.ceil_pos.mpr (mul_pos hθ hn)))
+      refine lt_of_le_of_lt ?_ (minDist_gt e hl α σ hm ⌈θ * n⌉₊)
       calc
         _ = θ * n * (N * (1 - R - err)) := by ring
         _ ≤ _ := by
@@ -318,7 +331,7 @@ theorem eventually_exists_code (F : Type*) [Field F] [Fintype F] [DecidableEq F]
   let e :=
     (Module.finBasisOfFinrankEq F K (FiniteField.finrank_extension F (ringChar F) k)).equivFun
   have hc := rate_minDist e hl (Equiv.refl K) (fun _ => LinearEquiv.refl F K)
-    hR.1.le hR' hθ₀ hθ'
+    hR.1.le hR' hθ₀.le hθ'
   refine ⟨k, l, hl, K, inferInstance, inferInstance, inferInstance, e,
     max 1 ⌈R * Fintype.card K⌉₊, hl₀, hkl, lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _),
     max_le Fintype.card_pos (Nat.ceil_le.mpr (mul_le_of_le_one_left (by positivity) hR')), ?_⟩
