@@ -29,7 +29,8 @@ register_result "trellis-viterbi" where
   review := .agentReviewed
   reviewNote := "Independent source check by vit_source on 2026-12-20 following \
     gmdsrc on 2026-12-18 (0 human reviews). \
-    https://github.com/cslib-community/cslib-frontier/commit/7e33facdf4bd3e90eb08475c722e224e3424bec7"
-  scope := "The backward algorithm returns a valid path of minimum cost under left-monotone \
-    addition. With or without monotonicity, it fails exactly when no path reaches an accepted \
-    endpoint. Costs are supplied directly. No likelihood or running time claim."
+    https://github.com/cslib-community/cslib-frontier/commit/44df9841aa8b9d95d2f996498052dd4fb27bdec0"
+  scope := "For linearly ordered costs with left-monotone addition, the backward algorithm \
+    returns an optimal path whenever one exists. Even for a preorder with decidable strict \
+    comparison, it fails exactly when no path reaches an accepted endpoint. Costs are supplied \
+    directly. No likelihood or running time claim."
