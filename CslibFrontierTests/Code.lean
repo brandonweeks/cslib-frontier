@@ -99,13 +99,13 @@ The first data symbol is corrupted. The decoder uses only the first two roots. -
 example :
     bmForneyDecode (fun i : Fin 6 => (3 : ZMod 7) ^ i.rev.val) 1 1 ![0, 4, 2, 5, 5, 1] ∘
       (fun i : Fin 2 => (⟨1 + i.val, by omega⟩ : Fin 6)) = ![1, 2] := by
-  have hα : IsPrimitiveRootOfOrder (3 : ZMod 7) 6 := ⟨by decide, by decide⟩
-  have ord := (IsPrimitiveRootOfOrder.iff_orderOf_eq (by decide : 0 < 6)).mp hα
+  have ord : orderOf (3 : ZMod 7) = 6 :=
+    (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
   refine SystematicReedSolomon.bmForneyDecode_message ord.ge ![1, 2]
     (by decide : 2 * 1 ≤ 3) (by decide) ?_
   have enc : SystematicReedSolomon.encode 6 (3 : ZMod 7) 3 ![1, 2] =
       ![0, 1, 2, 5, 5, 1] := by
-    rw [SystematicReedSolomon.encode_eq_iff hα _ (by decide)]
+    rw [SystematicReedSolomon.encode_eq_iff (Or.inr ord) _ (by decide)]
     refine ⟨?_, by decide, by decide⟩
     apply (mem_reedSolomon_iff_syndromes_of_pow_eq_one (r := 3)
       (by decide +kernel) (by decide +kernel) _).mpr
@@ -113,12 +113,9 @@ example :
   rw [enc]
   decide +kernel
 
-open Cslib.Code.BerlekampMasseyBCHForney in
--- The period-zero predicate admits 1, whose actual multiplicative order is one.
--- The empty encoder still has zero checks.
+-- The empty word imposes no order condition, even for the element of order one.
 example : SystematicReedSolomon.encode 0 (1 : ZMod 7) 0 ![] = ![] := by
-  have hα : IsPrimitiveRootOfOrder (1 : ZMod 7) 0 := ⟨pow_zero _, by simp⟩
-  rw [SystematicReedSolomon.encode_eq_iff hα _ le_rfl]
+  rw [SystematicReedSolomon.encode_eq_iff (Or.inl rfl) _ le_rfl]
   refine ⟨?_, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
   rw [Subsingleton.elim (![] : Fin 0 → ZMod 7) 0]
   exact Submodule.zero_mem _

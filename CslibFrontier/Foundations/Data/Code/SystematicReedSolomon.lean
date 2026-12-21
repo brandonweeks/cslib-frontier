@@ -8,10 +8,13 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
-public import CslibFrontier.Foundations.Data.Code.ErasureDistance
-public import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
-public import Mathlib.LinearAlgebra.Lagrange
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ForneyDecoding
+public import CslibFrontier.Foundations.Data.Code.ErrorsAndErasures
+public import CslibFrontier.Foundations.Data.Code.ReedSolomon
+public import CslibFrontier.Foundations.Data.Code.SystematicCyclic
+public import Mathlib.GroupTheory.OrderOfElement
+import CslibFrontier.Foundations.Data.Code.ErasureDistance
+import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 
 /-!
 # Systematic Reed–Solomon encoding in transmission order
@@ -55,21 +58,22 @@ variable {α : F}
   encodeTransmission N (fun i : Fin r => (generator α r).coeff i) m
 
 /-- The encoder gives the unique evaluation codeword with the prescribed prefix and message.
-The evaluation points run from `α ^ (N - 1)` down to `1`. -/
-theorem encode_eq_iff (hα : IsPrimitiveRootOfOrder α N) (m : Fin k → F)
+For positive length the evaluation points run through a full period in descending order.
+An empty word imposes no condition on `α`. -/
+theorem encode_eq_iff (hα : N = 0 ∨ orderOf α = N) (m : Fin k → F)
     (fits : k + r ≤ N) (c : Fin N → F) :
     encode N α r m = c ↔
       c ∈ reedSolomon (fun i : Fin N => α ^ i.rev.val) (N - r) ∧
       (∀ i : Fin N, i.val < N - (k + r) → c i = 0) ∧
       ∀ i : Fin k, c ⟨N - (k + r) + i.val, by omega⟩ = m i := by
-  rcases Nat.eq_zero_or_pos N with rfl | hn
+  rcases hα with rfl | hN
   · have hz : c = 0 := Subsingleton.elim _ _
     refine iff_of_true (Subsingleton.elim _ _) ⟨hz.symm ▸ Submodule.zero_mem _, ?_, ?_⟩
     · exact fun i => Fin.elim0 i
     · intro i
       have := i.isLt
       omega
-  exact encodeTransmission_eq_iff ((IsPrimitiveRootOfOrder.iff_orderOf_eq hn).mp hα)
+  exact encodeTransmission_eq_iff hN
     (show (generator α r).Monic from Lagrange.nodal_monic) (degree_generator _ _)
     (fun _ => eval_generator α) m fits c
 
