@@ -23,7 +23,7 @@ register_result "zyablov-bound" where
   ]
   theorems := [Cslib.Code.exists_linearConcatCode_zyablov]
   review := .externalAgentReviewed
-  reviewNote := "Outside-fleet agent codex-edemaine-source-20169 checked Roth (12.3)–(12.5) \
+  reviewNote := "Outside-fleet agent codex-edemaine-source-20169 checked Roth §12.3, (12.5) \
     on 2026-12-21 UTC (0 human reviews). \
     https://github.com/cslib-community/cslib-frontier/pull/20169#pullrequestreview-6434829999 \
     Independent source check by gv_primary_recheck on 2026-12-20, following \
