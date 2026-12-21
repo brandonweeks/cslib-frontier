@@ -96,7 +96,7 @@ def IsOptimal [Zero C] [Add C] [LE C] (accept : σ → Bool) (s : σ)
   Valid accept s layers p.edges ∧ p.cost = pathCost p.edges ∧
     ∀ es, Valid accept s layers es → p.cost ≤ pathCost es
 
-/-- A materialized table of best continuations. At the terminal boundary a predicate
+/-- A materialized table of selected continuations. At the terminal boundary a predicate
 suffices, even when the state type has no finite enumeration. -/
 inductive Table (σ α C : Type*) where
   /-- The boundary after the last layer. -/
@@ -145,7 +145,7 @@ def step (layer : Layer σ α C) (next : Table σ α C) : Table σ α C :=
   .rows <| (layer.map Branch.src).dedup.map fun s =>
     (s, (candidates layer next.get s).argmin Path.cost)
 
-/-- Table lookup implements the minimum over all viable outgoing branches. -/
+/-- Table lookup implements `List.argmin` over the viable outgoing branches. -/
 theorem step_eq (layer : Layer σ α C) (next : Table σ α C) (s : σ) :
     (step layer next).get s = (candidates layer next.get s).argmin Path.cost := by
   simp only [step, Table.get]
