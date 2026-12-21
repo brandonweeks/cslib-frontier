@@ -10,11 +10,8 @@ module
 public import CslibFrontier.Probability.Coding.Concatenation
 public import CslibFrontier.Probability.Coding.ConcatenationExponent
 public import CslibFrontier.Probability.Coding.RandomLinear
-import CslibFrontier.Probability.PMF
-import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.Algebra.Field.ZMod  -- shake: keep (Field instance for the binary example)
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -52,10 +49,10 @@ variable {F : Type*} [Fintype F] [DecidableEq F] {p r : ℝ} {n k : ℕ}
 
 section Noise
 
-variable [AddCommGroup F] [Nontrivial F]
+variable [Zero F] [Nontrivial F]
 
 /-- A nonzero error is uniform among the other `q - 1` symbols. -/
-@[expose] noncomputable def qaryNoise (hp : p ∈ Set.Icc 0 1) : PMF F :=
+noncomputable def qaryNoise (hp : p ∈ Set.Icc 0 1) : PMF F :=
   PMF.ofFintype (fun x => ENNReal.ofReal
     (if x = 0 then 1 - p else p / (Fintype.card F - 1 : ℝ))) (by
       have hq : (1 : ℝ) < Fintype.card F := by exact_mod_cast Fintype.one_lt_card
@@ -67,10 +64,6 @@ variable [AddCommGroup F] [Nontrivial F]
         Nat.cast_sub (by exact Fintype.card_pos), Nat.cast_one,
         mul_div_cancel₀ _ (sub_pos.mpr hq).ne', sub_add_cancel, ENNReal.ofReal_one])
 
-/-- One use of the q-ary symmetric channel, implemented by addition of independent noise. -/
-@[expose] noncomputable def qarySymmetric (hp : p ∈ Set.Icc 0 1) (x : F) : PMF F :=
-  (qaryNoise hp).map (x + ·)
-
 /-- The mass of each single-symbol error on the q-ary symmetric channel. -/
 theorem qaryNoise_apply_toReal (hp : p ∈ Set.Icc 0 1) (x : F) :
     (qaryNoise hp x).toReal = if x ≠ 0 then p / (Fintype.card F - 1 : ℝ) else 1 - p := by
@@ -81,14 +74,6 @@ theorem qaryNoise_apply_toReal (hp : p ∈ Set.Icc 0 1) (x : F) :
   · split
     · exact sub_nonneg.mpr hp.2
     · positivity
-
-/-- Single-symbol likelihood under a q-ary symmetric channel. -/
-theorem qarySymmetric_apply_toReal (hp : p ∈ Set.Icc 0 1) (x y : F) :
-    (qarySymmetric hp x y).toReal =
-      if y = x then 1 - p else p / (Fintype.card F - 1 : ℝ) := by
-  change ((qaryNoise hp).map (Equiv.addLeft x) y).toReal = _
-  rw [PMF.map_equiv_apply, qaryNoise_apply_toReal]
-  simp [add_comm (-x), ← sub_eq_add_neg, sub_eq_zero]
 
 /-- The probability of a specified noise pattern depends only on its weight. -/
 theorem qaryNoise_mass (hp : p ∈ Set.Icc 0 1) (e : Fin n → F) :
@@ -102,6 +87,24 @@ theorem qaryNoise_mass (hp : p ∈ Set.Icc 0 1) (e : Fin n → F) :
   unfold hammingNorm
   rw [Nat.sub_eq_of_eq_add (hc.symm.trans (add_comm _ _))]
 
+end Noise
+
+section Channel
+
+variable [AddGroup F] [Nontrivial F]
+
+/-- One use of the q-ary symmetric channel, implemented by addition of independent noise. -/
+noncomputable def qarySymmetric (hp : p ∈ Set.Icc 0 1) (x : F) : PMF F :=
+  (qaryNoise hp).map (x + ·)
+
+/-- Single-symbol likelihood under a q-ary symmetric channel. -/
+theorem qarySymmetric_apply_toReal (hp : p ∈ Set.Icc 0 1) (x y : F) :
+    (qarySymmetric hp x y).toReal =
+      if y = x then 1 - p else p / (Fintype.card F - 1 : ℝ) := by
+  change ((qaryNoise hp).map (Equiv.addLeft x) y).toReal = _
+  rw [PMF.map_equiv_apply, qaryNoise_apply_toReal]
+  simp only [ne_eq, Equiv.symm_apply_eq, Equiv.coe_addLeft, add_zero, ite_not]
+
 /-- Send a fixed vector through independent channel uses, or equivalently add
 independent symbol errors to it. -/
 theorem memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1) {M : Type*}
@@ -112,7 +115,7 @@ theorem memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1) {M : Type*}
   simp only [Function.comp_def, qarySymmetric, PMF.pi_map, PMF.toOuterMeasure_map_apply]
   rfl
 
-end Noise
+end Channel
 
 private theorem likelihood_le {q j : ℕ} {θ : ℝ} (hq : 2 ≤ q)
     (hp : p ∈ Set.Ioo 0 (1 - 1 / q : ℝ)) (hθ : θ ∈ Set.Ioo p (1 - 1 / q : ℝ))
