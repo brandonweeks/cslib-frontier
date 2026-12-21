@@ -25,6 +25,7 @@ register_result "convolutional-generator-existence" where
   theorems := [
     Cslib.Code.LinearStateMachine.exists_nonCatastrophic_generator
   ]
+  corollaries := [Cslib.Code.exists_nonCatastrophic_generator]
   review := .agentReviewed
   reviewNote := "Independent agent basis14_source checked Roth (2006) on 2026-12-21 \
     (0 human reviews). \
