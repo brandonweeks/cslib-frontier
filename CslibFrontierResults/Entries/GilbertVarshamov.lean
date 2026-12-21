@@ -26,9 +26,10 @@ register_result "linear-gilbert-varshamov" where
     Cslib.Code.exists_linearCode_invQaryEntropy
   ]
   review := .agentReviewed
-  reviewNote := "Independent agent source check by gv_source on 2026-12-20 following gvsrc \
-    on 2026-12-18 (0 human reviews). \
-    https://github.com/brandonweeks/cslib-frontier/commit/a6f9601bbb61db567c4313a625812c41eecd956f"
+  reviewNote := "Independent source check by gv_primary_recheck on 2026-12-20, following \
+    gv_source and gvsrc (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/pull/20111#issuecomment-7900236270"
   scope := "Over any finite field and for 0 ≤ θ ≤ 1−1/q, every dimension up to the \
     ceiling of n(1−Hq(θ)) admits a linear code of distance strictly above nθ. The inverse \
-    statement includes both rate endpoints, with infinite minimum distance for a singleton."
+    form allows every dimension through the ceiling of rn for a parameter r in [0,1]. \
+    Roth takes positive integral n and rn. Here a singleton has infinite minimum distance."
