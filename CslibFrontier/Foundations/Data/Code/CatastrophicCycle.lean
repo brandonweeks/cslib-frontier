@@ -25,7 +25,7 @@ and cycles carrying only zero tags satisfy the cycle condition automatically.
 * `NoCatastrophicCycle.streamWeight_le` bounds the input weight using the number of
   states and the output weight.
 * `noCatastrophicCycle_iff` equates the graph condition with a uniform weight bound
-  and with non-catastrophicity of the power series response.
+  and with non-catastrophicity of the power series response over a finite commutative ring.
 * `lossless_and_noCatastrophicCycle_iff` characterizes the graph condition by ranks
   of a polynomial response at nonzero points of finite extension fields.
 
@@ -46,11 +46,11 @@ universe u
 variable {F : Type u} {k n m : ℕ} {G : LinearStateMachine F k n m}
 
 /-- [Roth2006], §14.8, p. 496. Every cycle with zero labels has zero tags. -/
-@[expose] def NoCatastrophicCycle [CommRing F] (G : LinearStateMachine F k n m) : Prop :=
+@[expose] def NoCatastrophicCycle [Semiring F] (G : LinearStateMachine F k n m) : Prop :=
   ∀ (s : Fin m → F) (u : ℕ → Fin k → F) (l : ℕ), G.state s u l = s →
     (∀ t < l, G.output s u t = 0) → ∀ t < l, u t = 0
 
-/-- Hamming weight over the field, counting nonzero time-coordinate pairs
+/-- Hamming weight, counting nonzero time-coordinate pairs
 ([Roth2006], pp. 478–479). Unbounded weight is `⊤`. -/
 @[expose] noncomputable def streamWeight [Zero F] (u : ℕ → Fin k → F) : ℕ∞ :=
   {p : ℕ × Fin k | u p.1 p.2 ≠ 0}.encard
@@ -72,7 +72,7 @@ private theorem weight_lt_top [Zero F] (u : ℕ → Fin k → F) :
 
 section
 
-variable [CommRing F]
+variable [Semiring F]
 
 /-- A vector of formal series has finite Hamming weight precisely when each coordinate
 is polynomial. -/
@@ -159,7 +159,9 @@ theorem NoCatastrophicCycle.streamWeight_le [Finite F] (h : G.NoCatastrophicCycl
 
 end
 
-variable [Field F]
+section
+
+variable [CommRing F]
 
 /-- A zero-labelled cycle can be repeated forever after a path from zero to its
 starting state. Its tags must all vanish when the response is non-catastrophic. -/
@@ -218,10 +220,13 @@ theorem noCatastrophicCycle_iff [Finite F] (hreach : ∀ s, ∃ v a, G.state 0 v
   have h₃ := noCatastrophicCycle_of_nonCatastrophic hreach
   exact ⟨⟨h₁, h₃ ∘ h₂⟩, ⟨h₂ ∘ h₁, h₃⟩⟩
 
+end
+
 open Matrix in
 /-- Subtracting two paths with the same endpoints and labels gives a zero-labelled
 cycle. The cycle condition therefore implies losslessness. -/
-theorem NoCatastrophicCycle.lossless (h : G.NoCatastrophicCycle) : G.encoder.Lossless := by
+theorem NoCatastrophicCycle.lossless [Ring F] (h : G.NoCatastrophicCycle) :
+    G.encoder.Lossless := by
   apply G.encoder_lossless_iff.mpr
   intro s u v l hs hy t ht
   have hd (i : ℕ) : G.state 0 (u - v) i = G.state s u i - G.state s v i := by
@@ -234,6 +239,8 @@ theorem NoCatastrophicCycle.lossless (h : G.NoCatastrophicCycle) : G.encoder.Los
   intro i hi
   rw [output, hd, Pi.sub_apply, sub_vecMul, sub_vecMul, sub_add_sub_comm]
   exact sub_eq_zero.mpr (hy i hi)
+
+variable [Field F]
 
 /-- [Roth2006], Theorem 14.7(iii), p. 500. For a polynomial response over a finite
 field, losslessness and the zero-label cycle condition are equivalent to full row
@@ -250,7 +257,7 @@ theorem lossless_and_noCatastrophicCycle_iff [Finite F]
     hA, nonCatastrophic_iff_fullRank_eval]
   simp
 
--- An unobserved state can support zero-labelled loops without a nonzero tag.
+-- When each label equals its tag, the zero-labelled loop at zero has only zero tags.
 private example : (⟨0, 1, 0, 1⟩ : LinearStateMachine F 1 1 1).NoCatastrophicCycle := by
   intro s u l _ h t ht
   simpa [output] using h t ht
