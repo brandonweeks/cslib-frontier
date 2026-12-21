@@ -123,8 +123,8 @@ example : SystematicReedSolomon.encode 0 (1 : ZMod 7) 0 ![] = ![] := by
   rw [Subsingleton.elim (![] : Fin 0 → ZMod 7) 0]
   exact Submodule.zero_mem _
 
--- Seven positions exceed the period six. One erasure and one error on just one
--- of the two candidates exhaust the two parity symbols.
+-- Seven positions exceed the period six. One erasure leaves an allowance of one
+-- error for the first candidate when the second matches all remaining positions.
 example (a b : Fin 1 → ZMod 7) (w : Fin 7 → ZMod 7)
     (ha : (disagreementsOutside {5} w (SystematicReedSolomon.encode 7 3 2 a)).card ≤ 1)
     (hb : (disagreementsOutside {5} w (SystematicReedSolomon.encode 7 3 2 b)).card = 0) :
