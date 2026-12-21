@@ -56,15 +56,17 @@ namespace Cslib.Code
 
 open Polynomial Matrix
 
-variable {F κ ι : Type*} [Field F] [Fintype κ]
+variable {F κ ι : Type*} [Fintype κ]
 
 /-- A polynomial output sequence must have arisen from a polynomial input sequence.
 For finite input and output index sets, finite Hamming weight is equivalent
 to having a polynomial in each coordinate. This is the negation of (14.44)
 in [Roth2006, §14.8, p. 497]. -/
-@[expose] def NonCatastrophic (G : Matrix κ ι (PowerSeries F)) : Prop :=
+@[expose] def NonCatastrophic [Semiring F] (G : Matrix κ ι (PowerSeries F)) : Prop :=
   ∀ u : κ → PowerSeries F, (∀ j, ∃ p : F[X], (p : PowerSeries F) = (u ᵥ* G) j) →
     ∀ i, ∃ p : F[X], (p : PowerSeries F) = u i
+
+variable [Field F]
 
 private theorem polynomial_of_X_pow_mul (u : PowerSeries F) (n : ℕ) (p : F[X])
     (hp : (p : PowerSeries F) = PowerSeries.X ^ n * u) :
