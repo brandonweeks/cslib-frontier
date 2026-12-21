@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.Query.Arith.BulkOps
 public import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Polynomial.Inductions
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Field queries for Forney's algorithm

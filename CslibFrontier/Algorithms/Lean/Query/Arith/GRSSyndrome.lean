@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.Query.Arith.BulkOps
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.ForneyDecoding
 public import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 
 /-!
