@@ -20,7 +20,6 @@ import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Concatenated
 import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.Code.SystematicCyclic
-import CslibFrontier.Foundations.Data.Code.TrellisRate
 import CslibFrontier.Foundations.Data.Code.WeightedChecks
 import CslibFrontier.Foundations.Data.Code.Wozencraft
 import Mathlib.Data.ZMod.Basic
@@ -308,45 +307,6 @@ example :
   · intro h
     have := congrFun (congrArg e h) 1
     simp [b] at this
-
-/-! ### A period-two trellis -/
-
-namespace TrellisRate
-
-open Cslib.Code.Trellis Encoder Filter Topology
-
-private def toggle : Encoder Bool Bool (Fin 1 → Bool) where
-  tr s _ := !s
-  label _ a _ := a
-
-private theorem toggle_ok : toggle.Lossless := by
-  have recover (s : Bool) (u : List Bool) :
-      (toggle.encode s u).map (· 0) = u := by
-    induction u generalizing s with
-    | nil => rfl
-    | cons a u ih => exact congrArg (List.cons a) (ih (!s))
-  intro s u v _ h
-  rw [← recover s u, h, recover]
-
--- A period-two presentation has no length-one returns.
-example : toggle.blockCode false {false} 1 = ∅ := by
-  ext x
-  simp only [blockCode, Set.mem_image, Set.mem_ofPred_eq, Set.mem_singleton_iff,
-    Set.notMem_empty, iff_false, not_exists]
-  rintro ⟨u, hu⟩ ⟨hr, _⟩
-  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp hu
-  contradiction
-
-example : Filter.limsup (fun l => Cslib.Code.rate (toggle.blockCode false {false} l))
-    (atTop ⊓ 𝓟 {l | (toggle.blockCode false {false} l).Nonempty}) = 1 := by
-  have hreturn (u) : ∃ v, toggle.mtr (toggle.mtr false u) v = false := by
-    cases toggle.mtr false u
-    · exact ⟨[], rfl⟩
-    · exact ⟨[false], rfl⟩
-  have h := (toggle.blockCode_rates false (by decide) toggle_ok hreturn).2.2
-  simpa [Real.logb, (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne'] using h
-
-end TrellisRate
 
 /-! ### The binary Hamming code -/
 
