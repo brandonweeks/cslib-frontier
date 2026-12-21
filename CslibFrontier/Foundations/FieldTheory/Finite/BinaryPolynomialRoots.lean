@@ -9,8 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.FieldTheory.Finite.CodeArithmetic
-public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomial
 public import Mathlib.Algebra.Polynomial.CoeffList
+import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomial
 import CslibFrontier.Foundations.FieldTheory.Finite.ConjugateRoots
 
 /-!
@@ -21,6 +21,16 @@ a polynomial quotient. For roots of unity, one evaluation per cyclotomic coset s
 The coset step uses the general Frobenius lemma over the two-element field.
 The coefficient-list evaluator and its correctness proof come from the systematic
 Reed–Solomon generator calculation in `ReedSolomonGenerator`.
+
+## Main definitions
+
+* `Cslib.evalModCoeffs` evaluates a list of extension-field coefficients in ascending degree.
+* `Cslib.evalModCode` specializes this evaluation to a binary polynomial given by its bits.
+
+## Main results
+
+* `Cslib.mk_polyOfCode_evalModCode` identifies the result with evaluation in the quotient.
+* `Cslib.eval₂_root_pow_of_coset_cover` extends root checks to a progression of exponents.
 -/
 
 public section

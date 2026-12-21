@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BinaryCyclic
 public import CslibFrontier.Foundations.Data.BitString.Weight
+public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomial
 public import CslibFrontier.Foundations.FieldTheory.Finite.BinaryPolynomialRoots
 public import CslibFrontier.Foundations.FieldTheory.Finite.PrimitivePolynomial
 public import Mathlib.GroupTheory.OrderOfElement
@@ -25,6 +26,12 @@ Systematicity ensures that a nonzero message gives a nonzero polynomial of degre
 below the block length. These are applications of `le_minDist_cyclicCodeOfGen` to
 the packed systematic encoder. The order check concerns the root of the auxiliary
 modulus. The generator itself may be reducible.
+
+## Main results
+
+* `Cslib.Code.BinaryCyclic.bch_bound` bounds the weight using roots in any extension field.
+* `Cslib.Code.BinaryCyclic.bch_bound_of_coset_cover` checks the hypotheses using a modulus,
+  an order certificate and a list of coset representatives.
 -/
 
 public section
