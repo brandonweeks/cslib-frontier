@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Sam McGuire, Brandon Weeks. All rights reserved.
+Copyright (c) 2026 Sam McGuire, Samuel Schlesinger, Brandon Weeks. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Sam McGuire, Brandon Weeks
+Authors: Sam McGuire, Samuel Schlesinger, Brandon Weeks
 -/
 
 module
@@ -12,9 +12,12 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.Algebra.GCDMonoid.Finset
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdjoinRoot
-import CslibFrontier.Foundations.Data.Code.ConvolutionalRank
+import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
 
 /-!
 # Non-catastrophic polynomial convolutional encoders
@@ -32,7 +35,8 @@ rank loss at zero.
 
 * `Cslib.Code.nonCatastrophic_iff_gcd_eq_X_pow` characterizes non-catastrophic polynomial
   matrices by the monic gcd of their full-size minors.
-* `Cslib.Code.nonCatastrophic_iff_minors` expresses the same condition with divisibility alone.
+* `Cslib.Code.nonCatastrophic_iff_fullRank_eval` tests the same property by evaluating at
+  nonzero elements of finite extension fields.
 
 ## Proof
 
@@ -47,7 +51,8 @@ an ideal, so the gcd clears the input as well. A power of `X` only shifts coeffi
 
 ## References
 
-* [R. M. Roth, *Introduction to Coding Theory*, 2006, §14.8, pp. 497–499][Roth2006]
+* [R. M. Roth, *Introduction to Coding Theory*, 2006, §14.8, pp. 497–500 and
+  Problem 14.34, p. 518][Roth2006]
 -/
 
 public section
@@ -56,7 +61,9 @@ namespace Cslib.Code
 
 open Polynomial Matrix
 
-variable {F κ ι : Type*} [Fintype κ]
+universe u
+
+variable {F : Type u} {κ ι : Type*} [Fintype κ]
 
 /-- A polynomial output sequence must have arisen from a polynomial input sequence.
 For finite input and output index sets, finite Hamming weight is equivalent
@@ -120,7 +127,61 @@ private theorem nonCatastrophic_of_minors (G : Matrix κ ι F[X])
   rw [coe_pow, coe_X] at hp
   exact polynomial_of_X_pow_mul (u i) t p hp
 
-private theorem no_common_irreducible [Finite ι] (G : Matrix κ ι F[X])
+section
+
+variable [Finite ι]
+
+private theorem fullRank_iff_exists_minor (G : Matrix κ ι F) :
+    G.rank = Fintype.card κ ↔ ∃ f : κ → ι, (G.submatrix id f).det ≠ 0 := by
+  let := Fintype.ofFinite ι
+  constructor
+  · intro hG
+    obtain ⟨r, c, hr, _, hdet⟩ := G.exists_submatrix_det_ne_zero
+    let e := Equiv.ofBijective r ⟨hr, hr.surjective_of_finite
+      (Fintype.equivOfCardEq (by rw [Fintype.card_fin, hG]))⟩
+    refine ⟨c ∘ e.symm, ?_⟩
+    rw [← det_submatrix_equiv_self e.symm, submatrix_submatrix] at hdet
+    rwa [show r ∘ e.symm = id from e.self_comp_symm] at hdet
+  · rintro ⟨f, hf⟩
+    exact le_antisymm G.rank_le_card_height
+      ((rank_of_det_ne_zero hf).symm.trans_le (G.rank_submatrix_le id f))
+
+/-- If every square minor using all the rows is singular, there is a nontrivial linear
+relation among the rows. -/
+private theorem exists_vecMul_eq_zero_of_minors (G : Matrix κ ι F)
+    (h : ∀ f : κ → ι, (G.submatrix id f).det = 0) :
+    ∃ u : κ → F, u ≠ 0 ∧ u ᵥ* G = 0 := by
+  apply G.exists_vecMul_eq_zero_of_rank_lt
+  refine lt_of_le_of_ne G.rank_le_card_height fun he => ?_
+  obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor G).mp he
+  exact hf (h f)
+
+open UniqueFactorizationMonoid in
+/-- If every common irreducible factor divides `X`, all common divisors divide a single
+power of `X`. This expresses the gcd condition independently of normalization. -/
+private theorem exists_pow_of_dvd_minors (G : Matrix κ ι F[X])
+    (h : ∀ a : F[X], Irreducible a → ¬ a ∣ X → ¬ ∀ f : κ → ι, a ∣ (G.submatrix id f).det) :
+    ∃ t : ℕ, ∀ p : F[X], (∀ f : κ → ι, p ∣ (G.submatrix id f).det) → p ∣ X ^ t := by
+  let := Fintype.ofFinite ι
+  let := Classical.arbitrary (NormalizedGCDMonoid F[X])
+  let minor := fun f : κ → ι => (G.submatrix id f).det
+  let d := Finset.univ.gcd minor
+  have hd (f : κ → ι) : d ∣ minor f := Finset.gcd_dvd (f := minor) (Finset.mem_univ f)
+  have hd0 : d ≠ 0 := by
+    intro hz
+    apply h _ (irreducible_X_sub_C 1) (by rw [dvd_iff_isRoot]; simp [IsRoot])
+    intro f
+    exact (show X - C (1 : F) ∣ d by simp [hz]).trans (hd f)
+  have pow : ∃ t : ℕ, d ∣ X ^ t := by
+    rw [exists_dvd_pow_iff_radical_dvd hd0, radical_dvd_iff_primeFactors_subset X_ne_zero]
+    intro a ha
+    obtain ⟨hi, hn, had⟩ := (mem_normalizedFactors_iff' hd0).mp (mem_primeFactors.mp ha)
+    rw [mem_primeFactors, mem_normalizedFactors_iff' X_ne_zero]
+    exact ⟨hi, hn, by_contra fun hax => h a hi hax fun f => had.trans (hd f)⟩
+  obtain ⟨t, ht⟩ := pow
+  exact ⟨t, fun _ hp => (Finset.dvd_gcd fun f _ => hp f).trans ht⟩
+
+private theorem no_common_irreducible (G : Matrix κ ι F[X])
     (hG : NonCatastrophic (G.map coeToPowerSeries.ringHom))
     (a : F[X]) (ha : Irreducible a) (haX : ¬a ∣ X) :
     ¬ ∀ f : κ → ι, a ∣ (G.submatrix id f).det := by
@@ -161,11 +222,51 @@ private theorem no_common_irreducible [Finite ι] (G : Matrix κ ι F[X])
 
 /-- The finite-output criterion holds exactly when all common divisors of the full-size
 minors divide a single power of `X`. This form avoids computing the gcd. -/
-theorem nonCatastrophic_iff_minors [Finite ι] (G : Matrix κ ι F[X]) :
+private theorem nonCatastrophic_iff_minors (G : Matrix κ ι F[X]) :
     NonCatastrophic (G.map coeToPowerSeries.ringHom) ↔
       ∃ t : ℕ, ∀ p : F[X], (∀ f : κ → ι, p ∣ (G.submatrix id f).det) → p ∣ X ^ t :=
   ⟨fun h => exists_pow_of_dvd_minors G (no_common_irreducible G h),
     nonCatastrophic_of_minors G⟩
+
+omit [DecidableEq κ] in
+/-- The polynomial-matrix step of [Roth2006], Theorem 14.7(iii), p. 500, following the hint
+to Problem 14.34. For a polynomial generator of finite width,
+non-catastrophicity is equivalent to full row rank away from zero.
+This does not by itself assert any property of a machine.
+The extension has finite degree over `F` and can be represented in the universe of `F`. -/
+theorem nonCatastrophic_iff_fullRank_eval (G : Matrix κ ι F[X]) :
+    NonCatastrophic (G.map coeToPowerSeries.ringHom) ↔
+      ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K] (x : K), x ≠ 0 →
+        (G.map (aeval x)).rank = Fintype.card κ := by
+  classical
+  rw [nonCatastrophic_iff_minors, iff_comm]
+  constructor
+  · intro h
+    apply exists_pow_of_dvd_minors G
+    intro a ha hax hd
+    let : Fact (Irreducible a) := ⟨ha⟩
+    let : FiniteDimensional F (AdjoinRoot a) := (AdjoinRoot.powerBasis ha.ne_zero).finite
+    have hx : AdjoinRoot.root a ≠ 0 := by
+      rwa [← AdjoinRoot.mk_X, Ne, AdjoinRoot.mk_eq_zero]
+    obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor _).mp (h _ _ hx)
+    apply hf
+    change ((aeval (AdjoinRoot.root a)).mapMatrix (G.submatrix id f)).det = 0
+    rw [← AlgHom.map_det, AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
+    exact hd f
+  · rintro ⟨t, ht⟩ K _ _ _ x hx
+    rw [fullRank_iff_exists_minor]
+    by_contra! h
+    have hd : minpoly F x ∣ X ^ t := by
+      apply ht
+      intro f
+      apply minpoly.dvd
+      rw [AlgHom.map_det]
+      exact h f
+    have he := map_dvd (aeval x) hd
+    rw [minpoly.aeval, map_pow, aeval_X, zero_dvd_iff] at he
+    exact pow_ne_zero t hx he
+
+end
 
 /-- Roth [Roth2006], Proposition 14.5, p. 498. The monic gcd of all full-size minors is a
 power of `X` exactly when no infinite-weight input has polynomial output. Column embeddings
