@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Coding.SymmetricChannel
 public import CslibFrontier.Probability.Hellinger
-import CslibFrontier.Probability.HypothesisSelection.Likelihood
 import Mathlib.Tactic.Ring
 
 /-!
@@ -47,7 +46,7 @@ theorem memoryless_likelihood_le_bhattacharyya [Finite Y] (W : F → PMF Y) (w w
   intro i _ h hi
   exact h (by rw [hi, PMF.bhattacharyya_self])
 
-variable [AddCommGroup F] [Fintype F] [Nontrivial F] {p : ℝ}
+variable [AddGroup F] [Fintype F] [Nontrivial F] {p : ℝ}
 
 /-- The single-coordinate factor `γ` of [Roth2006], p. 494. The two input symbols
 each contribute a square root, while each remaining output contributes `p / (q - 1)`. -/

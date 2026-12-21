@@ -34,8 +34,8 @@ register_result "memoryless-pairwise-likelihood" where
     https://github.com/brandonweeks/cslib-frontier/commit/fec9e3b6147b92cc2e475f48166f657db633278d"
   scope := "For finite channel outputs, the probability that a rival word ties or beats \
     the transmitted word is bounded by the product of affinities over \
-    disagreements. For a q-ary symmetric channel on a finite nontrivial additive \
-    commutative group this is a power of one coefficient. The enumerator bound \
+    disagreements. For a q-ary symmetric channel on a finite nontrivial \
+    additive group this is a power of one coefficient. The enumerator bound \
     (14.43) is separate."
 
 register_result "trellis-maximum-likelihood" where
