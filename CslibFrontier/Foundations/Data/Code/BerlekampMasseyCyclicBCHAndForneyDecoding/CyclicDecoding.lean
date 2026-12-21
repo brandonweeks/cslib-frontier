@@ -80,7 +80,7 @@ variable {F E : Type*} [Field F] [Field E] {n b t : ℕ} {α : E}
 
 /-- A word of `cyclicCodeOfGen n g` satisfies the parity checks at the powers of `α` at which
 `g` vanishes, in any ordering of its symbols. -/
-private theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E)
+theorem isAlternantBCHWord_of_mem_cyclicCodeOfGen (ι : F →+* E)
     (order : Equiv.Perm (Fin n)) {g : F[X]} (hroots : ∀ j < 2 * t, eval₂ ι (α ^ (b + j)) g = 0)
     {c : Fin n → F} (hc : c ∈ cyclicCodeOfGen n g) :
     IsAlternantBCHWord (fun i => α ^ (order i).val) b t (fun i => ι (c (order i))) :=
