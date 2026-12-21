@@ -25,6 +25,6 @@ register_result "positive-concatenation-exponent" where
   review := .agentReviewed
   reviewNote := "Independent agent source check by expo_source on 2026-12-20 (0 human reviews). \
     https://github.com/brandonweeks/cslib-frontier/commit/5e3b33c81e939504dacd5bb7183b4316885b9024"
-  scope := "For integer q ≥ 2 and 0 < R < C, an interior rate maximizes the scalar \
-    expression on [R,C]. Entropy is normalized by log q. At zero crossover the inner \
+  scope := "For integer q ≥ 2, 0 ≤ p < 1−1/q and 0 < R < C, an interior rate maximizes the \
+    scalar expression on [R,C]. Entropy is normalized by log q. At zero crossover the inner \
     exponent is extended by 1−r. This establishes no code construction or runtime bound."

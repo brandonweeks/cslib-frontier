@@ -10,8 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
