@@ -621,6 +621,18 @@ run_cmd do
   unless p.decodeConcatVectorAt x repeatThree majority 3 (fun ij => ij.2.val) = none do
     throwError "three distinct symbols in each block exceed the product radius"
 
+-- The locators need not be roots of unity of order dividing the full length.
+-- With one inner symbol per block, the product bound corrects one unknown error.
+run_cmd do
+  let q : ReedSolomonLayout 3 1 3 := ⟨2, by decide, by decide, by decide⟩
+  let loc : Fin 3 → ZMod 7 := ![1, 2, 3]
+  let inner := fun a : ZMod 7 => fun _ : Fin 1 => a
+  let dec := fun z : Fin 1 → ZMod 7 => z 0
+  unless loc 2 ^ 3 ≠ 1 ∧ q.encodeVectorAt loc ![1] = #v[1, 6, 5] do
+    throwError "expected consecutive checks beyond the cube roots of unity"
+  unless q.decodeConcatVectorAt loc inner dec 1 (concat inner ![0, 6, 5]) = some ![1] do
+    throwError "expected correction of the first block"
+
 end ShortenedLayout
 
 /-! ### Berlekamp–Welch decoding over `ZMod 7` -/

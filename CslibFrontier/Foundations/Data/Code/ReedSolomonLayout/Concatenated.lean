@@ -21,6 +21,13 @@ its systematic re-encoding and its distance after inner encoding. The equivalenc
 below covers rejection as well as recovery inside the product radius. The exact
 acceptance statement for this shortened and punctured layout is an original
 application of the general decoding theorem.
+
+Distinct nonzero locators suffice for the consecutive power checks. The special case of
+`N`th roots of unity gives ordinary Reed–Solomon evaluation words.
+
+## References
+
+* [R. M. Roth, *Introduction to Coding Theory*, §12.2, Figure 12.1, p. 370][Roth2006]
 -/
 
 public section
@@ -48,7 +55,7 @@ def decodeConcatVectorAt (x : Fin N → F) (inner : F → κ → B) (dec : (κ �
 /-- With a nearest inner decoder, the executable search returns exactly those
 messages whose concatenated distance from the input is below half the product bound. -/
 theorem decodeConcatVectorAt_eq_some_iff {x : Fin N → F}
-    (hi : Function.Injective x) (hx : ∀ i, x i ^ N = 1)
+    (hi : Function.Injective x) (hne : ∀ i, x i ≠ 0)
     {inner : F → κ → B} {dec : (κ → B) → F} {d : ℕ}
     (hinner : ∀ a b, a ≠ b → d ≤ hammingDist (inner a) (inner b))
     (hd : BitString.IsNearestDecoder inner dec) (m : Fin k → F) (y : Fin n × κ → B) :
@@ -64,7 +71,7 @@ theorem decodeConcatVectorAt_eq_some_iff {x : Fin N → F}
       2 * (disagreementsOutside E w c).card + E.card < n - k + 1 → outer E w = c := by
     intro E w c hc hb
     change tx (data c) = c at hc
-    have he := p.candidateVectorAt_eq hi hx (data c) (w := w) (E := E) (by
+    have he := p.candidateVectorAt_eq hi hne (data c) (w := w) (E := E) (by
       change 2 * (disagreementsOutside E w (tx (data c))).card + E.card ≤ n - k
       rw [hc]
       exact Nat.le_of_lt_succ hb)
