@@ -29,12 +29,12 @@ open Matrix Trellis
 variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
 
 /-- The tagged encoder with transition and label given by (14.15) and (14.16). -/
-def encoder [CommRing F] : Encoder (Fin m → F) (Fin k → F) (Fin n → F) where
+def encoder [Semiring F] : Encoder (Fin m → F) (Fin k → F) (Fin n → F) where
   tr s a := s ᵥ* G.P + a ᵥ* G.B
   label s a := s ᵥ* G.Q + a ᵥ* G.D
 
 /-- The endpoint and label word of a prefix agree with the stream semantics. -/
-theorem encoder_prefix [CommRing F] (s : Fin m → F) (u : ℕ → Fin k → F) (l : ℕ) :
+theorem encoder_prefix [Semiring F] (s : Fin m → F) (u : ℕ → Fin k → F) (l : ℕ) :
     let w := List.ofFn fun i : Fin l => u i
     G.encoder.mtr s w = G.state s u l ∧
       G.encoder.encode s w = List.ofFn fun i : Fin l => G.output s u i := by
@@ -64,7 +64,7 @@ private theorem exists_stream [Zero F] (w : List (Fin k → F)) {l : ℕ} (h : w
   simp
 
 /-- Finite tagged paths are lossless exactly when the machine is lossless. -/
-theorem encoder_lossless_iff [Field F] : G.encoder.Lossless ↔ G.Lossless := by
+theorem encoder_lossless_iff [Semiring F] : G.encoder.Lossless ↔ G.Lossless := by
   constructor
   · intro h s u v l hs he t ht
     obtain ⟨hu, eu⟩ := G.encoder_prefix s u l

@@ -43,7 +43,34 @@ open scoped RatFunc LaurentSeries
 
 namespace Cslib.Code.LinearStateMachine
 
-variable {F : Type*} [Field F] {k n m : ℕ} (G : LinearStateMachine F k n m)
+variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
+
+section
+
+variable [Semiring F]
+
+/-- Two finite paths with equal initial state, final state and labels have equal
+tags. Only the prefix of length `l` of either input stream belongs to the path. -/
+@[expose] def Lossless : Prop :=
+  ∀ (s : Fin m → F) (u v : ℕ → Fin k → F) (l : ℕ),
+    G.state s u l = G.state s v l → (∀ t < l, G.output s u t = G.output s v t) →
+      ∀ t < l, u t = v t
+
+/-- Outgoing edges at each state have distinct labels. -/
+def Deterministic : Prop :=
+  ∀ s : Fin m → F, Function.Injective fun u : Fin k → F => s ᵥ* G.Q + u ᵥ* G.D
+
+/-- The terminal state only depends on the tags of the path up to that point. -/
+theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
+    (h : ∀ t < l, u t = v t) : G.state s u l = G.state s v l := by
+  induction l with
+  | zero => rfl
+  | succ l ih =>
+    rw [state, state, ih (fun t ht => h t (Nat.lt_succ_of_lt ht)), h l (Nat.lt_succ_self l)]
+
+end
+
+variable [Field F]
 
 /-- The response matrix of (14.22) over the rational function field. -/
 noncomputable def rationalResponse : Matrix (Fin k) (Fin n) (RatFunc F) :=
@@ -85,26 +112,6 @@ private theorem rank_iff {K : Type*} [Field K] (A : Matrix (Fin k) (Fin n) K) :
     LinearIndependent K A.row ↔ A.rank = k := by
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, finrank_span_range_row,
     Fintype.card_fin, eq_comm]
-
-
-/-- Two finite paths with equal initial state, final state and labels have equal
-tags. Only the prefix of length `l` of either input stream belongs to the path. -/
-@[expose] def Lossless : Prop :=
-  ∀ (s : Fin m → F) (u v : ℕ → Fin k → F) (l : ℕ),
-    G.state s u l = G.state s v l → (∀ t < l, G.output s u t = G.output s v t) →
-      ∀ t < l, u t = v t
-
-/-- Outgoing edges at each state have distinct labels. -/
-def Deterministic : Prop :=
-  ∀ s : Fin m → F, Function.Injective fun u : Fin k → F => s ᵥ* G.Q + u ᵥ* G.D
-
-/-- The terminal state only depends on the tags of the path up to that point. -/
-theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
-    (h : ∀ t < l, u t = v t) : G.state s u l = G.state s v l := by
-  induction l with
-  | zero => rfl
-  | succ l ih =>
-    rw [state, state, ih (fun t ht => h t (Nat.lt_succ_of_lt ht)), h l (Nat.lt_succ_self l)]
 
 /-- [Roth2006], Theorem 14.7(ii), p. 500. The constant coefficient of the response
 has full row rank exactly for deterministic machines. Neither irreducibility nor
