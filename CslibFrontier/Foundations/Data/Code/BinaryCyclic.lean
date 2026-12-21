@@ -166,14 +166,6 @@ theorem syndrome_eq_iff_xor_mem_range (x y : BitVec (k + p.log2)) :
   · rintro ⟨m, hm⟩
     rw [← hm, syndrome_encode]
 
-/-- Given an error with the received syndrome, removing it and reading the high bits
-gives a message whose re-encoding differs from the received word by exactly that error. -/
-theorem xor_encode_extract_of_syndrome_eq {w e : BitVec (k + p.log2)}
-    (he : syndrome hp e = syndrome hp w) :
-    w ^^^ encode hp ((w ^^^ e).extractLsb' p.log2 k) = e := by
-  obtain ⟨m, hm⟩ := (syndrome_eq_iff_xor_mem_range hp w e).mp he.symm
-  rw [← hm, systematic, hm, xor_cancel_left]
-
 /-! ## Fixed-width polynomial long division -/
 
 /-- Process `k` potential quotient bits, highest first. At position `i` the leading

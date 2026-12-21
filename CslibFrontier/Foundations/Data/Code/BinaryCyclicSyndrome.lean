@@ -9,12 +9,12 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.BitString.Weight
+public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.BinaryCyclic
 public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
 import CslibFrontier.Foundations.Data.BitString.Neg
 import CslibFrontier.Foundations.Data.BitString.WordOps
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
-import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.LawfulXor.Basic
 
 /-!
@@ -80,6 +80,18 @@ theorem le_hammingDist_of_weight {δ : ℕ}
   rw [hammingDist_equivBitVec_symm, ← encode_xor]
   exact hw _ (mt BitVec.xor_eq_zero_iff.mp h)
 
+/-- If every nonzero message encodes to a word of weight greater than `d`, then the
+minimum distance exceeds `d`, including for a code with a single word. -/
+theorem lt_minDist_of_weight {d : ℕ}
+    (hw : ∀ m : BitVec k, m ≠ 0#k → d + 1 ≤ weight (equivBitVec.symm (encode hp m))) :
+    (d : ℕ∞) < minDist (codewords hp k : Set (BitString (k + p.log2))) := by
+  apply natCast_lt_minDist_iff.mpr
+  intro x hx y hy hne
+  obtain ⟨a, _, rfl⟩ := mem_image.mp hx
+  obtain ⟨b, _, rfl⟩ := mem_image.mp hy
+  exact le_hammingDist_of_weight hp hw (a := BitVec.ofFin a) (b := BitVec.ofFin b)
+    (fun he => hne (by rw [he]))
+
 /-- The nonzero weights and the volume of one Hamming ball certify perfectness
 without constructing the set of balls. -/
 theorem isPerfectCode_of_weight
@@ -87,11 +99,7 @@ theorem isPerfectCode_of_weight
     (hvol : ∑ j ∈ range (t + 1), (k + p.log2).choose j = 2 ^ p.log2) :
     IsPerfectCode t (codewords hp k) := by
   apply isPerfectCode_of_minDist_of_card
-  · intro x hx y hy hne
-    obtain ⟨a, _, rfl⟩ := mem_image.mp hx
-    obtain ⟨b, _, rfl⟩ := mem_image.mp hy
-    exact le_hammingDist_of_weight hp hw (a := BitVec.ofFin a) (b := BitVec.ofFin b)
-      (fun he => hne (by rw [he]))
+  · exact natCast_lt_minDist_iff.mp (lt_minDist_of_weight hp hw)
   · simp only [card_codewords, Fintype.card_bool, Nat.reduceSub, one_pow, mul_one, hvol, pow_add]
 
 /-- The members of `codewords` are exactly the systematic encodings. -/
@@ -136,17 +144,21 @@ theorem decoded_iff_of_weight
     xor_xor_cancel_comm _ _
   constructor
   · rintro ⟨eq, hn⟩
+    have mem (u : BitVec k) : equivBitVec.symm (encode hp u) ∈ codewords hp k :=
+      (mem_codewords_iff hp).mpr ⟨u, (equivBitVec.apply_symm_apply _).symm⟩
+    have hd : 2 * (t : ℕ∞) < minDist (codewords hp k : Set (BitString (k + p.log2))) := by
+      exact_mod_cast lt_minDist_of_weight hp hw
     have ha : a = m := by
-      by_contra hne
-      have hsep := Nat.lt_of_succ_le (le_hammingDist_of_weight hp hw (Ne.symm hne))
-      have hclose : hammingDist (equivBitVec.symm (encode hp m))
-          (equivBitVec.symm (encode hp m ^^^ e)) ≤ t := by
-        rw [hammingDist_equivBitVec_symm, xor_cancel_left]
+      apply encode_injective hp
+      apply equivBitVec.symm.injective
+      refine eq_of_hammingDist_le_of_two_mul_lt_minDist (w := equivBitVec.symm (encode hp m ^^^ e))
+        hd (mem a) (mem m) ?_ ?_
+      · rw [hammingDist_comm, hammingDist_equivBitVec_symm, eq]
+        exact hn
+      · rw [hammingDist_equivBitVec_symm, xor_cancel_left]
         exact he
-      have hfar := ForMathlib.lt_hammingDist_of_add_lt (two_mul t ▸ hsep) hclose
-      rw [hammingDist_comm, hammingDist_equivBitVec_symm, eq] at hfar
-      exact hfar.not_ge hn
-    exact ⟨ha, by rw [ha, self] at eq; exact eq.symm⟩
+    rw [ha, self] at eq
+    exact ⟨ha, eq.symm⟩
   · rintro ⟨rfl, rfl⟩
     exact ⟨by rw [self], he⟩
 
