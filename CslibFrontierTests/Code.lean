@@ -18,7 +18,7 @@ import CslibFrontier.Foundations.Data.Code.HammingCode
 import CslibFrontier.Foundations.Data.Code.HardDecision
 import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 import CslibFrontier.Foundations.Data.Code.ReedMuller
-import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Concatenated
+import CslibFrontier.Foundations.Data.Code.ReedSolomonLayout.Transmission
 import CslibFrontier.Foundations.Data.Code.ShortenedReedSolomon
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.Code.SystematicCyclic
@@ -708,6 +708,40 @@ run_cmd do
     throwError "expected consecutive checks beyond the cube roots of unity"
   unless q.decodeConcatVectorAt loc inner dec 1 (concat inner ![0, 6, 5]) = some ![1] do
     throwError "expected correction of the first block"
+
+-- The systematic word checked above loses its leading zero and last parity symbol.
+private def shortened : ReedSolomonLayout 6 2 4 := ⟨3, by decide, by decide, by decide⟩
+private def powers (i : Fin 6) : ZMod 7 := 3 ^ i.rev.val
+
+private theorem period : orderOf (3 : ZMod 7) = 6 :=
+  (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
+
+example :
+    shortened.project (SystematicReedSolomon.encode 6 (3 : ZMod 7) shortened.parity ![1, 2]) =
+      ![1, 2, 5, 5] := by
+  rw [← shortened.encodeVectorAt_eq_project_encode period.ge]
+  decide +kernel
+
+-- A shorter full word need not contain a complete period of the locators.
+example (m : Fin 1 → ZMod 7) :
+    let layout : ReedSolomonLayout 4 1 3 := ⟨2, by decide, by decide, by decide⟩
+    (layout.encodeVectorAt (fun i => 3 ^ i.rev.val) m).get =
+      layout.project (SystematicReedSolomon.encode 4 3 2 m) := by
+  intro layout
+  exact layout.encodeVectorAt_eq_project_encode (α := 3) (by rw [period]; decide) m
+
+-- With one-symbol inner blocks, the two threshold decoders agree even outside the radius.
+example (y : Fin 4 × Fin 1 → ZMod 7) :
+    shortened.decodeConcatVectorAt powers (fun a _ => a) (fun w => w 0) 1 y =
+      shortened.decodeConcat 3 (fun a _ => a) (fun w => w 0) 1 y := by
+  apply shortened.decodeConcatVectorAt_eq_decodeConcat period.ge
+  · intro a b h
+    simp [hammingDist, h]
+  · intro w a
+    have hw : (fun _ : Fin 1 => w 0) = w := funext fun i => congrArg w (Subsingleton.elim _ i)
+    change hammingDist (fun _ : Fin 1 => w 0) w ≤ _
+    rw [hw, hammingDist_self]
+    exact Nat.zero_le _
 
 end ShortenedLayout
 
