@@ -65,6 +65,9 @@ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-! ### Systematic transmission -/
 
+private theorem orderOf_three_mod_seven : orderOf (3 : ZMod 7) = 6 :=
+  (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
+
 open Cslib.Code.SystematicCyclic in
 /-- A nonbinary register distinguishes both the sign and the order of parity symbols. -/
 example :
@@ -99,13 +102,11 @@ The first data symbol is corrupted. The decoder uses only the first two roots. -
 example :
     bmForneyDecode (fun i : Fin 6 => (3 : ZMod 7) ^ i.rev.val) 1 1 ![0, 4, 2, 5, 5, 1] ∘
       (fun i : Fin 2 => (⟨1 + i.val, by omega⟩ : Fin 6)) = ![1, 2] := by
-  have ord : orderOf (3 : ZMod 7) = 6 :=
-    (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
-  refine SystematicReedSolomon.bmForneyDecode_message ord.ge ![1, 2]
+  refine SystematicReedSolomon.bmForneyDecode_message orderOf_three_mod_seven.ge ![1, 2]
     (by decide : 2 * 1 ≤ 3) (by decide) ?_
   have enc : SystematicReedSolomon.encode 6 (3 : ZMod 7) 3 ![1, 2] =
       ![0, 1, 2, 5, 5, 1] := by
-    rw [SystematicReedSolomon.encode_eq_iff (Or.inr ord) _ (by decide)]
+    rw [SystematicReedSolomon.encode_eq_iff (Or.inr orderOf_three_mod_seven) _ (by decide)]
     refine ⟨?_, by decide, by decide⟩
     apply (mem_reedSolomon_iff_syndromes_of_pow_eq_one (r := 3)
       (by decide +kernel) (by decide +kernel) _).mpr
@@ -126,10 +127,8 @@ example (a b : Fin 1 → ZMod 7) (w : Fin 7 → ZMod 7)
     (ha : (disagreementsOutside {5} w (SystematicReedSolomon.encode 7 3 2 a)).card ≤ 1)
     (hb : (disagreementsOutside {5} w (SystematicReedSolomon.encode 7 3 2 b)).card = 0) :
     a = b := by
-  have ord : orderOf (3 : ZMod 7) = 6 :=
-    (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
   apply SystematicReedSolomon.eq_of_errors_and_erasures (α := 3) (r := 2)
-    (by rw [ord]; decide) (by decide) (w := w) (E := {5})
+    (by rw [orderOf_three_mod_seven]; decide) (by decide) (w := w) (E := {5})
   rw [Finset.card_singleton, hb, Nat.add_zero]
   exact Nat.add_le_add_left ha 1
 
@@ -713,28 +712,27 @@ run_cmd do
 private def shortened : ReedSolomonLayout 6 2 4 := ⟨3, by decide, by decide, by decide⟩
 private def powers (i : Fin 6) : ZMod 7 := 3 ^ i.rev.val
 
-private theorem period : orderOf (3 : ZMod 7) = 6 :=
-  (orderOf_eq_iff (by decide)).mpr ⟨by decide, by decide⟩
-
 example :
     shortened.project (SystematicReedSolomon.encode 6 (3 : ZMod 7) shortened.parity ![1, 2]) =
       ![1, 2, 5, 5] := by
-  rw [← shortened.encodeVectorAt_eq_project_encode period.ge]
+  rw [← shortened.encodeVectorAt_eq_project_encode (α := 3)
+    (by rw [orderOf_three_mod_seven]; decide)]
   decide +kernel
 
--- A shorter full word need not contain a complete period of the locators.
+-- The seven positions repeat a locator, but the two parity positions are distinct.
 example (m : Fin 1 → ZMod 7) :
-    let layout : ReedSolomonLayout 4 1 3 := ⟨2, by decide, by decide, by decide⟩
+    let layout : ReedSolomonLayout 7 1 3 := ⟨2, by decide, by decide, by decide⟩
     (layout.encodeVectorAt (fun i => 3 ^ i.rev.val) m).get =
-      layout.project (SystematicReedSolomon.encode 4 3 2 m) := by
+      layout.project (SystematicReedSolomon.encode 7 3 2 m) := by
   intro layout
-  exact layout.encodeVectorAt_eq_project_encode (α := 3) (by rw [period]; decide) m
+  exact layout.encodeVectorAt_eq_project_encode (α := 3)
+    (by rw [orderOf_three_mod_seven]; exact show 2 ≤ 6 by decide) m
 
 -- With one-symbol inner blocks, the two threshold decoders agree even outside the radius.
 example (y : Fin 4 × Fin 1 → ZMod 7) :
     shortened.decodeConcatVectorAt powers (fun a _ => a) (fun w => w 0) 1 y =
       shortened.decodeConcat 3 (fun a _ => a) (fun w => w 0) 1 y := by
-  apply shortened.decodeConcatVectorAt_eq_decodeConcat period.ge
+  apply shortened.decodeConcatVectorAt_eq_decodeConcat orderOf_three_mod_seven.ge
   · intro a b h
     simp [hammingDist, h]
   · intro w a

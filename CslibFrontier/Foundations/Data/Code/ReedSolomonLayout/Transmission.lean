@@ -32,25 +32,31 @@ open BerlekampMasseyBCHForney SystematicReedSolomon
 
 variable {N k n : ℕ} (p : ReedSolomonLayout N k n) {F : Type*} [Field F] {α : F}
 
+private theorem locatorsOn {S : Set (Fin N)} (hs : ∀ i ∈ S, i.rev.val < orderOf α) :
+    Set.InjOn (fun i => α ^ i.rev.val) S ∧ ∀ i ∈ S, α ^ i.rev.val ≠ 0 := by
+  constructor
+  · intro i hi j hj h
+    exact Fin.rev_injective (Fin.ext (pow_injOn_Iio_orderOf (hs i hi) (hs j hj) h))
+  · intro i hi
+    apply pow_ne_zero
+    rintro rfl
+    simpa only [orderOf_zero, Nat.not_lt_zero] using hs i hi
+
 private theorem locators (hn : N ≤ orderOf α) :
     Function.Injective (fun i : Fin N => α ^ i.rev.val) ∧
       ∀ i : Fin N, α ^ i.rev.val ≠ 0 := by
-  constructor
-  · intro i j h
-    exact Fin.rev_injective (Fin.ext (pow_injOn_Iio_orderOf (i.rev.isLt.trans_le hn)
-      (j.rev.isLt.trans_le hn) h))
-  · intro i
-    apply pow_ne_zero
-    rintro rfl
-    rw [orderOf_zero] at hn
-    exact (Nat.not_lt_zero _ (i.isLt.trans_le hn))
+  simpa only [Set.injOn_univ, Set.mem_univ, forall_const] using
+    locatorsOn (S := Set.univ) (α := α) (fun i _ => i.rev.isLt.trans_le hn)
 
 /-- Solving for parity at the descending powers gives the transmitted part of the
-systematic register word, even when the locator period exceeds the full length. -/
-theorem encodeVectorAt_eq_project_encode (hn : N ≤ orderOf α) (m : Fin k → F) :
+systematic register word. Only the parity suffix has to fit within one period. -/
+theorem encodeVectorAt_eq_project_encode (hn : p.parity ≤ orderOf α) (m : Fin k → F) :
     (p.encodeVectorAt (fun i : Fin N => α ^ i.rev.val) m).get =
       p.project (encode N α p.parity m) := by
-  obtain ⟨hi, hne⟩ := locators hn
+  have bound (i : Fin N) (h : N - p.parity ≤ i.val) : i.rev.val < orderOf α := by
+    rw [Fin.val_rev]
+    omega
+  obtain ⟨hi, hne⟩ := locatorsOn (S := {i : Fin N | N - p.parity ≤ i.val}) bound
   exact p.encodeVectorAt_eq_of_syndromes hi hne m (syndromes_encode α m p.fits)
     (SystematicCyclic.encodeTransmission_zero _ m)
     (funext fun i => SystematicCyclic.encodeTransmission_systematic _ m p.fits i)
@@ -100,6 +106,7 @@ theorem decodeConcatVectorAt_eq_decodeConcat (hn : N ≤ orderOf α)
   apply Option.ext
   intro m
   rw [p.decodeConcatVectorAt_eq_some_iff hi hne hinner hd,
-    p.decodeConcat_eq_some_iff hn hinner hd, p.encodeVectorAt_eq_project_encode hn]
+    p.decodeConcat_eq_some_iff hn hinner hd,
+    p.encodeVectorAt_eq_project_encode ((Nat.le_add_left _ _).trans (p.fits.trans hn))]
 
 end Cslib.Code.ReedSolomonLayout

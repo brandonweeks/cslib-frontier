@@ -61,17 +61,22 @@ private theorem card_parityPositions :
   rw [card_compl, Fintype.card_fin, Fin.card_filter_val_lt]
   omega
 
-include hi in
 /-- A full word with the prescribed prefix, message and consecutive power checks
-determines the transmitted vector. The locators need not be roots of unity. -/
-theorem encodeVectorAt_eq_of_syndromes (hne : ∀ i, x i ≠ 0) (m : Fin k → F) {c : Fin N → F}
+determines the transmitted vector. Only the parity positions need distinct nonzero
+locators. The locators need not be roots of unity. -/
+theorem encodeVectorAt_eq_of_syndromes
+    (hinj : Set.InjOn x {i | N - p.parity ≤ i.val})
+    (hne : ∀ i, N - p.parity ≤ i.val → x i ≠ 0) (m : Fin k → F) {c : Fin N → F}
     (hc : ∀ j < p.parity, ∑ i, c i * x i ^ (1 + j) = 0)
     (hz : ∀ i : Fin N, i.val < p.zeros → c i = 0) (hs : p.project c ∘ Fin.castLE p.data_le = m) :
     (p.encodeVectorAt x m).get = p.project c := by
   let U := (univ.filter fun i : Fin N => i.val < N - p.parity)ᶜ
   rw [encodeVectorAt, funext (Vector.get_ofFn _)]
   apply congrArg p.project
-  apply recoverOn_eq (U := U) (fun i _ => hne i) hi.injOn
+  have mem (i : Fin N) : i ∈ U → N - p.parity ≤ i.val := by
+    simp [U]
+  apply recoverOn_eq (U := U) (fun i h => hne i (mem i h))
+    (hinj.mono fun i h => mem i h)
   · intro j hj
     simpa only [Pi.mul_apply, pow_add, pow_one, mul_assoc] using
       hc j (hj.trans_eq p.card_parityPositions)
@@ -94,8 +99,8 @@ theorem encodeVectorAt_eq (m : Fin k → F) {c : Fin N → F}
     (hc : c ∈ reedSolomon x (N - p.parity))
     (hz : ∀ i : Fin N, i.val < p.zeros → c i = 0) (hs : p.project c ∘ Fin.castLE p.data_le = m) :
     (p.encodeVectorAt x m).get = p.project c :=
-  p.encodeVectorAt_eq_of_syndromes hi
-    (fun i => ne_zero_pow (Nat.zero_lt_of_lt i.isLt).ne' ((hx i).trans_ne one_ne_zero)) m
+  p.encodeVectorAt_eq_of_syndromes hi.injOn
+    (fun i _ => ne_zero_pow (Nat.zero_lt_of_lt i.isLt).ne' ((hx i).trans_ne one_ne_zero)) m
     ((mem_reedSolomon_iff_syndromes_of_pow_eq_one hi hx _).mp hc) hz hs
 
 variable [DecidableEq F] (hne : ∀ i, x i ≠ 0)
