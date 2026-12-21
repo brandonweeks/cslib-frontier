@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
+public import CslibFrontier.Foundations.Data.Code.LinearStateMachine
 public import CslibFrontier.Foundations.Data.Code.TrellisEncoder
 import Mathlib.Data.List.OfFn
 
@@ -63,8 +63,13 @@ private theorem exists_stream [Zero F] (w : List (Fin k → F)) {l : ℕ} (h : w
   refine ⟨fun i => if hi : i < w.length then w[i] else 0, ?_⟩
   simp
 
-/-- Finite tagged paths are lossless exactly when the machine is lossless. -/
-theorem encoder_lossless_iff [Semiring F] : G.encoder.Lossless ↔ G.Lossless := by
+/-- Two paths with the same endpoints and labels must have identical tags.
+Only the length-`l` input prefixes belong to these paths. -/
+theorem encoder_lossless_iff [Semiring F] :
+    G.encoder.Lossless ↔
+      ∀ (s : Fin m → F) (u v : ℕ → Fin k → F) (l : ℕ),
+        G.state s u l = G.state s v l → (∀ t < l, G.output s u t = G.output s v t) →
+          ∀ t < l, u t = v t := by
   constructor
   · intro h s u v l hs he t ht
     obtain ⟨hu, eu⟩ := G.encoder_prefix s u l

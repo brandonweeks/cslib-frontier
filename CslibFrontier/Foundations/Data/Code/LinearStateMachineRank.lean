@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachine
+public import CslibFrontier.Foundations.Data.Code.TrellisLinear
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.NonsingularInverse
@@ -25,8 +25,8 @@ and labels, by delaying the input between repeated states.
 
 ## Main results
 
-* `LinearStateMachine.lossless_iff_rank` characterizes losslessness by full row rank
-  over rational functions. The power series version is
+* `LinearStateMachine.lossless_iff_rank` characterizes losslessness of the tagged encoder
+  by full row rank over rational functions. The power series version is
   `LinearStateMachine.lossless_iff_linearIndependent`.
 * `LinearStateMachine.deterministic_iff_rank` tests the constant term over the base field.
 
@@ -49,16 +49,9 @@ section
 
 variable [Semiring F]
 
-/-- Two finite paths with equal initial state, final state and labels have equal
-tags. Only the prefix of length `l` of either input stream belongs to the path. -/
-@[expose] def Lossless : Prop :=
-  ∀ (s : Fin m → F) (u v : ℕ → Fin k → F) (l : ℕ),
-    G.state s u l = G.state s v l → (∀ t < l, G.output s u t = G.output s v t) →
-      ∀ t < l, u t = v t
-
 /-- Outgoing edges at each state have distinct labels. -/
 @[expose] def Deterministic : Prop :=
-  ∀ s : Fin m → F, Function.Injective fun u : Fin k → F => s ᵥ* G.Q + u ᵥ* G.D
+  ∀ s : Fin m → F, Function.Injective (G.encoder.label s)
 
 /-- The terminal state only depends on the tags of the path up to that point. -/
 theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
@@ -129,7 +122,7 @@ theorem deterministic_iff_rank :
   rw [hd, ← rank_iff, ← vecMul_injective_iff]
   exact ⟨fun h _ _ e => h 0 (congrArg (0 ᵥ* G.Q + ·) e), fun h _ _ _ e => h (add_left_cancel e)⟩
 
-private theorem zero_of_delay [Finite F] (h : G.Lossless) {u : ℕ → Fin k → F}
+private theorem zero_of_delay [Finite F] (h : G.encoder.Lossless) {u : ℕ → Fin k → F}
     (hz : ∀ t, G.output 0 u t = 0) (t : ℕ) : u t = 0 := by
   induction t using Nat.strong_induction_on with
   | ind t ih =>
@@ -156,7 +149,7 @@ private theorem zero_of_delay [Finite F] (h : G.Lossless) {u : ℕ → Fin k →
       · simp [v, hi, show i - d = 0 by omega, state]
       rw [show v i = u (i - d) from ite_eq_right hi]
       exact hz _
-    have e := h 0 v u b (by rw [hs, show b - d = a by omega, he])
+    have e := G.encoder_lossless_iff.mp h 0 v u b (by rw [hs, show b - d = a by omega, he])
       (fun i _ => (hw i).trans (hz i).symm) t (by omega)
     rw [← e]
     by_cases ht : t < d
@@ -164,7 +157,8 @@ private theorem zero_of_delay [Finite F] (h : G.Lossless) {u : ℕ → Fin k →
     exact (ite_eq_right ht).trans (ih _ (by omega))
 
 private theorem lossless_of_injective
-    (h : Function.Injective (fun v => v ᵥ* G.response)) : G.Lossless := by
+    (h : Function.Injective (fun v => v ᵥ* G.response)) : G.encoder.Lossless := by
+  apply G.encoder_lossless_iff.mpr
   intro s u v l hs ho t ht
   let w := fun i => if i < l then u i else v i
   have before (i : ℕ) (hi : i ≤ l) : G.state s w i = G.state s u i :=
@@ -186,7 +180,7 @@ private theorem lossless_of_injective
 /-- The rows are independent over formal power series exactly when the machine
 is lossless. See [Roth2006], p. 477 for the forward implication from losslessness. -/
 theorem lossless_iff_linearIndependent [Finite F] :
-    G.Lossless ↔ LinearIndependent (PowerSeries F) G.response.row := by
+    G.encoder.Lossless ↔ LinearIndependent (PowerSeries F) G.response.row := by
   rw [← vecMul_injective_iff]
   refine ⟨?_, G.lossless_of_injective⟩
   intro h x y he
@@ -210,7 +204,7 @@ theorem lossless_iff_linearIndependent [Finite F] :
 Losslessness of finite paths with arbitrary common start and end states is equivalent
 to full row rank of the response over the rational function field. -/
 theorem lossless_iff_rank [Finite F] :
-    G.Lossless ↔ G.rationalResponse.rank = k := by
+    G.encoder.Lossless ↔ G.rationalResponse.rank = k := by
   rw [G.lossless_iff_linearIndependent, ← rank_iff,
     ← linearIndependent_algebraMap_comp_iff (S := LaurentSeries F) (v := G.response.row),
     ← linearIndependent_algebraMap_comp_iff (S := LaurentSeries F) (v := G.rationalResponse.row)]
@@ -221,7 +215,7 @@ theorem lossless_iff_rank [Finite F] :
 -- although all edges out of a fixed state have the same label.
 private example [Finite F] :
     let delay : LinearStateMachine F 1 1 1 := ⟨0, 1, 1, 0⟩
-    delay.Lossless ∧ ¬ delay.Deterministic := by
+    delay.encoder.Lossless ∧ ¬ delay.Deterministic := by
   intro delay
   constructor
   · rw [delay.lossless_iff_rank]
@@ -236,7 +230,7 @@ private example [Finite F] :
 
 -- A one-state machine which erases its input admits distinct parallel edges.
 private example [Finite F] :
-    ¬ (LinearStateMachine.mk 0 0 0 0 : LinearStateMachine F 1 1 0).Lossless := by
+    ¬ (LinearStateMachine.mk 0 0 0 0 : LinearStateMachine F 1 1 0).encoder.Lossless := by
   rw [lossless_iff_rank]
   simp [rationalResponse]
 
