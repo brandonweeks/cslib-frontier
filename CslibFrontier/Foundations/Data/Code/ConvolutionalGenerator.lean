@@ -120,9 +120,7 @@ private theorem nonCatastrophic_of_minors (G : Matrix κ ι F[X])
   rw [coe_pow, coe_X] at hp
   exact polynomial_of_X_pow_mul (u i) t p hp
 
-variable [Finite ι]
-
-private theorem no_common_irreducible (G : Matrix κ ι F[X])
+private theorem no_common_irreducible [Finite ι] (G : Matrix κ ι F[X])
     (hG : NonCatastrophic (G.map coeToPowerSeries.ringHom))
     (a : F[X]) (ha : Irreducible a) (haX : ¬a ∣ X) :
     ¬ ∀ f : κ → ι, a ∣ (G.submatrix id f).det := by
@@ -163,7 +161,7 @@ private theorem no_common_irreducible (G : Matrix κ ι F[X])
 
 /-- The finite-output criterion holds exactly when all common divisors of the full-size
 minors divide a single power of `X`. This form avoids computing the gcd. -/
-theorem nonCatastrophic_iff_minors (G : Matrix κ ι F[X]) :
+theorem nonCatastrophic_iff_minors [Finite ι] (G : Matrix κ ι F[X]) :
     NonCatastrophic (G.map coeToPowerSeries.ringHom) ↔
       ∃ t : ℕ, ∀ p : F[X], (∀ f : κ → ι, p ∣ (G.submatrix id f).det) → p ∣ X ^ t :=
   ⟨fun h => exists_pow_of_dvd_minors G (no_common_irreducible G h),

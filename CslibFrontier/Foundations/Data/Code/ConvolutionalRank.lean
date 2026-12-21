@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.AdjoinRoot
 
@@ -66,11 +67,9 @@ relation among the rows. -/
 theorem exists_vecMul_eq_zero_of_minors (G : Matrix κ ι F)
     (h : ∀ f : κ → ι, (G.submatrix id f).det = 0) :
     ∃ u : κ → F, u ≠ 0 ∧ u ᵥ* G = 0 := by
-  by_contra! hn
-  have hinj : Function.Injective G.vecMulLinear := by
-    apply LinearMap.ker_eq_bot.mp
-    exact LinearMap.ker_eq_bot'.mpr fun u hu => by_contra fun hne => hn u hne hu
-  obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor G).mp (vecMul_injective_iff.mp hinj).rank_matrix
+  apply G.exists_vecMul_eq_zero_of_rank_lt
+  refine lt_of_le_of_ne G.rank_le_card_height fun he => ?_
+  obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor G).mp he
   exact hf (h f)
 
 open UniqueFactorizationMonoid in
