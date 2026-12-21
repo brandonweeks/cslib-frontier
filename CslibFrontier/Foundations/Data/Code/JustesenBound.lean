@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.Data.Code.Wozencraft
 public import CslibFrontier.Foundations.Data.Code.Zyablov
 import CslibFrontier.Foundations.Data.Code.BallVolume
 import CslibFrontier.Foundations.Data.Hamming
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finite.Extension
 
 /-!
@@ -122,6 +123,17 @@ theorem minDist_gt (hm : 0 < m) (hm' : m ≤ Fintype.card K) {d : ℕ} (hd : 0 <
   rw [sub_lt_iff_lt_add]
   rw [← Nat.cast_sub hm', ← Nat.cast_one (R := ℝ), ← Nat.cast_add]
   exact_mod_cast hlt
+
+-- For two binary blocks of length two, the strict inequality at d = 1 rules out distance one.
+private example :
+    let b := (LinearEquiv.funUnique (Fin 1) (ZMod 2) (ZMod 2)).symm
+    let C := code b (le_refl 1) (Equiv.refl _) (fun _ => LinearEquiv.refl _ _) 1
+    1 < (minDist (C : Set (ZMod 2 × (Fin 1 ⊕ Fin 1) → ZMod 2))).toNat := by
+  intro b C
+  have h := minDist_gt b (le_refl 1) (Equiv.refl _) (fun _ => LinearEquiv.refl _ _)
+    (m := 1) (by decide) (by simp [ZMod.card]) (d := 1) (by decide)
+  norm_num [ZMod.card, hammingNorm_eq_zero, Finset.filter_eq'] at h
+  exact h
 
 include e hl in
 private theorem loss_le_exp {θ : ℝ} (hθ : 0 < θ) (hθ' : θ ≤ 1 - 1 / (Fintype.card F : ℝ)) :
