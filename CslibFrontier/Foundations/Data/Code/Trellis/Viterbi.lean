@@ -14,13 +14,15 @@ public import Mathlib.Data.List.MinMax
 /-!
 # Viterbi decoding of a finite trellis
 
-Work backwards from the permitted final states. Each step stores one cheapest continuation
-per source state. Prepending a branch shares the suffix of the path, so the result is already
-in time order. Equal costs favor the first viable minimum in the supplied branch order.
+Work backwards from the permitted final states. Prepending a branch shares the suffix
+of the path, so the result is already in time order. With linearly ordered costs and
+left-monotone addition, each step stores one cheapest continuation per source state.
+Equal costs favor the first viable minimum in the supplied branch order.
 
 `viterbi_optimal` proves validity, the reported sum and global minimality. Its only order
 assumption beyond a linear order is that adding a common branch cost on the left preserves
-inequalities. Negative costs are allowed. `viterbi_eq_none_iff` characterizes failure.
+inequalities. Negative costs are allowed. `viterbi_eq_none_iff` characterizes failure
+even for a preorder with decidable strict comparison.
 This is a backwards variant of [Roth2006], §14.3.2, Figure 14.10, pp. 467–469.
 Roth minimizes the cost of returning to the initial state. Here any predicate may
 specify the allowed endpoints. Costs are supplied directly. The result makes no
@@ -81,16 +83,15 @@ theorem Valid.length (h : Valid accept s layers es) : es.length = layers.length 
   | nil => rfl
   | cons _ _ _ ih => simp [ih]
 
-/-- Total path cost computed directly from the branches. -/
-def pathCost [AddMonoid C] (edges : List (Branch σ α C)) : C :=
+/-- Total path cost, adding each branch to the cost of its suffix, starting at zero. -/
+def pathCost [Zero C] [Add C] (edges : List (Branch σ α C)) : C :=
   (edges.map Branch.cost).sum
 
-@[simp] theorem pathCost_cons [AddMonoid C] (e : Branch σ α C) (edges : List (Branch σ α C)) :
-    pathCost (e :: edges) = e.cost + pathCost edges := by
-  simp [pathCost]
+@[simp] theorem pathCost_cons [Zero C] [Add C] (e : Branch σ α C) (edges : List (Branch σ α C)) :
+    pathCost (e :: edges) = e.cost + pathCost edges := rfl
 
 /-- A valid path, an exact reported cost and a lower bound on every valid competitor. -/
-def IsOptimal [AddMonoid C] [LE C] (accept : σ → Bool) (s : σ)
+def IsOptimal [Zero C] [Add C] [LE C] (accept : σ → Bool) (s : σ)
     (layers : List (Layer σ α C)) (p : Path σ α C) : Prop :=
   Valid accept s layers p.edges ∧ p.cost = pathCost p.edges ∧
     ∀ es, Valid accept s layers es → p.cost ≤ pathCost es
@@ -127,12 +128,16 @@ private theorem mem_candidates [Add C] {layer : Layer σ α C} {next : σ → Op
   refine exists_congr fun e => and_congr_right fun _ => ?_
   by_cases h : e.src = s <;> simp [h]
 
-variable [AddMonoid C] [LinearOrder C]
-
 /-- Look up a continuation from the specified state. -/
-def Table.get : Table σ α C → σ → Option (Path σ α C)
+def Table.get [Zero C] : Table σ α C → σ → Option (Path σ α C)
   | .final accept, s => terminal accept s
   | .rows entries, s => (entries.lookup s).join
+
+variable {p : Path σ α C} [Zero C] [Add C]
+
+section Search
+
+variable [Preorder C] [DecidableLT C]
 
 /-- One backwards step. Materialize the row for each distinct source once so that earlier
 layers can reuse it. An absent source has no outgoing branch. -/
@@ -179,9 +184,7 @@ theorem viterbi_cons (accept : σ → Bool) (layer : Layer σ α C)
       (candidates layer (viterbi accept rest) s).argmin Path.cost :=
   step_eq layer (survivors accept rest) s
 
-variable {p : Path σ α C}
-
-/-- Every returned path is valid and its reported cost is the sum of its branch costs. -/
+/-- Every returned path is valid and reports the cost computed from its branches. -/
 theorem viterbi_valid (h : viterbi accept layers s = some p) :
     Valid accept s layers p.edges ∧ p.cost = pathCost p.edges := by
   induction layers generalizing s p with
@@ -223,7 +226,9 @@ theorem viterbi_eq_none_iff :
     | none => rfl
     | some p => exact (h ⟨p.edges, (viterbi_valid hv).1⟩).elim
 
-variable [AddLeftMono C]
+end Search
+
+variable [LinearOrder C] [AddLeftMono C]
 
 /-- Each valid competitor witnesses the existence of a result at least as good. -/
 theorem Valid.exists_viterbi_le (h : Valid accept s layers es) :
