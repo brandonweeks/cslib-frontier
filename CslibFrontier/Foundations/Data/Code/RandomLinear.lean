@@ -41,6 +41,8 @@ of distance at least `d` with probability greater than `1 - 2⁻ᵗ`.
 
 * [O. Goldreich, *Computational Complexity: A Conceptual Perspective*][Goldreich2008],
   Appendix E, Proposition E.1 and equation (E.1).
+* [V. Guruswami, A. Rudra and M. Sudan, *Essential Coding Theory*][GuruswamiRudraSudan2025],
+  Lemma 3.1.14 on uniform images of nonzero messages.
 -/
 
 public section
