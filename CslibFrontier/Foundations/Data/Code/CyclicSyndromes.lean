@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicDecoding
 public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.RoosBCHBounds
 public import Mathlib.InformationTheory.Hamming
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Decoding polynomial codes with consecutive roots from a distance bound
@@ -34,17 +35,12 @@ open Polynomial
 
 variable {F E : Type*} [Field F] [Field E] {n N b t : ℕ} {α : E}
 
-/-- The cyclic weight of the error vector counts the changed symbols. -/
-theorem cyclicWordWeight_sub {E : Type*} [AddGroup E] [DecidableEq E] (rx c : Fin n → E) :
-    cyclicWordWeight (rx - c) = hammingDist rx c := by
-  simp only [cyclicWordWeight, Pi.sub_apply, sub_ne_zero, hammingDist]
-
 /-- Recover an alternant word from a received word within the correction radius. -/
 theorem bmForneyDecode_eq_of_hammingDist_le [DecidableEq E] {loc : Fin n → E}
     (hne : ∀ i, loc i ≠ 0) (hinj : Function.Injective loc) {c rx : Fin n → E}
     (hc : IsAlternantBCHWord loc b t c) (h : hammingDist rx c ≤ t) :
     bmForneyDecode loc b t rx = c := by
-  rw [← cyclicWordWeight_sub] at h
+  rw [← ForMathlib.hammingNorm_sub] at h
   simpa only [add_sub_cancel] using bmForneyDecode_eq_of_weight_le _ hne hinj b t hc h
 
 /-- `bmForneyDecode_eq_of_mem_cyclicCodeOfGen` for a received word given by its Hamming distance
