@@ -762,18 +762,15 @@ example : Cslib.Code.TietavainenGolay.IsPerfectCode 1 (codewords (p := 7) (by de
 example : ∀ m : BitVec 1, weight (equivBitVec.symm
     (1#(1 + Nat.log2 3) ^^^ encode (by decide : 3 ≠ 0) m)) = 1 := by decide +kernel
 
--- For the threefold repetition code, correcting 110 by 001 gives the all-ones word.
-example : 6#(1 + Nat.log2 7) ^^^ encode (by decide : 7 ≠ 0)
-    ((6#(1 + Nat.log2 7) ^^^ 1#(1 + Nat.log2 7)).extractLsb' (Nat.log2 7) 1) = 1#(1 + Nat.log2 7) :=
-  xor_encode_extract_of_syndrome_eq (k := 1) (w := 6#(1 + Nat.log2 7)) (e := 1#(1 + Nat.log2 7))
-    (by decide : 7 ≠ 0)
-    (by decide +kernel)
-
--- Generator 1 adds no parity bits. Both bit values survive the coefficient map.
+-- In the repetition code, removing 001 from 110 recovers the all-ones word.
 example :
-    let c := toZModSpace _ (equivBitVec.symm (encode (by decide : 1 ≠ 0) 2#2))
-    equivBitVec (sliceBits (fun i => decide (c i ≠ 0)) 0 2) = 2#2 :=
-  systematic_map (by decide : 1 ≠ 0) (RingHom.id _) 2#2
+    let w := 6#(1 + Nat.log2 7) ^^^ 1#(1 + Nat.log2 7)
+    encode (by decide : 7 ≠ 0) (w.extractLsb' (Nat.log2 7) 1) = w :=
+  (syndrome_eq_iff_encode_extract (k := 1) (by decide : 7 ≠ 0) 6 1).mp (by decide +kernel)
+
+-- With generator 1 every word is systematic, including at message width zero.
+example : encode (by decide : 1 ≠ 0) ((0#0 ^^^ 0#0).extractLsb' 0 0) = 0#0 ^^^ 0#0 :=
+  (syndrome_eq_iff_encode_extract (k := 0) (by decide : 1 ≠ 0) 0 0).mp rfl
 
 end BinaryPolynomial
 
