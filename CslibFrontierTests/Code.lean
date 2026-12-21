@@ -762,6 +762,17 @@ example : Cslib.Code.TietavainenGolay.IsPerfectCode 1 (codewords (p := 7) (by de
 example : ∀ m : BitVec 1, weight (equivBitVec.symm
     (1#(1 + Nat.log2 3) ^^^ encode (by decide : 3 ≠ 0) m)) = 1 := by decide +kernel
 
+-- For the threefold repetition code, correcting 110 by 001 gives the all-ones word.
+example : 6#3 ^^^ encode (by decide : 7 ≠ 0) ((6#3 ^^^ 1#3).extractLsb' 2 1) = 1#3 :=
+  xor_encode_extract_of_syndrome_eq (k := 1) (w := 6#3) (e := 1#3) (by decide : 7 ≠ 0)
+    (by decide +kernel)
+
+-- Generator 1 adds no parity bits. Both bit values survive the coefficient map.
+example :
+    let c := toZModSpace _ (equivBitVec.symm (encode (by decide : 1 ≠ 0) 2#2))
+    equivBitVec (sliceBits (fun i => decide (c i ≠ 0)) 0 2) = 2#2 :=
+  systematic_map (by decide : 1 ≠ 0) (RingHom.id _) 2#2
+
 end BinaryPolynomial
 
 namespace Viterbi

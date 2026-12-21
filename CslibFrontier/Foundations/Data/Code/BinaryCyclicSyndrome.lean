@@ -9,11 +9,11 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.BitString.Weight
+public import CslibFrontier.Foundations.Data.BitString.WordOps
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.BinaryCyclic
 public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
 import CslibFrontier.Foundations.Data.BitString.Neg
-import CslibFrontier.Foundations.Data.BitString.WordOps
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 import Mathlib.Data.LawfulXor.Basic
 
@@ -40,6 +40,8 @@ message and error count. Finding an error from its syndrome is outside these gua
 
 ## Main results
 
+* `Cslib.Code.BinaryCyclic.systematic_map` reads the message after mapping binary
+  coefficients into a nontrivial semiring.
 * `Cslib.Code.BinaryCyclic.isPerfectCode_of_weight` combines a weight bound with the size of a
   Hamming ball.
 * `Cslib.Code.BinaryCyclic.decoded_iff_of_weight` determines both the message and the number of
@@ -107,6 +109,19 @@ theorem mem_codewords_iff {x : BitString (k + p.log2)} :
     x ∈ codewords hp k ↔ equivBitVec x ∈ Set.range (encode (k := k) hp) := by
   simp only [codewords, mem_image, mem_univ, true_and, Equiv.symm_apply_eq, Set.mem_range]
   exact ⟨fun ⟨i, h⟩ => ⟨BitVec.ofFin i, h⟩, fun ⟨m, h⟩ => ⟨m.toFin, h⟩⟩
+
+/-- When the coefficient vector is mapped into a nontrivial semiring, testing its
+systematic coordinates for nonzero recovers the original message. -/
+theorem systematic_map {R : Type*} [Semiring R] [Nontrivial R] [DecidableEq R]
+    (ι : ZMod 2 →+* R) (m : BitVec k) :
+    let c := toZModSpace _ (equivBitVec.symm (encode hp m))
+    equivBitVec (sliceBits (fun i => decide (ι (c i) ≠ 0)) p.log2 k) = m := by
+  have bit (b : Bool) : decide (ι (bitEquiv.symm b) ≠ 0) = b := by
+    cases b <;> simp
+  let w := equivBitVec.symm (encode hp m)
+  have h : (fun i => decide (ι (toZModSpace _ w i) ≠ 0)) = w := funext fun _ => bit _
+  dsimp only
+  rw [h, equivBitVec_sliceBits, Equiv.apply_symm_apply, systematic]
 
 /-- The remainder is a syndrome for `codewords` in the sense of
 `Cslib.Code.isPerfectCode_iff_existsUnique_error`:

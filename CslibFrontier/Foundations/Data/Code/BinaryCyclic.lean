@@ -48,6 +48,9 @@ register of `p.log2` delay elements; both compute the same remainder.
 ## Main results
 
 * `Cslib.Code.BinaryCyclic.encode_mem`: every encoded word is a multiple of the generator.
+* `Cslib.Code.BinaryCyclic.wordToPolyF_bits`: the low bit is the constant coefficient.
+* `Cslib.Code.BinaryCyclic.xor_encode_extract_of_syndrome_eq`: re-encoding the corrected
+  message reproduces the proposed error when compared with the received word.
 * `Cslib.Code.BinaryCyclic.syndrome_eq_iff_xor_mem_range`: equal remainders mean the same coset.
 * `Cslib.Code.BinaryCyclic.shiftXorRem_eq_syndrome`: the register computes the remainder.
 
@@ -69,7 +72,7 @@ open Polynomial BitString BerlekampMasseyBCHForney
 variable {n k p : ℕ}
 
 /-- Reading low bits first gives the same polynomial as the natural number representation. -/
-private theorem wordToPolyF_bits (v : BitVec n) :
+theorem wordToPolyF_bits (v : BitVec n) :
     wordToPolyF (toZModSpace _ (equivBitVec.symm v)) = polyOfCode v.toNat := by
   ext i
   rw [wordToPolyF_coeff, coeff_polyOfCode]
@@ -165,6 +168,14 @@ theorem syndrome_eq_iff_xor_mem_range (x y : BitVec (k + p.log2)) :
     exact ⟨_, he⟩
   · rintro ⟨m, hm⟩
     rw [← hm, syndrome_encode]
+
+/-- Given an error with the received syndrome, removing it and reading the high bits
+gives a message whose re-encoding differs from the received word by exactly that error. -/
+theorem xor_encode_extract_of_syndrome_eq {w e : BitVec (k + p.log2)}
+    (he : syndrome hp e = syndrome hp w) :
+    w ^^^ encode hp ((w ^^^ e).extractLsb' p.log2 k) = e := by
+  obtain ⟨m, hm⟩ := (syndrome_eq_iff_xor_mem_range hp w e).mp he.symm
+  rw [← hm, systematic, hm, xor_cancel_left]
 
 /-! ## Fixed-width polynomial long division -/
 
