@@ -1,0 +1,29 @@
+/-
+Copyright (c) 2026 Sam McGuire, Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sam McGuire, Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontierResults.Registry
+import CslibFrontier.Probability.Coding.SymmetricChannel
+
+/-!
+# Inner codes for the q-ary symmetric channel
+-/
+
+register_result "qary-symmetric-inner-code" where
+  title := "A linear inner code on the q-ary symmetric channel"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Existence of a linear inner code below capacity",
+      locator := "Ch. 12, §12.5, pp. 378–379, using the exponent of §4.7, pp. 117–118" }
+  ]
+  theorems := [Cslib.Code.exists_linear_qarySymmetric_error_le]
+  review := .recorded
+  scope := "One injective linear encoder works for all messages and every nearest decoder. \
+    For positive crossover below 1−1/q and 0 ≤ r < 1−Hq(p), the error is at most \
+    q^(−n E_q(p,r)) for any dimension k ≤ rn and positive length n. At p = 0 we use \
+    exponent 1−r. The ensemble average, fraction of good codes and search cost are separate."
