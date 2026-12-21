@@ -137,19 +137,18 @@ theorem invQaryEntropy_eq_iff {q : ℕ} (hq : 2 ≤ q) {s θ : ℝ} (hs : s ∈ 
     exact (qaryEntropy_strictMonoOn hq).injOn.leftInvOn_invFunOn hmem
 
 /-- **Gilbert–Varshamov bound in inverse form** [Roth2006], Theorem 12.4, p. 372.
-For a finite field `F` of size `q`, rate `r ∈ [0, 1]` and integral dimension `k = rn`,
+For a finite field `F` of size `q`, parameter `r ∈ [0, 1]` and any `k ≤ ⌈rn⌉`,
 there is a linear code of length `n`, dimension `k` and distance at least `H_q⁻¹(1-r) n`.
-The inequality proved here is strict. We also allow zero length or dimension, when the
-zero code has infinite minimum distance. At full rate the inverse is zero. -/
+Roth takes `k = rn`. We prove strict inequality and allow zero length or dimension, when the
+zero code has infinite minimum distance. At `r = 1` the inverse is zero. -/
 theorem exists_linearCode_invQaryEntropy {r : ℝ} (hr : r ∈ Set.Icc 0 1)
-    (hk : (k : ℝ) = r * n) :
+    (hk : (k : ℝ) < r * n + 1) :
     ∃ C : Submodule F (Fin n → F), finrank F C = k ∧
       (⌊invQaryEntropy (Fintype.card F) (1 - r) * n⌋₊ : ℕ∞) <
         minDist (C : Set (Fin n → F)) := by
   have hs : 1 - r ∈ Set.Icc (0 : ℝ) 1 := ⟨sub_nonneg.mpr hr.2, sub_le_self _ hr.1⟩
   obtain ⟨hθ, heq⟩ := (invQaryEntropy_eq_iff (Fintype.one_lt_card (α := F)) hs).mp rfl
   refine exists_linearCode_of_le_entropyRate F hθ ?_
-  rw [heq, sub_sub_cancel, hk, mul_comm]
-  exact lt_add_one _
+  rwa [heq, sub_sub_cancel, mul_comm]
 
 end Cslib.Code
