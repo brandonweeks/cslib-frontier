@@ -22,7 +22,10 @@ register_result "qary-symmetric-inner-code" where
       locator := "Ch. 12, §12.5, pp. 378–379, using the exponent of §4.7, pp. 117–118" }
   ]
   theorems := [Cslib.Code.exists_linear_qarySymmetric_error_le]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent source check by qsc_source on 2026-12-21 UTC against Roth's \
+    corrected 2007 reprint (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/commit/d25919c5a7a01a16320c52d0b581b642c9726de2"
   scope := "One injective linear encoder works for all messages and every nearest decoder. \
     For positive crossover below 1−1/q and 0 ≤ r < 1−Hq(p), the error is at most \
     q^(−n E_q(p,r)) for any dimension k ≤ rn and positive length n. At p = 0 we use \
