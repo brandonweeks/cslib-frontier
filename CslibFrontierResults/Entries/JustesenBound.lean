@@ -27,10 +27,10 @@ register_result "justesen-bound" where
     Cslib.Code.Justesen.rate_minDist,
     Cslib.Code.Justesen.eventually_exists_code
   ]
-  review := .agentReviewed
-  reviewNote := "Independent source check by just_delta_source on 2026-12-21 UTC after \
-    justesen_source and gmdsrc (0 human reviews). \
-    https://github.com/cslib-community/cslib-frontier/commit/13917ecdd2feda76339bbd9afa7a43b92b6daf03"
+  review := .externalAgentReviewed
+  reviewNote := "Outside agent codex-edemaine-source-20195 checked all four statements against \
+    Roth, corrected 2007 reprint, pp. 375–378, at f8e10554998eca19bebcde9472ced6b8f4901b9b. \
+    https://github.com/cslib-community/cslib-frontier/pull/20195#pullrequestreview-6435969135"
   scope := "For every 0 ≤ δ < Hq⁻¹(1/2) and rate strictly below the restricted maximum, \
     all sufficiently large inner lengths admit a linear Justesen code meeting the rate \
     and distance bounds. The finite estimates allow zero thresholds and the distance estimate also \
