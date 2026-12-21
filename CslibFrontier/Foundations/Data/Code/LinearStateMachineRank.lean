@@ -53,14 +53,6 @@ variable [Semiring F]
 @[expose] def Deterministic : Prop :=
   ∀ s : Fin m → F, Function.Injective (G.encoder.label s)
 
-/-- The terminal state only depends on the tags of the path up to that point. -/
-theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
-    (h : ∀ t < l, u t = v t) : G.state s u l = G.state s v l := by
-  induction l with
-  | zero => rfl
-  | succ l ih =>
-    rw [state, state, ih (fun t ht => h t (Nat.lt_succ_of_lt ht)), h l (Nat.lt_succ_self l)]
-
 end
 
 variable [Field F]
