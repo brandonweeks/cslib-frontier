@@ -27,7 +27,10 @@ register_result "justesen-bound" where
     Cslib.Code.Justesen.rate_minDist,
     Cslib.Code.Justesen.eventually_exists_code
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent source check by justesen_source on 2026-12-20, following \
+    gmdsrc on 2026-12-18 (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/commit/80c35481a618130c6c8b4ed4253961bad5b65f70"
   scope := "For every 0 ≤ δ < Hq⁻¹(1/2) and rate strictly below the restricted maximum, \
     all sufficiently large inner lengths admit a linear Justesen code meeting the rate \
     and distance bounds. The finite estimates expose the exponential loss. The zero-rate \
