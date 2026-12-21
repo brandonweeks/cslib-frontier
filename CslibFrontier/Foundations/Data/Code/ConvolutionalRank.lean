@@ -11,9 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
-import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Radical.Basic
 
 /-!
 # Rank of polynomial response matrices away from zero
