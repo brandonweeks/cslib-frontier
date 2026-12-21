@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # Response matrix of a linear state machine
@@ -54,7 +55,11 @@ structure LinearStateMachine (F : Type*) (k n m : ℕ) where
 
 namespace LinearStateMachine
 
-variable {F : Type*} [CommRing F] {k n m : ℕ} (G : LinearStateMachine F k n m)
+variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
+
+section
+
+variable [Semiring F]
 
 /-- State before reading input `t`, as in [Roth2006], (14.17). -/
 @[expose] def state (s₀ : Fin m → F) (u : ℕ → Fin k → F) : ℕ → Fin m → F
@@ -82,6 +87,10 @@ theorem series_injective : Function.Injective (series (F := F) (k := k)) := by
 /-- Every vector of formal power series corresponds to an input stream. -/
 theorem series_surjective : Function.Surjective (series (F := F) (k := k)) :=
   fun v => ⟨fun t i => coeff t (v i), funext fun _ => PowerSeries.ext fun _ => coeff_series ..⟩
+
+end
+
+variable [CommRing F]
 
 /-- Response matrix `xB(I − xP)⁻¹Q + D` over formal power series
 ([Roth2006], (14.22)). -/
