@@ -719,27 +719,45 @@ example :
     (by rw [orderOf_three_mod_seven]; decide)]
   decide +kernel
 
--- The seven positions repeat a locator, but the two parity positions are distinct.
-example (m : Fin 1 → ZMod 7) :
-    let layout : ReedSolomonLayout 7 1 3 := ⟨2, by decide, by decide, by decide⟩
-    (layout.encodeVectorAt (fun i => 3 ^ i.rev.val) m).get =
-      layout.project (SystematicReedSolomon.encode 7 3 2 m) := by
-  intro layout
-  exact layout.encodeVectorAt_eq_project_encode (α := 3)
-    (by rw [orderOf_three_mod_seven]; exact show 2 ≤ 6 by decide) m
+private def single (a : ZMod 7) (_ : Fin 1) := a
 
--- With one-symbol inner blocks, the two threshold decoders agree even outside the radius.
+private theorem single_distance (a b : ZMod 7) (h : a ≠ b) :
+    1 ≤ hammingDist (single a) (single b) := by
+  simp [single, hammingDist, h]
+
+private theorem single_nearest : Cslib.BitString.IsNearestDecoder single (fun w => w 0) := by
+  intro w a
+  have hw : single (w 0) = w := funext fun i => congrArg w (Subsingleton.elim _ i)
+  rw [hw, hammingDist_self]
+  exact Nat.zero_le _
+
+-- Seven positions repeat a locator, but the three active positions are distinct.
+private def padded : ReedSolomonLayout 7 1 3 := ⟨2, by decide, by decide, by decide⟩
+
+private theorem padded_encode (m : Fin 1 → ZMod 7) :
+    (padded.encodeVectorAt (fun i => 3 ^ i.rev.val) m).get =
+      padded.project (SystematicReedSolomon.encode 7 3 padded.parity m) :=
+  padded.encodeVectorAt_eq_project_encode (α := 3) (by rw [orderOf_three_mod_seven]; decide) m
+
+-- One error in the last position. The mathematical search omits the known zero prefix.
+example : padded.decodeConcat 3 single (fun w => w 0) 1 (concat single ![0, 0, 1]) =
+    some ![0] := by
+  rw [padded.decodeConcat_eq_some_iff (by rw [orderOf_three_mod_seven]; decide)
+    single_distance single_nearest, ← padded_encode]
+  decide +kernel
+
+-- The vector search sees the same locator twice and fails on that input.
+run_cmd do
+  unless padded.decodeConcatVectorAt (fun i => 3 ^ i.rev.val) single (fun w => w 0) 1
+      (concat single ![0, 0, 1]) = none do
+    throwError "expected rejection with a repeated locator"
+
+-- With distinct locators the two threshold decoders agree even outside the radius.
 example (y : Fin 4 × Fin 1 → ZMod 7) :
-    shortened.decodeConcatVectorAt powers (fun a _ => a) (fun w => w 0) 1 y =
-      shortened.decodeConcat 3 (fun a _ => a) (fun w => w 0) 1 y := by
-  apply shortened.decodeConcatVectorAt_eq_decodeConcat orderOf_three_mod_seven.ge
-  · intro a b h
-    simp [hammingDist, h]
-  · intro w a
-    have hw : (fun _ : Fin 1 => w 0) = w := funext fun i => congrArg w (Subsingleton.elim _ i)
-    change hammingDist (fun _ : Fin 1 => w 0) w ≤ _
-    rw [hw, hammingDist_self]
-    exact Nat.zero_le _
+    shortened.decodeConcatVectorAt powers single (fun w => w 0) 1 y =
+      shortened.decodeConcat 3 single (fun w => w 0) 1 y :=
+  shortened.decodeConcatVectorAt_eq_decodeConcat orderOf_three_mod_seven.ge
+    single_distance single_nearest y
 
 end ShortenedLayout
 

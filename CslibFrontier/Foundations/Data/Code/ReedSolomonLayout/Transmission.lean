@@ -19,9 +19,10 @@ and possibly some trailing parity. Solving the consecutive power checks for the 
 parity has the same effect as running the systematic polynomial register.
 
 The mathematical concatenated decoder uses the register for its membership test and
-erasure-initialized Berlekamp–Massey for the outer step. Its executable counterpart
-uses vectors. These original corollaries show agreement on every input by characterizing
-acceptance in terms of distance from the same transmitted word.
+erasure-initialized Berlekamp–Massey on the data and parity positions. Its executable
+counterpart searches the entire vector, including the zero prefix. When all locators are distinct,
+these original corollaries show agreement on every input by characterizing acceptance in
+terms of distance from the same transmitted word.
 -/
 
 public section
@@ -68,13 +69,15 @@ noncomputable def decodeConcat (α : F) (inner : F → κ → B)
     (dec : (κ → B) → F) (d : ℕ) (y : Fin n × κ → B) : Option (Fin k → F) :=
   let data := fun x : Fin n → F => x ∘ Fin.castLE p.data_le
   let C := {x | p.project (encode N α p.parity (data x)) = x}
-  let outer := fun E w => p.project (erasureBMDecode (fun i : Fin N => α ^ i.rev.val)
-    1 p.parity (p.erasures E) (p.pad w))
+  let q : ReedSolomonLayout (k + p.parity) k n := ⟨p.parity, le_rfl, p.data_le, p.sent_le⟩
+  let outer := fun E w => q.project (erasureBMDecode (fun i => α ^ i.rev.val)
+    1 q.parity (q.erasures E) (q.pad w))
   (gmdDecode inner dec C outer d (n - k + 1) y).map data
 
 /-- The threshold decoder accepts exactly within the strict product bound.
-Only the `n - k` retained checks contribute to the radius. -/
-theorem decodeConcat_eq_some_iff (hn : N ≤ orderOf α)
+Only the `n - k` retained checks contribute to the radius. The known zero prefix
+can extend beyond the period of `α`. -/
+theorem decodeConcat_eq_some_iff (hn : k + p.parity ≤ orderOf α)
     {inner : F → κ → B} {dec : (κ → B) → F} {d : ℕ}
     (hinner : ∀ a b, a ≠ b → d ≤ hammingDist (inner a) (inner b))
     (hd : BitString.IsNearestDecoder inner dec) (m : Fin k → F) (y : Fin n × κ → B) :
@@ -83,15 +86,27 @@ theorem decodeConcat_eq_some_iff (hn : N ≤ orderOf α)
       d * (n - k + 1) := by
   let tx := fun a : Fin k → F => p.project (encode N α p.parity a)
   let data := fun x : Fin n → F => x ∘ Fin.castLE p.data_le
-  let outer := fun E w => p.project (erasureBMDecode (fun i : Fin N => α ^ i.rev.val)
-    1 p.parity (p.erasures E) (p.pad w))
+  let q : ReedSolomonLayout (k + p.parity) k n := ⟨p.parity, le_rfl, p.data_le, p.sent_le⟩
   have hs : Function.LeftInverse data tx :=
     fun a => funext fun i => SystematicCyclic.encodeTransmission_systematic _ a p.fits i
-  apply gmdDecode_map_eq_some_iff (outer := outer) hs hinner hd
+  refine gmdDecode_map_eq_some_iff hs hinner hd ?_ m y
   intro E w a hb
   obtain ⟨hi, hne⟩ := locators hn
-  exact congrArg p.project (p.erasureBMDecode_project hne hi
-    (syndromes_encode α a p.fits) (SystematicCyclic.encodeTransmission_zero _ a)
+  have he : tx a = q.project (encode (k + p.parity) α q.parity a) := by
+    funext i
+    have h := p.fits
+    have pos : (Fin.castLE p.length_le (Fin.natAdd p.zeros i)).rev =
+        Fin.castLE p.fits (Fin.castLE q.length_le (Fin.natAdd q.zeros i)).rev := by
+      apply Fin.ext
+      change N - (p.zeros + i.val + 1) = k + p.parity - (q.zeros + i.val + 1)
+      simp only [zeros, q]
+      omega
+    unfold tx project encode SystematicCyclic.encodeTransmission
+    simp only [Function.comp_apply, pos]
+    rfl
+  rw [he] at hb ⊢
+  exact congrArg q.project (q.erasureBMDecode_project hne hi
+    (syndromes_encode α a q.fits) (SystematicCyclic.encodeTransmission_zero _ a)
     (Nat.le_of_lt_succ hb))
 
 /-- The vector implementation agrees with the mathematical decoder on every input,
@@ -106,7 +121,7 @@ theorem decodeConcatVectorAt_eq_decodeConcat (hn : N ≤ orderOf α)
   apply Option.ext
   intro m
   rw [p.decodeConcatVectorAt_eq_some_iff hi hne hinner hd,
-    p.decodeConcat_eq_some_iff hn hinner hd,
+    p.decodeConcat_eq_some_iff (p.fits.trans hn) hinner hd,
     p.encodeVectorAt_eq_project_encode ((Nat.le_add_left _ _).trans (p.fits.trans hn))]
 
 end Cslib.Code.ReedSolomonLayout
