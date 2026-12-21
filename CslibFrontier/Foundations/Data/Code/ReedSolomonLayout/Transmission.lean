@@ -20,7 +20,7 @@ parity has the same effect as running the systematic polynomial register.
 
 The mathematical concatenated decoder uses the register for its membership test and
 erasure-initialized Berlekamp–Massey on the data and parity positions. Its executable
-counterpart searches the entire vector, including the zero prefix. When all locators are distinct,
+counterpart searches the entire vector, including the zero prefix. When `N ≤ orderOf α`,
 these original corollaries show agreement on every input by characterizing acceptance in
 terms of distance from the same transmitted word.
 -/

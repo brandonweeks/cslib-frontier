@@ -752,7 +752,7 @@ run_cmd do
       (concat single ![0, 0, 1]) = none do
     throwError "expected rejection with a repeated locator"
 
--- With distinct locators the two threshold decoders agree even outside the radius.
+-- With all positions in one period the two threshold decoders agree even outside the radius.
 example (y : Fin 4 × Fin 1 → ZMod 7) :
     shortened.decodeConcatVectorAt powers single (fun w => w 0) 1 y =
       shortened.decodeConcat 3 single (fun w => w 0) 1 y :=
