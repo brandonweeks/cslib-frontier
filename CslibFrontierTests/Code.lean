@@ -763,8 +763,10 @@ example : ∀ m : BitVec 1, weight (equivBitVec.symm
     (1#(1 + Nat.log2 3) ^^^ encode (by decide : 3 ≠ 0) m)) = 1 := by decide +kernel
 
 -- For the threefold repetition code, correcting 110 by 001 gives the all-ones word.
-example : 6#3 ^^^ encode (by decide : 7 ≠ 0) ((6#3 ^^^ 1#3).extractLsb' 2 1) = 1#3 :=
-  xor_encode_extract_of_syndrome_eq (k := 1) (w := 6#3) (e := 1#3) (by decide : 7 ≠ 0)
+example : 6#(1 + Nat.log2 7) ^^^ encode (by decide : 7 ≠ 0)
+    ((6#(1 + Nat.log2 7) ^^^ 1#(1 + Nat.log2 7)).extractLsb' (Nat.log2 7) 1) = 1#(1 + Nat.log2 7) :=
+  xor_encode_extract_of_syndrome_eq (k := 1) (w := 6#(1 + Nat.log2 7)) (e := 1#(1 + Nat.log2 7))
+    (by decide : 7 ≠ 0)
     (by decide +kernel)
 
 -- Generator 1 adds no parity bits. Both bit values survive the coefficient map.
