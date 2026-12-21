@@ -25,8 +25,11 @@ register_result "linear-gilbert-varshamov" where
     Cslib.Code.exists_linearCode_of_le_entropyRate,
     Cslib.Code.exists_linearCode_invQaryEntropy
   ]
-  review := .agentReviewed
-  reviewNote := "Independent source check by gv_primary_recheck on 2026-12-20, following \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-fleet Codex agent codex-source-20111 checked Roth 4.10 and 12.4 \
+    on 2026-12-21 UTC (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/pull/20111#pullrequestreview-6434549675 \
+    Independent source check by gv_primary_recheck on 2026-12-20, following \
     gv_source and gvsrc (0 human reviews). \
     https://github.com/cslib-community/cslib-frontier/pull/20111#issuecomment-7900236270"
   scope := "Over any finite field and for 0 ≤ θ ≤ 1−1/q, every dimension up to the \
