@@ -25,6 +25,14 @@ register_result "hunsberger-stnu-fundamental-theorem" where
   theorems := [
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_iff_not_hasSRNLoop
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Fable 5.2), 2026-12-22, at commit a238ee2be2707f14614391eba074add164852449, recorded \
+    on #20999 \
+    (https://github.com/cslib-community/cslib-frontier/pull/20999#issuecomment-7970700932). It \
+    read Hunsberger's Definitions 1, 2, 4-12, 24-28, 34-37 and 41, Table 1 and Theorems 2-4 \
+    and 7-9 in the publisher's version, and Sections 2, 4 and 5 of Cairo and Rizzi. It did not \
+    build the code or check the Lean proofs."
   scope := "Finitely many time-points, hence finitely many contingent links, with times in any \
     linearly ordered commutative group (the source uses the reals), lower bounds above zero, and \
     lower bounds at most the upper bounds (the source has them strictly below). Activations may \
@@ -32,8 +40,8 @@ register_result "hunsberger-stnu-fundamental-theorem" where
     The agent reacts strictly after what it observes; instantaneous reaction is not treated. \
     Conditions (3) and (4) of Theorem 9, on shortest semi-reducible paths, are not stated. The \
     direction from loops to uncontrollability follows the source rule by rule, reading an \
-    upper-case edge as a bound on the contingent time-point, which implies the source's wait. \
-    The converse uses \
+    upper-case edge as a bound on the contingent time-point, which implies a wait of \
+    the source's form. The converse uses \
     another strategy than Theorem 8: it waits for the earliest deadline instead of halving the \
     time left, so it needs no division, and it reduces paths by an edge at most as long as the \
     one that the proof of Theorem 8 takes from the set of shortest edges. A strategy that acts as \
@@ -55,6 +63,14 @@ register_result "stnu-controllability-base-change" where
   theorems := [
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_map_iff
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Fable 5.2), 2026-12-22, at commit a238ee2be2707f14614391eba074add164852449, recorded \
+    on #20999 \
+    (https://github.com/cslib-community/cslib-frontier/pull/20999#issuecomment-7970700932). It \
+    read Hunsberger's Definitions 1, 2, 4-12, 24-28, 34-37 and 41, Table 1 and Theorems 2-4 \
+    and 7-9 in the publisher's version, and Sections 2, 4 and 5 of Cairo and Rizzi. It did not \
+    build the code or check the Lean proofs."
   scope := "A strictly monotone homomorphism of linearly ordered commutative groups, such as the \
     integers into the reals, preserves and reflects dynamic controllability of a well-formed \
     finite network. Schedules and durations are both read in the same group: it does not say \
