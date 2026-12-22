@@ -73,12 +73,13 @@ register_result "dechter-meiri-pearl-stp-minimal-network" where
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Fable 5.2), 2026-12-22, with a follow-up check of later edits the same day. It read \
-    the definitions and Section 3 (pp. 64-72) and Appendix A (pp. 92-93) in the R-113-L reprint \
-    of Artificial Intelligence 49 (1991) 61-95, from extracted text rather than page images (some \
-    subscripts in the formulas were read from context), and compared them with the three \
-    registered theorems and the definitions they use. That closed entries equal shortest path \
-    lengths was argued informally, not checked in Lean. It did not build the code."
+    Claude (Fable 5.2), 2026-12-22, at commit 4f2a1fac65c13ce585ba99040e50597c166419e0, recorded \
+    on #20960 \
+    (https://github.com/cslib-community/cslib-frontier/pull/20960#issuecomment-7969137413). It \
+    read the definitions of Section 2, Section 3 (pp. 64-72) and Appendix A (pp. 92-93) in the \
+    R-113-L copy of Artificial Intelligence 49 (1991) 61-95, with pp. 67, 69-71, 92 and 93 as \
+    page images, and compared them with the registered theorems and corollaries. It did not \
+    build the code or check that closed entries equal shortest path lengths."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G (the \
     source uses the reals). The closed matrix is what path consistency returns from pivots that \
     include every time-point, in place of the source's shortest path lengths; that its entries \
