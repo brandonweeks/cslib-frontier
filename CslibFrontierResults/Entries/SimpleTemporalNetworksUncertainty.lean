@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.BaseChange
+import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Checker
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Controllability
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
@@ -82,3 +83,29 @@ register_result "stnu-controllability-base-change" where
     be derived from their Theorem 12. The statement for \
     ordered groups, without a horizon, is an independent formulation. Hunsberger's paper works \
     over the reals only and does not discuss other times."
+
+register_result "stnu-controllability-checker" where
+  title := "A program decides whether a simple temporal network with uncertainty is dynamically \
+    controllable"
+  topic := "graph algorithms"
+  original := true
+  sources := [
+    { paper := Hunsberger2016,
+      theorem := "Theorem 9, equivalence of (1) and (4) (background); Theorem 7 (background)",
+      locator := "Section 4, pp. 137 and 123; Definitions 37-39, pp. 124 and 126" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.STNU.isControllable_iff
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_iff_table
+  ]
+  review := .recorded
+  scope := "Well-formed networks with numbered time-points and links, and times in any linearly \
+    ordered commutative group whose operations and order can be computed. The program applies the \
+    edge-generation rules in rounds, keeping the shortest edge for each label and endpoints, until \
+    a round changes nothing, and then tests the shortest edges without their labels for a negative \
+    closed walk. It is not a transcription of a published algorithm. Its bound on the number of \
+    rounds, one for each entry of the table, is not that of Theorem 7. No running-time claim. \
+    Nothing is claimed for networks that are not well-formed. The agent reacts strictly after \
+    what it observes; instantaneous reaction is not treated."
