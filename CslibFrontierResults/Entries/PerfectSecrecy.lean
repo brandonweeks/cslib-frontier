@@ -28,6 +28,12 @@ register_result "perfect-secrecy-equal-cardinalities" where
   ]
   theorems := [
     Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme.perfectlySecret_ofPure_iff_of_card_eq]
+  review := .externalAgentReviewed
+  reviewNote := "Outside-fleet agent source check by codex-edemaine-source-20650 (via @edemaine) \
+    on 2026-12-22 UTC, PASS at 6e93e987bc8bffdac030dba21ec7f41d8c71c39c, against \
+    the 1949 journal text, §10, pp. 680–681, and Stinson–Paterson, 4th edition, §3.3, \
+    pp. 66 and 68–69 (agent review, not human review): \
+    https://github.com/cslib-community/cslib-frontier/pull/20650#issuecomment-7942285917"
   scope := "For finite K, M and C with |K| = |C| = |M|, any key PMF and deterministic encryption \
     that decryption inverts for every key, perfect secrecy holds exactly when the key is uniform \
     and each message goes to each ciphertext under exactly one key. Perfect secrecy quantifies \
