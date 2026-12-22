@@ -30,7 +30,8 @@ register_result "crc-burst-detection" where
   reviewNote := "Independent non-author agent fable-reviewer-52 (Claude Fable 5.2, authoring \
     fleet, not human review) checked both statements at b187c70908f6473a567f22633e490e71aa19c983 \
     on 2026-12-22 against Blahut, Algebraic Codes for Data Transmission, Cambridge 2003, §5.11, \
-    pp. 127-128, read in full with p. 128 rendered. Accepted deviations are listed in the scope."
+    pp. 127-128, read in full with p. 128 rendered. Accepted deviations are listed in the scope. \
+    See https://github.com/cslib-community/cslib-frontier/pull/21000#issuecomment-7970813176"
   scope := "For a binary generator of any degree w, any starting state and any final mask, the \
     shift-and-XOR register accepts a frame iff the generator divides the frame polynomial plus \
     an offset depending only on the length. If the generator has a nonzero constant term, every \
