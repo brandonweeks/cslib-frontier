@@ -22,6 +22,11 @@ exclusive-or feedback. It is given by the low coefficients of a binary generator
 starting state and a mask added to the final state. Bits are listed in transmission order, and the
 first one has the highest degree. The check field follows the message, most significant bit first.
 
+The register is `Cslib.Code.SystematicCyclic.step` over `ZMod 2` on a packed bit vector. With zero
+starting state and mask, a message followed by its check value is the systematic cyclic encoding,
+listed from the highest coefficient down. `Cslib.Code.BinaryCyclic.encode` gives that encoding for
+fixed-width messages.
+
 Several standards, among them the CRC-32 of zlib, transmit each octet least significant bit first
 and print the check value reversed. That changes how octets are listed as bits, not the register,
 so it is left to the caller.
@@ -158,8 +163,8 @@ private theorem polyOfBits_frame (m : List Bool) (r : BitVec w) :
     mul_comm]
 
 /-- A check field is correct exactly when the generator divides the polynomial of the frame plus
-the contributions of the starting state and the mask. When both are zero, this is the zero
-remainder test of [Blahut2003], §5.11, p. 128. -/
+the contributions of the starting state and the mask. When both are zero, the register accepts
+exactly the frames that pass the zero remainder test of [Blahut2003], §5.11, p. 128. -/
 theorem checksum_eq_iff_dvd (m : List Bool) (r : BitVec w) :
     c.checksum m = r ↔ c.generator ∣ polyOfBits (frame m r).reverse +
       (polyOfCode c.init.toNat * X ^ m.length + polyOfCode c.xorOut.toNat) := by
@@ -177,7 +182,8 @@ correct for the received message, then the message is unchanged. The generator m
 nonzero constant term.
 
 [Blahut2003], §5.11, p. 128, states this for cyclic codes, without a starting state or mask. The
-module documentation compares the bounds. -/
+general sentence there is for length less than `n - k` and includes bursts that wrap around, which
+are not covered here. The example there with `n - k = 32` has length at most 32, as here. -/
 theorem eq_of_burst (h0 : c.poly.getLsbD 0 = true) {m m' : List Bool} {r : BitVec w} {s : ℕ}
     (hlen : m'.length = m.length)
     (hburst : ∀ i, i ∉ Set.Ico s (s + w) →
