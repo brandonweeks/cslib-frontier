@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.ShortestPaths.Potential
+public import CslibFrontier.Foundations.Computability.WordRewrite
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Data.Set.Function
@@ -162,11 +163,10 @@ inductive Rule [AddGroup G] [LE G] (N : STNU V K G) : List (Edge V K G) → Edge
       N.Rule [⟨d, .upper k, z, a⟩] ⟨d, .ordinary, z, a⟩
 
 /-- One transformation of a path: some consecutive edges are replaced by the edge that they
-generate. -/
-inductive Transforms [AddGroup G] [LE G] (N : STNU V K G) :
-    List (Edge V K G) → List (Edge V K G) → Prop
-  | mk (as bs : List (Edge V K G)) {es : List (Edge V K G)} {e : Edge V K G} (h : N.Rule es e) :
-      N.Transforms (as ++ es ++ bs) (as ++ e :: bs)
+generate. This is one step of word rewriting, with the edge-generation rules as its rules. -/
+def Transforms [AddGroup G] [LE G] (N : STNU V K G) :
+    List (Edge V K G) → List (Edge V K G) → Prop :=
+  PostCorrespondence.Rewrites fun d => ∃ e, d.bottom = [e] ∧ N.Rule d.top e
 
 /-- A path is *semi-reducible* if it transforms into a path without lower-case edges. -/
 def IsSemiReducible [AddGroup G] [LE G] (N : STNU V K G) (es : List (Edge V K G)) : Prop :=
@@ -200,7 +200,8 @@ theorem Transforms.isWalk {es es' : List (Edge V K G)} (h : N.Transforms es es')
     (hw : (edgeGraph V K G).IsWalk (fun _ => True) u v es) :
     (edgeGraph V K G).IsWalk (fun _ => True) u v es' ∧
       (edgeGraph V K G).walkWeight es' = (edgeGraph V K G).walkWeight es := by
-  obtain ⟨as, bs, hr⟩ := h
+  obtain ⟨as, ⟨es, _⟩, bs, ⟨e, rfl, hr⟩, rfl, rfl⟩ := h
+  simp only [List.append_assoc, List.singleton_append] at hw hr ⊢
   induction as generalizing u with
   | nil =>
     have := hr.isWalk hw

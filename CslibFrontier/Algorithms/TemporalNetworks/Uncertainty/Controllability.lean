@@ -735,7 +735,8 @@ private example : ¬ (follow 0).IsDynamicallyControllable := by
     ⟨1, .ordinary, 0, 2⟩], ⟨rfl, .requirement (by simp [follow]), rfl, .upper (N := follow 0) (),
       rfl, .lower (N := follow 0) (), rfl, .requirement (by simp [follow]), rfl⟩,
     ⟨[⟨2, .ordinary, 0, 1⟩, ⟨1, .upper (), -3, 0⟩, ⟨0, .ordinary, 1 + 0, 2⟩],
-      .single (.mk [_, _] [] (.lowerCase _ _ _ _ _ _ le_rfl (by decide))), by simp⟩, ?_⟩
+      .single ⟨[_, _], ⟨[_, _], [_]⟩, [],
+        ⟨_, rfl, .lowerCase _ _ _ _ _ _ le_rfl (by decide)⟩, rfl, rfl⟩, by simp⟩, ?_⟩
   simp [ArcGraph.walkWeight, edgeGraph]
 
 /-- A link may start at the end of another, and its bounds may agree: `1` comes one unit after `0`,

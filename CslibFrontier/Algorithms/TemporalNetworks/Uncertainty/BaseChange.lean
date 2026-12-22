@@ -70,6 +70,12 @@ private def mapEdge (f : G →+ H) (e : Edge V K G) : Edge V K H :=
 variable {f : G →+ H} {N : STNU V K G}
 
 omit [LinearOrder G] [LinearOrder H] in
+private theorem mapEdge_injective (hf : Function.Injective f) :
+    Function.Injective (mapEdge (V := V) (K := K) f) := by
+  rintro ⟨_, _, _, _⟩ ⟨_, _, _, _⟩ h
+  simpa [mapEdge, hf.eq_iff] using h
+
+omit [LinearOrder G] [LinearOrder H] in
 private theorem hasEdge_map {e : Edge V K G} (h : N.HasEdge e) :
     (N.map f).HasEdge (mapEdge f e) := by
   cases h with
@@ -151,6 +157,7 @@ private theorem walkWeight_map (es : List (Edge V K G)) :
 
 private theorem hasSRNLoop_map_iff (hf : StrictMono f) :
     (N.map f).HasSRNLoop ↔ N.HasSRNLoop := by
+  have hinj := mapEdge_injective (V := V) (K := K) hf.injective
   constructor
   · rintro ⟨u, es', hw, ⟨fs', ht, hl⟩, hneg⟩
     obtain ⟨es, rfl⟩ : ∃ es : List (Edge V K G), es.map (mapEdge f) = es' := by
@@ -167,21 +174,20 @@ private theorem hasSRNLoop_map_iff (hf : StrictMono f) :
       induction ht with
       | refl => exact ⟨es, .refl, rfl⟩
       | tail _ h ih =>
-        obtain ⟨fs, h₁, h₂⟩ := ih
-        obtain ⟨as, bs, hr⟩ := h
-        obtain ⟨xs, bs, rfl, h₃, rfl⟩ := List.map_eq_append_iff.mp h₂
-        obtain ⟨as, cs, rfl, rfl, h₄⟩ := List.map_eq_append_iff.mp h₃
-        obtain ⟨e, hr', rfl⟩ := exists_of_rule_map hf hr h₄
-        exact ⟨as ++ e :: bs, h₁.tail (.mk as bs hr'), by simp⟩
+        obtain ⟨fs, h₁, rfl⟩ := ih
+        obtain ⟨⟨_, _⟩, ⟨e', rfl, hr⟩, hd⟩ := PostCorrespondence.rewrites_iff_exists_domino.mp h
+        obtain ⟨xs, -, rfl⟩ := List.infix_map_iff.mp
+          ((PostCorrespondence.Domino.exists_rewrites_iff_isInfix _ _).mp ⟨_, hd⟩)
+        obtain ⟨e, hr', rfl⟩ := exists_of_rule_map hf hr rfl
+        obtain ⟨gs, hg, rfl⟩ :=
+          (PostCorrespondence.Domino.rewrites_map_iff hinj (d := ⟨xs, [e]⟩)).mp hd
+        exact ⟨gs, h₁.tail (PostCorrespondence.rewrites_iff_exists_domino.mpr
+          ⟨_, ⟨e, rfl, hr'⟩, hg⟩), rfl⟩
     obtain ⟨fs, h₁, rfl⟩ := key
     refine ⟨u, es, (isWalk_map_iff.mp hw).mono fun e he => ?_, ⟨fs, h₁, fun e he =>
       hl (mapEdge f e) (List.mem_map_of_mem he)⟩, ?_⟩
     · obtain ⟨e₀, h₀, h⟩ := exists_of_hasEdge_map ((isWalk_map_iff.mp hw).mem e he)
-      obtain ⟨_, _, _, _⟩ := e
-      obtain ⟨_, _, _, _⟩ := e₀
-      simp only [mapEdge, Edge.mk.injEq] at h
-      obtain ⟨rfl, rfl, h, rfl⟩ := h
-      exact hf.injective h ▸ h₀
+      exact hinj h ▸ h₀
     · rw [walkWeight_map, ← map_zero f] at hneg
       exact hf.lt_iff_lt.mp hneg
   · rintro ⟨u, es, hw, ⟨fs, ht, hl⟩, hneg⟩
@@ -189,9 +195,10 @@ private theorem hasSRNLoop_map_iff (hf : StrictMono f) :
       isWalk_map_iff.mpr (hw.mono fun e he => hasEdge_map (hw.mem e he)),
       ⟨fs.map (mapEdge f), ?_, ?_⟩, ?_⟩
     · refine Relation.ReflTransGen.lift (List.map (mapEdge f)) ?_ _ _ ht
-      rintro _ _ ⟨as, bs, h⟩
-      simpa [Function.onFun] using
-        Transforms.mk (as.map (mapEdge f)) (bs.map (mapEdge f)) (rule_map hf h)
+      intro _ _ h
+      obtain ⟨⟨_, _⟩, ⟨e, rfl, hr⟩, hd⟩ := PostCorrespondence.rewrites_iff_exists_domino.mp h
+      exact PostCorrespondence.rewrites_iff_exists_domino.mpr
+        ⟨_, ⟨mapEdge f e, rfl, rule_map hf hr⟩, hd.map (mapEdge f)⟩
     · intro e he k
       obtain ⟨e, he', rfl⟩ := List.mem_map.mp he
       exact hl e he' k

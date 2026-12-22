@@ -324,13 +324,13 @@ theorem not_isDynamicallyControllable_of_hasSRNLoop [Finite V] (hN : N.WellForme
       obtain ⟨i1, i2, i3⟩ := ih
       have := ht.isWalk i1
       refine ⟨this.1, this.2.trans i2, ?_⟩
-      obtain ⟨as, bs, hr⟩ := ht
+      obtain ⟨as, ⟨es, _⟩, bs, ⟨e', rfl, hr⟩, rfl, rfl⟩ := ht
       intro e he
-      simp only [List.mem_append, List.mem_cons] at he i3
+      simp only [List.append_assoc, List.singleton_append, List.mem_append, List.mem_cons] at he i3
       rcases he with he | rfl | he
-      · exact i3 e (.inl (.inl he))
-      · exact hp.holds_of_rule hr fun e he => i3 e (.inl (.inr he))
-      · exact i3 e (.inr he)
+      · exact i3 e (.inl he)
+      · exact hp.holds_of_rule hr fun e he => i3 e (.inr (.inl he))
+      · exact i3 e (.inr (.inr he))
   have := hp.le_of_isWalk (key.1.mono fun e he => ⟨key.2.2 e he, hl e he⟩)
   rw [key.2.1] at this
   exact absurd this (not_le.mpr (add_lt_of_neg_right _ hneg))

@@ -37,6 +37,8 @@ register_result "hunsberger-stnu-fundamental-theorem" where
     linearly ordered commutative group (the source uses the reals), lower bounds above zero, and \
     lower bounds at most the upper bounds (the source has them strictly below). Activations may \
     be contingent. Requirements are a matrix, with one bound for each ordered pair. \
+    There may be no time-points. The rules do not ask that a lower-case edge be its link's own, \
+    or that label removal end at the activation; on paths of the network both always hold. \
     The agent reacts strictly after what it observes; instantaneous reaction is not treated. \
     Conditions (3) and (4) of Theorem 9, on shortest semi-reducible paths, are not stated. The \
     direction from loops to uncontrollability follows the source rule by rule, reading an \

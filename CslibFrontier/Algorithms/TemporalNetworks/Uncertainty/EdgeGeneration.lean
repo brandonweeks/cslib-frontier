@@ -64,18 +64,13 @@ variable {N : STNU V K G}
 private theorem transforms_append {as as' bs bs' : List (Edge V K G)}
     (ha : Relation.ReflTransGen N.Transforms as as')
     (hb : Relation.ReflTransGen N.Transforms bs bs') :
-    Relation.ReflTransGen N.Transforms (as ++ bs) (as' ++ bs') := by
-  refine .trans (b := as' ++ bs) ?_ ?_
-  · refine Relation.ReflTransGen.lift (· ++ bs) ?_ _ _ ha
-    rintro _ _ ⟨p, q, h⟩
-    simpa [Function.onFun] using Transforms.mk p (q ++ bs) h
-  · refine Relation.ReflTransGen.lift (as' ++ ·) ?_ _ _ hb
-    rintro _ _ ⟨p, q, h⟩
-    simpa [Function.onFun] using Transforms.mk (as' ++ p) q h
+    Relation.ReflTransGen N.Transforms (as ++ bs) (as' ++ bs') :=
+  (PostCorrespondence.reflTransGen_rewrites_append_right ha bs).trans
+    (PostCorrespondence.reflTransGen_rewrites_append_left hb as')
 
 private theorem transforms_of_rule {es : List (Edge V K G)} {e : Edge V K G} (h : N.Rule es e) :
-    N.Transforms es [e] := by
-  simpa using Transforms.mk [] [] h
+    N.Transforms es [e] :=
+  ⟨[], ⟨es, [e]⟩, [], ⟨e, rfl, h⟩, by simp, by simp⟩
 
 private theorem Generates.of_rule₂ {l₁ l₂ l : Option K} {u v y : V} {w₁ w₂ : G}
     (h₁ : N.Generates l₁ u v w₁) (h₂ : N.Generates l₂ v y w₂)
