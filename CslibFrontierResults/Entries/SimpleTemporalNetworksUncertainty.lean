@@ -100,7 +100,14 @@ register_result "stnu-controllability-checker" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_iff_table
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Fable 5.2), 2026-12-22, at commit c3a61b481c8de0c9df91383d35c7d3ef5ecd5fde, recorded \
+    on #21048 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21048#issuecomment-7972432048). It \
+    read Hunsberger's Definitions 4-12 and 35-40, Table 1, Theorems 7 and 9 and p. 127 in the \
+    publisher's version, and compared the program with them. It did not build the library or \
+    check the Lean proofs, and it did not read Morris and Muscettola (2005)."
   scope := "Well-formed networks with numbered time-points and links, and times in any linearly \
     ordered commutative group whose operations and order can be computed. The program applies the \
     edge-generation rules in rounds, keeping the shortest edge for each label and endpoints, until \
