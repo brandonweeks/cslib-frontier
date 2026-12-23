@@ -29,8 +29,6 @@ the overwritten string and the old part together determine `(a, b)`.
 ## Main results
 
 * `Cslib.Probability.PMF.mem_support_uniformOfFintype`: every value has positive uniform mass.
-* `Cslib.Probability.PMF.eq_uniformOfFintype_of_forall_eq`: a law giving every value the same mass
-  is uniform.
 * `Cslib.Probability.PMF.uniformOfFintype_finset_map_val`: subtype and finite-set uniform
   laws agree.
 * `Cslib.Probability.PMF.uniformOfFintype_bind_bijective`,
@@ -77,15 +75,6 @@ section Uniform
 theorem mem_support_uniformOfFintype [Fintype α] [Nonempty α] (a : α) :
     a ∈ (uniformOfFintype α).support := by
   simp [uniformOfFintype]
-
-/-- A law that gives every value of a nonempty finite type the same mass is the uniform law. -/
-theorem eq_uniformOfFintype_of_forall_eq [Fintype α] [Nonempty α] {p : PMF α}
-    (h : ∀ a b, p a = p b) : p = uniformOfFintype α := by
-  ext a
-  rw [uniformOfFintype_apply]
-  refine ENNReal.eq_inv_of_mul_eq_one_left ?_
-  rw [← PMF.tsum_coe p, tsum_fintype, Finset.sum_congr rfl fun b _ => h b a, Finset.sum_const,
-    Finset.card_univ, nsmul_eq_mul, mul_comm]
 
 /-- Forgetting membership proofs in a uniform draw from a finset subtype gives its uniform
 finite-set law. -/

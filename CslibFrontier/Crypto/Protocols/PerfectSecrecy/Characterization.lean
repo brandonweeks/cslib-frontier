@@ -9,7 +9,7 @@ module
 
 public import Cslib.Crypto.Protocols.PerfectSecrecy.Basic
 import CslibFrontier.Probability.PMF.Map
-import CslibFrontier.Probability.PMF.Uniform
+import CslibFrontier.Probability.PMF.Symmetry
 
 /-!
 # Characterizations of perfect security (Boneh–Shoup §2.1.2, Stinson–Paterson Theorem 3.4)

@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Cslib.Crypto.Protocols.PerfectSecrecy.Basic
 public import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Combination
 import CslibFrontier.Probability.PMF.Map
+import CslibFrontier.Probability.PMF.Symmetry
 import CslibFrontier.Probability.PMF.Uniform
 import Mathlib.GroupTheory.Index
 public import Mathlib.SetTheory.Cardinal.Finite
