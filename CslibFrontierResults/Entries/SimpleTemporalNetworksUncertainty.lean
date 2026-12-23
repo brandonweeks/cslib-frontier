@@ -409,7 +409,13 @@ register_result "cairo-rizzi-stnu-extreme-durations" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllableOn_extremes_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 9b32e4aa391785d74ab684498af8c273cebf4029, \
+    recorded on #21539 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21539#issuecomment-8009655026). \
+    It read all of the source and compared Definition 2, Lemma 6 and Corollary 14 with \
+    the statements. It did not check the proofs."
   scope := "Well-formed networks with finitely many time-points, times in any linearly ordered \
     commutative group (the source uses the reals), and delayed or instantaneous reaction (the \
     source has delayed reaction only). The durations are known to form a situation in a set that \
