@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Cslib.Crypto.Protocols.PerfectSecrecy.Basic
 public import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Combination
 import CslibFrontier.Probability.PMF.Map
+import CslibFrontier.Probability.PMF.Uniform
 import Mathlib.GroupTheory.Index
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Group
@@ -32,7 +33,8 @@ alone (`IsPure`); the second gives the keys their probabilities, as deterministi
 
 ## Main definitions
 
-* `IsPure`: the condition on the maps.
+* `IsPure`: the condition on the maps (`isPure_iff`).
+* `encDec`: enciphering with one key and deciphering with another, a map of the messages.
 * `messageGroup`: the group of the maps `Tⱼ⁻¹ Tᵢ` of a pure cipher.
 * `prodSystem`: the product of two families of maps.
 * `cryptogramClass`: the cryptograms of a message under every key.
@@ -95,6 +97,8 @@ public section
 
 namespace Cslib.Crypto.Protocols.PerfectSecrecy
 
+section Maps
+
 variable {K L M C : Type*}
 
 /-- **A pure cipher**, for the maps ([Shannon1949Secrecy], §7, p. 674): for any keys `i, j, k`,
@@ -125,6 +129,11 @@ theorem isPure_iff_range (T : K → M ≃ C) :
     obtain ⟨s, hs⟩ := (h i j).subset ⟨k, rfl⟩
     exact ⟨s, hs.symm⟩
 
+/-- Purity unfolded: every `Tᵢ Tⱼ⁻¹ Tₖ` is some `Tₛ`. -/
+theorem isPure_iff {T : K → M ≃ C} :
+    IsPure T ↔ ∀ i j k, ∃ s, (T k).trans ((T j).symm.trans (T i)) = T s := by
+  rfl
+
 /-- In the endomorphic case, purity says `Tᵢ Tⱼ⁻¹ Tₖ` is some `Tₛ`, as a product of
 permutations. -/
 theorem isPure_iff_mul {T : K → Equiv.Perm M} :
@@ -150,8 +159,17 @@ def encDec (T : K → M ≃ C) (i j : K) : Equiv.Perm M := (T i).trans (T j).sym
 
 variable {T : K → M ≃ C}
 
+theorem encDec_eq (i j : K) : encDec T i j = (T i).trans (T j).symm := by
+  rfl
+
+@[simp]
+theorem encDec_apply (i j : K) (m : M) : encDec T i j m = (T j).symm (T i m) := by
+  rfl
+
+@[simp]
 theorem encDec_self (i : K) : encDec T i i = 1 := Equiv.self_trans_symm _
 
+@[simp]
 theorem inv_encDec (i j : K) : (encDec T i j)⁻¹ = encDec T j i := by
   rfl
 
@@ -214,6 +232,11 @@ p. 671). -/
 def prodSystem {N : Type*} (T : K → M ≃ N) (R : L → N ≃ C) : K × L → M ≃ C :=
   fun kl => (T kl.fst).trans (R kl.snd)
 
+@[simp]
+theorem prodSystem_apply {N : Type*} (T : K → M ≃ N) (R : L → N ≃ C) (kl : K × L) :
+    prodSystem T R kl = (T kl.fst).trans (R kl.snd) := by
+  rfl
+
 /-- **Idempotence**, for the maps ([Shannon1949Secrecy], §6, p. 672): if the maps of an endomorphic
 cipher are closed under products and contain the identity, enciphering twice gives the same maps as
 enciphering once: `T T = T`, as sets of maps. -/
@@ -257,6 +280,10 @@ theorem isPure_prod_of_commute {T : K → Equiv.Perm M} {R : L → Equiv.Perm M}
 /-- The cryptograms of a message: its encipherments under every key. Shannon's cryptogram residue
 class corresponding to the message's class. -/
 def cryptogramClass (T : K → M ≃ C) (m : M) : Set C := Set.range fun k => T k m
+
+@[simp]
+theorem mem_cryptogramClass {m : M} {c : C} : c ∈ cryptogramClass T m ↔ ∃ k, T k m = c := by
+  rfl
 
 variable [Nonempty K] (hT : IsPure T)
 
@@ -334,9 +361,9 @@ theorem card_maps_mul_card_orbit {m : M} {c : C} (hc : c ∈ cryptogramClass T m
   rw [Nat.card_congr (mapsToEquivStabilizer hT m k), Nat.card_coe_set_eq,
     ← MulAction.index_stabilizer, Subgroup.card_mul_index, card_messageGroup]
 
-end Cslib.Crypto.Protocols.PerfectSecrecy
+end Maps
 
-namespace Cslib.Crypto.Protocols.PerfectSecrecy
+section Weighted
 
 /-! ### Weighted systems
 
@@ -347,8 +374,7 @@ Without that, a map written twice is twice as likely, and a pure system can fail
 condition: with keys `a`, `b`, `c`, `Tₐ = T_b = 1` and `T_c` an involution, `T_c T_a⁻¹` swaps the
 probabilities `2/3` and `1/3`. -/
 
-open Cslib.Crypto.Protocols.PerfectSecrecy Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme
-  Cslib.Probability.PMF
+open EncScheme Cslib.Probability.PMF
 
 universe u
 
@@ -429,18 +455,10 @@ theorem isPureSystem_iff_map [Fintype K] [Nonempty K] {gen : PMF K} {T : K → M
       rw [← map_apply_of_injective gen hinj i, ← map_apply_of_injective gen hinj j]
       conv_lhs => rw [← h1, ← H i j]
       exact map_apply_of_injective _ (hφ _) _
-    obtain ⟨k₀⟩ := ‹Nonempty K›
-    have hu : gen = uniformOfFintype K := by
-      ext k
-      rw [uniformOfFintype_apply, hgen k k₀]
-      refine ENNReal.eq_inv_of_mul_eq_one_left ?_
-      rw [← PMF.tsum_coe gen, tsum_fintype, Finset.sum_congr rfl fun k _ => hgen k k₀,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
+    have hu : gen = uniformOfFintype K := eq_uniformOfFintype_of_forall_eq hgen
     refine ⟨hu, fun i j k => ?_⟩
     have hk : T k ∈ (gen.map T).support :=
-      (PMF.mem_support_map_iff ..).2 ⟨k, by
-        rw [PMF.mem_support_iff, hu, uniformOfFintype_apply]
-        exact ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _), rfl⟩
+      (PMF.mem_support_map_iff ..).2 ⟨k, hu ▸ mem_support_uniformOfFintype k, rfl⟩
     have h2 : (T k).trans ((T j).symm.trans (T i)) ∈
         ((gen.map T).map fun e => e.trans ((T j).symm.trans (T i))).support :=
       (PMF.mem_support_map_iff ..).2 ⟨T k, hk, rfl⟩
@@ -487,5 +505,7 @@ theorem not_isPureSystem_prod_self :
     unfold prodSystem; decide, ⟨rfl, by unfold IsPure; decide⟩, fun h => absurd h.2 ?_⟩
   unfold IsPure prodSystem
   decide
+
+end Weighted
 
 end Cslib.Crypto.Protocols.PerfectSecrecy
