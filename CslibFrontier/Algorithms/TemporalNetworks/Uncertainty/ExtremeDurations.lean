@@ -72,9 +72,10 @@ open Cslib.Algorithms.ShortestPaths
 variable {V K G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
 variable {N : STNU V K G} {Ω : Set (K → G)} {r : Reaction}
 
-/-- **Only extreme durations matter** ([CairoRizzi2017][CairoRizzi2017], Corollary 14): if the
-durations are known to form a situation in a set that is extremal-closed and not empty, this does
-not make the network easier to control. -/
+/-- **Only extreme durations matter**: if the durations are known to form a situation in a set that
+is extremal-closed ([CairoRizzi2017][CairoRizzi2017], Definition 2) and not empty, this does not
+make the network easier to control. This generalizes the second half of their Corollary 14, which is
+`isDynamicallyControllableOn_extremes_iff`. -/
 theorem isDynamicallyControllableOn_iff [Finite V] [DecidableEq K] (hN : N.WellFormed)
     (hΩ : N.IsExtremalClosed Ω) (hne : Ω.Nonempty) :
     N.IsDynamicallyControllableOn Ω r ↔ N.IsDynamicallyControllable r := by
@@ -100,7 +101,8 @@ theorem isExtremalClosed_extremes [Preorder G] [DecidableEq K]
       ⟨.inr rfl, fun j _ => hω j⟩
 
 /-- **It is enough to control the least and the greatest durations**: a network is dynamically
-controllable if and only if it is when every link is known to take one of these two. -/
+controllable if and only if it is when every link is known to take one of these two
+([CairoRizzi2017][CairoRizzi2017], Corollary 14, second half). -/
 theorem isDynamicallyControllableOn_extremes_iff [Finite V] (hN : N.WellFormed) :
     N.IsDynamicallyControllableOn {ω | ∀ k, ω k = N.lower k ∨ ω k = N.upper k} r ↔
       N.IsDynamicallyControllable r := by

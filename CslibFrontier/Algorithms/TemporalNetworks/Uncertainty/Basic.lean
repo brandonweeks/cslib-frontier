@@ -59,8 +59,8 @@ effect. `STNU.IsCausallyControllable` avoids this by an order of the events at o
 says when it makes a difference.
 
 `STNU.IsDynamicallyControllableOn` restricts the situations that can occur, as in
-[CairoRizzi2017][CairoRizzi2017], Section 2. `ExtremeDurations` says when that makes no
-difference.
+[CairoRizzi2017][CairoRizzi2017], Section 2. `ExtremeDurations` shows that this makes no difference
+for the sets of their Definition 2 (`STNU.IsExtremalClosed`), if they are not empty.
 
 ## References
 
@@ -205,15 +205,15 @@ structure IsExtremalClosed [LE G] [DecidableEq K] (N : STNU V K G) (Ω : Set (K 
   update_upper : ∀ ω ∈ Ω, ∀ k, Function.update ω k (N.upper k) ∈ Ω
 
 /-- The set of all situations is extremal-closed. -/
-theorem isExtremalClosed_setOf_isSituation [Preorder G] [DecidableEq K] {N : STNU V K G}
-    (h : ∀ k, N.lower k ≤ N.upper k) : N.IsExtremalClosed {ω | N.IsSituation ω} where
+theorem isExtremalClosed_setOf_isSituation [Preorder G] [DecidableEq K] {N : STNU V K G} :
+    N.IsExtremalClosed {ω | N.IsSituation ω} where
   isSituation _ hω := hω
   update_lower ω hω k :=
     (Function.forall_update_iff ω fun k d => N.lower k ≤ d ∧ d ≤ N.upper k).mpr
-      ⟨⟨le_rfl, h k⟩, fun j _ => hω j⟩
+      ⟨⟨le_rfl, (hω k).1.trans (hω k).2⟩, fun j _ => hω j⟩
   update_upper ω hω k :=
     (Function.forall_update_iff ω fun k d => N.lower k ≤ d ∧ d ≤ N.upper k).mpr
-      ⟨⟨h k, le_rfl⟩, fun j _ => hω j⟩
+      ⟨⟨(hω k).1.trans (hω k).2, le_rfl⟩, fun j _ => hω j⟩
 
 /-- Fewer situations are easier. -/
 theorem IsDynamicallyControllableOn.mono [Add G] [Sub G] [LE G] [LT G] {N : STNU V K G}

@@ -38,8 +38,8 @@ one inequality.
   dynamic controllability.
 * `STNU.IsDynamic.le_of_generates`, `STNU.IsDynamic.wait_of_generates`: every viable dynamic
   strategy respects the generated ordinary edges and waits.
-* `STNU.not_isDynamicallyControllableOn_of_hasSRNLoop`: it also does if the durations are known to
-  form a situation in an extremal-closed set.
+* `STNU.not_isDynamicallyControllableOn_of_hasSRNLoop`: such a loop also rules it out if the
+  durations are known to form a situation in a nonempty extremal-closed set.
 * `STNU.not_isDynamicallyControllable_of_hasSRNLoop_of_dense`: for instantaneous reaction and
   densely ordered times, also when least durations may be `0`.
 * `STNU.not_isCausallyControllable_of_hasSRNLoop`: it also rules out causal controllability.
@@ -165,7 +165,7 @@ private theorem IsDynamic.plays_of_wellFormed [Finite V] {σ : (K → G) → V �
     N.Plays {ω | N.IsSituation ω} (.id G) id σ r r := by
   classical
   exact IsDynamicOn.plays_of_isExtremalClosed (fun ω₁ h₁ ω₂ h₂ => hd ω₁ ω₂ h₁ h₂) hN
-    ⟨hv.follows, hv.meets⟩ (isExtremalClosed_setOf_isSituation hN.lower_le_upper)
+    ⟨hv.follows, hv.meets⟩ isExtremalClosed_setOf_isSituation
     ⟨N.upper, fun k => ⟨hN.lower_le_upper k, le_rfl⟩⟩
 
 private theorem IsCausal.plays {σ : (K → G) → V → G ×ₗ ℤ} (hσ : N.IsCausal σ)
@@ -174,9 +174,9 @@ private theorem IsCausal.plays {σ : (K → G) → V → G ×ₗ ℤ} (hσ : N.I
       .instantaneous .delayed where
   isSituation h := h
   upper_mem k := ⟨hu k, le_rfl⟩
-  update_upper := (isExtremalClosed_setOf_isSituation hu).update_upper _
+  update_upper := isExtremalClosed_setOf_isSituation.update_upper _
   le_lower {ω} h {k _} hv :=
-    hv _ (h k).1 ((isExtremalClosed_setOf_isSituation hu).update_lower ω h k)
+    hv _ (h k).1 (isExtremalClosed_setOf_isSituation.update_lower ω h k)
   mono := Prod.Lex.monotone_fst
   dur_mono := rankedDuration_mono
   dur_pos h k := rankedDuration_pos ((hl k).trans (h k).1)

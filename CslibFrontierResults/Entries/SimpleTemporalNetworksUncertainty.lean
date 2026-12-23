@@ -416,12 +416,14 @@ register_result "cairo-rizzi-stnu-extreme-durations" where
     (https://github.com/cslib-community/cslib-frontier/pull/21539#issuecomment-8009655026). \
     It read all of the source and compared Definition 2, Lemma 6 and Corollary 14 with \
     the statements. It did not check the proofs."
-  scope := "Well-formed networks with finitely many time-points, times in any linearly ordered \
-    commutative group (the source uses the reals), and delayed or instantaneous reaction (the \
-    source has delayed reaction only). The durations are known to form a situation in a set that \
-    is extremal-closed in the sense of Definition 2 and not empty, as in Section 2 of the \
-    source. No time horizon is needed, where Theorem 12 of the source assumes one. Corollary 14 \
-    itself is about least and greatest durations only, and that is the corollary here; the \
-    theorem is for every such set, as Lemma 6 of the source. The first half of Corollary 14, on \
-    revealing a duration early, is not stated. The proof uses the edge-generation rules and \
-    semi-reducible negative loops instead of the source's rules and its late strategy."
+  scope := "Well-formed networks (in particular, positive least durations) with finitely many \
+    time-points, times in any linearly ordered commutative group (the source uses the \
+    reals), and delayed or instantaneous reaction (the source has delayed reaction only). \
+    The durations are known to form a situation in a set that is extremal-closed in the \
+    sense of Definition 2 and not empty, as in Section 2 of the source. No time horizon is \
+    needed, where Theorem 12 of the source assumes one. Corollary 14 itself is about least \
+    and greatest durations only, and that is the corollary here; the theorem is for every \
+    such set, as is Lemma 6 of the source, which is the soundness direction. The first half \
+    of Corollary 14, on revealing a duration early, is not stated. The proof uses the \
+    edge-generation rules and semi-reducible negative loops instead of the source's rules \
+    and its late strategy."
