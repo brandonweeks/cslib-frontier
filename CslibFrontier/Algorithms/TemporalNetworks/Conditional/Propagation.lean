@@ -19,7 +19,7 @@ import Mathlib.Topology.MetricSpace.Infsep
 # Constraint propagation for conditional temporal networks
 
 Three rules derive lower bounds for the time-points of a conditional network. This file proves that
-the rules decide whether the network can be executed within a given horizon: there is a viable
+they characterize when the network can be executed within a given horizon: there is a viable
 dynamic strategy that ends by then if and only if no positive lower bound is derived for the
 time-point that is executed at time `0` (`CSTN.isDynamicallyConsistent_iff`).
 

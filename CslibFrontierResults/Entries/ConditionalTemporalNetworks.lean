@@ -12,8 +12,8 @@ import CslibFrontier.Algorithms.TemporalNetworks.Conditional.Propagation
 /-! # Dynamic consistency of conditional simple temporal networks -/
 
 register_result "hunsberger-posenato-cstn-dynamic-consistency" where
-  title := "Three propagation rules decide whether a conditional simple temporal network is \
-    dynamically consistent within a given horizon (after Hunsberger and Posenato 2018)"
+  title := "Three propagation rules characterize the dynamic consistency of a conditional simple \
+    temporal network within a given horizon (after Hunsberger and Posenato 2018)"
   topic := "graph algorithms"
   sources := [
     { paper := HunsbergerPosenato2018Simpler,
@@ -38,7 +38,9 @@ register_result "hunsberger-posenato-cstn-dynamic-consistency" where
     It read Sections 1-4 of Hunsberger and Posenato (2018), Definitions 1-9 and 14-16 of \
     the arXiv version of Cairo, Comin and Rizzi (2016), and Lemmas 16 and 17 of Cairo et \
     al. (TIME 2017). It did not build the code."
-  scope := "Theorem 1 of the source for a given horizon, and for what the rules derive. Finitely \
+  scope := "Theorem 1 of the source for a given horizon, and for what the rules derive. Dynamic \
+    consistency is pi-dynamic consistency: an observation can be used at the time at which it is \
+    made, and the strategy orders the observations made at one time. Finitely \
     many time-points, hence finitely many propositions, each with its own observation, and labels \
     on constraints only, as in the source. For two time-points and a label there is one bound, \
     instead of a set of constraints. All times are between 0 and the horizon. The source has no \
