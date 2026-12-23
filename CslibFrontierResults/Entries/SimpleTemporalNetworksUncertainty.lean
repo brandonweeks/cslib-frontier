@@ -11,6 +11,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.BackPropagation
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.BaseChange
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Checker
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Controllability
+import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Dispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.InstantaneousReaction
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
@@ -277,3 +278,60 @@ register_result "morris-stnu-back-propagation-zero-durations" where
     time-points and links, and times whose operations and order can be computed. A link that \
     always takes no time is excluded, as in the source: an example in the module shows that the \
     program can then accept a network that is not causally controllable. No running-time claim."
+
+register_result "hunsberger-posenato-stnu-dispatchability" where
+  title := "A simple temporal network with uncertainty is dispatchable iff every run of the \
+    execution algorithm succeeds (after Hunsberger and Posenato 2024)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := HunsbergerPosenato2024,
+      theorem := "Corollary 1",
+      locator := "Definition 1, p. 255; Definitions 3 and 4, p. 257; Algorithms 2-8, \
+        pp. 258-260; Theorem 2, p. 261; Corollary 1, p. 263" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.isDispatchable_iff_runsSucceed
+  ]
+  review := .recorded
+  scope := "Networks with positive waits, finitely many time-points, positive least durations, \
+    distinct contingent time-points for distinct links, and times in any linearly ordered \
+    commutative group (the source uses the reals). The bounds of a link may be equal. A run is a \
+    sequence of single events, for given durations that the agent does not see, instead of the \
+    source's pseudocode with an oracle. Links end no earlier than the current time, which the \
+    source's oracle leaves implicit. The source's algorithm fails as soon as no enabled \
+    time-point can be executed by the first deadline because of its waits. Read literally, it \
+    can therefore fail in a dispatchable network if a wait is longer than the greatest duration \
+    of its link; later work by the same authors shortens such waits first. Here a run fails only \
+    if it gets stuck or ends with a constraint violated, and waits can have any positive length. \
+    The module has an example. Activations may be contingent, and waits on such links count; the \
+    source's algorithm, read literally, activates waits only when an executable time-point is \
+    executed. Dispatchability for known durations is that of Morris (2016). Success includes \
+    waits on contingent time-points. No running-time claim, and nothing about making a network \
+    dispatchable."
+
+register_result "morris-stnu-dispatchable-controllable" where
+  title := "A dispatchable simple temporal network with uncertainty is dynamically controllable \
+    (after Morris 2014)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := Morris2014,
+      theorem := "Theorem 4, for positive least durations",
+      locator := "Section 5, Definition 3 and Theorem 4; Section 2 for the definition and the \
+        bounds; Section 3 for waits and the normal form" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.isDynamicallyControllable
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.exists_isDynamic
+  ]
+  review := .recorded
+  scope := "Instantaneous reaction, networks with positive waits, finitely many time-points, \
+    positive least durations, distinct contingent time-points for distinct links, and times in \
+    any linearly ordered commutative group. Morris also allows a least duration of zero, which \
+    is not covered. He states Theorem 4 after assuming, without loss of generality, that \
+    networks are in normal form, where every least duration is zero; here networks are taken as \
+    they are. He has the least duration strictly below the greatest; here they may be equal. The \
+    additional theorem says that the strategy respects the waits. The proof makes the source's \
+    dispatching execution explicit: the agent plans its next action as if every running link \
+    took its greatest duration, and plans again when a link ends. No running-time claim."
