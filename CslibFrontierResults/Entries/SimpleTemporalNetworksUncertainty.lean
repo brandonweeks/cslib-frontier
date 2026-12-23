@@ -226,7 +226,14 @@ register_result "morris-stnu-zero-durations" where
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_slacken_iff_causal,
     Cslib.Algorithms.TemporalNetworks.STNU.isControllable_slacken_iff_causal
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 32fc57609124f3ccff763f0fea847c529ff6cf70, recorded on \
+    #21165 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21165#issuecomment-7977525439). It \
+    read Morris (2006), Sections 2 and 3, Morris (2014), Sections 2-4 with Figure 1, Cairo, \
+    Hunsberger and Rizzi (2018), Section 2, and the definitions and the reduction in Cairo, Comin \
+    and Rizzi. It did not build the code or check the Lean proofs."
   scope := "Finitely many time-points, least durations at least zero and at most the greatest, and \
     greatest durations above zero. This includes the bounds of Morris, who has the least strictly \
     below the greatest. The first theorem is for times in a densely ordered commutative group, \
@@ -249,13 +256,21 @@ register_result "morris-stnu-back-propagation-zero-durations" where
   sources := [
     { paper := Morris2014,
       theorem := "Theorem 3",
-      locator := "Section 4; Section 2 for the definition and the bounds" }
+      locator := "Section 4; Section 2 for the definition and the bounds; Section 3 for the \
+        normal form" }
   ]
   theorems := [
     Cslib.Algorithms.TemporalNetworks.STNU.backPropagate_iff_of_dense,
     Cslib.Algorithms.TemporalNetworks.STNU.backPropagate_iff_isCausallyControllable
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 32fc57609124f3ccff763f0fea847c529ff6cf70, recorded on \
+    #21165 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21165#issuecomment-7977525439). It \
+    read Morris (2006), Sections 2 and 3, Morris (2014), Sections 2-4 with Figure 1, Cairo, \
+    Hunsberger and Rizzi (2018), Section 2, and the definitions and the reduction in Cairo, Comin \
+    and Rizzi. It did not build the code or check the Lean proofs."
   scope := "The program of morris-stnu-back-propagation, with the same differences from Figure 1, \
     and the strategies, time domains and bounds of morris-stnu-zero-durations. This includes \
     networks in Morris's normal form, where every least duration is zero. Networks with numbered \

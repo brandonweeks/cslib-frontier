@@ -69,11 +69,13 @@ strategies. They differ from Morris's statement as follows, besides the differen
 * Morris takes bounds `0 ≤ x < y` and then assumes, without loss of generality, that every least
   duration is `0`: he splits a link into a fixed part and one of least duration `0`. The theorems
   need no such step, and `x = y` is allowed if it is positive.
-* Times are in a linearly ordered commutative group. If it is not densely ordered, the usual
-  definition needs positive least durations, as in the later paper: the example `overlap` in
-  `BackPropagation` is within Morris's bounds, with integer times.
+* Times are in a linearly ordered commutative group, while Morris's are real. If the group is not
+  densely ordered, the usual definition needs positive least durations, as in
+  [CairoHunsbergerRizzi2018][CairoHunsbergerRizzi2018]: the example `overlap` in `BackPropagation`
+  is within Morris's bounds, with integer times.
 * A link must not have both bounds `0`, which Morris excludes. The example `cycle` there shows that
-  the theorem for causal strategies can then fail.
+  the theorem for causal strategies can then fail. For the usual definition there is only an example
+  with integer times, `canary` below.
 * The order within an instant is not in [Morris2006][Morris2006] or [Morris2014][Morris2014]. For
   conditional networks, which have observations instead of contingent links,
   [CairoCominRizzi2016][CairoCominRizzi2016] show that instantaneous reaction without such an order

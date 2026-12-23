@@ -824,7 +824,7 @@ private def cycle : STNU (Fin 2) (Fin 2) ℤ where
   upper _ := 0
 
 /-- **Greatest durations must not be `0`.** The program accepts this network, which has no
-semi-reducible negative loop. But neither link can start before the other. -/
+semi-reducible negative loop. But each link would have to start before the other. -/
 private example : cycle.backPropagate = true ∧ ¬ cycle.IsCausallyControllable := by
   refine ⟨by decide +kernel, fun ⟨σ, hσ⟩ => ?_⟩
   have h : cycle.IsSituation 0 := fun _ => ⟨le_rfl, le_rfl⟩
