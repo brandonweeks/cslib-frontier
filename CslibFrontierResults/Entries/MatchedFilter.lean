@@ -35,6 +35,15 @@ register_result "matched-filter-orthonormal-pulses" where
     Cslib.Nyquist.outputSNR_eq_iff,
     Cslib.Nyquist.orthonormal_delay_sqrt_raisedCosine
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-61 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all five statements at \
+    1e735933fedae16ec301516404b7870a2c80b717 on 2026-12-23, and that they are unchanged at \
+    b5c7c364a33374373a5aa053787beeaf59711403, against Gallager's 6.450 lecture notes, pp. 176 and \
+    178-179, and Proakis and Salehi, Digital Communications, 5th ed., McGraw-Hill 2008, \
+    pp. 179-181 and 608-609, both read as extracted text. Accepted deviations: the shifted \
+    spectra are summed pointwise almost everywhere, the noise power is a formula, and the nominal \
+    delay of the square root raised cosine is omitted."
   scope := "For a complex square-integrable pulse and its L2 Fourier transform. The delays by the \
     multiples of T are orthonormal iff the pulse followed by its matched filter has zero \
     intersymbol interference from any sampling time t, and, for T > 0, iff the copies of the \
