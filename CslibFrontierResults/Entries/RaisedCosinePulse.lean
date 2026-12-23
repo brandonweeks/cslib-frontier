@@ -29,6 +29,14 @@ register_result "raised-cosine-pulse" where
     Cslib.Nyquist.norm_fourierInv_raisedCosine_le,
     Cslib.Nyquist.summable_norm_fourierInv_raisedCosine_iff
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-60 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all four statements at \
+    43274a16e9351cc61d6b04fd3c34b62904cb460a on 2026-12-23, and that they are unchanged at \
+    b2d66133279ab9fcec1967fc91d0e72dd2b36726, against Proakis and Salehi, Digital Communications, \
+    5th ed., McGraw-Hill 2008, pp. 607-608, read as extracted text. Accepted deviations: the \
+    instants where (9.2-27) reads 0/0 are stated separately, the decay bound is explicit, and the \
+    timing-error claim is an equivalence about the absolute summability of the pulse samples."
   scope := "For a symbol period T > 0 and a roll-off factor beta in [0, 1], the inverse Fourier \
     transform of the raised cosine spectrum (9.2-26) is the pulse (9.2-27) wherever its \
     denominator is not zero; beta = 0 is the sinc pulse (9.2-25). At t = +-T/(2 beta), where \
