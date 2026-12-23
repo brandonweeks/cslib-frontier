@@ -412,7 +412,13 @@ register_result "stnu-minimum-dispatchable-networks" where
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.isIrredundant_iff,
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.exists_isPart_isIrredundant
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 052813d52fd83477dde40de7dd5db2a53f0010d8, \
+    recorded on #21519 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21519#issuecomment-8008692206). \
+    It read the definitions, the algorithm, Lemma 3 and Theorems 5 and 6 of the source, \
+    and recomputed the examples. It did not check the proofs."
   scope := "Positive least durations, distinct contingent time-points for distinct links, and \
     times in any linearly ordered commutative group. The source leaves the distinctness \
     implicit. Another hypothesis is not in the source: there are no durations for which \
