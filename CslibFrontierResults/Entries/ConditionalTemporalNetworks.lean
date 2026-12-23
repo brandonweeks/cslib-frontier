@@ -30,7 +30,14 @@ register_result "hunsberger-posenato-cstn-dynamic-consistency" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.CSTN.IsDynamicallyConsistent.not_hasContradiction
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 2945e1873f0a4a91eb044ed2271a2cc27a23bf76, \
+    recorded on #21571 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21571#issuecomment-8011493636). \
+    It read Sections 1-4 of Hunsberger and Posenato (2018), Definitions 1-9 and 14-16 of \
+    the arXiv version of Cairo, Comin and Rizzi (2016), and Lemmas 16 and 17 of Cairo et \
+    al. (TIME 2017). It did not build the code."
   scope := "Theorem 1 of the source for a given horizon, and for what the rules derive. Finitely \
     many time-points, hence finitely many propositions, each with its own observation, and labels \
     on constraints only, as in the source. For two time-points and a label there is one bound, \
