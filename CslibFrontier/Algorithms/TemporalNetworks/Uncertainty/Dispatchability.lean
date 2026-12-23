@@ -11,10 +11,12 @@ public import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
 public import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Defs
+import CslibFrontier.Foundations.Algebra.Order.WithTop
 import CslibFrontier.Foundations.Data.List.Finset
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (`IsOrderedAddMonoid ℤ`, by instance search)
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.SetTheory.Cardinal.Basic
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -115,6 +117,8 @@ activation of link `k`, unless the link has ended before; `⊤` is no wait. -/
 structure ExtendedSTNU (V K G : Type*) extends STNU V K G where
   /-- The waits, as entries towards the activation of the link. -/
   wait : V → K → WithTop G
+
+open Cslib.ForMathlib.WithTop
 
 namespace ExtendedSTNU
 
@@ -235,13 +239,6 @@ private theorem projection_wait (x : V) (k : K) :
 
 variable [IsOrderedAddMonoid G]
 
-omit [Fintype K] [DecidableEq V] in
-private theorem coe_le_add_iff {a t : G} {c : WithTop G} :
-    (t : WithTop G) ≤ a + c ↔ ((t - a : G) : WithTop G) ≤ c := by
-  cases c with
-  | top => simp
-  | coe c => exact_mod_cast sub_le_iff_le_add'.symm
-
 private theorem projection_tgt_act_neg (hω : ∀ k, 0 < ω k) (k : K) :
     N.projection ω (N.tgt k) (N.act k) < 0 :=
   (projection_tgt_act k).trans_lt (by exact_mod_cast neg_neg_of_pos (hω k))
@@ -297,7 +294,7 @@ private theorem le_wait_of_lt_end {x : V} {k : K}
     (h : (s (N.act k) : WithTop G) ≤ s x + N.projection ω x (N.act k))
     (hlt : s x < s (N.act k) + ω k) : (s (N.act k) : WithTop G) ≤ s x + N.wait x k := by
   have := h.trans (add_le_add_right (projection_wait x k) _)
-  rw [coe_le_add_iff] at this ⊢
+  rw [coe_le_coe_add_iff] at this ⊢
   refine (le_sup_iff.mp this).resolve_right fun h => ?_
   norm_cast at h
   rw [sub_le_iff_le_add, neg_add_eq_sub, le_sub_iff_add_le] at h
@@ -320,10 +317,6 @@ private theorem le_req_of_le_projection (hN : N.WellFormed) (hω : ∀ k, 0 < ω
 end Projection
 
 /-! ### Runs -/
-
-private theorem exists_notMem [Fintype V] (hn : l.length < Fintype.card V) : ∃ v, v ∉ l := by
-  by_contra! hall
-  exact (Finset.card_le_length_of_subset (s := Finset.univ) fun v _ => hall v).not_gt hn
 
 private theorem IsRun.nodup (h : N.IsRun ω s l) : l.Nodup := by
   induction h with
@@ -437,7 +430,7 @@ private theorem IsRun.isDispatch (hN : N.WellFormed) (hω : ∀ k, 0 < ω k)
       rw [hend, hs' _ ha, hs' i hi] at h₁
       exact le_trans (by exact_mod_cast ht.le_end k ha hy) h₁
     · have := ht.le_deadline y hy hc ((forall_projection_neg_iff hN hω).mp hen).1 i hi
-      rw [coe_le_add_iff] at this ⊢
+      rw [coe_le_coe_add_iff] at this ⊢
       exact le_projection_of_le_req hN hω hc (fun h => hy (ih.mem_of_neg i hi y h)) this
   obtain ⟨s', r, hs', he, hall, hge⟩ := hP.exists_isExecution_ge ih ht.le key
   have hle : ∀ i j, (s' j : WithTop G) ≤ s' i + N.projection ω i j := fun i j =>
@@ -448,14 +441,14 @@ private theorem IsRun.isDispatch (hN : N.WellFormed) (hω : ∀ k, 0 < ω k)
         absurd ⟨k, hk⟩ hs.not_isContingent⟩
     · intro j hj
       by_contra hjl
-      refine (nonneg_of_le_add (hle (N.tgt k) j) ?_).not_gt hj
+      refine (nonneg_of_coe_le_coe_add (hle (N.tgt k) j) ?_).not_gt hj
       rw [end_eq (hle (N.act k) (N.tgt k)) (hle _ _), hs' _ ha, ← hk]
       exact hge j ((List.mem_append.mp (hall j)).resolve_left hjl)
   have hout : ∀ i ∈ l, (s i : WithTop G) ≤ s x + N.projection ω x i := by
     intro i hi
     rcases hs with hs | ⟨k, rfl, ha, hk⟩
-    · rw [coe_le_add_iff, le_projection_iff]
-      refine ⟨coe_le_add_iff.mp (hs.le_req i hi), fun k => ⟨?_, ?_⟩⟩
+    · rw [coe_le_coe_add_iff, le_projection_iff]
+      refine ⟨coe_le_coe_add_iff.mp (hs.le_req i hi), fun k => ⟨?_, ?_⟩⟩
       · rintro rfl rfl
         exact absurd (ih.mem_of_neg _ hi _ (projection_tgt_act_neg hω k)) hx
       · rintro rfl
@@ -467,10 +460,11 @@ private theorem IsRun.isDispatch (hN : N.WellFormed) (hω : ∀ k, 0 < ω k)
           rw [h₁] at h₂
           norm_cast
           rwa [sub_le_iff_le_add, neg_add_eq_sub, le_sub_iff_add_le]
-        · exact le_sup_of_le_left (coe_le_add_iff.mp (hs.le_wait k hk))
+        · exact le_sup_of_le_left (coe_le_coe_add_iff.mp (hs.le_wait k hk))
     · have := hle (N.tgt k) i
       rwa [end_eq (hle (N.act k) (N.tgt k)) (hle _ _), hs' _ ha, ← hk, hs' i hi] at this
-  have := ih.toIsExecution.concat hx hpred (nonneg_of_le_add (hle x x) le_rfl) ht.le hout key
+  have := ih.toIsExecution.concat hx hpred (nonneg_of_coe_le_coe_add (hle x x) le_rfl) ht.le hout
+    key
   rwa [Function.update_eq_self] at this
 
 /-- If the projection is dispatchable, then a run that is not complete can go on. -/
@@ -503,7 +497,7 @@ private theorem IsRun.exists_concat (hN : N.WellFormed) (hω : ∀ k, 0 < ω k)
   · push Not at hk
     have hpred : ∀ j, N.projection ω x j < 0 → j ∈ l := fun j hj => by
       by_contra hjl
-      exact (nonneg_of_le_add (hle x j) (hfirst j hjl)).not_gt hj
+      exact (nonneg_of_coe_le_coe_add (hle x j) (hfirst j hjl)).not_gt hj
     obtain ⟨hen, hact⟩ := (forall_projection_neg_iff hN hω).mp hpred
     refine ⟨s', x, hs', .concat h' hx hreach (.inl ⟨?_, hen, fun i _ => ?_, fun k hkl => ?_⟩)⟩
     · rintro ⟨k, rfl⟩
@@ -549,7 +543,7 @@ private theorem IsOutcome.end_eq {σ : V → G} (h : N.IsOutcome ω s l σ)
 private theorem IsOutcome.mem_of_neg {σ : V → G} (h : N.IsOutcome ω s l σ) {i j : V} (hi : i ∈ l)
     (hij : N.projection ω i j < 0) : j ∈ l := by
   by_contra hj
-  exact (nonneg_of_le_add (h.le_add i j) ((h.eq i hi).le.trans (h.le i hi j hj))).not_gt hij
+  exact (nonneg_of_coe_le_coe_add (h.le_add i j) ((h.eq i hi).le.trans (h.le i hi j hj))).not_gt hij
 
 /-- The run `l₁` at the times `s₁` has reached time `t` and contains `l`. All else that it contains
 are links that ended at time `t`. -/
@@ -655,7 +649,7 @@ private theorem Follows.isSync (hN : N.WellFormed) (hω : N.IsSituation ω)
       intro j hj
       by_contra hjl
       have hj₁ := hσ.mem_of_neg hv hj
-      refine (nonneg_of_le_add (hσ.le_add (N.tgt k) j) ?_).not_gt hj
+      refine (nonneg_of_coe_le_coe_add (hσ.le_add (N.tgt k) j) ?_).not_gt hj
       rw [hσ.eq _ hv, hσ.eq _ hj₁]
       exact (hextra j hj₁ hjl).2.1 _ hv
     have ha := hen _ (projection_tgt_act_neg hpos k)
@@ -690,7 +684,7 @@ private theorem Follows.isSync (hN : N.WellFormed) (hω : N.IsSituation ω)
       rcases List.mem_append.mp (hσ'.mem_of_neg (by simp) hj) with hj' | hj'
       · exact hl j hj'
       · rw [List.mem_singleton.mp hj'] at hj
-        exact absurd hj (nonneg_of_le_add (hσ.le_add _ _) le_rfl).not_gt
+        exact absurd hj (nonneg_of_coe_le_coe_add (hσ.le_add _ _) le_rfl).not_gt
     have h₁ := (hdl _ (fun hkl => hk (hsub _ hkl)) hen _ (hl _ ha)).trans
       (add_le_add_right (projection_act_tgt k) _)
     rw [← heq _ (hl _ ha)] at h₁
@@ -768,7 +762,7 @@ private theorem exists_follows [Finite V] (hN : N.WellFormed) (hω : N.IsSituati
     rcases List.mem_append.mp (h.mem_of_neg a (by simp) j hj) with hj' | hj'
     · exact hj'
     · rw [List.mem_singleton.mp hj'] at hj
-      exact absurd hj (nonneg_of_le_add (h.le_add a (by simp) a (by simp)) le_rfl).not_gt
+      exact absurd hj (nonneg_of_coe_le_coe_add (h.le_add a (by simp) a (by simp)) le_rfl).not_gt
   by_cases hc : N.IsContingent a
   · obtain ⟨k, rfl⟩ := hc
     have ha := hpred _ (projection_tgt_act_neg hpos k)
@@ -938,8 +932,6 @@ private theorem next_congr {ω₁ ω₂ : K → G} {T : G} (hp : ∃ p, N.IsPlan
       have aux : ∀ k, N.EndsNext ω₁ s l hp.choose.2 k ↔ N.EndsNext ω₁ s l
           (s (N.act hk.choose) + ω₁ hk.choose) k := fun k =>
         ⟨fun h => ⟨h.1, h.2.2 _ hmin.1, h.2.2⟩, fun h => ⟨h.1, h.2.1.trans hmin.2.1, h.2.2⟩⟩
-      have hm₂ : N.EndsNext ω₂ s l (s (N.act hk.choose) + ω₁ hk.choose) hk.choose :=
-        EndsNext.congr hle h₁ h₂ ((aux _).mp hmin)
       have e := h₁ _ hmin.1.1 hmin.1.2 hle
       funext k
       refine propext ⟨fun h => ?_, fun h => ?_⟩
@@ -975,7 +967,8 @@ private theorem state_spec [Fintype V] (hN : N.WellFormed) (hR : N.RunsSucceed)
   | 0, _ => ⟨.nil, rfl⟩
   | n + 1, hn => by
     obtain ⟨h, hl⟩ := state_spec hN hR hω n (by omega)
-    obtain ⟨v, hv⟩ := exists_notMem (hl.trans_lt hn)
+    obtain ⟨v, hv⟩ := Cardinal.exists_notMem_of_length_lt (N.state ω n).2
+      (by rw [Cardinal.mk_fintype]; exact_mod_cast hl.trans_lt hn)
     obtain ⟨x, hx, -, hr⟩ := next_spec hN hR hω h hv
     rw [state_succ]
     exact ⟨hr, by rw [hx]; simp [hl]⟩
@@ -989,7 +982,8 @@ private theorem state_prefix [Fintype V] (hN : N.WellFormed) (hR : N.RunsSucceed
   | m + 1, hm => by
     obtain ⟨h₁, h₂⟩ := state_prefix hN hR hω (n := n) m (by omega)
     obtain ⟨h, hl⟩ := state_spec hN hR hω (n + m) (by omega)
-    obtain ⟨v, hv⟩ := exists_notMem (hl.trans_lt hm)
+    obtain ⟨v, hv⟩ := Cardinal.exists_notMem_of_length_lt (N.state ω (n + m)).2
+      (by rw [Cardinal.mk_fintype]; exact_mod_cast hl.trans_lt hm)
     obtain ⟨x, hx, hs, -⟩ := next_spec hN hR hω h hv
     rw [← add_assoc, state_succ]
     exact ⟨h₁.trans ⟨[x], hx.symm⟩, fun i hi => (hs i (h₁.subset hi)).trans (h₂ i hi)⟩

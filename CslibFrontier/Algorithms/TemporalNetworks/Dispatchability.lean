@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.TemporalNetworks.SimpleTemporalNetwork
+import CslibFrontier.Foundations.Algebra.Order.WithTop
 import CslibFrontier.Foundations.Data.List.Finset
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (`IsOrderedAddMonoid ℤ`, by instance search)
 import Mathlib.Data.Fin.VecNotation
@@ -118,7 +119,7 @@ theorem exists_complete_of_exists_concat {V G : Type*} [Finite V] {P : (V → G)
       exact ⟨s', a :: r, fun i hi => (hs' i (by simp [hi])).trans (hs₁ i hi), by simpa using hr,
         by simpa using hmem⟩
 
-open Cslib.Algorithms.ShortestPaths
+open Cslib.Algorithms.ShortestPaths Cslib.ForMathlib.WithTop
 
 variable {V G : Type*}
 
@@ -170,6 +171,104 @@ Either part may be empty. -/
         (distanceGraph D).walkWeight (p ++ q) ≤ (distanceGraph D).walkWeight r
 
 end Definitions
+
+/-! ### Steps, prefixes and waiting -/
+
+section Steps
+
+variable [AddCommMonoid G] [LinearOrder G] {D : V → V → WithTop G} {s : V → G} {l : List V}
+
+/-- Executing `a` next, at a time `e` that meets all deadlines, turns an execution sequence into a
+dispatch sequence. -/
+theorem IsExecution.concat [DecidableEq V] [IsOrderedAddMonoid G] (h : IsExecution D s l) {a : V}
+    (ha : a ∉ l) (hpred : ∀ j, D a j < 0 → j ∈ l) (haa : 0 ≤ D a a) {e : G}
+    (hnow : ∀ i ∈ l, s i ≤ e) (hout : ∀ j ∈ l, (s j : WithTop G) ≤ e + D a j)
+    (hin : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (e : WithTop G) ≤ s i + D i x) :
+    IsDispatch D (Function.update s a e) (l ++ [a]) := by
+  have hs : ∀ i ∈ l, Function.update s a e i = s i := fun i hi =>
+    Function.update_of_ne (fun h : i = a => ha (h ▸ hi)) _ _
+  have hse : Function.update s a e a = e := Function.update_self _ _ _
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · exact List.nodup_append.mpr ⟨h.nodup, List.nodup_singleton a,
+      fun i hi j hj hij => ha (List.mem_singleton.mp hj ▸ hij ▸ hi)⟩
+  · refine List.pairwise_append.mpr ⟨h.monotone.imp_of_mem fun hi hj hij => ?_,
+      List.pairwise_singleton _ _, fun i hi j hj => ?_⟩
+    · rwa [hs _ hi, hs _ hj]
+    · rw [List.mem_singleton.mp hj, hs i hi, hse]
+      exact hnow i hi
+  · intro i hi j hj
+    rcases List.mem_append.mp hi with hi | hi <;> rcases List.mem_append.mp hj with hj | hj
+    · rw [hs i hi, hs j hj]
+      exact h.le_add i hi j hj
+    · rw [List.mem_singleton.mp hj, hs i hi, hse]
+      exact hin a ha hpred i hi
+    · rw [List.mem_singleton.mp hi, hs j hj, hse]
+      exact hout j hj
+    · rw [List.mem_singleton.mp hi, List.mem_singleton.mp hj]
+      exact le_add_of_nonneg_right haa
+  · intro i hi j hij
+    rcases List.mem_append.mp hi with hi | hi
+    · exact List.mem_append_left _ (h.mem_of_neg i hi j hij)
+    · exact List.mem_append_left _ (hpred j (List.mem_singleton.mp hi ▸ hij))
+  · intro l' b hl x hx hen i hi
+    obtain ⟨rfl, hb⟩ := List.append_inj' hl rfl
+    obtain rfl : a = b := by simpa using hb
+    rw [hs i hi, hse]
+    exact hin x hx hen i hi
+
+variable [IsOrderedCancelAddMonoid G]
+
+/-- A dispatch sequence without its last time-point is a dispatch sequence. -/
+theorem IsDispatch.of_concat {a : V} (h : IsDispatch D s (l ++ [a])) : IsDispatch D s l := by
+  have hm := List.pairwise_append.mp h.monotone
+  refine ⟨⟨(List.nodup_append.mp h.nodup).1, hm.1, fun i hi j hj =>
+    h.le_add i (List.mem_append_left _ hi) j (List.mem_append_left _ hj), fun i hi j hij => ?_⟩, ?_⟩
+  · refine (List.mem_append.mp (h.mem_of_neg i (List.mem_append_left _ hi) j hij)).resolve_right
+      fun hj => ?_
+    have := h.le_add i (List.mem_append_left _ hi) j (List.mem_append_right _ hj)
+    exact (nonneg_of_coe_le_coe_add this (hm.2.2 i hi j hj)).not_gt hij
+  · rintro l' b rfl x hx hen i hi
+    by_cases hxb : x = b
+    · subst hxb
+      exact h.le_add i (by simp [hi]) x (by simp)
+    · refine le_trans (by exact_mod_cast hm.2.2 b (by simp) a (by simp)) (h.le_deadline _ a rfl x
+        (by simp [hx, hxb]) (fun j hj => List.mem_append_left _ (hen j hj)) i (by simp [hi]))
+
+/-- In a dispatchable network it does no harm to wait: a dispatch sequence can be completed from any
+time `t` on that is not past the deadline of an enabled time-point. -/
+theorem IsDispatchable.exists_isExecution_ge (hD : IsDispatchable D) (h : IsDispatch D s l) {t : G}
+    (hnow : ∀ i ∈ l, s i ≤ t)
+    (ht : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (t : WithTop G) ≤ s i + D i x) :
+    ∃ s' r, (∀ i ∈ l, s' i = s i) ∧ IsExecution D s' (l ++ r) ∧ (∀ v, v ∈ l ++ r) ∧
+      ∀ v ∈ r, t ≤ s' v := by
+  classical
+  obtain ⟨s', r, hs', he, hall⟩ := hD s l h
+  cases r with
+  | nil => exact ⟨s', [], hs', he, hall, by simp⟩
+  | cons j r =>
+  have hm := List.pairwise_append.mp he.monotone
+  have hfirst : ∀ v ∈ j :: r, s' j ≤ s' v := by
+    simpa using (List.pairwise_cons.mp hm.2.1).1
+  by_cases hj : t ≤ s' j
+  · exact ⟨s', _, hs', he, hall, fun v hv => hj.trans (hfirst v hv)⟩
+  have hjl : j ∉ l := fun hl => (List.nodup_append.mp he.nodup).2.2 j hl j (by simp) rfl
+  have hle : ∀ i k, (s' k : WithTop G) ≤ s' i + D i k := fun i k =>
+    he.le_add i (hall i) k (hall k)
+  have h₁ := h.toIsExecution.concat hjl (fun p hp => (List.mem_append.mp (hall p)).resolve_right
+      fun hpr => (nonneg_of_coe_le_coe_add (hle j p) (hfirst p hpr)).not_gt hp)
+    (nonneg_of_coe_le_coe_add (hle j j) le_rfl) hnow
+    (fun i hi => hs' i hi ▸ (hle j i).trans
+      (add_le_add_left (by exact_mod_cast (not_le.mp hj).le) _)) ht
+  obtain ⟨s₂, r₂, hs₂, he₂, hall₂⟩ := hD _ _ h₁
+  have hj₂ : s₂ j = t := by rw [hs₂ j (by simp), Function.update_self]
+  refine ⟨s₂, j :: r₂, fun i hi => ?_, by simpa using he₂, by simpa using hall₂, ?_⟩
+  · rw [hs₂ i (by simp [hi]), Function.update_of_ne (fun e : i = j => hjl (e ▸ hi))]
+  · intro v hv
+    rcases List.mem_cons.mp hv with rfl | hv
+    · exact hj₂.ge
+    · exact hj₂ ▸ (List.pairwise_append.mp he₂.monotone).2.2 j (by simp) v hv
+
+end Steps
 
 variable [AddCommGroup G] [LinearOrder G]
 
@@ -388,45 +487,6 @@ private theorem exists_earliest (now : G) (t : V → G) (E : V → WithTop G) : 
         | top => exact le_top
         | coe b => exact_mod_cast sub_le_iff_le_add.mpr (by exact_mod_cast this)
 
-/-- Executing `a` next, at a time `e` that meets all deadlines, turns an execution sequence into a
-dispatch sequence. -/
-theorem IsExecution.concat [DecidableEq V] {s : V → G} {l : List V}
-    (h : IsExecution D s l) {a : V}
-    (ha : a ∉ l) (hpred : ∀ j, D a j < 0 → j ∈ l) (haa : 0 ≤ D a a) {e : G}
-    (hnow : ∀ i ∈ l, s i ≤ e) (hout : ∀ j ∈ l, (s j : WithTop G) ≤ e + D a j)
-    (hin : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (e : WithTop G) ≤ s i + D i x) :
-    IsDispatch D (Function.update s a e) (l ++ [a]) := by
-  have hs : ∀ i ∈ l, Function.update s a e i = s i := fun i hi =>
-    Function.update_of_ne (fun h : i = a => ha (h ▸ hi)) _ _
-  have hse : Function.update s a e a = e := Function.update_self _ _ _
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
-  · exact List.nodup_append.mpr ⟨h.nodup, List.nodup_singleton a,
-      fun i hi j hj hij => ha (List.mem_singleton.mp hj ▸ hij ▸ hi)⟩
-  · refine List.pairwise_append.mpr ⟨h.monotone.imp_of_mem fun hi hj hij => ?_,
-      List.pairwise_singleton _ _, fun i hi j hj => ?_⟩
-    · rwa [hs _ hi, hs _ hj]
-    · rw [List.mem_singleton.mp hj, hs i hi, hse]
-      exact hnow i hi
-  · intro i hi j hj
-    rcases List.mem_append.mp hi with hi | hi <;> rcases List.mem_append.mp hj with hj | hj
-    · rw [hs i hi, hs j hj]
-      exact h.le_add i hi j hj
-    · rw [List.mem_singleton.mp hj, hs i hi, hse]
-      exact hin a ha hpred i hi
-    · rw [List.mem_singleton.mp hi, hs j hj, hse]
-      exact hout j hj
-    · rw [List.mem_singleton.mp hi, List.mem_singleton.mp hj]
-      exact le_add_of_nonneg_right haa
-  · intro i hi j hij
-    rcases List.mem_append.mp hi with hi | hi
-    · exact List.mem_append_left _ (h.mem_of_neg i hi j hij)
-    · exact List.mem_append_left _ (hpred j (List.mem_singleton.mp hi ▸ hij))
-  · intro l' b hl x hx hen i hi
-    obtain ⟨rfl, hb⟩ := List.append_inj' hl rfl
-    obtain rfl : a = b := by simpa using hb
-    rw [hs i hi, hse]
-    exact hin x hx hen i hi
-
 /-- With vee-paths, a dispatch sequence that is not complete can go on. -/
 private theorem exists_concat [Finite V] (hd : IsDist D d) (hv : ∀ i j, d i j ≠ ⊤ → Vee D d i j)
     {π : V → G} (hπ : ∀ i j, (π j : WithTop G) ≤ π i + D i j) {s : V → G} {l : List V}
@@ -466,73 +526,6 @@ private theorem exists_concat [Finite V] (hd : IsDist D d) (hv : ∀ i j, d i j 
           ((hd.tri i j x).trans (add_le_add (hd.le _ _) (hd.le _ _))) _)
 
 end Sufficient
-
-/-! ### Prefixes and waiting -/
-
-section Waiting
-
-variable [IsOrderedAddMonoid G] {D : V → V → WithTop G} {s : V → G} {l : List V}
-
-/-- An entry towards a time-point that does not come earlier is nonnegative. -/
-theorem nonneg_of_le_add {a b : G} {c : WithTop G} (h : (b : WithTop G) ≤ a + c)
-    (hab : a ≤ b) : 0 ≤ c := by
-  cases c with
-  | top => exact le_top
-  | coe c =>
-    have h : b ≤ a + c := by exact_mod_cast h
-    exact_mod_cast (le_add_iff_nonneg_right a).mp (hab.trans h)
-
-/-- A dispatch sequence without its last time-point is a dispatch sequence. -/
-theorem IsDispatch.of_concat {a : V} (h : IsDispatch D s (l ++ [a])) : IsDispatch D s l := by
-  have hm := List.pairwise_append.mp h.monotone
-  refine ⟨⟨(List.nodup_append.mp h.nodup).1, hm.1, fun i hi j hj =>
-    h.le_add i (List.mem_append_left _ hi) j (List.mem_append_left _ hj), fun i hi j hij => ?_⟩, ?_⟩
-  · refine (List.mem_append.mp (h.mem_of_neg i (List.mem_append_left _ hi) j hij)).resolve_right
-      fun hj => ?_
-    have := h.le_add i (List.mem_append_left _ hi) j (List.mem_append_right _ hj)
-    exact (nonneg_of_le_add this (hm.2.2 i hi j hj)).not_gt hij
-  · rintro l' b rfl x hx hen i hi
-    by_cases hxb : x = b
-    · subst hxb
-      exact h.le_add i (by simp [hi]) x (by simp)
-    · refine le_trans (by exact_mod_cast hm.2.2 b (by simp) a (by simp)) (h.le_deadline _ a rfl x
-        (by simp [hx, hxb]) (fun j hj => List.mem_append_left _ (hen j hj)) i (by simp [hi]))
-
-/-- In a dispatchable network it does no harm to wait: a dispatch sequence can be completed from any
-time `t` on that is not past the deadline of an enabled time-point. -/
-theorem IsDispatchable.exists_isExecution_ge (hD : IsDispatchable D) (h : IsDispatch D s l) {t : G}
-    (hnow : ∀ i ∈ l, s i ≤ t)
-    (ht : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (t : WithTop G) ≤ s i + D i x) :
-    ∃ s' r, (∀ i ∈ l, s' i = s i) ∧ IsExecution D s' (l ++ r) ∧ (∀ v, v ∈ l ++ r) ∧
-      ∀ v ∈ r, t ≤ s' v := by
-  classical
-  obtain ⟨s', r, hs', he, hall⟩ := hD s l h
-  cases r with
-  | nil => exact ⟨s', [], hs', he, hall, by simp⟩
-  | cons j r =>
-  have hm := List.pairwise_append.mp he.monotone
-  have hfirst : ∀ v ∈ j :: r, s' j ≤ s' v := by
-    simpa using (List.pairwise_cons.mp hm.2.1).1
-  by_cases hj : t ≤ s' j
-  · exact ⟨s', _, hs', he, hall, fun v hv => hj.trans (hfirst v hv)⟩
-  have hjl : j ∉ l := fun hl => (List.nodup_append.mp he.nodup).2.2 j hl j (by simp) rfl
-  have hle : ∀ i k, (s' k : WithTop G) ≤ s' i + D i k := fun i k =>
-    he.le_add i (hall i) k (hall k)
-  have h₁ := h.toIsExecution.concat hjl (fun p hp => (List.mem_append.mp (hall p)).resolve_right
-      fun hpr => (nonneg_of_le_add (hle j p) (hfirst p hpr)).not_gt hp)
-    (nonneg_of_le_add (hle j j) le_rfl) hnow
-    (fun i hi => hs' i hi ▸ (hle j i).trans
-      (add_le_add_left (by exact_mod_cast (not_le.mp hj).le) _)) ht
-  obtain ⟨s₂, r₂, hs₂, he₂, hall₂⟩ := hD _ _ h₁
-  have hj₂ : s₂ j = t := by rw [hs₂ j (by simp), Function.update_self]
-  refine ⟨s₂, j :: r₂, fun i hi => ?_, by simpa using he₂, by simpa using hall₂, ?_⟩
-  · rw [hs₂ i (by simp [hi]), Function.update_of_ne (fun e : i = j => hjl (e ▸ hi))]
-  · intro v hv
-    rcases List.mem_cons.mp hv with rfl | hv
-    · exact hj₂.ge
-    · exact hj₂ ▸ (List.pairwise_append.mp he₂.monotone).2.2 j (by simp) v hv
-
-end Waiting
 
 /-! ### Vee-paths are needed -/
 
