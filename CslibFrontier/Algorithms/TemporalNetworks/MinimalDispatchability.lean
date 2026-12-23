@@ -549,7 +549,8 @@ strictly between them. -/
   i ≠ j ∧ AtFixedDistance D i j ∧ ∀ k, AtFixedDistance D i k →
     ¬ (D i k < 0 ∧ D k j < 0) ∧ ¬ (D j k < 0 ∧ D k i < 0)
 
-instance (D : V → V → WithTop G) (i j : V) : Decidable (AtFixedDistance D i j) :=
+omit [LinearOrder G] in
+instance [DecidableEq G] (D : V → V → WithTop G) (i j : V) : Decidable (AtFixedDistance D i j) :=
   inferInstanceAs (Decidable (D i j + D j i = 0))
 
 instance [Fintype V] (D : V → V → WithTop G) (i : V) : Decidable (IsEarliest D i) :=
@@ -614,7 +615,9 @@ private theorem AtFixedDistance.of_between (tri : ∀ i j k, D i j ≤ D i k + D
     D i k + D k i ≤ D i k + (D k j + D j i) := by gcongr; exact tri k i j
     _ = 0 := by rw [← add_assoc, hk, h]
 
-private theorem AtFixedDistance.nonneg_of_neg (h : AtFixedDistance D i j) (h0 : D i j < 0) :
+omit [IsOrderedCancelAddMonoid G] in
+private theorem AtFixedDistance.nonneg_of_neg [IsOrderedAddMonoid G]
+    (h : AtFixedDistance D i j) (h0 : D i j < 0) :
     0 ≤ D j i := by
   by_contra! h1
   exact absurd h ((add_le_of_nonpos_right h1.le).trans_lt h0).ne
@@ -663,6 +666,26 @@ private theorem not_atFixedDistance (hz : ∀ i j, i ≠ j → D i j = 0 → D j
     (hi : IsEarliest D i) (hj : IsEarliest D j) (hij : i ≠ j) : ¬ AtFixedDistance D i j :=
   fun h => absurd (h.neg_of_nonneg hz hij (hi j h)) (not_lt.mpr (hj i h.symm))
 
+/-- `i` and `j` are in the same component: equal, or at a fixed distance. -/
+private def SameComponent (D : V → V → WithTop G) (i j : V) : Prop :=
+  i = j ∨ AtFixedDistance D i j
+
+omit [LinearOrder G] [IsOrderedCancelAddMonoid G] in
+private theorem SameComponent.symm (h : SameComponent D i j) : SameComponent D j i :=
+  h.imp Eq.symm AtFixedDistance.symm
+
+private theorem SameComponent.trans (tri : ∀ i j k, D i j ≤ D i k + D k j)
+    (h : SameComponent D i j) (h' : SameComponent D j k) : SameComponent D i k := by
+  rcases h with rfl | h
+  · exact h'
+  · rcases h' with rfl | h'
+    · exact .inr h
+    · exact .inr (h.trans tri h')
+
+private theorem SameComponent.eq_of_isEarliest (hz : ∀ i j, i ≠ j → D i j = 0 → D j i ≠ 0)
+    (h : SameComponent D i j) (hi : IsEarliest D i) (hj : IsEarliest D j) : i = j :=
+  by_contra fun hij => not_atFixedDistance hz hi hj hij (h.resolve_left hij)
+
 variable [Fintype V]
 
 omit [IsOrderedCancelAddMonoid G] in
@@ -680,17 +703,19 @@ private theorem le_minimalForm (i j : V) : D i j ≤ minimalForm D i j := by
     unfold contractFixed
     split_ifs <;> simp
 
+omit [IsOrderedCancelAddMonoid G] in
 /-- Without fixed distances, the minimal form is the matrix without its dominated entries. -/
-theorem minimalForm_eq_removeDominated (tri : ∀ i j k, D i j ≤ D i k + D k j)
-    (hr : ∀ i j, i ≠ j → 0 < D i j + D j i) : minimalForm D = removeDominated D := by
+theorem minimalForm_eq_removeDominated [IsOrderedAddMonoid G]
+    (hr : ∀ i j, i ≠ j → ¬ AtFixedDistance D i j) : minimalForm D = removeDominated D := by
   have earliest : ∀ i, IsEarliest D i := fun i j h => by
     by_cases hij : i = j
-    · exact hij ▸ zero_le_diag tri i
-    · exact absurd h (hr i j hij).ne'
+    · subst hij
+      exact le_of_not_gt fun h0 => absurd h0 (not_lt.mpr (h.nonneg_of_neg h0))
+    · exact absurd h (hr i j hij)
   have hc : contractFixed D = D :=
     funext₂ fun i j => contractFixed_of_isEarliest (earliest i) (earliest j)
   funext i j
-  rw [minimalForm, hc, ite_eq_right fun h => (hr i j h.1).ne' h.2.1]
+  rw [minimalForm, hc, ite_eq_right fun h => hr i j h.1 h.2.1]
 
 /-- A vee-path can be extended to a later time-point at a fixed distance, at either end. -/
 private theorem hasVeePath_extend (tri : ∀ i j k, D i j ≤ D i k + D k j) (i l : V)
@@ -746,11 +771,9 @@ private theorem hasVeePath_minimalForm (tri : ∀ i j k, D i j ≤ D i k + D k j
   obtain ⟨b, hb, hjb⟩ := exists_isEarliest tri j
   have hab : a ≠ b := by
     rintro rfl
-    rcases hia with rfl | hia <;> rcases hjb with rfl | hjb
-    · exact hij rfl
-    · exact h hjb.1.symm
-    · exact h hia.1
-    · exact h (hia.1.trans tri hjb.1.symm)
+    have : SameComponent D i j :=
+      .trans tri (hia.imp_right And.left) (.symm (hjb.imp_right And.left))
+    exact this.elim hij h
   have key : D a b ≠ ⊤ := by
     have h₁ : D a j ≠ ⊤ := by
       rcases hia with rfl | hia
@@ -825,34 +848,16 @@ private def Charged (D : V → V → WithTop G) (e f : V × V) : Prop :=
   (IsAdjacent D e.1 e.2 ∧ 0 ≤ D e.1 e.2 ∧ f.2 = e.2 ∧ AtFixedDistance D f.1 f.2 ∧
     0 ≤ D f.1 f.2) ∨
   (e.1 ≠ e.2 ∧ IsEarliest D e.1 ∧ IsEarliest D e.2 ∧
-    (e.1 = f.1 ∨ AtFixedDistance D e.1 f.1) ∧ (e.2 = f.2 ∨ AtFixedDistance D e.2 f.2))
+    SameComponent D e.1 f.1 ∧ SameComponent D e.2 f.2)
 
 omit [Fintype V] [DecidableEq V] in
 private theorem Charged.unique (tri : ∀ i j k, D i j ≤ D i k + D k j)
     (hz : ∀ i j, i ≠ j → D i j = 0 → D j i ≠ 0) {e e' f : V × V} (h : Charged D e f)
     (h' : Charged D e' f) : e = e' := by
   have not_fixed : ∀ {e : V × V}, e.1 ≠ e.2 → IsEarliest D e.1 → IsEarliest D e.2 →
-      (e.1 = f.1 ∨ AtFixedDistance D e.1 f.1) → (e.2 = f.2 ∨ AtFixedDistance D e.2 f.2) →
-      ¬ AtFixedDistance D f.1 f.2 := by
-    intro e hne h₁ h₂ h₃ h₄ hf
-    refine not_atFixedDistance hz h₁ h₂ hne ?_
-    have : AtFixedDistance D e.1 f.2 := by
-      rcases h₃ with h₃ | h₃
-      · exact h₃ ▸ hf
-      · exact h₃.trans tri hf
-    rcases h₄ with h₄ | h₄
-    · exact h₄ ▸ this
-    · exact this.trans tri h₄.symm
-  have earliest : ∀ {a b c}, IsEarliest D a → IsEarliest D b → (a = c ∨ AtFixedDistance D a c) →
-      (b = c ∨ AtFixedDistance D b c) → a = b := by
-    intro a b c ha hb hac hbc
-    by_contra hab
-    refine not_atFixedDistance hz ha hb hab ?_
-    rcases hac with rfl | hac <;> rcases hbc with rfl | hbc
-    · exact absurd rfl hab
-    · exact hbc.symm
-    · exact hac
-    · exact hac.trans tri hbc.symm
+      SameComponent D e.1 f.1 → SameComponent D e.2 f.2 → ¬ AtFixedDistance D f.1 f.2 :=
+    fun hne h₁ h₂ h₃ h₄ hf =>
+      hne (((h₃.trans tri (.inr hf)).trans tri h₄.symm).eq_of_isEarliest hz h₁ h₂)
   obtain ⟨i, j⟩ := e
   obtain ⟨i', j'⟩ := e'
   rcases h with ⟨h₁, h₂, h₃, h₄, h₅⟩ | ⟨h₁, h₂, h₃, h₄, h₅⟩ | ⟨h₁, h₂, h₃, h₄, h₅⟩ <;>
@@ -868,7 +873,8 @@ private theorem Charged.unique (tri : ∀ i j k, D i j ≤ D i k + D k j)
   · exact absurd h₄ (not_fixed k₁ k₂ k₃ k₄ k₅)
   · exact absurd k₄ (not_fixed h₁ h₂ h₃ h₄ h₅)
   · exact absurd k₄ (not_fixed h₁ h₂ h₃ h₄ h₅)
-  · exact Prod.ext (earliest h₂ k₂ h₄ k₄) (earliest h₃ k₃ h₅ k₅)
+  · exact Prod.ext ((h₄.trans tri k₄.symm).eq_of_isEarliest hz h₂ k₂)
+      ((h₅.trans tri k₅.symm).eq_of_isEarliest hz h₃ k₃)
 
 private theorem exists_charged [Nontrivial G] (hks : ∀ v, v ∈ ks) (h : close D ks = .inr D')
     (hz : ∀ i j, i ≠ j → D' i j = 0 → D' j i ≠ 0) (hE : IsDispatchable E)
@@ -898,18 +904,18 @@ private theorem exists_charged [Nontrivial G] (hks : ∀ v, v ∈ ks) (h : close
   rw [contractFixed_of_isEarliest hi hj] at hij
   obtain ⟨hneg, hnn⟩ := eq_or_exists hks h hE hs hne hij
   -- the earliest time-point of another component would dominate the entry
-  have other : ∀ k, D' i k + D' k j = D' i j → ¬ (i = k ∨ AtFixedDistance D' i k) →
-      ¬ (j = k ∨ AtFixedDistance D' j k) →
+  have other : ∀ k, D' i k + D' k j = D' i j → ¬ SameComponent D' i k →
+      ¬ SameComponent D' j k →
       ¬ (0 ≤ D' i j ∧ 0 ≤ D' k j ∨ D' i j < 0 ∧ D' i k < 0) := by
     intro k hb hik hjk hsign
     obtain ⟨l, hl, hkl⟩ := exists_isEarliest tri k
-    have hkl' : k = l ∨ AtFixedDistance D' k l := hkl.imp_right And.left
+    have hkl' : SameComponent D' k l := hkl.imp_right And.left
     have hli : l ≠ i := by
       rintro rfl
-      exact hik (hkl'.imp Eq.symm AtFixedDistance.symm)
+      exact hik hkl'.symm
     have hlj : l ≠ j := by
       rintro rfl
-      exact hjk (hkl'.imp Eq.symm AtFixedDistance.symm)
+      exact hjk hkl'.symm
     refine hd ⟨contractFixed_of_isEarliest hi hj ▸ hij, l, hli, hlj, ?_⟩
     rw [contractFixed_of_isEarliest hi hj, contractFixed_of_isEarliest hi hl,
       contractFixed_of_isEarliest hl hj]
