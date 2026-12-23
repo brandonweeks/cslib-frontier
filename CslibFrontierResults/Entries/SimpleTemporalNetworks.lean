@@ -188,7 +188,9 @@ register_result "tsamardinos-muscettola-morris-minimal-form" where
     recorded on #21477 \
     (https://github.com/cslib-community/cslib-frontier/pull/21477#issuecomment-8005458468). \
     It read all of the source and worked Figure 1 by hand. It did not review the proofs \
-    line by line."
+    line by line. The later change to the hypotheses of the corollary was checked by the \
+    same agent at commit d426ad1b186e7d77968dd730c7aa2ed0f177687d \
+    (https://github.com/cslib-community/cslib-frontier/pull/21477#issuecomment-8006147063)."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source names no number type). No two time-points may \
     be forced to be simultaneous (both distances 0). The source assumes this for Theorem \
