@@ -30,6 +30,14 @@ register_result "differential-encoding-error" where
     Cslib.Probability.differentialDecode_error_mem_Icc,
     Cslib.Probability.differentialDecode_error_of_card_eq_two
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-59 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all five statements at \
+    8a9570acea3e0500134326c6db3aece50794d353 on 2026-12-23 against Proakis and Salehi, Digital \
+    Communications, 5th ed., McGraw-Hill 2008, pp. 195 and 221, read as extracted text. The source \
+    covers the phase ambiguity and the approximate doubling of the error probability; the exact \
+    values and the bounds go beyond it. Accepted deviations: symbols in any group, and phase \
+    errors as independent right factors with one law in place of a detector in Gaussian noise."
   scope := "Symbols are elements of a group; M-ary PSK is the cyclic group of order M. Two \
     received words decode alike iff they differ by a constant left factor. The phase errors of the \
     received symbols are modeled as independent right factors with one law mu, for every message \
