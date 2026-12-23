@@ -130,9 +130,7 @@ omit [Fintype α] in
 /-- The occurrence counts of two samples put end to end add up. -/
 theorem occurrenceCount_append {k l : ℕ} (x : Fin k → α) (y : Fin l → α) (b : α) :
     occurrenceCount (Fin.append x y) b = occurrenceCount x b + occurrenceCount y b := by
-  suffices (occurrenceCount (Fin.append x y) b : ℝ) =
-      occurrenceCount x b + occurrenceCount y b from mod_cast this
-  simp only [occurrenceCount_eq_sum, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+  simp only [occurrenceCount, card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
 
 /-- **Inverse occurrence moment.** Among `m` independent draws from `μ`, the value `a` occurs `N`
 times with `(m + 1) μ(a) E[1 / (N + 1)] ≤ 1`. -/

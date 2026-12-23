@@ -69,6 +69,20 @@ variable {α : Type*} [DecidableEq α]
 @[expose] def crossCollisionCount {k l : ℕ} (x : Fin k → α) (y : Fin l → α) : ℕ :=
   #{ij : Fin k × Fin l | x ij.1 = y ij.2}
 
+/-- **Collisions of two samples put end to end** are the collisions within each plus the pairs
+across them. This is [Kullback, App. G, eq. (9)][Kullback1938], `φ = φ₁ + φ₂ + 2χ`, where Kullback
+counts each colliding pair in both orders, so that `φ = 2 · collisionCount`. -/
+theorem collisionCount_append {k l : ℕ} (x : Fin k → α) (y : Fin l → α) :
+    collisionCount (Fin.append x y) =
+      collisionCount x + collisionCount y + crossCollisionCount x y := by
+  have h₁ (i : Fin k) (j : Fin l) : (i : ℕ) < k + j := by omega
+  have h₂ (i : Fin k) (j : Fin l) : ¬ k + (j : ℕ) < i := by omega
+  simp only [collisionCount, crossCollisionCount, card_filter, Fintype.sum_prod_type,
+    Fin.sum_univ_add, Fin.append_left, Fin.append_right, Fin.lt_def, Fin.val_castAdd,
+    Fin.val_natAdd, Nat.add_lt_add_iff_left, h₁, h₂, true_and, false_and, ite_false,
+    sum_const_zero, add_zero, sum_add_distrib]
+  ring
+
 variable [Fintype α]
 
 /-- The cross-collision count is the sum over values of the products of their occurrence counts
@@ -84,28 +98,6 @@ theorem crossCollisionCount_eq_sum {k l : ℕ} (x : Fin k → α) (y : Fin l →
     exact if_congr eq_comm rfl rfl
   simp only [← h]
   exact (sum_congr rfl fun i _ => Finset.sum_comm).trans Finset.sum_comm
-
-omit [Fintype α] in
-/-- **Collisions of two samples put end to end** are the collisions within each plus the pairs
-across them. This is [Kullback, App. G, eq. (9)][Kullback1938], `φ = φ₁ + φ₂ + 2χ`, where Kullback
-counts each colliding pair in both orders, so that `φ = 2 · collisionCount`. -/
-theorem collisionCount_append [Finite α] {k l : ℕ} (x : Fin k → α) (y : Fin l → α) :
-    collisionCount (Fin.append x y) =
-      collisionCount x + collisionCount y + crossCollisionCount x y := by
-  cases nonempty_fintype α
-  have hxy := sum_occurrenceCount_sq (Fin.append x y)
-  simp only [occurrenceCount_append] at hxy
-  have hx : (∑ b, (occurrenceCount x b : ℝ) ^ 2) = 2 * collisionCount x + k :=
-    mod_cast sum_occurrenceCount_sq x
-  have hy : (∑ b, (occurrenceCount y b : ℝ) ^ 2) = 2 * collisionCount y + l :=
-    mod_cast sum_occurrenceCount_sq y
-  have hxy' : (∑ b, ((occurrenceCount x b : ℝ) + occurrenceCount y b) ^ 2) =
-      2 * collisionCount (Fin.append x y) + (k + l : ℕ) := mod_cast hxy
-  suffices (collisionCount (Fin.append x y) : ℝ) =
-      collisionCount x + collisionCount y + crossCollisionCount x y from mod_cast this
-  simp only [add_sq, sum_add_distrib, hx, hy, Nat.cast_add, mul_assoc, ← mul_sum] at hxy'
-  rw [crossCollisionCount_eq_sum]
-  linarith
 
 section Moments
 

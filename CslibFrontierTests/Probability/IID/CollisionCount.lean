@@ -22,6 +22,12 @@ open Cslib.Probability.PMF
 example : (3 : ℕ) ^ 2 = Fintype.card (Fin 3) * (2 * collisionCount (id : Fin 3 → Fin 3) + 3) := by
   decide
 
+/-- `a b a b` from two values: `4² = 2 · (2 · 2 + 4)`, so the bound is also attained with
+collisions. -/
+example : (4 : ℕ) ^ 2 =
+    Fintype.card (Fin 2) * (2 * collisionCount (![0, 1, 0, 1] : Fin 4 → Fin 2) + 4) := by
+  decide
+
 /-- `a a b` joined to `a b` gives `a a b a b`: one collision in the first, none in the second,
 three pairs across, and four in all. -/
 example : collisionCount (Fin.append ![0, 0, 1] ![0, 1] : Fin 5 → Fin 2) = 4 ∧
