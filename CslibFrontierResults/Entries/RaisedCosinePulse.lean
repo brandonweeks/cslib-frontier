@@ -36,7 +36,8 @@ register_result "raised-cosine-pulse" where
     b2d66133279ab9fcec1967fc91d0e72dd2b36726, against Proakis and Salehi, Digital Communications, \
     5th ed., McGraw-Hill 2008, pp. 607-608, read as extracted text. Accepted deviations: the \
     instants where (9.2-27) reads 0/0 are stated separately, the decay bound is explicit, and the \
-    timing-error claim is an equivalence about the absolute summability of the pulse samples."
+    timing-error claim is an equivalence about the absolute summability of the pulse samples. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21524#issuecomment-8008984707"
   scope := "For a symbol period T > 0 and a roll-off factor beta in [0, 1], the inverse Fourier \
     transform of the raised cosine spectrum (9.2-26) is the pulse (9.2-27) wherever its \
     denominator is not zero; beta = 0 is the sinc pulse (9.2-25). At t = +-T/(2 beta), where \
