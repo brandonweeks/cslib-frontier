@@ -415,7 +415,10 @@ register_result "cairo-rizzi-stnu-extreme-durations" where
     recorded on #21539 \
     (https://github.com/cslib-community/cslib-frontier/pull/21539#issuecomment-8009655026). \
     It read all of the source and compared Definition 2, Lemma 6 and Corollary 14 with \
-    the statements. It did not check the proofs."
+    the statements. It did not check the proofs. A later change, which weakens the \
+    hypotheses of a lemma and rewords the documentation, was checked by another such \
+    agent at commit e99da38f05a50e198870557b8d250bb1239de398 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21539#issuecomment-8010422481)."
   scope := "Well-formed networks (in particular, positive least durations) with finitely many \
     time-points, times in any linearly ordered commutative group (the source uses the \
     reals), and delayed or instantaneous reaction (the source has delayed reaction only). \
