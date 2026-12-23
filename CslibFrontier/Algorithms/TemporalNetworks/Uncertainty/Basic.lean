@@ -60,6 +60,8 @@ endpoints, except that the two links in the cross case differ. That variant is d
   uncertainty*][Hunsberger2016], Section 2.
 * [Cairo, Hunsberger and Rizzi, *Faster Dynamic Controllability Checking for Simple Temporal
   Networks with Uncertainty*][CairoHunsbergerRizzi2018], Section 2, on instantaneous reaction.
+* [Morris, *A Structural Characterization of Temporal Dynamic Controllability*][Morris2006],
+  Section 2.3, on instantaneous reaction.
 -/
 
 @[expose] public section

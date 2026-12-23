@@ -138,7 +138,14 @@ register_result "morris-stnu-instantaneous-reaction" where
     Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllable_slacken_iff,
     Cslib.Algorithms.TemporalNetworks.STNU.isControllable_slacken_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-22, at commit 206ade6fe413b909a67cf875ee50e9339a0c350a, recorded \
+    on #21091 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21091#issuecomment-7974277769). It \
+    read Morris (2006), Sections 2 and 3, Cairo, Hunsberger and Rizzi (2018), Section 2, and the \
+    definitions in Hunsberger (2009, 2016) and Morris (2014). It did not build the code or check \
+    the Lean proofs, and it did not settle the case of a least duration of zero."
   scope := "Finitely many time-points, with times in any linearly ordered commutative group, and \
     least durations above zero and at most the greatest. Activations may be contingent. Morris \
     takes the least duration at least zero and strictly below the greatest, and states Theorem 1 \
