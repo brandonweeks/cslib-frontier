@@ -34,7 +34,8 @@ alike.
   Lemma 3 of [HunsbergerPosenato2024Minimal][HunsbergerPosenato2024Minimal], for vee-paths of at
   most the weight of the entry.
 * `VeeWalk.HasVees.of_not_hasVees`: otherwise the entry is a shortest path, and the only vee-path.
-* `VeeWalk.Vee.transfer`: how much longer a vee-path gets if the entries into one time-point do.
+* `VeeWalk.Vee.transfer`: how much longer a vee-path gets if the negative entries into one
+  time-point and the nonnegative ones out of it do.
 * `VeeWalk.isDispatchable_of_hasVees`, `VeeWalk.exists_ref`: the connection with dispatchability.
 
 ## References
@@ -291,8 +292,8 @@ private theorem Walk.transfer {t : V} {δ : G} (hd : IsRef d) (hC : ∀ i j, d i
         have hp : 0 ≤ p := by exact_mod_cast hp
         exact ⟨_, by grind, .cons hc' hR' h₂⟩
 
-/-- How much longer a vee-path gets if arcs into `t` do, by at most `δ₁` for negative arcs and `δ₂`
-for the others. -/
+/-- How much longer a vee-path gets if negative arcs into `t` do, by at most `δ₁`, and nonnegative
+arcs out of `t`, by at most `δ₂`. -/
 theorem Vee.transfer {t : V} {δ₁ δ₂ : G} (h₁ : 0 ≤ δ₁) (h₂ : 0 ≤ δ₂) (hd : IsRef d)
     (hC : ∀ i j, d i j ≤ C i j)
     (hneg : ∀ x z (c : G), C x z = c → c < 0 → ∃ c' : G, C' x z = c' ∧ c' < 0 ∧
@@ -401,13 +402,21 @@ theorem HasVees.meets_iff (hle : ∀ i j, d i j ≤ D i j) (h : HasVees D d) {s 
     have h₂ := hs'.le_add_walkWeight q₁
     exact_mod_cast (by grind : s j ≤ s i + w)
 
+omit [IsOrderedAddMonoid G] in
+/-- A dispatchable network has finitely many time-points, because executing it ends. -/
+theorem finite_of_isDispatchable (h : IsDispatchable D) : Finite V := by
+  obtain ⟨s, l, -, -, hl⟩ :=
+    h (fun _ => 0) [] ⟨⟨by simp, by simp, by simp, by simp⟩, by simp⟩
+  exact Set.finite_univ_iff.mp ((List.finite_toSet l).subset fun v _ => hl v)
+
 /-- A dispatchable network has shortest distances. They are below every matrix that all its
 schedules respect. -/
-theorem exists_ref [Finite V] [Nontrivial G] (h : IsDispatchable D) : ∃ d, IsRef d ∧
+theorem exists_ref [Nontrivial G] (h : IsDispatchable D) : ∃ d, IsRef d ∧
     (∀ i j, d i j ≤ D i j) ∧ HasVees D d ∧ ∀ E : V → V → WithTop G,
       (∀ s : V → G, (∀ i j, (s j : WithTop G) ≤ s i + D i j) →
         ∀ i j, (s j : WithTop G) ≤ s i + E i j) → ∀ i j, d i j ≤ E i j := by
   classical
+  have := finite_of_isDispatchable h
   obtain ⟨s, l, -, hs, hl⟩ := h (fun _ => 0) [] ⟨⟨by simp, by simp, by simp, by simp⟩, by simp⟩
   have hs : ∀ i j, (s j : WithTop G) ≤ s i + D i j := fun i j => hs.le_add i (hl i) j (hl j)
   obtain ⟨d, hd⟩ := exists_isDist hs

@@ -419,17 +419,19 @@ register_result "stnu-minimum-dispatchable-networks" where
     (https://github.com/cslib-community/cslib-frontier/pull/21519#issuecomment-8008692206). \
     It read the definitions, the algorithm, Lemma 3 and Theorems 5 and 6 of the source, \
     and recomputed the examples. It did not check the proofs."
-  scope := "Positive least durations, distinct contingent time-points for distinct links, and \
-    times in any linearly ordered commutative group. The source leaves the distinctness \
-    implicit. Another hypothesis is not in the source: there are no durations for which \
-    two time-points that are not linked are at a fixed distance from each other. An \
-    example in the module shows that the conclusion can fail without it. Every link has \
-    a least duration strictly below its greatest, as in the source's Definition 3; \
-    whether this is needed is left open. The source's algorithm and its Theorems 5 and 6 \
-    about it are not formalized. The algorithm removes edges with the help of stand-in \
-    edges and then removes those; here every removal has to keep the network equivalent \
-    and dispatchable. Theorem 6 states that the result has a minimal number of edges, \
-    and its proof argues that no single edge of the result can be removed. The theorem \
-    here compares an irredundant network with every equivalent dispatchable one. \
+  scope := "Finitely many contingent links, positive least durations, distinct contingent \
+    time-points for distinct links, and times in any linearly ordered commutative group. \
+    The source leaves the distinctness implicit. Another hypothesis is not in the \
+    source: there are no durations for which two time-points that no chain of links \
+    joins are at a fixed distance from each other. An example in the module shows that \
+    the conclusion can fail without it. Every link has a least duration strictly below \
+    its greatest, as in the source's Definition 3; whether this is needed is left open. \
+    The source's algorithm and its Theorems 5 and 6 about it are not formalized. The \
+    algorithm removes edges with the help of stand-in edges and then removes those; here \
+    every removal has to keep the network equivalent and dispatchable. Theorem 6 states \
+    that the result has a minimal number of edges, and its proof argues that no single \
+    edge of the result can be removed. The theorem here compares an irredundant network \
+    with every equivalent dispatchable one. The size counts requirements between \
+    different time-points, and waits; it is infinite if there are infinitely many. \
     Equivalent networks have the same links, and their bounds are not counted. No \
     running-time claim."
