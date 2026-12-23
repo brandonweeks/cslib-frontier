@@ -98,6 +98,17 @@ theorem coe_distanceGraph_weight (D : V → V → WithTop G) (e : {e : V × V //
     ((distanceGraph D).weight e : WithTop G) = D e.val.1 e.val.2 :=
   WithTop.coe_untop _ _
 
+/-- A matrix closed under the triangle inequality has no negative diagonal entry. -/
+theorem zero_le_diag [IsOrderedCancelAddMonoid G] {D : V → V → WithTop G}
+    (hD : ∀ i j k, D i j ≤ D i k + D k j) (i : V) : 0 ≤ D i i := by
+  have h := hD i i i
+  cases hi : D i i with
+  | top => exact le_top
+  | coe w =>
+    rw [hi] at h
+    norm_cast at h ⊢
+    exact (le_add_iff_nonneg_left w).mp h
+
 /-- A schedule of a network is a feasible potential of its distance graph: times that meet every
 entry. -/
 theorem isFeasiblePotential_distanceGraph_iff {D : V → V → WithTop G} {s : V → G} :

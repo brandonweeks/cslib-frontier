@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
+import CslibFrontier.Algorithms.TemporalNetworks.MinimalDispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.SimpleTemporalNetwork
 
@@ -122,3 +123,33 @@ register_result "morris-stn-dispatchability" where
     when there is a cycle of zero-weight arcs; the module has an example, and its proof goes \
     from (i) to (iv) directly. No running-time claim, and nothing about making a network \
     dispatchable."
+
+register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
+  title := "Without fixed distances, removing the dominated edges gives a minimum dispatchable \
+    network (after Muscettola, Morris and Tsamardinos 1998)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := MuscettolaMorrisTsamardinos1998,
+      theorem := "After Theorems 2 and 4 with the triangle rule of Theorem 3, and the minimality \
+        claim of Section 5, without fixed distances",
+      locator := "Abstract, p. 444; dispatchability, p. 446; Theorem 2, p. 446; Definition 1 and \
+        Theorems 3 and 4, p. 447; Sections 4 and 5, pp. 448-449; proofs, pp. 449-452" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.isDispatchable_removeDominated,
+    Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_removeDominated_iff,
+    Cslib.Algorithms.TemporalNetworks.eq_removeDominated_of_isDispatchable
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.ncard_removeDominated_le
+  ]
+  review := .recorded
+  scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
+    finitely many time-points (the source uses the reals and a connected network). No two \
+    time-points may be at a fixed distance from each other, so tasks of fixed duration are not \
+    covered. The source has no such condition; Morris (2016), p. 246, notes that its algorithm can \
+    then give a network that is not equivalent, and the module has examples. Only the lower bound \
+    allows fixed distances. It needs a nontrivial G. Dispatchability is that of Morris (2016), not \
+    the controller of the source, and domination is the triangle rule of Theorem 3, not Definition \
+    1; that they agree is not proved. Theorems 2 and 4 are not stated separately. The proof uses \
+    vee-paths. No running-time claim."
