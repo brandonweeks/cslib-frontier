@@ -292,7 +292,14 @@ register_result "hunsberger-posenato-stnu-dispatchability" where
   theorems := [
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.isDispatchable_iff_runsSucceed
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human \
+    review: Claude (Opus 5.6), 2026-12-23, at commit 06393fbba3587d5df3657e284b8f040dbe9db19e, \
+    recorded on #21220 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21220#issuecomment-7983334359). It \
+    read the proceedings version of Hunsberger and Posenato (2024), pp. 255 and 257-263, and the \
+    passages on activations and misleading waits in their later paper, pp. 291-292. It did not \
+    check the proofs."
   scope := "Networks with positive waits, finitely many time-points, positive least durations, \
     distinct contingent time-points for distinct links, and times in any linearly ordered \
     commutative group (the source uses the reals). The bounds of a link may be equal. A run is a \
@@ -325,7 +332,13 @@ register_result "morris-stnu-dispatchable-controllable" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.exists_isDynamic
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human \
+    review: Claude (Opus 5.6), 2026-12-23, at commit 06393fbba3587d5df3657e284b8f040dbe9db19e, \
+    recorded on #21220 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21220#issuecomment-7983334359). It \
+    read a report copy of Morris (2014), Section 2, Section 3 up to Definition 1 and Section 5 \
+    up to Theorem 7, not compared with the publisher's version. It did not check the proofs."
   scope := "Instantaneous reaction, networks with positive waits, finitely many time-points, \
     positive least durations, distinct contingent time-points for distinct links, and times in \
     any linearly ordered commutative group. Morris also allows a least duration of zero, which \
