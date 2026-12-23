@@ -274,17 +274,11 @@ theorem IsDispatchable.exists_isExecution_ge (hD : IsDispatchable D) (h : IsDisp
 
 end Steps
 
-variable [AddCommGroup G] [LinearOrder G]
+/-! ### Vee-paths -/
 
-/-! ### Shortest distances -/
+section VeePaths
 
-/-- `d` holds the shortest distances of `D`, with `0` on the diagonal. -/
-private structure IsDist (D d : V → V → WithTop G) : Prop where
-  self : ∀ i, d i i = 0
-  le : ∀ i j, d i j ≤ D i j
-  tri : ∀ i j k, d i j ≤ d i k + d k j
-  walk : ∀ i j (w : G), d i j = w → ∃ p, (distanceGraph D).IsWalk (fun _ => True) i j p ∧
-    (distanceGraph D).walkWeight p = w
+variable [AddCommMonoid G] [LinearOrder G]
 
 /-- `x` and `y` are joined by a vee-path of weight `d x y`. -/
 @[expose] def HasVeePath (D d : V → V → WithTop G) (x y : V) : Prop :=
@@ -323,38 +317,24 @@ theorem HasVeePath.concat {D d : V → V → WithTop G} {x z y : V} (htop : D z 
   · rw [← List.append_assoc, ArcGraph.walkWeight_append, WithTop.coe_add, hpq, ← h]
     simp [ha, a]
 
-/-- Distances that satisfy the triangle inequality and lie below the entries of `D` lie below the
-weights of its walks. -/
-theorem le_walkWeight_of_triangle [IsOrderedAddMonoid G] {D d : V → V → WithTop G}
-    (self : ∀ i, d i i = 0) (le : ∀ i j, d i j ≤ D i j) (tri : ∀ i j k, d i j ≤ d i k + d k j)
-    {y : V} : ∀ {x : V} {p}, (distanceGraph D).IsWalk (fun _ => True) x y p →
-      d x y ≤ ((distanceGraph D).walkWeight p : G)
-  | _, [], h => by
-    obtain rfl : _ = y := h
-    simp [self]
-  | _, a :: p, ⟨h, _, hp⟩ => by
-    subst h
-    rw [ArcGraph.walkWeight_cons, WithTop.coe_add, coe_distanceGraph_weight]
-    exact (tri _ _ _).trans (add_le_add (le _ _) (le_walkWeight_of_triangle self le tri hp))
+end VeePaths
+
+variable [AddCommGroup G] [LinearOrder G]
+
+/-! ### Shortest distances -/
+
+/-- `d` holds the shortest distances of `D`, with `0` on the diagonal. -/
+private structure IsDist (D d : V → V → WithTop G) : Prop where
+  self : ∀ i, d i i = 0
+  le : ∀ i j, d i j ≤ D i j
+  tri : ∀ i j k, d i j ≤ d i k + d k j
+  walk : ∀ i j (w : G), d i j = w → ∃ p, (distanceGraph D).IsWalk (fun _ => True) i j p ∧
+    (distanceGraph D).walkWeight p = w
 
 private theorem IsDist.le_walkWeight [IsOrderedAddMonoid G] {D d : V → V → WithTop G}
     (hd : IsDist D d) {x y : V} {p} (h : (distanceGraph D).IsWalk (fun _ => True) x y p) :
     d x y ≤ ((distanceGraph D).walkWeight p : G) :=
   le_walkWeight_of_triangle hd.self hd.le hd.tri h
-
-/-- The triangle inequality survives setting the diagonal to `0`. -/
-theorem triangle_zero_diag [IsOrderedAddMonoid G] [DecidableEq V] {D : V → V → WithTop G}
-    (tri : ∀ i j k, D i j ≤ D i k + D k j) (i j k : V) :
-    (if i = j then 0 else D i j) ≤
-      (if i = k then 0 else D i k) + (if k = j then 0 else D k j) := by
-  by_cases hik : i = k
-  · simp [hik]
-  by_cases hkj : k = j
-  · simp [hkj]
-  simp only [hik, hkj, ite_false]
-  split_ifs with e
-  · exact e ▸ (zero_le_diag tri i).trans (tri i i k)
-  · exact tri i j k
 
 private theorem exists_isDist [IsOrderedAddMonoid G] [Finite V] {D : V → V → WithTop G}
     {s : V → G} (hs : ∀ i j, (s j : WithTop G) ≤ s i + D i j) : ∃ d, IsDist D d := by

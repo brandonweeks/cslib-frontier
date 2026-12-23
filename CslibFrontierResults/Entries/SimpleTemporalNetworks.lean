@@ -154,7 +154,8 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
     time-points may be at a fixed distance from each other, so tasks of fixed duration are not \
     covered. The source has no such condition; Morris (2016), p. 246, notes that its algorithm can \
     then give a network that is not equivalent, and the module has examples. Only the lower bound \
-    allows fixed distances. It needs a nontrivial G. Dispatchability is that of Morris (2016), not \
+    allows fixed distances. It needs a nontrivial G. That the schedules stay the same \
+    also holds in cancellative monoids. Dispatchability is that of Morris (2016), not \
     the controller of the source, and domination is the triangle rule of Theorem 3, not Definition \
     1; that they agree is not proved. Theorems 2 and 4 are not stated separately. The proof uses \
     vee-paths. No running-time claim."

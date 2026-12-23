@@ -109,6 +109,34 @@ theorem zero_le_diag [IsOrderedCancelAddMonoid G] {D : V → V → WithTop G}
     norm_cast at h ⊢
     exact (le_add_iff_nonneg_left w).mp h
 
+/-- The triangle inequality survives setting the diagonal to `0`. -/
+theorem triangle_zero_diag [IsOrderedCancelAddMonoid G] [DecidableEq V] {D : V → V → WithTop G}
+    (tri : ∀ i j k, D i j ≤ D i k + D k j) (i j k : V) :
+    (if i = j then 0 else D i j) ≤
+      (if i = k then 0 else D i k) + (if k = j then 0 else D k j) := by
+  by_cases hik : i = k
+  · simp [hik]
+  by_cases hkj : k = j
+  · simp [hkj]
+  simp only [hik, hkj, ite_false]
+  split_ifs with e
+  · exact e ▸ (zero_le_diag tri i).trans (tri i i k)
+  · exact tri i j k
+
+/-- Distances that satisfy the triangle inequality and lie below the entries of `D` lie below the
+weights of its walks. -/
+theorem le_walkWeight_of_triangle [IsOrderedAddMonoid G] {D d : V → V → WithTop G}
+    (self : ∀ i, d i i = 0) (le : ∀ i j, d i j ≤ D i j) (tri : ∀ i j k, d i j ≤ d i k + d k j)
+    {y : V} : ∀ {x : V} {p}, (distanceGraph D).IsWalk (fun _ => True) x y p →
+      d x y ≤ ((distanceGraph D).walkWeight p : G)
+  | _, [], h => by
+    obtain rfl : _ = y := h
+    simp [self]
+  | _, a :: p, ⟨h, _, hp⟩ => by
+    subst h
+    rw [ArcGraph.walkWeight_cons, WithTop.coe_add, coe_distanceGraph_weight]
+    exact (tri _ _ _).trans (add_le_add (le _ _) (le_walkWeight_of_triangle self le tri hp))
+
 /-- A schedule of a network is a feasible potential of its distance graph: times that meet every
 entry. -/
 theorem isFeasiblePotential_distanceGraph_iff {D : V → V → WithTop G} {s : V → G} :

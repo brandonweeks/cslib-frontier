@@ -71,7 +71,8 @@ network has the entry `D i j`, or `k` dominates it. For a nonnegative entry, loo
 * The proof uses vee-paths, which are from [Morris2016], instead of comparing executions before and
   after removing an edge.
 * Times lie in any linearly ordered commutative group. For the lower bound it must be nontrivial: if
-  `0` is the only time, then an entry `0` constrains nothing.
+  `0` is the only time, then an entry `0` constrains nothing. That the schedules stay the same holds
+  in any linearly ordered cancellative commutative monoid.
 * The source's algorithm marks edges of the closed matrix, with a choice where two dominate each
   other, and then deletes the marked ones. `removeDominated` has no such choice. It can be computed,
   and there is no claim about its running time.
@@ -105,19 +106,23 @@ namespace Cslib.Algorithms.TemporalNetworks
 
 open ShortestPaths
 
-variable {V G : Type*} [AddCommGroup G] [LinearOrder G]
+variable {V G : Type*} [LinearOrder G]
 
-/-- The entry `D i j` of a closed matrix is dominated: a third time-point `k` lies on a shortest
-path from `i` to `j`, and its entry of the same sign, into `j` or out of `i`, makes `D i j`
-unneeded for execution. This is the triangle rule of [MuscettolaMorrisTsamardinos1998], Theorem 3
-(p. 447). -/
+section Definitions
+
+variable [AddCommMonoid G]
+
+/-- The entry `D i j` of a closed matrix is dominated: it is not `⊤`, a third time-point `k` lies
+on a shortest path from `i` to `j`, and its entry of the same sign, into `j` or out of `i`, makes
+`D i j` unneeded for execution. This is the triangle rule of [MuscettolaMorrisTsamardinos1998],
+Theorem 3 (p. 447). -/
 @[expose] def IsDominated (D : V → V → WithTop G) (i j : V) : Prop :=
-  ∃ k, k ≠ i ∧ k ≠ j ∧ D i k + D k j = D i j ∧
+  D i j ≠ ⊤ ∧ ∃ k, k ≠ i ∧ k ≠ j ∧ D i k + D k j = D i j ∧
     (0 ≤ D i j ∧ 0 ≤ D k j ∨ D i j < 0 ∧ D i k < 0)
 
 instance [Fintype V] [DecidableEq V] (D : V → V → WithTop G) (i j : V) :
     Decidable (IsDominated D i j) :=
-  inferInstanceAs (Decidable (∃ k, k ≠ i ∧ k ≠ j ∧ D i k + D k j = D i j ∧
+  inferInstanceAs (Decidable (D i j ≠ ⊤ ∧ ∃ k, k ≠ i ∧ k ≠ j ∧ D i k + D k j = D i j ∧
     (0 ≤ D i j ∧ 0 ≤ D k j ∨ D i j < 0 ∧ D i k < 0)))
 
 /-- Remove the dominated entries and the diagonal. -/
@@ -125,11 +130,13 @@ instance [Fintype V] [DecidableEq V] (D : V → V → WithTop G) (i j : V) :
     V → V → WithTop G :=
   fun i j => if i = j ∨ IsDominated D i j then ⊤ else D i j
 
+end Definitions
+
 /-! ### Walks -/
 
 section Walks
 
-variable [IsOrderedAddMonoid G] {D E : V → V → WithTop G}
+variable [AddCommGroup G] [IsOrderedAddMonoid G] {D E : V → V → WithTop G}
 
 private theorem walkWeight_nonneg_of_forall {q} (h : ∀ a ∈ q, 0 ≤ (distanceGraph D).weight a) :
     0 ≤ (distanceGraph D).walkWeight q :=
@@ -166,7 +173,7 @@ end Walks
 
 section Enough
 
-variable [IsOrderedAddMonoid G] {D : V → V → WithTop G}
+variable [AddCommMonoid G] [IsOrderedCancelAddMonoid G] {D : V → V → WithTop G}
 
 /-- The time-points in between on a shortest path from `i` to `j`. -/
 private def between (D : V → V → WithTop G) (i j : V) : Set V :=
@@ -216,12 +223,12 @@ private theorem hasVeePath (tri : ∀ i j k, D i j ≤ D i k + D k j)
   rcases lt_or_ge (D i j) 0 with hneg | hnn
   · obtain ⟨k, ⟨hk, hk0⟩, hmin⟩ := Set.exists_min_image {k | k ∈ between D i j ∧ D i k < 0}
       (fun k => (between D i k).ncard) (Set.toFinite _) (by
-        obtain ⟨k, h₁, h₂, h₃, h | h⟩ := hd
+        obtain ⟨k, h₁, h₂, h₃, h | h⟩ := hd.2
         · exact absurd h.1 (not_le.mpr hneg)
         · exact ⟨k, ⟨h₁, h₂, h₃⟩, h.2⟩)
     obtain ⟨hik, hkj⟩ := WithTop.add_ne_top.mp (hk.2.2 ▸ htop)
     have he := keep hk.1.symm (by
-      rintro ⟨l, h₁, h₂, h₃, h | h⟩
+      rintro ⟨-, l, h₁, h₂, h₃, h | h⟩
       · exact absurd h.1 (not_le.mpr hk0)
       · exact absurd (hmin l ⟨(between_ssubset_left tri hr htop hk).1 ⟨h₁, h₂, h₃⟩, h.2⟩)
           (not_le.mpr (Set.ncard_lt_ncard (between_ssubset_left tri hr hik ⟨h₁, h₂, h₃⟩))))
@@ -229,12 +236,12 @@ private theorem hasVeePath (tri : ∀ i j k, D i j ≤ D i k + D k j)
     exact .cons (he ▸ hk0) (hasVeePath tri hr k j hk.2.1 hkj) (he ▸ hk.2.2)
   · obtain ⟨k, ⟨hk, hk0⟩, hmin⟩ := Set.exists_min_image {k | k ∈ between D i j ∧ 0 ≤ D k j}
       (fun k => (between D k j).ncard) (Set.toFinite _) (by
-        obtain ⟨k, h₁, h₂, h₃, h | h⟩ := hd
+        obtain ⟨k, h₁, h₂, h₃, h | h⟩ := hd.2
         · exact ⟨k, ⟨h₁, h₂, h₃⟩, h.2⟩
         · exact absurd hnn (not_le.mpr h.1))
     obtain ⟨hik, hkj⟩ := WithTop.add_ne_top.mp (hk.2.2 ▸ htop)
     have he := keep hk.2.1 (by
-      rintro ⟨l, h₁, h₂, h₃, h | h⟩
+      rintro ⟨-, l, h₁, h₂, h₃, h | h⟩
       · exact absurd (hmin l ⟨(between_ssubset_right tri hr htop hk).1 ⟨h₁, h₂, h₃⟩, h.2⟩)
           (not_le.mpr (Set.ncard_lt_ncard (between_ssubset_right tri hr hkj ⟨h₁, h₂, h₃⟩)))
       · exact absurd hk0 (not_le.mpr h.1))
@@ -242,21 +249,15 @@ private theorem hasVeePath (tri : ∀ i j k, D i j ≤ D i k + D k j)
     exact .concat (he ▸ hkj) (he ▸ hk0) (hasVeePath tri hr i k hk.1.symm hik) (he ▸ hk.2.2)
 termination_by (between D i j).ncard
 
-end Enough
-
-section Results
-
-variable [IsOrderedAddMonoid G] [Fintype V] [DecidableEq V] {D D' E : V → V → WithTop G}
-  {ks : List V}
-
-omit [IsOrderedAddMonoid G] in
+omit [IsOrderedCancelAddMonoid G] in
 private theorem le_removeDominated (i j : V) : D i j ≤ removeDominated D i j := by
   unfold removeDominated
   split_ifs <;> simp
 
 /-- **Removing the dominated entries keeps the schedules**, if no two time-points are at a fixed
 distance from each other. -/
-theorem isFeasiblePotential_removeDominated_iff (hks : ∀ v, v ∈ ks) (h : close D ks = .inr D')
+theorem isFeasiblePotential_removeDominated_iff {D' : V → V → WithTop G} {ks : List V}
+    (hks : ∀ v, v ∈ ks) (h : close D ks = .inr D')
     (hr : ∀ i j, i ≠ j → 0 < D' i j + D' j i) {s : V → G} :
     (distanceGraph (removeDominated D')).IsFeasiblePotential (fun _ => True) s ↔
       (distanceGraph D).IsFeasiblePotential (fun _ => True) s := by
@@ -274,6 +275,13 @@ theorem isFeasiblePotential_removeDominated_iff (hks : ∀ v, v ∈ ks) (h : clo
         exact_mod_cast hs.le_add_walkWeight hpq
   · rw [isFeasiblePotential_distanceGraph_iff] at hs ⊢
     exact fun i j => (hs i j).trans (add_le_add_right (le_removeDominated i j) _)
+
+end Enough
+
+section Results
+
+variable [AddCommGroup G] [IsOrderedAddMonoid G] [Fintype V] [DecidableEq V]
+  {D D' E : V → V → WithTop G} {ks : List V}
 
 /-- **The closed matrix without its dominated entries is dispatchable**, if no two time-points are
 at a fixed distance from each other (after [MuscettolaMorrisTsamardinos1998], Theorems 2 and 4). -/
@@ -299,8 +307,9 @@ omit [Fintype V] [DecidableEq V] in
 private theorem eq_of_nonneg (tri : ∀ i j k, D i j ≤ D i k + D k j)
     (hE : ∀ i j, i ≠ j → D i j ≤ E i j) {s : V → G}
     (hs : (distanceGraph E).IsFeasiblePotential (fun _ => True) s) {i j : V} (hij : i ≠ j)
-    (hd : ¬ IsDominated D i j) (h0 : 0 ≤ D i j) {p} (hp : ∀ a ∈ p, (distanceGraph E).weight a < 0)
-    (q) (hw : (distanceGraph E).IsWalk (fun _ => True) i j (p ++ q))
+    (htop : D i j ≠ ⊤) (hd : ¬ IsDominated D i j) (h0 : 0 ≤ D i j) {p}
+    (hp : ∀ a ∈ p, (distanceGraph E).weight a < 0) (q)
+    (hw : (distanceGraph E).IsWalk (fun _ => True) i j (p ++ q))
     (hq : ∀ a ∈ q, 0 ≤ (distanceGraph E).weight a)
     (hle : ((distanceGraph E).walkWeight (p ++ q) : WithTop G) ≤ D i j) : E i j = D i j := by
   induction q using List.reverseRecOn with
@@ -335,7 +344,7 @@ private theorem eq_of_nonneg (tri : ∀ i j k, D i j ≤ D i k + D k j)
     · have h₄ := le_walkWeight tri hE hs hk h₃
       have h₅ := tri i a.val.2 a.val.1
       rw [← ha'] at h₂
-      refine absurd ⟨a.val.1, Ne.symm h₃, h₁, le_antisymm ((add_le_add h₄ h₂).trans hle) h₅,
+      refine absurd ⟨htop, a.val.1, Ne.symm h₃, h₁, le_antisymm ((add_le_add h₄ h₂).trans hle) h₅,
         .inl ⟨h0, ?_⟩⟩ hd
       have := WithTop.le_of_add_le_add_left WithTop.coe_ne_top
         (hle.trans (h₅.trans (add_le_add_left h₄ _)))
@@ -372,7 +381,7 @@ private theorem eq_of_neg (tri : ∀ i j k, D i j ≤ D i k + D k j)
     rw [← ha']
     exact (le_add_of_nonneg_right (by exact_mod_cast hs.walkWeight_nonneg hw)).trans hle
   · rw [← ha'] at h₂
-    exact absurd ⟨a.val.2, h₁.symm, h₃, le_antisymm
+    exact absurd ⟨h0.ne_top, a.val.2, h₁.symm, h₃, le_antisymm
       ((add_le_add h₂ (le_walkWeight tri hE hs hw h₃)).trans hle) (tri _ _ _),
       .inr ⟨h0, h₂.trans_lt (by exact_mod_cast ha)⟩⟩ hd
 
@@ -401,7 +410,7 @@ theorem eq_removeDominated_of_isDispatchable [Nontrivial G] (hks : ∀ v, v ∈ 
     le_trans (by exact_mod_cast hmin r hr) (hw.trans_le hle')
   rcases lt_or_ge (D' i j) 0 with h0 | h0
   · exact eq_of_neg tri hle hπ hd h0 hpq hp hq hw
-  · exact eq_of_nonneg tri hle hπ hne hd h0 hp q hpq hq hw
+  · exact eq_of_nonneg tri hle hπ hne hij hd h0 hp q hpq hq hw
 
 /-- **No equivalent dispatchable network has fewer entries** ([MuscettolaMorrisTsamardinos1998],
 Section 5, p. 449). -/
@@ -430,6 +439,9 @@ private example : close chain [0, 1, 2] = .inr chainClosed ∧
     (∀ i j, i ≠ j → 0 < chainClosed i j + chainClosed j i) ∧
     removeDominated chainClosed = chain :=
   ⟨Sum.getRight?_eq_some_iff.mp (by decide +kernel), by decide +kernel, by decide +kernel⟩
+
+/-- A missing entry is not dominated. -/
+private example : ¬ IsDominated (fun _ _ => ⊤ : Fin 3 → Fin 3 → WithTop ℤ) 0 1 := by decide
 
 /-- Time-points `1` and `2` are simultaneous, and at most `1` after `0`. -/
 private def rigid : Fin 3 → Fin 3 → WithTop ℤ :=
