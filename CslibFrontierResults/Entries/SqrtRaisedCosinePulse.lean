@@ -30,6 +30,14 @@ register_result "sqrt-raised-cosine-pulse" where
     Cslib.Nyquist.norm_fourierInv_sqrt_raisedCosine_le,
     Cslib.Nyquist.coeFn_fourierInv_sqrt_raisedCosine
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-67 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all five statements at \
+    a1e46be07dd1d0ba233f7015e7148b85002936d4 on 2026-12-23 against Proakis and Salehi, Digital \
+    Communications, 5th ed., McGraw-Hill 2008, pp. 607-608 and 675, read as extracted text, and \
+    by numerical integration. Accepted deviations: the factor 1/sqrt(T) that the printed formula \
+    omits, the instants where it reads 0/0 stated separately, an original decay bound, and the \
+    nominal delay t0 not included."
   scope := "For a symbol period T > 0 and a roll-off factor beta in [0, 1], the inverse Fourier \
     transform of the square root of the raised cosine spectrum (9.2-26) is 1/sqrt(T) times the \
     formula of Problem 9.5, wherever its denominator is not zero. The source omits the factor \

@@ -476,8 +476,8 @@ theorem fourierInv_sqrt_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) (h₁ : β �
       field_simp; ring
     _ = _ := by rw [h2a, h2k]; ring
 
-/-- The square root raised cosine pulse in the form of Problem 9.5, which has the factor `1 / √T`
-missing. -/
+/-- The square root raised cosine pulse in the form of Problem 9.5. The textbook's formula omits the
+factor `1 / √T`, which is stated here. -/
 theorem fourierInv_sqrt_raisedCosine_of_ne_zero (hT : 0 < T) (h₀ : 0 ≤ β) (h₁ : β ≤ 1)
     (ht0 : t ≠ 0) (ht : (4 * β * t / T) ^ 2 ≠ 1) :
     𝓕⁻ (fun f => (√(raisedCosine β T f) : ℂ)) t =
