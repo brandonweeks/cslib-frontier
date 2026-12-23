@@ -8,10 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.TemporalNetworks.SimpleTemporalNetwork
-import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Order.Group.Int -- shake: keep (`IsOrderedAddMonoid ℤ`, by instance search)
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Order
-import Mathlib.Data.List.Sort
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.FinCases
 
