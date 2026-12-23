@@ -37,7 +37,8 @@ register_result "sqrt-raised-cosine-pulse" where
     Communications, 5th ed., McGraw-Hill 2008, pp. 607-608 and 675, read as extracted text, and \
     by numerical integration. Accepted deviations: the factor 1/sqrt(T) that the printed formula \
     omits, the instants where it reads 0/0 stated separately, an original decay bound, and the \
-    nominal delay t0 not included."
+    nominal delay t0 not included. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21609#issuecomment-8013712483"
   scope := "For a symbol period T > 0 and a roll-off factor beta in [0, 1], the inverse Fourier \
     transform of the square root of the raised cosine spectrum (9.2-26) is 1/sqrt(T) times the \
     formula of Problem 9.5, wherever its denominator is not zero. The source omits the factor \
