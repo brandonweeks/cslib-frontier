@@ -14,6 +14,7 @@ import CslibFrontier.Crypto.Protocols.PerfectSecrecy.ShannonCiphers
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Vigenere
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.Uniform
+import CslibFrontier.Probability.MutualInformation
 import Cslib.Crypto.Protocols.PerfectSecrecy.OneTimePad
 
 /-!
@@ -371,5 +372,31 @@ example : (vigenereScheme Unit 2 1).PerfectlySecret := by
   rw [EncScheme.perfectlySecret_iff_ciphertextIndist]
   intro m₀ m₁
   rw [Subsingleton.elim m₀ m₁]
+
+/-- The Caesar shifts of `ZMod 3` have a single residue class, so by
+`EncScheme.mutualInfo_jointDist_ofEquiv_le` the ciphertext carries no information about the
+message, whatever the prior. -/
+example (msgDist : PMF (ZMod 3)) :
+    mutualInfo ((EncScheme.ofEquiv (uniformOfFintype (ZMod 3)) caesar3).jointDist msgDist) = 0 := by
+  have hT : IsPure caesar3 := isPure_iff.2 fun i j k => ⟨k - j + i, by ext x; simp; ring⟩
+  have hone : Nat.card (MulAction.orbitRel.Quotient (messageGroup hT) (ZMod 3)) = 1 := by
+    refine Nat.card_eq_one_iff_unique.2 ⟨⟨fun a b => Quotient.inductionOn₂ a b fun m m' =>
+      Quotient.sound ⟨⟨encDec caesar3 (m - m') 0, (mem_messageGroup hT).2 ⟨_, _, rfl⟩⟩, ?_⟩⟩,
+      ⟨Quotient.mk _ 0⟩⟩
+    change encDec caesar3 (m - m') 0 m' = m
+    rw [encDec_apply]
+    simp only [caesar3, Equiv.coe_addRight, Equiv.addRight_symm, Equiv.coe_addRight]
+    ring
+  refine le_antisymm ?_ (mutualInfo_nonneg _)
+  simpa [hone] using EncScheme.mutualInfo_jointDist_ofEquiv_le hT (by decide) msgDist
+
+/-- `cryptogramClass_eq_or_disjoint` takes its second branch: under the identity cipher on `Bool`
+the two cryptogram classes are disjoint. -/
+example : Disjoint (cryptogramClass (fun _ : Unit => Equiv.refl Bool) false)
+    (cryptogramClass (fun _ : Unit => Equiv.refl Bool) true) := by
+  refine ((cryptogramClass_eq_or_disjoint (T := fun _ : Unit => Equiv.refl Bool)
+    (isPure_iff.2 fun _ _ _ => ⟨(), by ext x; simp⟩) false true).resolve_left fun h => ?_)
+  have := h ▸ mem_cryptogramClass.2 ⟨(), rfl⟩
+  simp [mem_cryptogramClass] at this
 
 end CslibFrontierTests.Crypto.PerfectSecrecy
