@@ -80,7 +80,13 @@ register_result "cairo-et-al-cstn-horizon" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.CSTN.exists_isDynamicallyConsistent_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 6610a268f4bc6997f6b1f1dc712bffd3b6c20717, \
+    recorded on #21602 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21602#issuecomment-8013298628). \
+    It compared the statements and definitions with the published papers and did not \
+    build the code."
   scope := "Networks with n time-points, each proposition with its own observation, and labels on \
     constraints only. No constraint has a bound below -M, where M is at least 0. The source has \
     the horizon M * n, for rational bounds, and conjectures it for real ones. Here bounds and \
