@@ -372,7 +372,13 @@ register_result "morris-stnu-dispatchable-form" where
     Cslib.Algorithms.TemporalNetworks.STNU.le_projection_of_dispatchableForm,
     Cslib.Algorithms.TemporalNetworks.STNU.links_of_dispatchableForm
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 01fb1578624fc9f5959f405a6f5dcedb2cba9dfd, recorded \
+    on #21424 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21424#issuecomment-8001426186). It \
+    read a report copy of Morris (2014), not compared with the publisher's version, and Morris \
+    (2016), pp. 244-252, and worked both examples by hand. It did not check the proofs."
   scope := "Instantaneous reaction, networks with numbered time-points and links, positive least \
     durations, distinct contingent time-points for distinct links, and times in any linearly \
     ordered commutative group whose operations and order can be computed. Positive least \

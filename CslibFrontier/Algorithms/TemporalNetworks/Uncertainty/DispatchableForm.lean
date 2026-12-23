@@ -356,7 +356,8 @@ private def zero : STNU (Fin 4) (Fin 1) ℤ where
   lower _ := 0
   upper _ := 3
 
-/-- The ordinary edges that the searches in `zero` find. -/
+/-- The ordinary edges that the searches in `zero` find. That the program returns them is not
+checked here, only that they are a certificate. -/
 private def zeroEdge : Fin 4 → Fin 4 → WithTop ℤ :=
   ![![0, (3 : ℤ), (-1 : ℤ), ⊤], ![0, ⊤, ⊤, ⊤], ![⊤, ⊤, ⊤, ⊤], ![⊤, (2 : ℤ), (1 : ℤ), ⊤]]
 
