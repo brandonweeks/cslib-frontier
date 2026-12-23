@@ -30,6 +30,14 @@ register_result "nyquist-zero-isi" where
     Cslib.Nyquist.IsNyquistPulse.ae_eq_of_bandLimited,
     Cslib.Nyquist.isNyquistPulse_raisedCosine
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-54 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all five statements at \
+    15823fd50203db4b90c561c2304ff8ceda19b8fa on 2026-12-22 against Proakis and Salehi, Digital \
+    Communications, 5th ed., McGraw-Hill 2008, pp. 603-609, read as extracted text. Accepted \
+    deviations: the sum holds at almost every frequency, X is any integrable complex spectrum, \
+    messages are finite and noiseless, and the spectrum at the Nyquist rate is determined almost \
+    everywhere."
   scope := "A pulse has zero interference when it is one at time zero and zero at every other \
     multiple of the symbol period, and this holds iff every finite message is read back exactly. \
     For an integrable spectrum X and a symbol period T > 0, the inverse Fourier transform \

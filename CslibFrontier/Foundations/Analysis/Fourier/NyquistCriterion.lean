@@ -38,7 +38,7 @@ This is not the theorem on thermal noise in `CslibFrontier.Languages.Electrical.
 
 * `Cslib.Nyquist.isNyquistPulse_iff_forall_sum`: the condition says that every symbol is read back.
 * `Cslib.Nyquist.isNyquistPulse_fourierInv_iff`: Nyquist's criterion.
-* `Cslib.Nyquist.IsNyquistPulse.one_le_two_mul_mul`: in a band of width `W` the symbol period is at
+* `Cslib.Nyquist.IsNyquistPulse.one_le_two_mul_mul`: in the band `[-W, W]` the symbol period is at
   least `1 / (2 W)`.
 * `Cslib.Nyquist.IsNyquistPulse.ae_eq_of_bandLimited`: at that period the spectrum is constant.
 * `Cslib.Nyquist.isNyquistPulse_raisedCosine`: the raised cosine has zero intersymbol interference
@@ -344,7 +344,8 @@ private theorem tsum_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) (h₁ : β ≤ 
         exact le_abs.mpr (.inr (by linarith))
     exact raisedCosine_stop hT h₀ (by linarith) (by linarith)
 
-private theorem integrable_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) :
+/-- The raised cosine spectrum is integrable, so the criterion and its consequences apply. -/
+theorem integrable_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) :
     Integrable (raisedCosine β T) := by
   have bound (f : ℝ) : ‖raisedCosine β T f‖ ≤ T := by
     have h (y : ℝ) := Real.neg_one_le_cos y
