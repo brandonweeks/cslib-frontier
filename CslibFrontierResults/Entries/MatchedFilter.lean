@@ -43,7 +43,8 @@ register_result "matched-filter-orthonormal-pulses" where
     178-179, and Proakis and Salehi, Digital Communications, 5th ed., McGraw-Hill 2008, \
     pp. 179-181 and 608-609, both read as extracted text. Accepted deviations: the shifted \
     spectra are summed pointwise almost everywhere, the noise power is a formula, and the nominal \
-    delay of the square root raised cosine is omitted."
+    delay of the square root raised cosine is omitted. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21544#issuecomment-8009824556"
   scope := "For a complex square-integrable pulse and its L2 Fourier transform. The delays by the \
     multiples of T are orthonormal iff the pulse followed by its matched filter has zero \
     intersymbol interference from any sampling time t, and, for T > 0, iff the copies of the \
