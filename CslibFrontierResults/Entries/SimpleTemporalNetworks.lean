@@ -182,8 +182,13 @@ register_result "tsamardinos-muscettola-morris-minimal-form" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.minimalForm_eq_removeDominated
   ]
-  review := .recorded
-  reviewNote := "Not yet checked against the source by a non-author."
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 191507ec5dd8cc0067b2904b7d74423d25dc64e3, \
+    recorded on #21477 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21477#issuecomment-8005458468). \
+    It read all of the source and worked Figure 1 by hand. It did not review the proofs \
+    line by line."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source names no number type). No two time-points may \
     be forced to be simultaneous (both distances 0). The source assumes this for Theorem \
