@@ -228,7 +228,13 @@ register_result "stn-minimum-dispatchable-merged" where
     Cslib.Algorithms.TemporalNetworks.isDispatchable_merge,
     Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_merge_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 8ef1efa3b188aebbe451823bb9088c5316a49e6f, \
+    recorded on #21540 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21540#issuecomment-8009733999). \
+    It read all of the source and compared its collapsing of zero-related nodes, Theorem \
+    7 and Theorem 8 with the statements. It did not review the proofs line by line."
   scope := "Consistent networks with finitely many time-points and times in a linearly ordered \
     commutative group. Time-points with the same time in every schedule are merged; the \
     source collapses those at distance 0 in both directions, with the reason that they are \
