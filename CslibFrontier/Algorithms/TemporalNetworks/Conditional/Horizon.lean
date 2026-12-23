@@ -103,7 +103,7 @@ private theorem squeeze_congr {T' : Finset G} {t : G} (h : ∀ a < t, a ∈ T �
 
 variable [IsOrderedAddMonoid G]
 
-/-- Squeezing does not lengthen a distance, and shortens it to `M` at most. -/
+/-- Squeezing does not lengthen a distance, and keeps at least `M` of a distance above `M`. -/
 private theorem squeeze_sub (hM : 0 ≤ M) {a : G} (ha : a ∈ T) (t : G) (hat : a ≤ t) :
     squeeze M T t - squeeze M T a ≤ t - a ∧ min (t - a) M ≤ squeeze M T t - squeeze M T a := by
   rcases hat.eq_or_lt with rfl | hat
@@ -141,7 +141,9 @@ private theorem IsDynamicallyConsistent.squeeze [Fintype V] {N : CSTN V P G}
   let T : (P → Bool) → Finset G := fun s => Finset.univ.image (σ.time s)
   have hT : ∀ s x, σ.time s x ∈ T s := fun s x => Finset.mem_image_of_mem _ (Finset.mem_univ x)
   have h₀ : ∀ s, CSTN.squeeze M (T s) 0 = 0 := fun s => squeeze_eq_zero (by
-    simp only [T, Finset.mem_image]; rintro _ ⟨x, -, rfl⟩; exact hv.nonneg s x)
+    simp only [T, Finset.mem_image]
+    rintro _ ⟨x, -, rfl⟩
+    exact hv.nonneg s x)
   have hmono : ∀ s x y, σ.time s x ≤ σ.time s y →
       CSTN.squeeze M (T s) (σ.time s x) ≤ CSTN.squeeze M (T s) (σ.time s y) := fun s x y h =>
     squeeze_mono hM (hT s x) h

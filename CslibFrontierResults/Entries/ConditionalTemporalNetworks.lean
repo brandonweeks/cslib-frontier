@@ -48,9 +48,10 @@ register_result "hunsberger-posenato-cstn-dynamic-consistency" where
     horizon in its definition or in Theorem 1. Its algorithm (Algorithm 1, p. 1328) adds the \
     constraint 0 <= X <= M * n, for the largest absolute value M of a negative bound and the \
     number n of time-points, and the source cites a proof, for rational bounds, that the upper \
-    limit keeps a consistent network consistent. That is the separate entry \
-    cairo-et-al-cstn-horizon. The lower limit does \
-    matter: a network with a time-point that has to come before the one at 0 is not consistent \
+    limit keeps a consistent network consistent. The separate entry cairo-et-al-cstn-horizon has \
+    the corresponding bound for the definition used here, in which an observation can be used at \
+    the same time. The lower limit does matter: \
+    a network with a time-point that has to come before the one at 0 is not consistent \
     here. Bounds and times lie in any Archimedean linearly ordered commutative group, such as the \
     real numbers; the source has real times and assumes rational bounds. An example shows that \
     the rules are not complete without the Archimedean property. They are still sound then, also \
@@ -66,9 +67,10 @@ register_result "cairo-et-al-cstn-horizon" where
   title := "A conditional simple temporal network with a viable dynamic strategy has one that ends \
     by (n - 1) * M (after Cairo, Hunsberger, Posenato and Rizzi 2017)"
   topic := "graph algorithms"
+  original := true
   sources := [
     { paper := CairoHunsbergerPosenatoRizzi2017,
-      theorem := "Lemma 17",
+      theorem := "Lemma 17 (background)",
       locator := "Section 4.1, p. 10:7; proof in the appendix, pp. 10:17-10:19" },
     { paper := HunsbergerPosenato2018Simpler,
       theorem := "The horizon of Algorithm 1 (background)",
