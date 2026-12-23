@@ -31,8 +31,9 @@ alike.
 
 * `VeeWalk.Vee.cut`: a vee-path that needs an entry can be cut there.
 * `VeeWalk.HasVees.of_vee`: an entry can be removed if another vee-path does its work. This is
-  Lemma 3 of [HunsbergerPosenato2024Minimal][HunsbergerPosenato2024Minimal], for vee-paths of at
-  most the weight of the entry.
+  modelled on Lemma 3 of [HunsbergerPosenato2024Minimal][HunsbergerPosenato2024Minimal], which
+  removes an edge of a dispatchable network. Here one entry of a matrix changes, and the vee-paths
+  are for given distances.
 * `VeeWalk.HasVees.of_not_hasVees`: otherwise the entry is a shortest path, and the only vee-path.
 * `VeeWalk.Vee.transfer`: how much longer a vee-path gets if the negative entries into one
   time-point and the nonnegative ones out of it do.
@@ -41,7 +42,7 @@ alike.
 ## References
 
 * [Hunsberger and Posenato, *Converting Simple Temporal Networks with Uncertainty into Minimal
-  Equivalent Dispatchable Form*][HunsbergerPosenato2024Minimal], Lemma 3.
+  Equivalent Dispatchable Form*][HunsbergerPosenato2024Minimal], Lemma 3 (background).
 -/
 
 public section
