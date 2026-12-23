@@ -84,7 +84,7 @@ There is no claim about running time, or about making a network dispatchable.
 
 ## References
 
-* [Morris, *The Mathematics of Dispatchability Revisited*][Morris2016], Definitions 3, 4, 6, 8, 10
+* [Morris, *The Mathematics of Dispatchability Revisited*][Morris2016], Definitions 1-4, 6, 8, 10
   and 12, Lemma 2, Theorems 1 and 2.
 -/
 
@@ -575,7 +575,7 @@ private theorem IsDist.blocks_of_neg (hd : IsDist D d) {x y : V} (htop : d x y �
         exact ⟨not_lt.mp fun hlt => hstart z hlt heq, heq⟩
       · exact hvz.1 hvH
 
-/-- A pair at least non-negative distance is blocked by the time-points just before `y`, or before
+/-- A pair at non-negative distance is blocked by the time-points just before `y`, or before
 the time-points that tie with `y`. -/
 private theorem IsDist.blocks_of_nonneg (hd : IsDist D d) {x y : V} (htop : d x y ≠ ⊤)
     (hvee : ¬ Vee D d x y) (hstart : NoNegStart D d x y) (hnonneg : 0 ≤ d x y)
