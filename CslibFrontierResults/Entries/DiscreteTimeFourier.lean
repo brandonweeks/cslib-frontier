@@ -37,7 +37,8 @@ register_result "discrete-time-fourier-filtering" where
     Discrete-Time Signal Processing, 3rd ed., MIT OpenCourseWare release, printed pp. 40, 48, \
     50, 60 and 180-181. Accepted deviations: frequency in cycles per sample, no stability \
     hypothesis for tones, shifts of the opposite sign, the largest band edge with the spectrum \
-    written out, summable sequences only, and a direct proof of downsampling."
+    written out, summable sequences only, and a direct proof of downsampling. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21248#issuecomment-7985366872"
   scope := "Signals are functions from the integers to the complex numbers, a filter is the \
     convolution with its impulse response, and the frequency f is in cycles per sample where \
     the source uses the angle 2 pi f. A complex exponential passes through a filter multiplied \
