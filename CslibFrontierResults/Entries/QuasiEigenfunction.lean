@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Analysis.Fourier.QuasiEigenfunction
+
+/-!
+# Filtering a modulated signal: the quasi-eigenfunction approximation
+-/
+
+register_result "quasi-eigenfunction-approximation" where
+  title := "Error of the quasi-eigenfunction approximation for filtered AM-FM signals"
+  topic := "signal processing"
+  sources := [
+    { paper := Havlicek1996,
+      theorem := "Lemma 3.2 and Theorem 3.3: local and global bounds on the error of the \
+        one-dimensional discrete quasi-eigenfunction approximation",
+      locator := "§3.8.1, p. 99; Appendices D and E, pp. 328-332" }
+  ]
+  theorems := [
+    Cslib.DiscreteTime.norm_convolution_modulated_sub_le,
+    Cslib.DiscreteTime.norm_convolution_modulated_sub_le_of_integrable
+  ]
+  scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
+    convolution with its impulse response, and frequencies are in cycles per sample. The source \
+    uses the angle 2 pi f. The input is an envelope times a unit complex exponential of the \
+    phase, and its instantaneous frequency is the derivative of the phase. The theorems bound the \
+    distance between the output at a sample and the input times the frequency response at the \
+    instantaneous frequency. The first is Lemma 3.2: it assumes that the error sum is summable, \
+    which the source's conditions imply. The second is Theorem 3.3, with the same constant. In \
+    both the envelope may be complex and need not be bounded, and its value at the sample \
+    replaces its supremum. The source credits the bounds to Bovik et al. Its multidimensional \
+    approximations are not included. Page numbers are those of the PDF on the author's site, a \
+    2012 recompilation of the 1996 text."
+
+register_result "quasi-eigenfunction-lipschitz-modulation" where
+  title := "Error and phase error of filtered signals with Lipschitz envelope and frequency"
+  topic := "signal processing"
+  original := true
+  sources := []
+  theorems := [
+    Cslib.DiscreteTime.norm_convolution_modulated_sub_le_of_lipschitz,
+    Cslib.DiscreteTime.abs_arg_convolution_modulated_le
+  ]
+  scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
+    convolution with its impulse response, and frequencies are in cycles per sample. The error is \
+    the distance between the output at a sample and the input times the frequency response at the \
+    instantaneous frequency. The first theorem bounds it for Lipschitz envelope and frequency and \
+    an impulse response with a summable second moment. The second deduces, for a signal of unit \
+    envelope, a bound on the phase error, when the error bound is below the gain at the \
+    instantaneous frequency. Havlicek's bounds for the same approximation, registered as \
+    quasi-eigenfunction-approximation, assume an integrable second derivative of the phase in the \
+    source, which excludes chirps; these theorems need no second derivative. No historical \
+    novelty is claimed."
