@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import Cslib.Init
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Data.Matrix.Mul
