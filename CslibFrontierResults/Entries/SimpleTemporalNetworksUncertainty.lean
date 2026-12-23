@@ -176,7 +176,14 @@ register_result "morris-stnu-back-propagation" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.STNU.backPropagate_iff_not_hasSRNLoop
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-22, at commit a9480b3865769771b09882f6b8b8e25eca0ca67f, recorded on \
+    #21130 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21130#issuecomment-7975883064). It \
+    read Morris (2014), Sections 2-4 with Figure 1, and Morris (2006), Sections 2.3 and 3.1 \
+    and the statements of Theorems 1-3, and compared the program with Figure 1. It did not \
+    build the code or check the Lean proofs."
   scope := "Correctness only: there is no running-time claim, and the nearest time-point is found \
     by a scan and not with a heap. Networks with numbered time-points and links, and times in any \
     linearly ordered commutative group whose operations and order can be computed. The program is \
