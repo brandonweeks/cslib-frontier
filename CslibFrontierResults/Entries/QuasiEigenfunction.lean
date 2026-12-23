@@ -27,15 +27,21 @@ register_result "quasi-eigenfunction-approximation" where
     Cslib.DiscreteTime.norm_convolution_modulated_sub_le,
     Cslib.DiscreteTime.norm_convolution_modulated_sub_le_of_integrable
   ]
-  review := .agentReviewed
-  reviewNote := "Independent non-author agent fable-reviewer-63 (Claude Fable 5.2, authoring \
-    fleet, not human review) checked both statements at 77bd014ecae7a699a89a677e58524c12e3fe6983 \
-    on 2026-12-23, and that they are unchanged at 7c83fc1ec9e5a892e7fd3e2313cad374350705ab, \
-    against Havlicek, AM-FM Image Models, 1996, printed pp. 97-100 and 328-332, in the PDF on \
-    the author's site. Accepted deviations: frequency in cycles per sample, a complex envelope \
-    that need not be bounded, its value at the sample for its supremum, and a local bound that \
-    assumes only that the error sum is summable. See \
-    https://github.com/cslib-community/cslib-frontier/pull/21562#issuecomment-8011069905"
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet agent source check (not human review) by \
+    codex-source-21562 at 121da53d8542f4b28431ef35efbb7b5806c1a8da on 2026-12-23 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21562#issuecomment-8013417880), \
+    with the six-point correspondence at \
+    https://github.com/cslib-community/cslib-frontier/pull/21562#issuecomment-8011858349, against \
+    Havlicek, AM-FM Image Models, 1996, printed pp. 94, 97-100 and 328-332, in the PDF on the \
+    author's site (SHA-256 fcf6a103f81c0c6737b9ffb86c7298d62c942c011b04b8fc2b646191b6fa6061). It \
+    found the sign error in Lemma 3.2 that the scope describes. An earlier check by \
+    fable-reviewer-63 (Claude Fable 5.2, authoring fleet) of both statements at \
+    77bd014ecae7a699a89a677e58524c12e3fe6983 had missed it: \
+    https://github.com/cslib-community/cslib-frontier/pull/21562#issuecomment-8011069905. Accepted \
+    deviations: frequency in cycles per sample, a complex envelope that need not be bounded, its \
+    value at the sample for its supremum, a local bound that assumes only that the error sum is \
+    summable, and the unsigned integrals."
   scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
     convolution with its impulse response, and frequencies are in cycles per sample. The source \
     uses the angle 2 pi f. The input is an envelope times a unit complex exponential of the \
