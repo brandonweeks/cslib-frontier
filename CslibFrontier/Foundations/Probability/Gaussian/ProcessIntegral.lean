@@ -140,7 +140,7 @@ theorem IsGaussianProcess.of_mem_closure_span (hX : IsGaussianProcess X P)
 
 variable [MeasurableSpace T] {μ : Measure T}
 
-private theorem integrable_mul_uncurry {α : Type*} [MeasurableSpace α] {ν : Measure α} [SFinite ν]
+private theorem integrable_mul_uncurry {α : Type*} [MeasurableSpace α] {ν : Measure α}
     [SFinite P] {w : α → ℝ} {F : α → Ω → ℝ} {C : ℝ} (hw : Integrable w ν)
     (hF : AEStronglyMeasurable (uncurry F) (ν.prod P)) (hi : ∀ a, Integrable (F a) P)
     (hC : ∀ a, ∫ ω, |F a ω| ∂P ≤ C) :
@@ -171,7 +171,7 @@ private theorem integral_abs_mul_le {Y Z : Ω → ℝ} (hY : MemLp Y 2 P) (hZ : 
 
 section
 
-variable [SFinite μ] [IsProbabilityMeasure P] (hm : Measurable (uncurry X))
+variable [IsProbabilityMeasure P] (hm : Measurable (uncurry X))
   (hX₂ : ∀ t, MemLp (X t) 2 P) (hC : ∀ t, ∫ ω, X t ω ^ 2 ∂P ≤ C)
 
 include hm hX₂ hC
@@ -191,6 +191,8 @@ private theorem integrable_weight_mul_mul (hs₁ : Integrable s₁ μ) (hs₂ : 
     fun p => integral_abs_mul_le (hX₂ p.1) (hX₂ p.2) (hC p.1) (hC p.2)
   exact (hm.comp (measurable_fst.fst.prodMk measurable_snd)).mul
     (hm.comp (measurable_fst.snd.prodMk measurable_snd))
+
+variable [SFinite μ]
 
 private theorem memLp_integral (hs : Integrable s μ) :
     MemLp (fun ω => ∫ t, s t * X t ω ∂μ) 2 P := by
