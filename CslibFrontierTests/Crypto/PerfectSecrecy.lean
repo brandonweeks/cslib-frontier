@@ -9,6 +9,7 @@ module
 
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Combination
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Equivocation
+import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Pure
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.ShannonCiphers
 import CslibFrontier.Probability.PMF.Map
 import Cslib.Crypto.Protocols.PerfectSecrecy.OneTimePad
@@ -27,6 +28,9 @@ Checks for the perfect secrecy characterizations, Shannon ciphers and key equivo
   observations and the zero and infinite endpoints of unicity distance.
 * the one-bit pad as a weighted sum of two fixed substitutions, which attains the upper bound of
   Shannon's Theorem 9.
+* Shannon's pure ciphers: the Caesar shifts of `ZMod 3` are a pure system with distinct maps and
+  cryptograms of positive probability, so Theorems 4 and 5 apply; and with a map written twice, a
+  pure system fails Theorem 5's condition, so distinct maps cannot be dropped.
 -/
 
 set_option linter.privateModule false
@@ -306,5 +310,41 @@ example :
       simp only [hc, PMF.map_bind, PMF.map_comp]
       exact PMF.bind_comm _ _ _
     rw [hj, conditionalEntropy_bind_pair, ← Finset.sum_mul, sum_toReal, one_mul, hp]
+
+/-! ### Shannon's pure ciphers -/
+
+/-- The Caesar shifts of `ZMod 3`. -/
+private abbrev caesar3 (k : ZMod 3) : Equiv.Perm (ZMod 3) := Equiv.addRight k
+
+/-- The Caesar shifts of `ZMod 3` under a uniform key are a pure system with distinct maps. -/
+example : IsPureSystem (uniformOfFintype (ZMod 3)) caesar3 ∧ Function.Injective caesar3 :=
+  ⟨⟨rfl, isPure_of_closed (by decide) (by decide)⟩, by decide⟩
+
+/-- Theorem 4 is not vacuous: every Caesar cryptogram of a message has positive probability when
+that message is sent. -/
+example (i m : ZMod 3) : caesar3 i m ∈
+    ((EncScheme.ofEquiv (uniformOfFintype (ZMod 3)) caesar3).marginalCiphertextDist
+      (PMF.pure m)).support := by
+  change caesar3 i m ∈ ((PMF.pure m).bind fun m =>
+    (EncScheme.ofEquiv (uniformOfFintype (ZMod 3)) caesar3).ciphertextDist m).support
+  rw [PMF.pure_bind, EncScheme.ciphertextDist_ofEquiv, PMF.mem_support_map_iff]
+  refine ⟨i, ?_, rfl⟩
+  rw [PMF.mem_support_iff, uniformOfFintype_apply]
+  exact ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _)
+
+/-- Distinct maps are needed in Theorem 5. With keys `0`, `1`, `2`, the identity written for `0`
+and `1` and the swap for `2`, the system is pure, but `T₂ T₀⁻¹` moves the identity's probability
+`2/3` to the swap. -/
+example : ∃ T : Fin 3 → Equiv.Perm Bool, IsPureSystem (uniformOfFintype (Fin 3)) T ∧
+    ¬∀ i j, ((uniformOfFintype (Fin 3)).map T).map (fun e => e.trans ((T j).symm.trans (T i))) =
+      (uniformOfFintype (Fin 3)).map T := by
+  refine ⟨fun k => if k = 2 then Equiv.swap true false else 1,
+    ⟨rfl, isPure_of_closed (by decide) (by decide)⟩, fun h => ?_⟩
+  have h1 := congrArg (fun p : PMF (Equiv.Perm Bool) => p (Equiv.swap true false)) (h 2 0)
+  simp only [PMF.map_comp, uniformOfFintype_map_apply, Nat.card_eq_fintype_card,
+    Fintype.card_subtype, Fintype.card_fin, Nat.cast_ofNat] at h1
+  have h3 : (3 : ENNReal) ≠ 0 := by norm_num
+  rw [ENNReal.div_eq_div_iff h3 (by norm_num) h3 (by norm_num)] at h1
+  norm_cast at h1
 
 end CslibFrontierTests.Crypto.PerfectSecrecy
