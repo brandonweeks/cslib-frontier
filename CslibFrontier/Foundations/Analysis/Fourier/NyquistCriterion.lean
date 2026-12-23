@@ -345,35 +345,32 @@ private theorem tsum_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) (h₁ : β ≤ 
     exact raisedCosine_stop hT h₀ (by linarith) (by linarith)
 
 /-- The raised cosine spectrum is integrable, so the criterion and its consequences apply. -/
-theorem integrable_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) :
-    Integrable (raisedCosine β T) := by
-  have bound (f : ℝ) : ‖raisedCosine β T f‖ ≤ T := by
-    have h (y : ℝ) := Real.neg_one_le_cos y
-    have h' (y : ℝ) := Real.cos_le_one y
-    rw [raisedCosine, Real.norm_eq_abs, abs_le]
+theorem integrable_raisedCosine (β T : ℝ) : Integrable (raisedCosine β T) := by
+  have bound (f : ℝ) : ‖raisedCosine β T f‖ ≤ |T| := by
+    have h := Real.neg_one_le_cos (Real.pi * T / β * (|f| - (1 - β) / (2 * T)))
+    have h' := Real.cos_le_one (Real.pi * T / β * (|f| - (1 - β) / (2 * T)))
+    rw [raisedCosine, Real.norm_eq_abs]
     split_ifs
-    · constructor <;> linarith
-    · constructor <;> nlinarith [h (Real.pi * T / β * (|f| - (1 - β) / (2 * T))),
-        h' (Real.pi * T / β * (|f| - (1 - β) / (2 * T)))]
-    · constructor <;> linarith
+    · exact le_rfl
+    · rw [abs_mul, abs_div, abs_two, abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 + _)]
+      nlinarith [abs_nonneg T]
+    · simp
   have meas : Measurable (raisedCosine β T) := by
     refine .ite (measurableSet_le (by fun_prop) measurable_const) measurable_const
       (.ite (measurableSet_le (by fun_prop) measurable_const) ?_ measurable_const)
     fun_prop
-  refine (integrableOn_iff_integrable_of_support_subset
-    (s := Icc (-((1 + β) / (2 * T))) ((1 + β) / (2 * T))) fun f hf => ?_).mp
+  set R := max ((1 - β) / (2 * T)) ((1 + β) / (2 * T)) with hR
+  refine (integrableOn_iff_integrable_of_support_subset (s := Icc (-R) R) fun f hf => ?_).mp
     (Measure.integrableOn_of_bounded (by simp) meas.aestronglyMeasurable (ae_of_all _ bound))
   by_contra out
-  rw [mem_Icc, ← abs_le, not_le] at out
-  refine hf ?_
-  have : (1 - β) / (2 * T) ≤ (1 + β) / (2 * T) := by gcongr; linarith
-  rw [raisedCosine, ite_eq_right (by linarith), ite_eq_right out.not_ge]
+  rw [mem_Icc, ← abs_le, not_le, hR, max_lt_iff] at out
+  exact hf (by rw [raisedCosine, ite_eq_right out.1.not_ge, ite_eq_right out.2.not_ge])
 
 /-- **The raised cosine spectrum** has zero intersymbol interference, for every roll-off factor. At
 `β = 0` it is the ideal low-pass spectrum. -/
 theorem isNyquistPulse_raisedCosine (hT : 0 < T) (h₀ : 0 ≤ β) (h₁ : β ≤ 1) :
     IsNyquistPulse T (𝓕⁻ fun f => (raisedCosine β T f : ℂ)) := by
-  refine (isNyquistPulse_fourierInv_iff (integrable_raisedCosine hT h₀).ofReal hT).mpr ?_
+  refine (isNyquistPulse_fourierInv_iff (integrable_raisedCosine β T).ofReal hT).mpr ?_
   have countable : {f : ℝ | Int.fract (T * f) = 1 / 2}.Countable := by
     refine (countable_range fun m : ℤ => ((m + 1 / 2) / T : ℝ)).mono ?_
     intro f hf
