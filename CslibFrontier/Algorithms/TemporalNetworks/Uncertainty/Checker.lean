@@ -101,14 +101,12 @@ end Table
 
 /-! ### Stored functions -/
 
-namespace Checker
-
 /-- A function stored as an array, along a numbering of its domain. -/
-@[expose] def store {α β : Type*} {c : ℕ} (e : α ≃ Fin c) (f : α → β) : Vector β c :=
+private def store {α β : Type*} {c : ℕ} (e : α ≃ Fin c) (f : α → β) : Vector β c :=
   .ofFn fun i => f (e.symm i)
 
 /-- The function that an array stores. -/
-@[expose] def fetch {α β : Type*} {c : ℕ} (e : α ≃ Fin c) (v : Vector β c) (a : α) : β :=
+private def fetch {α β : Type*} {c : ℕ} (e : α ≃ Fin c) (v : Vector β c) (a : α) : β :=
   v[(e a).val]
 
 @[simp]
@@ -125,7 +123,7 @@ private theorem store_injective {α β : Type*} {c : ℕ} (e : α ≃ Fin c) :
 
 /-- Rounds of edge generation until one changes nothing. The answer is `none` if all of the `n`
 rounds allowed change something. -/
-@[expose] def settle [Fintype V] [Fintype K] [DecidableEq V] [DecidableEq K] {c : ℕ}
+private def settle [Fintype V] [Fintype K] [DecidableEq V] [DecidableEq K] {c : ℕ}
     (e : Option K × V × V ≃ Fin c) (N : STNU V K G) :
     ℕ → Vector (WithTop G) c → Option (Vector (WithTop G) c)
   | 0, _ => none
@@ -133,15 +131,8 @@ rounds allowed change something. -/
     let T' := store e (N.round (fetch e T))
     if T' = T then some T else settle e N n T'
 
-/-- Whether path consistency (`close`) closes a stored matrix. -/
-@[expose] def closesStored {c : ℕ} (e : V × V ≃ Fin c) : Vector (WithTop G) c → List V → Bool
-  | _, [] => true
-  | D, k :: ks =>
-    if fetch e D (k, k) < 0 then false
-    else closesStored e (store e fun p => relax (fun i j => fetch e D (i, j)) k p.1 p.2) ks
-
 /-- A numbering of the entries of the table. -/
-@[expose] def entryEquiv (n m : ℕ) : Option (Fin m) × Fin n × Fin n ≃ Fin ((m + 1) * (n * n)) :=
+private def entryEquiv (n m : ℕ) : Option (Fin m) × Fin n × Fin n ≃ Fin ((m + 1) * (n * n)) :=
   ((finSuccEquiv m).symm.prodCongr finProdFinEquiv).trans finProdFinEquiv
 
 private theorem settle_store [Fintype V] [Fintype K] [DecidableEq V] [DecidableEq K] {c : ℕ}
@@ -162,27 +153,31 @@ private theorem settle_store [Fintype V] [Fintype K] [DecidableEq V] [DecidableE
       have := ih (i + 1)
       rwa [show i + 1 + n = i + (n + 1) by omega] at this
 
-private theorem closesStored_store {c : ℕ} (e : V × V ≃ Fin c) (ks : List V)
-    (D : V → V → WithTop G) :
-    closesStored e (store e fun p => D p.1 p.2) ks = true ↔ ∃ D', close D ks = .inr D' := by
-  induction ks generalizing D with
-  | nil => simp [closesStored, close]
-  | cons k ks ih =>
-    simp only [closesStored, close, fetch_store]
-    split
-    · simp
-    · exact ih _
+/-- Path consistency through every time-point, on a stored matrix. -/
+private def closeStored {n : ℕ} (D : Vector (WithTop G) (n * n)) :
+    Fin n ⊕ Vector (WithTop G) (n * n) :=
+  closeWith (fun D i j => fetch finProdFinEquiv D (i, j))
+    (fun D k => store finProdFinEquiv fun p =>
+      relax (fun i j => fetch finProdFinEquiv D (i, j)) k p.1 p.2) D (List.finRange n)
 
-end Checker
-
-open Checker
+private theorem isRight_closeStored {n : ℕ} (D : Fin n → Fin n → WithTop G) :
+    (closeStored (store finProdFinEquiv fun p => D p.1 p.2)).isRight = true ↔
+      ∃ D', close D (List.finRange n) = .inr D' := by
+  have := map_closeWith (entry := fun D i j => fetch finProdFinEquiv D (i, j))
+    (step := fun D k => store finProdFinEquiv fun p =>
+      relax (fun i j => fetch finProdFinEquiv D (i, j)) k p.1 p.2)
+    (fun D k => by simp only [fetch_store])
+    (store finProdFinEquiv fun p : Fin n × Fin n => D p.1 p.2) (List.finRange n)
+  simp only [fetch_store] at this
+  rw [← this, ← Sum.isRight_iff, Sum.isRight_map]
+  rfl
 
 /-- Decides whether a well-formed network is dynamically controllable (`isControllable_iff`). -/
-@[expose] def isControllable {n m : ℕ} (N : STNU (Fin n) (Fin m) G) : Bool :=
+def isControllable {n m : ℕ} (N : STNU (Fin n) (Fin m) G) : Bool :=
   match settle (entryEquiv n m) N ((m + 1) * (n * n) + 1) (store (entryEquiv n m) (N.table 0)) with
   | none => false
-  | some T => closesStored finProdFinEquiv
-      (store finProdFinEquiv fun p => shortest (fetch (entryEquiv n m) T) p.1 p.2) (List.finRange n)
+  | some T => (closeStored (store finProdFinEquiv fun p =>
+      shortest (fetch (entryEquiv n m) T) p.1 p.2)).isRight
 
 /-- **The program is correct**: on a well-formed network, it answers `true` exactly when the network
 is dynamically controllable. -/
@@ -192,7 +187,7 @@ theorem isControllable_iff [IsOrderedAddMonoid G] {n m : ℕ} {N : STNU (Fin n) 
   rw [isDynamicallyControllable_iff_table hN (List.mem_finRange (n := n)), hc, isControllable,
     settle_store, zero_add]
   split_ifs with h
-  · simp only [fetch_store, closesStored_store, h, true_and]
+  · simp only [fetch_store, isRight_closeStored, h, true_and]
   · simp [h]
 
 /-! ### Examples
