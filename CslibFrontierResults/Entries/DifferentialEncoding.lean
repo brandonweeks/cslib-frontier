@@ -37,7 +37,8 @@ register_result "differential-encoding-error" where
     Communications, 5th ed., McGraw-Hill 2008, pp. 195 and 221, read as extracted text. The source \
     covers the phase ambiguity and the approximate doubling of the error probability; the exact \
     values and the bounds go beyond it. Accepted deviations: symbols in any group, and phase \
-    errors as independent right factors with one law in place of a detector in Gaussian noise."
+    errors as independent right factors with one law in place of a detector in Gaussian noise. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21514#issuecomment-8008242278"
   scope := "Symbols are elements of a group; M-ary PSK is the cyclic group of order M. Two \
     received words decode alike iff they differ by a constant left factor. The phase errors of the \
     received symbols are modeled as independent right factors with one law mu, for every message \
