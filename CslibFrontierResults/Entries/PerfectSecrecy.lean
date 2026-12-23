@@ -109,6 +109,11 @@ register_result "shannon-pure-cipher-group" where
   theorems := [
     Cslib.Crypto.Protocols.PerfectSecrecy.mem_messageGroup,
     Cslib.Crypto.Protocols.PerfectSecrecy.card_messageGroup]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-22 UTC, PASS at 6983b9667c, against the 1949 \
+    journal text (Jiejun Kong's retypeset edition, original pagination), §6, pp. 670–673, and §7, \
+    pp. 673–678 (agent review, not human review)."
   scope := "For a nonempty family of bijections T : K → (M ≃ C) such that every TᵢTⱼ⁻¹Tₖ is some \
     Tₛ, the maps Tⱼ⁻¹Tᵢ form a subgroup of the permutations of M whose cardinality is the number \
     of distinct maps Tᵢ. Shannon's m, \"the number of different keys\", is read as the number of \
@@ -123,6 +128,11 @@ register_result "shannon-pure-product" where
   theorems := [
     Cslib.Crypto.Protocols.PerfectSecrecy.isPure_prod_of_commute,
     Cslib.Crypto.Protocols.PerfectSecrecy.not_isPureSystem_prod_self]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-22 UTC, PASS at 6983b9667c, against the 1949 \
+    journal text (Jiejun Kong's retypeset edition, original pagination), §6, pp. 670–673, and §7, \
+    pp. 673–678 (agent review, not human review)."
   scope := "A correction. Theorem 2 states that the product of two pure ciphers which commute is \
     pure, and its proof assumes only TᵢRⱼ = RₗTₘ. The maps of the product are proved pure when \
     every map of one endomorphic cipher commutes with every map of the other; the equal key \
@@ -144,6 +154,11 @@ register_result "shannon-pure-residue-classes" where
     Cslib.Crypto.Protocols.PerfectSecrecy.card_orbit_eq_card_cryptogramClass,
     Cslib.Crypto.Protocols.PerfectSecrecy.card_orbit_dvd,
     Cslib.Crypto.Protocols.PerfectSecrecy.card_maps_mul_card_orbit]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-22 UTC, PASS with notes (the omissions its scope \
+    declares) at 6983b9667c, against the 1949 journal text (Jiejun Kong's retypeset edition, \
+    original pagination), §6, pp. 670–673, and §7, pp. 673–678 (agent review, not human review)."
   scope := "For a nonempty pure family of bijections T : K → (M ≃ C), the message residue classes \
     are the orbits of the group of Theorem 1, which partition the messages; the cryptogram class \
     of a message is its set of encipherments. Enciphering a class with any key lands in its \
@@ -161,6 +176,11 @@ register_result "shannon-pure-posterior-messages" where
       locator := "§7, p. 676" }
   ]
   theorems := [Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme.posteriorMsgDist_ofEquiv_eq]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-22 UTC, PASS at 6983b9667c, against the 1949 \
+    journal text (Jiejun Kong's retypeset edition, original pagination), §6, pp. 670–673, and §7, \
+    pp. 673–678 (agent review, not human review)."
   scope := "For a finite nonempty key type, a pure family of distinct bijections T : K → (M ≃ C) \
     with a uniform key, as a deterministic EncScheme, and any message PMF: a message enciphered \
     with any two keys gives two cryptograms with equal posterior message PMFs, whenever both \
@@ -176,6 +196,11 @@ register_result "shannon-pure-alternative-definition" where
   theorems := [
     Cslib.Crypto.Protocols.PerfectSecrecy.isPureSystem_iff_map,
     Cslib.Crypto.Protocols.PerfectSecrecy.isPure_iff_range]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-22 UTC, PASS at 6983b9667c, against the 1949 \
+    journal text (Jiejun Kong's retypeset edition, original pagination), §6, pp. 670–673, and §7, \
+    pp. 673–678 (agent review, not human review)."
   scope := "For a finite nonempty key type, any key PMF and distinct bijections T : K → (M ≃ C): \
     the key is uniform and the maps are pure exactly when, for all keys i and j, composing the \
     random map T (the image of the key PMF) with TᵢTⱼ⁻¹ leaves its PMF unchanged; T is Shannon's \
