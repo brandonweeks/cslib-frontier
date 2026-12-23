@@ -30,6 +30,14 @@ register_result "discrete-time-fourier-filtering" where
     Cslib.DiscreteTime.dtft_decimate,
     Cslib.DiscreteTime.dtft_decimate_of_bandLimited
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-56 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked all four statements at \
+    cc58180032c6e640913ed3920d318fafc7382c72 on 2026-12-23 against Oppenheim and Schafer, \
+    Discrete-Time Signal Processing, 3rd ed., MIT OpenCourseWare release, printed pp. 40, 48, \
+    50, 60 and 180-181. Accepted deviations: frequency in cycles per sample, no stability \
+    hypothesis for tones, shifts of the opposite sign, the largest band edge with the spectrum \
+    written out, summable sequences only, and a direct proof of downsampling."
   scope := "Signals are functions from the integers to the complex numbers, a filter is the \
     convolution with its impulse response, and the frequency f is in cycles per sample where \
     the source uses the angle 2 pi f. A complex exponential passes through a filter multiplied \
