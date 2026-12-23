@@ -34,7 +34,8 @@ register_result "quasi-eigenfunction-approximation" where
     against Havlicek, AM-FM Image Models, 1996, printed pp. 97-100 and 328-332, in the PDF on \
     the author's site. Accepted deviations: frequency in cycles per sample, a complex envelope \
     that need not be bounded, its value at the sample for its supremum, and a local bound that \
-    assumes only that the error sum is summable."
+    assumes only that the error sum is summable. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21562#issuecomment-8011069905"
   scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
     convolution with its impulse response, and frequencies are in cycles per sample. The source \
     uses the angle 2 pi f. The input is an envelope times a unit complex exponential of the \
