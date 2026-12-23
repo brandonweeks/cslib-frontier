@@ -14,6 +14,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Controllability
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Dispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.DispatchableForm
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.InstantaneousReaction
+import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.MinimalDispatchability
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
 
@@ -392,3 +393,37 @@ register_result "morris-stnu-dispatchable-form" where
     strategies is not stated in the source. The bounds of a link may be equal. Dispatchability \
     for known durations is that of Morris (2016). No running-time claim, and the result need not \
     be minimal."
+
+register_result "stnu-minimum-dispatchable-networks" where
+  title := "If only contingent links fix distances, irredundant dispatchable simple temporal \
+    networks with uncertainty have the fewest entries among equivalent ones"
+  topic := "graph algorithms"
+  original := true
+  sources := [
+    { paper := HunsbergerPosenato2024Minimal,
+      theorem := "Definition 9 and Theorem 6 (background)",
+      locator := "Definition 3, p. 291; Definition 9, p. 292; Algorithm 1, p. 294; Theorem 5, \
+        p. 297; Theorem 6, p. 298" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsIrredundant.size_le
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.isIrredundant_iff,
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.exists_isPart_isIrredundant
+  ]
+  review := .recorded
+  scope := "Positive least durations, distinct contingent time-points for distinct links, and \
+    times in any linearly ordered commutative group. The source leaves the distinctness \
+    implicit. Another hypothesis is not in the source: there are no durations for which \
+    two time-points that are not linked are at a fixed distance from each other. An \
+    example in the module shows that the conclusion can fail without it. Every link has \
+    a least duration strictly below its greatest, as in the source's Definition 3; \
+    whether this is needed is left open. The source's algorithm and its Theorems 5 and 6 \
+    about it are not formalized. The algorithm removes edges with the help of stand-in \
+    edges and then removes those; here every removal has to keep the network equivalent \
+    and dispatchable. Theorem 6 states that the result has a minimal number of edges, \
+    and its proof argues that no single edge of the result can be removed. The theorem \
+    here compares an irredundant network with every equivalent dispatchable one. \
+    Equivalent networks have the same links, and their bounds are not counted. No \
+    running-time claim."
