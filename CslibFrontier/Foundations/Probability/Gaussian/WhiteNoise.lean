@@ -7,10 +7,9 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Analysis.Fourier.MatchedFilter
 public import CslibFrontier.Foundations.Probability.Gaussian.SpectralDensity
 public import Mathlib.Probability.HasLaw
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import CslibFrontier.Foundations.Analysis.Fourier.MatchedFilter
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
 /-!
@@ -72,9 +71,13 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X N : ℝ 
 bandwidth `W`: a jointly measurable centered Gaussian process with a power spectral density that is
 `N₀ / 2` at the frequencies up to `W`. -/
 structure IsWhiteNoise (N : ℝ → Ω → ℝ) (N₀ W : ℝ) (P : Measure Ω) : Prop where
+  /-- The process is Gaussian. -/
   isGaussianProcess : IsGaussianProcess N P
+  /-- The process is jointly measurable. -/
   measurable : Measurable (uncurry N)
+  /-- The process is centered. -/
   integral_eq_zero : ∀ t, ∫ ω, N t ω ∂P = 0
+  /-- The process has a power spectral density that is `N₀ / 2` up to `W`. -/
   exists_density : ∃ S, HasPowerSpectralDensity N S P ∧ ∀ f, |f| ≤ W → S f = N₀ / 2
 
 /-- White noise exists for every nonnegative `N₀` and every bandwidth `W`. -/
@@ -92,8 +95,11 @@ theorem exists_isWhiteNoise (h₀ : 0 ≤ N₀) (W : ℝ) :
 /-- `s` is an integrable signal that is bandlimited to `W`: it is continuous, and its Fourier
 transform is zero at the frequencies above `W`. -/
 structure IsBandlimited (s : ℝ → ℝ) (W : ℝ) : Prop where
+  /-- The signal is continuous. -/
   continuous : Continuous s
+  /-- The signal is integrable. -/
   integrable : Integrable s
+  /-- The Fourier transform is zero above `W`. -/
   fourier_eq_zero : ∀ f, W < |f| → 𝓕 (fun t => (s t : ℂ)) f = 0
 
 /-- There are nonzero signals that are bandlimited to `W`: the inverse Fourier transform of a smooth
@@ -261,7 +267,8 @@ theorem variance_filter (hN : IsWhiteNoise N N₀ W P) (hh : IsBandlimited h W) 
 /-- **The signal-to-noise ratio in white noise.** For a filter with a bandlimited impulse response
 `h`, `Cslib.Nyquist.outputSNR` is the squared magnitude of the filtered signal at time `t` over the
 variance of the filtered noise. Here `A` is the spectrum of the signal. -/
-theorem outputSNR_eq (hN : IsWhiteNoise N N₀ W P) (hh : IsBandlimited h W) (A : ℝ → ℂ) (t : ℝ) :
+private theorem outputSNR_eq (hN : IsWhiteNoise N N₀ W P) (hh : IsBandlimited h W) (A : ℝ → ℂ)
+    (t : ℝ) :
     Cslib.Nyquist.outputSNR N₀ A (𝓕 fun u => (h u : ℂ)) t =
       ‖𝓕⁻ (fun f => 𝓕 (fun u => (h u : ℂ)) f * A f) t‖ ^ 2 /
         Var[fun ω => ∫ u, h (t - u) * N u ω; P] := by

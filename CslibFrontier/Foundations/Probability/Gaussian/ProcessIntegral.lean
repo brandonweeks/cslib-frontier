@@ -8,11 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Moments.Covariance
 import CslibFrontier.Foundations.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Integrals of Gaussian processes
@@ -88,52 +88,43 @@ private theorem isClosed_hasGaussianLaw [IsProbabilityMeasure P] :
   simp only [key, ofPred_forall]
   exact isClosed_iInter fun t => isClosed_eq (hchar t) (by fun_prop)
 
+private theorem coeFn_sum_smul_toLp {κ : Type*} {Z : κ → Ω → ℝ} (hZ : ∀ k, MemLp (Z k) 2 P)
+    (J : Finset κ) (c : κ → ℝ) :
+    (∑ k ∈ J, c k • (hZ k).toLp : Lp ℝ 2 P) =ᵐ[P] fun ω => ∑ k ∈ J, c k * Z k ω := by
+  filter_upwards [Lp.coeFn_fun_finsetSum J fun k => c k • (hZ k).toLp,
+    (Finset.eventually_all J).2 fun k _ => (Lp.coeFn_smul (c k) (hZ k).toLp).and (hZ k).coeFn_toLp]
+    with ω h h'
+  rw [h]
+  exact Finset.sum_congr rfl fun k hk => by simp [(h' k hk).1, (h' k hk).2]
+
 /-- Random variables in the closed linear span of a Gaussian process in `L²` form a Gaussian
 process. -/
 theorem IsGaussianProcess.of_mem_closure_span (hX : IsGaussianProcess X P)
-    (hX₂ : ∀ t, MemLp (X t) 2 P) {Y : ι → Ω → ℝ} (hY₂ : ∀ i, MemLp (Y i) 2 P)
-    (hY : ∀ i, (hY₂ i).toLp ∈
-      (Submodule.span ℝ (range fun t => (hX₂ t).toLp)).topologicalClosure) :
+    {Y : ι → Ω → ℝ} (hY₂ : ∀ i, MemLp (Y i) 2 P)
+    (hY : ∀ i, (hY₂ i).toLp ∈ (Submodule.span ℝ
+      (range fun t => (hX.hasGaussianLaw_eval t).memLp_two.toLp)).topologicalClosure) :
     IsGaussianProcess Y P where
   hasGaussianLaw I := by
     classical
     have := hX.isProbabilityMeasure
-    set G := Submodule.span ℝ (range fun t => (hX₂ t).toLp)
-    have hG : ∀ f ∈ G.topologicalClosure, HasGaussianLaw f P := by
+    have hG : ∀ f ∈ (Submodule.span ℝ
+        (range fun t => (hX.hasGaussianLaw_eval t).memLp_two.toLp)).topologicalClosure,
+        HasGaussianLaw f P := by
       refine fun f hf => closure_minimal (fun g hg => ?_) isClosed_hasGaussianLaw hf
       obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hg
-      have hsum := ((hX.comp_left fun t => c t • ContinuousLinearMap.id ℝ ℝ).hasGaussianLaw_fun_sum
-        (I := c.support))
-      refine hsum.congr ?_
-      rw [Finsupp.sum]
-      have h₁ := Lp.coeFn_fun_finsetSum c.support fun t => c t • (hX₂ t).toLp
-      have h₂ : ∀ᵐ ω ∂P, ∀ t ∈ c.support, (c t • (hX₂ t).toLp : Lp ℝ 2 P) ω = c t * X t ω := by
-        refine (Finset.eventually_all _).2 fun t _ => ?_
-        filter_upwards [Lp.coeFn_smul (c t) (hX₂ t).toLp, (hX₂ t).coeFn_toLp] with ω h h'
-        simp [h, h']
-      filter_upwards [h₁, h₂] with ω h h'
-      rw [h]
-      exact Finset.sum_congr rfl fun t ht => by simp [h' t ht]
+      refine ((hX.comp_left fun t => c t • ContinuousLinearMap.id ℝ ℝ).hasGaussianLaw_fun_sum
+        (I := c.support)).congr ?_
+      refine .trans (.of_forall fun ω => ?_) (coeFn_sum_smul_toLp _ c.support c).symm
+      simp
     have hm : AEMeasurable (fun ω => I.restrict (Y · ω)) P :=
       .of_eval fun i => (hY₂ i).aestronglyMeasurable.aemeasurable
     refine ⟨hm, ⟨fun L => ?_⟩⟩
-    let c (i : I) : ℝ := L (Pi.single i 1)
     have hL : HasGaussianLaw (fun ω => L (I.restrict (Y · ω))) P := by
       refine (hG _ (Submodule.sum_mem _ fun i (_ : i ∈ Finset.univ) =>
-        Submodule.smul_mem _ (c i) (hY i))).congr ?_
-      have h : ∀ᵐ ω ∂P, ∀ i : I, (c i • (hY₂ i).toLp : Lp ℝ 2 P) ω = c i * Y i ω := by
-        refine ae_all_iff.2 fun i => ?_
-        filter_upwards [Lp.coeFn_smul (c i) (hY₂ i).toLp, (hY₂ i).coeFn_toLp] with ω h h'
-        simp [h, h']
-      filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ fun i : I => c i • (hY₂ i).toLp, h]
-        with ω h h'
-      rw [h]
+        Submodule.smul_mem _ (L fun j => if i = j then 1 else 0) (hY i))).congr ?_
+      refine (coeFn_sum_smul_toLp (fun i : I => hY₂ i) _ _).trans (.of_forall fun ω => ?_)
       refine Eq.trans ?_ (L.toLinearMap.pi_apply_eq_sum_univ _).symm
-      refine Finset.sum_congr rfl fun i _ => ?_
-      have hc : c i = L fun j => if i = j then 1 else 0 :=
-        congrArg L (funext fun j => by simp [Pi.single_apply, eq_comm])
-      rw [h' i, hc, mul_comm, smul_eq_mul]
-      rfl
+      exact Finset.sum_congr rfl fun i _ => mul_comm _ _
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hm,
       integral_map hm (by fun_prop), variance_map (by fun_prop) hm]
     exact hL.map_eq_gaussianReal
@@ -171,7 +162,7 @@ private theorem integral_abs_mul_le {Y Z : Ω → ℝ} (hY : MemLp Y 2 P) (hZ : 
 
 section
 
-variable [IsProbabilityMeasure P] (hm : Measurable (uncurry X))
+variable [IsFiniteMeasure P] (hm : Measurable (uncurry X))
   (hX₂ : ∀ t, MemLp (X t) 2 P) (hC : ∀ t, ∫ ω, X t ω ^ 2 ∂P ≤ C)
 
 include hm hX₂ hC
@@ -220,7 +211,7 @@ theorem IsGaussianProcess.sumElim_integral [SFinite μ] (hX : IsGaussianProcess 
     IsGaussianProcess (Sum.elim X fun i ω => ∫ t, s i t * X t ω ∂μ) P := by
   have := hX.isProbabilityMeasure
   have hX₂ (t : T) : MemLp (X t) 2 P := (hX.hasGaussianLaw_eval t).memLp_two
-  refine IsGaussianProcess.of_mem_closure_span hX hX₂
+  refine IsGaussianProcess.of_mem_closure_span hX
     (Sum.rec hX₂ fun i => memLp_integral hm hX₂ hC (hs i)) ?_
   rintro (t | i)
   · exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨t, rfl⟩)
@@ -238,7 +229,7 @@ theorem IsGaussianProcess.sumElim_integral [SFinite μ] (hX : IsGaussianProcess 
       hz', mul_zero, integral_zero]
 
 /-- The mean of an integral of a process. -/
-theorem integral_integral_process [SFinite μ] [IsProbabilityMeasure P]
+theorem integral_integral_process [SFinite μ] [IsFiniteMeasure P]
     (hX₂ : ∀ t, MemLp (X t) 2 P) (hm : Measurable (uncurry X))
     (hC : ∀ t, ∫ ω, X t ω ^ 2 ∂P ≤ C) (hs : Integrable s μ) :
     ∫ ω, ∫ t, s t * X t ω ∂μ ∂P = ∫ t, s t * ∫ ω, X t ω ∂P ∂μ := by

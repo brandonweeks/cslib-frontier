@@ -11,7 +11,6 @@ public import CslibFrontier.Foundations.Probability.Gaussian.ProcessIntegral
 public import Mathlib.Analysis.Fourier.FourierTransform
 import CslibFrontier.Foundations.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.Floor
@@ -69,11 +68,17 @@ values are square integrable, its mean is constant, and its autocovariance funct
 the time difference. The function `S` is nonnegative, even and integrable, and its inverse Fourier
 transform is the autocovariance function. -/
 structure HasPowerSpectralDensity (X : ℝ → Ω → ℝ) (S : ℝ → ℝ) (P : Measure Ω) : Prop where
+  /-- The values of the process are square integrable. -/
   memLp : ∀ t, MemLp (X t) 2 P
+  /-- The mean is constant. -/
   integral_eq : ∀ t u, ∫ ω, X t ω ∂P = ∫ ω, X u ω ∂P
+  /-- The density is nonnegative. -/
   nonneg : ∀ f, 0 ≤ S f
+  /-- The density is even. -/
   even : S.Even
+  /-- The density is integrable. -/
   integrable : Integrable S
+  /-- The autocovariance function is the inverse Fourier transform of the density. -/
   covariance_eq : ∀ t u, (cov[X t, X u; P] : ℂ) = 𝓕⁻ (fun f => (S f : ℂ)) (t - u)
 
 private theorem fourierInv_ofReal (s : ℝ → ℝ) (f : ℝ) :
@@ -174,7 +179,7 @@ private theorem exists_gaussian_isometry (H : Type) [NormedAddCommGroup H] [Inne
     refine Submodule.topologicalClosure_mono (iSup_le fun i => ?_) h
     rintro _ ⟨c, rfl⟩
     exact Submodule.smul_mem _ c (Submodule.subset_span ⟨i, rfl⟩)
-  refine ⟨Ω, _, P, J, IsGaussianProcess.of_mem_closure_span hproc h₂ (fun v => Lp.memLp (J v))
+  refine ⟨Ω, _, P, J, IsGaussianProcess.of_mem_closure_span hproc (fun v => Lp.memLp (J v))
     (by simpa using hJ), fun v => ?_⟩
   have hone : (memLp_const (1 : ℝ)).toLp _ ∈
       (Submodule.span ℝ (range fun i => ((h₂ i).toLp : Lp ℝ 2 P))).topologicalClosureᗮ := by

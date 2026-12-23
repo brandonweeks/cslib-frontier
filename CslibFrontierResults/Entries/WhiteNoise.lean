@@ -50,7 +50,7 @@ register_result "gaussian-process-with-power-spectral-density" where
     { paper := Lapidoth2017,
       theorem := "Proposition 25.7.3: existence of a Gaussian process with a given power spectral \
         density, with the joint measurability that the text states without proof; Theorem \
-        25.12.2 (ii), (25.93): the covariance of two linear functionals",
+        25.12.2 (ii), (25.93): the covariance of two integral functionals",
       locator := "Ch. 25, §25.7, Definition 25.7.2 and Proposition 25.7.3, pp. 571-572; §25.9, \
         p. 577, and §25.15.1, footnote 14, p. 603, for measurability; §25.12, Theorem 25.12.2, \
         pp. 593-594" }
@@ -67,8 +67,9 @@ register_result "gaussian-process-with-power-spectral-density" where
     pp. 574-576 and 596-597 in its page numbers, \
     which differ from the Cambridge page numbers of the locator: \
     https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013606861. \
-    Accepted deviations: stationarity in law not stated, joint \
-    measurability proved, a different proof of existence. Earlier check by fable-reviewer-65 \
+    Accepted deviations: continuity of the autocovariance function and stationarity in law not \
+    stated, joint measurability proved, a different proof of existence. Earlier check by \
+    fable-reviewer-65 \
     (Claude Fable 5.2, authoring fleet) at 6970a90afd against pp. 571-573, 576-577, \
     590-594 and 603 of the Cambridge edition: \
     https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013001547"
