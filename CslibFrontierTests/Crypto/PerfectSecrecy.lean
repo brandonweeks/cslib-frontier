@@ -46,7 +46,8 @@ Checks for the perfect secrecy characterizations, Shannon ciphers and key equivo
 * the Hill cipher: Stinson–Paterson's Example 2.5, `july` enciphered as `DELW`; and with blocks of
   no letters it is perfectly secret, so `0 < m` cannot be dropped from
   `hillScheme_not_perfectlySecret`.
-* what the classical ciphers leak: evaluations of `periodDiff`, `pattern` and `letterCounts`; and
+* what the classical ciphers leak: evaluations of `periodDiff`, `pattern` and `letterCounts`;
+  the Permutation Cipher over a one-letter alphabet leaks nothing; and
   the Caesar cipher on uniform words of three letters over `ZMod 2` leaks exactly two bits, so the
   Vigenère bound `(L - p) log₂ |G|` is reached and is not zero.
 -/
@@ -466,8 +467,18 @@ example : periodDiff (G := ZMod 3) (L := 3) 1 ![0, 1, 0] = ![1, 2] := by decide
 example : pattern (L := 3) ![(0 : Fin 2), 1, 0] 0 2 = true ∧
     pattern (L := 3) ![(0 : Fin 2), 1, 0] 0 1 = false := by decide
 
-/-- `true false true` has the letter `true` twice. -/
-example : (letterCounts (L := 3) ![true, false, true] true : ℕ) = 2 := by decide
+/-- `true false true` has the letter `true` twice and `false` once. -/
+example : (letterCounts (L := 3) ![true, false, true] true : ℕ) = 2 ∧
+    (letterCounts (L := 3) ![true, false, true] false : ℕ) = 1 := by decide
+
+/-- Over a one-letter alphabet every word has the same letter counts, so the Permutation Cipher
+leaks nothing, whatever the prior. -/
+example (msgDist : PMF (Fin 3 → Unit)) :
+    mutualInfo ((transpositionScheme Unit 3).jointDist msgDist) = 0 := by
+  refine le_antisymm ((transpositionScheme_mutualInfo_le_card msgDist).trans_eq ?_)
+    (mutualInfo_nonneg _)
+  rw [show (Finset.univ.image (letterCounts (α := Unit) (L := 3))).card = 1 by decide,
+    Nat.cast_one, Real.logb_one]
 
 /-- The Caesar cipher on uniformly random words of three letters over `ZMod 2` leaks exactly the
 two differences between consecutive letters, two bits: the leakage is not zero. -/

@@ -98,11 +98,17 @@ theorem exists_mutualInfo_jointDist_ofEquiv_eq (hT : IsPure T) (hinj : Function.
   rw [EncScheme.mutualInfo_jointDist_ofEquiv hT hinj, h, Nat.card_eq_fintype_card,
     Finset.image_univ_of_surjective Quotient.mk_surjective, Finset.card_univ]
 
+omit [Nonempty M] [Finite C] in
 /-- **Perfect secrecy is the case of one residue class.** A pure cipher with distinct maps and a
 uniform key is perfectly secret exactly when all messages are in one residue class. -/
 theorem perfectlySecret_ofEquiv_iff (hT : IsPure T) (hinj : Function.Injective T) :
     (EncScheme.ofEquiv (uniformOfFintype K) T).PerfectlySecret ↔
       Subsingleton (MulAction.orbitRel.Quotient (messageGroup hT) M) := by
+  have : Finite C := Finite.of_equiv M (T (Classical.arbitrary K))
+  rcases isEmpty_or_nonempty M with hM | hM
+  · have : IsEmpty (MulAction.orbitRel.Quotient (messageGroup hT) M) :=
+      ⟨fun q => Quotient.inductionOn q isEmptyElim⟩
+    exact iff_of_true (fun msgDist => isEmptyElim msgDist.support_nonempty.some) inferInstance
   rw [EncScheme.perfectlySecret_iff_mutualInfo_eq_zero]
   refine ⟨fun h => ?_, fun _ msgDist => le_antisymm ?_ (mutualInfo_nonneg _)⟩
   · obtain ⟨msgDist, hm⟩ := exists_mutualInfo_jointDist_ofEquiv_eq hT hinj
@@ -164,7 +170,7 @@ private theorem sub_eq_sub_mod_of_periodDiff_eq {m m' : Fin L → G}
       rw [e, ← ih (i - p) (by omega) (by omega), ← neg_sub (m _), hd, neg_sub]
 
 /-- The differences as an additive homomorphism. -/
-@[expose] def periodDiffHom (G : Type u) [AddCommGroup G] (L p : ℕ) :
+private def periodDiffHom (G : Type u) [AddCommGroup G] (L p : ℕ) :
     (Fin L → G) →+ (Fin (L - p) → G) where
   toFun := periodDiff p
   map_zero' := by funext i; simp [periodDiff]
@@ -332,21 +338,9 @@ theorem exists_substitutionCipher_mutualInfo_eq [Nonempty α] :
 
 end Substitution
 
-section Transposition
+section LetterCounts
 
-variable (α : Type) [DecidableEq α] (L : ℕ)
-
-/-- The **Permutation Cipher** on words of `L` letters ([StinsonPaterson2019], Cryptosystem 2.6,
-p. 33): the key is a permutation `σ` of the positions, and position `i` of the ciphertext carries
-letter `σ i` of the message, the book's `(x_{π(1)}, …, x_{π(m)})`. The key is drawn uniformly at
-random, which the book does not specify. -/
-@[expose] noncomputable def transpositionScheme :
-    EncScheme (Fin L → α) (Equiv.Perm (Fin L)) (Fin L → α) :=
-  .ofPure (uniformOfFintype _) (fun σ m => m ∘ σ) (fun (σ : Equiv.Perm (Fin L)) c => c ∘ σ.symm)
-    fun σ m => by
-      funext i; simp
-
-variable {α L}
+variable {α : Type u} [DecidableEq α] {L : ℕ}
 
 /-- The **letter counts** of a word: how often each letter occurs, out of at most `L`. -/
 @[expose] def letterCounts (m : Fin L → α) : α → Fin (L + 1) := fun a =>
@@ -367,6 +361,24 @@ theorem letterCounts_comp (σ : Equiv.Perm (Fin L)) (m : Fin L → α) :
   funext a
   exact Fin.ext (Fintype.card_congr
     (σ.subtypeEquiv (p := fun i => m (σ i) = a) (q := fun j => m j = a) fun _ => Iff.rfl))
+
+end LetterCounts
+
+section Transposition
+
+variable (α : Type) [DecidableEq α] (L : ℕ)
+
+/-- The **Permutation Cipher** on words of `L` letters ([StinsonPaterson2019], Cryptosystem 2.6,
+p. 33): the key is a permutation `σ` of the positions, and position `i` of the ciphertext carries
+letter `σ i` of the message, the book's `(x_{π(1)}, …, x_{π(m)})`. The key is drawn uniformly at
+random, which the book does not specify. -/
+@[expose] noncomputable def transpositionScheme :
+    EncScheme (Fin L → α) (Equiv.Perm (Fin L)) (Fin L → α) :=
+  .ofPure (uniformOfFintype _) (fun σ m => m ∘ σ) (fun (σ : Equiv.Perm (Fin L)) c => c ∘ σ.symm)
+    fun σ m => by
+      funext i; simp
+
+variable {α L}
 
 /-- Words with the same letter counts have the same ciphertext law under transposition. -/
 theorem transpositionScheme_ciphertextDist_eq {m m' : Fin L → α}

@@ -315,7 +315,8 @@ register_result "vigenere-leakage" where
     Cslib.Crypto.Protocols.PerfectSecrecy.caesar_mutualInfo_uniform]
   scope := "For a finite additive commutative group G, words Fin L → G, a uniformly random \
     keyword of length p > 0 and any prior on words: I(M; C) is the entropy of the differences \
-    mᵢ₊ₚ - mᵢ (i < L - p), at most (L - p) log₂ |G| bits, with equality for uniform words. For \
+    mᵢ₊ₚ - mᵢ (i < L - p), at most (L - p) log₂ |G| bits (L - p truncated at 0), with equality \
+    for uniform words. For \
     L ≤ p there are no differences and it leaks nothing, which with \
     perfectlySecret_iff_mutualInfo_eq_zero gives the perfect secrecy of vigenereScheme. The \
     Caesar cipher is the case p = 1. Shannon says the residue class of the Vigenère of period d \
@@ -344,7 +345,8 @@ register_result "substitution-leaks-pattern" where
     Cslib.Crypto.Protocols.PerfectSecrecy.exists_substitutionCipher_mutualInfo_eq]
   scope := "For substitutionCipher on words Fin L → α over a finite alphabet, with a uniformly \
     random permutation of α and any prior on words: I(M; C) is the entropy of the pattern of the \
-    word (which positions carry the same letter), at most log₂ of the number of patterns, and \
+    word (which positions carry the same letter), at most log₂ of the number of patterns that \
+    words Fin L → α realize, and \
     for a nonempty alphabet some prior reaches that. Shannon says the residue class of simple \
     substitution with random key is the set of messages with the same pattern of letter \
     repetitions (p. 659), and that the pattern leaves precisely the information which is \
@@ -377,7 +379,8 @@ register_result "permutation-cipher-leaks-letter-counts" where
     permutation of the positions (the book's Permutation Cipher on one block of m = L letters \
     over ℤ₂₆, whose key law the book does not specify) and any prior on words: I(M; C) is the \
     entropy of the letter counts, at most |α| log₂ (L + 1) bits and at most log₂ of the number \
-    of letter-count vectors, which some prior reaches for a nonempty alphabet. Shannon says the \
+    of letter-count vectors that words Fin L → α realize, which some prior reaches for a nonempty \
+    alphabet. Shannon says the \
     residue class of transposition of period d with random key is the arrangements that keep \
     each letter in its block and letters d apart at distance d, which on one block (L = d) are \
     all its rearrangements (p. 677), that a cryptogram leaves only its class (p. 678), and that \
