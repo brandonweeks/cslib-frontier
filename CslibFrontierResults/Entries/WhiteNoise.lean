@@ -23,11 +23,17 @@ register_result "integrals-of-gaussian-processes" where
       locator := "Ch. 25, §25.12, Theorem 25.12.1, p. 591" }
   ]
   theorems := [Cslib.ForMathlib.ProbabilityTheory.IsGaussianProcess.sumElim_integral]
-  review := .agentReviewed
-  reviewNote := "fable-reviewer-65 (Claude Fable 5.2 agent, authoring fleet, not human review) \
-    checked the statements at 6970a90afd on 2026-12-23 against pp. 590-594 of the source. \
-    Accepted deviations: stationarity replaced by bounded second moments, any index space with \
-    an s-finite measure. Source check: \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet agent source check (not human review) by \
+    codex-white-noise-source-21598 at 40996c8416e563ee55f3d4b403efbb53dd715af9 on 2026-12-23, \
+    against the author-hosted PDF of the second edition \
+    (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), p. 594 \
+    in its page numbers, which differ from the Cambridge page numbers of the locator: \
+    https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013606861. \
+    Accepted deviations: stationarity replaced by bounded second moments, any \
+    index space with an s-finite measure. Earlier check by fable-reviewer-65 \
+    (Claude Fable 5.2, authoring fleet) at 6970a90afd against pp. 590-594 of the \
+    Cambridge edition: \
     https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013001547"
   scope := "For a jointly measurable real Gaussian process with bounded second moments, indexed \
     by any space with an s-finite measure. The source has a stationary process on the real line; \
@@ -53,11 +59,18 @@ register_result "gaussian-process-with-power-spectral-density" where
     Cslib.ForMathlib.ProbabilityTheory.exists_hasPowerSpectralDensity,
     Cslib.ForMathlib.ProbabilityTheory.HasPowerSpectralDensity.covariance_integral
   ]
-  review := .agentReviewed
-  reviewNote := "fable-reviewer-65 (Claude Fable 5.2 agent, authoring fleet, not human review) \
-    checked the statements at 6970a90afd on 2026-12-23 against pp. 571-573, 576-577, 590-594 and \
-    603 of the source. Accepted deviations: stationarity in law not stated, joint measurability \
-    proved, a different proof of existence. Source check: \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet agent source check (not human review) by \
+    codex-white-noise-source-21598 at 40996c8416e563ee55f3d4b403efbb53dd715af9 on 2026-12-23, \
+    against the author-hosted PDF of the second edition \
+    (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), \
+    pp. 574-576 and 596-597 in its page numbers, \
+    which differ from the Cambridge page numbers of the locator: \
+    https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013606861. \
+    Accepted deviations: stationarity in law not stated, joint \
+    measurability proved, a different proof of existence. Earlier check by fable-reviewer-65 \
+    (Claude Fable 5.2, authoring fleet) at 6970a90afd against pp. 571-573, 576-577, \
+    590-594 and 603 of the Cambridge edition: \
     https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013001547"
   scope := "A process with a power spectral density is a real wide-sense stationary process on \
     the line, with square-integrable values, whose autocovariance function is the inverse \
@@ -86,11 +99,17 @@ register_result "white-gaussian-noise" where
     Cslib.exists_isWhiteNoise,
     Cslib.IsWhiteNoise.sq_norm_div_variance_le
   ]
-  review := .agentReviewed
-  reviewNote := "fable-reviewer-65 (Claude Fable 5.2 agent, authoring fleet, not human review) \
-    checked the statements at 6970a90afd on 2026-12-23 against pp. 88-90 and 603-606 of the \
-    source. Accepted deviations: stationarity in law not stated, any index type, parts (iv) and \
-    (v) not included. Source check: \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet agent source check (not human review) by \
+    codex-white-noise-source-21598 at 40996c8416e563ee55f3d4b403efbb53dd715af9 on 2026-12-23, \
+    against the author-hosted PDF of the second edition \
+    (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), pp. 606-608 \
+    in its page numbers, which differ from the Cambridge page numbers of the locator: \
+    https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013606861. \
+    Accepted deviations: stationarity in law not stated, any index type, \
+    parts (iv) and (v) not included. Earlier check by fable-reviewer-65 \
+    (Claude Fable 5.2, authoring fleet) at 6970a90afd against pp. 88-90 and 603-606 \
+    of the Cambridge edition: \
     https://github.com/cslib-community/cslib-frontier/pull/21598#issuecomment-8013001547"
   scope := "White noise is defined with respect to a bandwidth W, as in the source: a jointly \
     measurable centered Gaussian process on the real line with a power spectral density that is \
