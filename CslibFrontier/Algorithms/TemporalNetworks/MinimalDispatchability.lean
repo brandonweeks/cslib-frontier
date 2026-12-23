@@ -62,9 +62,10 @@ network has the entry `D i j`, or `k` dominates it. For a nonnegative entry, loo
   time-points there is one with three entries and one with four (`cycle` and `star`).
 * Dispatchability is that of [Morris2016], Definition 8. The source defines it by a controller that
   begins with a start time-point at time `0` (Figure 3). That the two agree is not proved here.
-* Theorem 4 is about a single edge of a dispatchable network: it says exactly when removing it
-  changes no execution. It is not stated here, and neither is Theorem 2, that the closed matrix is
-  dispatchable. The theorems below are about the outcome of removing all dominated entries.
+* Theorem 4 is about a single edge of a dispatchable network that satisfies the triangle
+  inequality: it says exactly when removing the edge changes no execution. It is not stated here,
+  and neither is Theorem 2, that the closed matrix is dispatchable. The theorems below are about the
+  outcome of removing all dominated entries.
 * Domination is defined by the source's triangle rule (Theorem 3), not by comparing bounds in all
   executions (Definition 1). That the two agree is not proved here.
 * The proof uses vee-paths, which are from [Morris2016], instead of comparing executions before and
@@ -74,7 +75,7 @@ network has the entry `D i j`, or `k` dominates it. For a nonnegative entry, loo
 * The source's algorithm marks edges of the closed matrix, with a choice where two dominate each
   other, and then deletes the marked ones. `removeDominated` has no such choice. It can be computed,
   and there is no claim about its running time.
-* The source assumes a connected network (p. 445). Here entries may be `⊤`.
+* The source assumes a connected network (p. 445). Here the network need not be connected.
 
 ## Main definitions
 

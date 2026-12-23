@@ -143,7 +143,12 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.ncard_removeDominated_le
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 465f23b4de1a32029f3780cfb7962185f5d4bf92, recorded on \
+    #21449 (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003059985). \
+    It read a scan of all of the source, and Morris (2016), pp. 244-249, and worked the examples \
+    by hand. It did not check the proofs."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source uses the reals and a connected network). No two \
     time-points may be at a fixed distance from each other, so tasks of fixed duration are not \
