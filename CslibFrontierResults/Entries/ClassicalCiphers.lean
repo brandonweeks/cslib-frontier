@@ -303,8 +303,8 @@ register_result "mutual-index-of-coincidence" where
     book."
 
 register_result "lfsr-period-bound" where
-  title := "An LFSR whose coefficient c₀ (of the oldest term) is a unit has a period of at most \
-    q^m − 1"
+  title := "An LFSR of order m > 0 over a finite nontrivial ring with q elements has an eventual \
+    period of at most q^m − 1, and is periodic from the start when c₀ is a unit"
   topic := "cryptography"
   original := true
   sources := [
@@ -315,24 +315,31 @@ register_result "lfsr-period-bound" where
   ]
   theorems := [
     Cslib.LinearRecurringSeq.tupleSucc_injective,
+    Cslib.LinearRecurringSeq.exists_eventually_periodic_le,
     Cslib.LinearRecurringSeq.exists_periodic_le,
     Cslib.LinearRecurringSeq.leastPeriod_le_card_pow]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-23 UTC, against the 4th edition, Exercise 2.20, \
+    p. 54 and §2.1.7, pp. 36–37 (agent review, not human review): PASS. After the PR's review \
+    weakened the hypotheses, a delta re-check by a second separate-context agent on 2026-12-23 \
+    UTC: PASS with a note on the title, applied."
   scope := "For a linear recurrence u (n + m) = ∑ⱼ cⱼ u (n + j) of order m > 0 over a finite \
-    commutative ring with q elements, with c₀ a unit and nonzero initial terms: one clock of the \
-    register is injective, and the sequence is periodic from the start with a period of at most \
-    q^m − 1 (leastPeriod is positive and at most q^m − 1). The bit-list register's form is \
+    nontrivial commutative ring with q elements and any initial terms: the sequence is periodic \
+    from some point on with a period of at most q^m − 1, so leastPeriod (the eventual period) is \
+    positive and at most q^m − 1. If the contents ever reach zero the sequence is zero from then \
+    on, with period 1; otherwise two of the first q^m contents are equal nonzero contents. When \
+    c₀ is a unit one clock of the register is injective, and the sequence is periodic from the \
+    start with a period of at most q^m − 1. The bit-list register's form is \
     lfsr-bit-list-recurrence. Stinson-Paterson's Exercise 2.20 (p. 54) asks to prove that a \
     keystream generator with a finite set Σ of states has period at most |Σ|; the bound here is \
-    that exercise for Σ the q^m − 1 nonzero contents, which stay nonzero because the clock is \
-    injective when c₀ is a unit, a step the book does not give. They also say over ℤ₂ that \
-    suitable coefficients give period 2^m − 1 from every nonzero initialization vector (p. 36), \
-    and Example 2.8 has period 15. Over a nontrivial ring the nonzero-contents hypothesis is not \
-    needed for the bound (zero contents give period 1); it is kept because it makes the period \
-    the cycle of a nonzero state."
+    that exercise for Σ the q^m − 1 nonzero contents, with zero contents handled separately, \
+    which the book does not do. They also say over ℤ₂ that suitable coefficients give period \
+    2^m − 1 from every nonzero initialization vector (p. 36), and Example 2.8 has period 15."
 
 register_result "lfsr-known-plaintext-attack" where
-  title := "The Hankel matrix of 2m terms of an LFSR keystream is invertible, and gives the \
-    coefficients, exactly when m is the least order of a recurrence that makes it"
+  title := "From 2m terms of an LFSR keystream, the m × m Hankel matrix is invertible exactly when \
+    m is the least order of a recurrence that makes it, and then it gives the coefficients"
   topic := "cryptography"
   sources := [
     { paper := StinsonPaterson2019,
@@ -344,6 +351,12 @@ register_result "lfsr-known-plaintext-attack" where
     Cslib.LinearRecurringSeq.coeffs_eq_of_isUnit,
     Cslib.LinearRecurringSeq.isUnit_det_hankel_iff,
     Cslib.LinearRecurringSeq.coeffs_eq_of_minimal]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 agent \
+    started from the author's session, on 2026-12-23 UTC, against the 4th edition, §2.2.5, pp. \
+    49–50 and Exercise 2.27, p. 57 (agent review, not human review): PASS with notes, applied. \
+    After the PR's review weakened the hypotheses, a delta re-check by a second separate-context \
+    agent on 2026-12-23 UTC: title only, PASS with a note on the title, applied."
   scope := "Over any field (the book: ℤ₂), for a sequence that satisfies a linear recurrence of \
     order m: the m equations of the recurrence at times 0, …, m − 1 are H c = (u m, …, u (2m − \
     1)) for the m × m Hankel matrix H = (u (i + j)), so when H is invertible the coefficients \
@@ -367,6 +380,11 @@ register_result "lfsr-attack-counterexample" where
       locator := "4th edition, p. 50; Exercise 2.27, p. 57" }
   ]
   theorems := [Cslib.LinearRecurringSeq.not_isUnit_det_hankel_example]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against the 4th edition, p. 36, \
+    p. 50 and Exercise 2.27, p. 57 (agent review, not human review): PASS; the counterexample \
+    is fair to the book's definition of degree."
   scope := "Over ℤ₂, z (i + 2) = z i with c₀ = 1 and the nonzero initialization vector (1, 1) \
     makes 1 1 1 ⋯, which also satisfies z (i + 1) = z i, and its 2 × 2 Hankel matrix is \
     singular. Stinson-Paterson say the matrix is invertible whenever m is the degree of the \
@@ -381,12 +399,18 @@ register_result "lfsr-bit-list-recurrence" where
   original := true
   theorems := [
     Cslib.Crypto.PRG.LFSR.getD_output_eq_bit,
-    Cslib.Crypto.PRG.LFSR.bitEquiv_symm_listDot,
     Cslib.Crypto.PRG.LFSR.mkSol_eq_bit,
     Cslib.Crypto.PRG.LFSR.periodic_bit]
+  review := .agentReviewed
+  reviewNote := "Agent check (0 human reviews) by a separate-context Claude Opus 5.5 agent started \
+    from the author's session, on 2026-12-23 UTC (agent review, not human review): no source \
+    states it; the statement matches the scope. After the PR's review dropped the seed hypothesis, \
+    a delta re-check by a second separate-context agent: PASS with a note on n > 0, applied."
   scope := "Read in 𝔽₂ through bitEquiv, the output bits of the register with tap mask taps \
-    started in state (Cslib.Crypto.PRG.LFSR.step) are the solution of the recurrence \
-    u (i + n) = ∑ⱼ tapsⱼ u (i + j) of order n = state.length started from the seed, so the results \
-    of Cslib.LinearRecurringSeq apply to the register. With the oldest tap set and a seed with a \
-    true bit, the output therefore has a period of at most 2^n − 1 (from exists_periodic_le; see \
-    lfsr-period-bound). A bridge between two existing formalizations; no source states it."
+    started in state (Cslib.Crypto.PRG.LFSR.step) are the solution of the recurrence u (i + n) = \
+    ∑ⱼ tapsⱼ u (i + j) of order n = state.length started from the seed, so the results of \
+    Cslib.LinearRecurringSeq apply to the register. In that recurrence tap bit j is the \
+    coefficient of u (i + j), so tap 0 multiplies the oldest bit. With n > 0 and the oldest tap \
+    set, the output therefore has a period of at most 2^n − 1, from any seed (from \
+    exists_periodic_le; see lfsr-period-bound). A bridge between two existing formalizations; no \
+    source states it."

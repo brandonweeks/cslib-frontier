@@ -11,6 +11,7 @@ import CslibFrontier.Crypto.Primitives.PRG.CtrDrbg.SplitHop
 import CslibFrontier.Crypto.Computational.PseudorandomGenerator.LFSR
 import CslibFrontier.Tactic.PolyTime
 import CslibFrontier.Crypto.Primitives.PRG.LinearCongruential
+import CslibFrontier.Foundations.Algebra.Polynomial.LinearRecurringSequence
 import Cslib.Crypto.Primitives.PRG.Asymptotic
 import Cslib.Probability.PMF
 import Mathlib.Tactic.NormNum
@@ -538,6 +539,23 @@ tap. The first clock already reaches `(0, 0)`, which the register then never lea
 example : bit [false, true] [true, false] 0 = true ∧
     step [false, true] [true, false] = [false, false] ∧
     step [false, true] [false, false] = [false, false] := by
+  decide
+
+/-- So that output is not periodic at all: `periodic_bit` cannot drop the tap of the oldest bit. -/
+example : ¬ ∃ p, 0 < p ∧ Function.Periodic (bit [false, true] [true, false]) p := by
+  rintro ⟨p, hp, hper⟩
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt hp
+  have h := hper 0
+  rw [zero_add, bit, bit, Nat.add_comm 0 q, Function.iterate_succ_apply,
+    show step [false, true] [true, false] = [false, false] by decide,
+    Function.iterate_fixed (show step [false, true] [false, false] = [false, false] by decide)] at h
+  exact absurd h (by decide)
+
+/-- The known-plaintext attack on Example 2.8: from its first eight output bits, the Hankel matrix
+is invertible over `𝔽₂`, so `coeffs_eq_of_isUnit` recovers the taps. -/
+example : IsUnit (Cslib.LinearRecurringSeq.hankel
+    (fun i => Cslib.BitString.bitEquiv.symm (bit exampleTaps exampleSeed i)) 4).det := by
+  rw [isUnit_iff_ne_zero]
   decide
 
 end CslibFrontierTests.Crypto.LFSRRecurrence

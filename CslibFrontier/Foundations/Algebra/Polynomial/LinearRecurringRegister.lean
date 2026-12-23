@@ -17,12 +17,13 @@ run by a register of `m` cells that holds `m` consecutive terms; one clock of th
 Mathlib's `LinearRecurrence.tupleSucc`. Stinson and Paterson use it as the keystream generator of a
 stream cipher over `ℤ₂` [Stinson and Paterson, §2.1.7, pp. 36–37][StinsonPaterson2019].
 
-**The period.** When `c₀` is a unit the clock is injective, so over a finite ring with `q`
-elements and from nonzero contents the register never reaches zero, and among `q^m` contents it
-returns to its start within `q^m − 1` clocks: the sequence is periodic with a period of at most
-`q^m − 1` (`exists_periodic_le`). This is Stinson and Paterson's Exercise 2.20 (p. 54), that a
-keystream generator with a finite set of states has period at most the number of states, applied
-to the `q^m − 1` nonzero contents, which a clock keeps nonzero because it is injective. They also
+**The period.** Over a finite nontrivial ring with `q` elements the sequence is periodic from some
+point on with a period of at most `q^m − 1` (`exists_eventually_periodic_le`,
+`leastPeriod_le_card_pow`): if the contents ever reach zero they stay zero, with period `1`, and
+otherwise two of the first `q^m` contents are equal nonzero contents. When `c₀` is a unit the clock
+is injective, so the sequence is periodic from the start (`exists_periodic_le`). This is Stinson and
+Paterson's Exercise 2.20 (p. 54), that a keystream generator with a finite set of states has period
+at most the number of states, applied to the `q^m − 1` nonzero contents. They also
 say that with suitable coefficients every nonzero initialization vector over `ℤ₂` gives period
 `2^m − 1` (p. 36).
 
@@ -47,7 +48,9 @@ singular `H` gives a recurrence of smaller degree.
 
 * `tupleSucc_stateAt`, `stateAt_eq_iterate`: one clock moves the contents on by one place.
 * `tupleSucc_injective`: when `c₀` is a unit, a clock is injective.
-* `exists_periodic_le`, `leastPeriod_le_card_pow`: the period is at most `q^m − 1`.
+* `exists_eventually_periodic_le`, `leastPeriod_le_card_pow`: the eventual period is at most
+  `q^m − 1`.
+* `exists_periodic_le`: when `c₀` is a unit, the sequence is periodic from the start.
 * `hankel_mulVec`, `coeffs_eq_of_isUnit`: the known-plaintext attack, over a field.
 * `linearComplexity_le_order`, `exists_isSolution_order_eq_linearComplexity`: the least order of a
   recurrence that makes a sequence is its linear complexity.
@@ -116,13 +119,30 @@ theorem tupleSucc_injective (h0 : 0 < E.order) (hc : IsUnit (E.coeffs ⟨0, h0�
   · rw [show i = ⟨0, h0⟩ from Fin.ext hi, h0X]; rfl
   · exact hpos i hi
 
-/-- **The period of an LFSR.** Over a finite ring with `q` elements, if
-`c₀` is a unit and the initialization vector is not zero, the keystream is periodic with a period
-of at most `q^m − 1`. -/
-theorem exists_periodic_le [Fintype R] (h0 : 0 < E.order) (hc : IsUnit (E.coeffs ⟨0, h0⟩))
-    (hu : E.IsSolution u) (hinit : stateAt E.order u 0 ≠ 0) :
+/-- Once the register holds zero, it holds zero ever after. -/
+private theorem stateAt_add_eq_zero (hu : E.IsSolution u) {n : ℕ}
+    (hn : stateAt E.order u n = 0) (k : ℕ) : stateAt E.order u (n + k) = 0 := by
+  induction k with
+  | zero => exact hn
+  | succ k ih => rw [← Nat.add_assoc, ← tupleSucc_stateAt E hu, ih, map_zero]
+
+private theorem one_le_card_pow_sub_one [Fintype R] [Nontrivial R] (h0 : 0 < E.order) :
+    1 ≤ Fintype.card R ^ E.order - 1 := by
+  have := Nat.one_lt_pow h0.ne' (Fintype.one_lt_card (α := R))
+  omega
+
+/-- **The period of an LFSR.** Over a finite nontrivial ring with `q` elements, if `c₀` is a unit,
+the keystream is periodic from the start with a period of at most `q^m − 1`. From zero contents
+the keystream is zero, with period `1`. -/
+theorem exists_periodic_le [Fintype R] [Nontrivial R] (h0 : 0 < E.order)
+    (hc : IsUnit (E.coeffs ⟨0, h0⟩)) (hu : E.IsSolution u) :
     ∃ d, 0 < d ∧ d ≤ Fintype.card R ^ E.order - 1 ∧ Function.Periodic u d := by
   classical
+  by_cases hinit : stateAt E.order u 0 = 0
+  · refine ⟨1, one_pos, one_le_card_pow_sub_one E h0, fun n => ?_⟩
+    have h : ∀ k, u k = 0 := fun k => by
+      simpa [stateAt] using congrFun (stateAt_add_eq_zero E hu hinit k) ⟨0, h0⟩
+    rw [h, h]
   have hinj := tupleSucc_injective E h0 hc
   -- the contents are never zero
   have hne : ∀ n, stateAt E.order u n ≠ 0 := by
@@ -158,23 +178,56 @@ theorem exists_periodic_le [Fintype R] (h0 : 0 < E.order) (hc : IsUnit (E.coeffs
   · exact key i j h he
   · exact key j i h he.symm
 
-/-- **The period of an LFSR**, with frontier's `leastPeriod`: under the same hypotheses the
-keystream's least period is positive and at most `q^m − 1`. -/
-theorem leastPeriod_le_card_pow [Fintype R] (h0 : 0 < E.order) (hc : IsUnit (E.coeffs ⟨0, h0⟩))
-    (hu : E.IsSolution u) (hinit : stateAt E.order u 0 ≠ 0) :
+/-- **The eventual period of an LFSR.** Over a finite nontrivial ring with `q` elements the
+keystream is periodic from some point on with a period of at most `q^m − 1`, whatever `c₀` and the
+initialization vector. If the contents ever reach zero the keystream is zero from then on, with
+period `1`; otherwise two of the first `q^m` contents are equal nonzero contents. -/
+theorem exists_eventually_periodic_le [Fintype R] [Nontrivial R] (h0 : 0 < E.order)
+    (hu : E.IsSolution u) :
+    ∃ d, 0 < d ∧ d ≤ Fintype.card R ^ E.order - 1 ∧ ∃ n₀, ∀ n ≥ n₀, u (n + d) = u n := by
+  classical
+  by_cases hz : ∃ n₀, stateAt E.order u n₀ = 0
+  · obtain ⟨n₀, hn₀⟩ := hz
+    have h : ∀ n ≥ n₀, u n = 0 := fun n hn => by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+      simpa [stateAt] using congrFun (stateAt_add_eq_zero E hu hn₀ k) ⟨0, h0⟩
+    exact ⟨1, one_pos, one_le_card_pow_sub_one E h0, n₀, fun n hn => by
+      rw [h n hn, h (n + 1) (by omega)]⟩
+  push Not at hz
+  set N := Fintype.card R ^ E.order - 1
+  have hcard : Fintype.card {x : Fin E.order → R // x ≠ 0} = N := by
+    rw [Fintype.card_subtype_compl (fun x : Fin E.order → R => x = 0), Fintype.card_subtype_eq,
+      Fintype.card_fun, Fintype.card_fin]
+  obtain ⟨i, j, hij, he⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun k : Fin (N + 1) => (⟨stateAt E.order u k, hz k⟩ : {x : Fin E.order → R // x ≠ 0}))
+    (by simp_all)
+  simp only [Subtype.mk.injEq] at he
+  have key : ∀ a b : Fin (N + 1), a < b → stateAt E.order u a = stateAt E.order u b →
+      ∃ d, 0 < d ∧ d ≤ N ∧ ∃ n₀, ∀ n ≥ n₀, u (n + d) = u n := by
+    intro a b hab he
+    refine ⟨b - a, by omega, by omega, a, fun n hn => ?_⟩
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hn
+    have hc : ∀ c : ℕ, stateAt E.order u (t + c) = E.tupleSucc^[t] (stateAt E.order u c) :=
+      fun c => by rw [stateAt_eq_iterate E hu, stateAt_eq_iterate E hu c,
+        Function.iterate_add_apply]
+    have h2 : stateAt E.order u (a + t + (b - a)) = stateAt E.order u (a + t) := by
+      rw [show (a : ℕ) + t + (b - a) = t + b by omega, show (a : ℕ) + t = t + a by omega, hc, hc,
+        he]
+    simpa [stateAt] using congrFun h2 ⟨0, h0⟩
+  rcases lt_or_gt_of_ne hij with h | h
+  · exact key i j h he
+  · exact key j i h he.symm
+
+/-- **The period of an LFSR**, with frontier's `leastPeriod`, the eventual period: over a finite
+nontrivial ring with `q` elements the keystream's least period is positive and at most
+`q^m − 1`. -/
+theorem leastPeriod_le_card_pow [Fintype R] [Nontrivial R] (h0 : 0 < E.order)
+    (hu : E.IsSolution u) :
     0 < Cslib.LinearRecurringSeq.leastPeriod u ∧
       Cslib.LinearRecurringSeq.leastPeriod u ≤ Fintype.card R ^ E.order - 1 := by
-  obtain ⟨d, hd, hle, hp⟩ := exists_periodic_le E h0 hc hu hinit
-  have hdvd := Cslib.LinearRecurringSeq.leastPeriod_dvd_iff.2 ⟨0, fun n _ => hp n⟩
+  obtain ⟨d, hd, hle, n₀, hp⟩ := exists_eventually_periodic_le E h0 hu
+  have hdvd := Cslib.LinearRecurringSeq.leastPeriod_dvd_iff.2 ⟨n₀, hp⟩
   exact ⟨Nat.pos_of_dvd_of_pos hdvd hd, (Nat.le_of_dvd hd hdvd).trans hle⟩
-
-/-- A solution shifted by `k` places is a solution. -/
-theorem isSolution_shift {R : Type*} [CommRing R] (E : LinearRecurrence R) {u : ℕ → R}
-    (hu : E.IsSolution u) (k : ℕ) : E.IsSolution fun n => u (k + n) := by
-  intro n
-  simp only
-  rw [← Nat.add_assoc, hu (k + n)]
-  simp only [Nat.add_assoc]
 
 variable {F : Type*} [Field F] (E : LinearRecurrence F) {u : ℕ → F}
 
