@@ -58,6 +58,8 @@ the form `mutualInfo (ν.map fun ω => (A ω, B ω))`. In this form:
   `Cslib.Probability.PMF.condMutualInfo_map_eq_zero_of_determined`,
   `Cslib.Probability.PMF.mutualInfo_bind_map_prodMk`: vanishing criteria;
   `Cslib.Probability.PMF.mutualInfo_eq_zero_iff`: `I(A; B) = 0` exactly for independent pairs.
+* `Cslib.Probability.PMF.mutualInfo_bind_eq_entropy_map`: a channel that depends on its input
+  only through a statistic its output determines carries exactly that statistic, `I(A; B) = H(f A)`.
 
 ## Implementation notes
 

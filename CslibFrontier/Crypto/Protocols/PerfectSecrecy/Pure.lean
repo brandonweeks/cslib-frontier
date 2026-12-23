@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import Cslib.Crypto.Protocols.PerfectSecrecy.Basic
 public import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Combination
-public import CslibFrontier.Probability.MutualInformation.DataProcessing
+import CslibFrontier.Probability.MutualInformation.DataProcessing
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.Symmetry
 import CslibFrontier.Probability.PMF.Uniform
@@ -102,7 +102,8 @@ alone (`IsPure`); the second gives the keys their probabilities, as deterministi
 
 ## References
 
-* [C. E. Shannon, *Communication Theory of Secrecy Systems*][Shannon1949Secrecy], §6 and §7.
+* [C. E. Shannon, *Communication Theory of Secrecy Systems*][Shannon1949Secrecy], §6 and §7, with
+  §1 (p. 659) and §12 (p. 689) for what a pure cipher leaks.
 -/
 
 public section
@@ -324,6 +325,7 @@ theorem cryptogramClass_eq_of_mem_orbit {m m' : M}
   · rintro _ ⟨k, rfl⟩
     exact mem_cryptogramClass_of_mem_orbit hT (MulAction.mem_orbit_symm.1 h) k
 
+omit [Nonempty K] in
 include hT in
 /-- **Theorem 3 (1), for the cryptograms**: two cryptogram classes are equal or disjoint. -/
 theorem cryptogramClass_eq_or_disjoint (m m' : M) :
@@ -331,6 +333,7 @@ theorem cryptogramClass_eq_or_disjoint (m m' : M) :
       Disjoint (cryptogramClass T m) (cryptogramClass T m') := by
   refine (Set.disjoint_or_nonempty_inter _ _).symm.imp (fun ⟨c, hc, hc'⟩ => ?_) id
   obtain ⟨k', hk'⟩ := mem_cryptogramClass.1 hc'
+  have : Nonempty K := ⟨k'⟩
   have h := symm_mem_orbit hT hc k'
   rw [← hk', Equiv.symm_apply_apply] at h
   exact (cryptogramClass_eq_of_mem_orbit hT h).symm
@@ -540,8 +543,7 @@ theorem EncScheme.ciphertextDist_ofEquiv_eq_of_mem_orbit [Fintype K] [Nonempty K
   congr 2
   exact Nat.card_congr (σ.subtypeEquiv fun k => by
     change T k (encDec T i j m) = c ↔ T (σ k) m = c
-    rw [encDec_apply]
-    rw [← hσ k]; rfl)
+    rw [encDec_apply, ← hσ k]; rfl)
 
 /-- **A pure cipher leaks exactly the residue class of the message.** -/
 theorem EncScheme.mutualInfo_jointDist_ofEquiv [Fintype K] [Nonempty K] [Finite M] [Finite C]

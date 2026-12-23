@@ -12,9 +12,9 @@ import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Equivocation
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Pure
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.ShannonCiphers
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Vigenere
+import CslibFrontier.Probability.MutualInformation
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.Uniform
-import CslibFrontier.Probability.MutualInformation
 import Cslib.Crypto.Protocols.PerfectSecrecy.OneTimePad
 
 /-!
@@ -360,19 +360,6 @@ example : ∃ T : Fin 3 → Equiv.Perm Bool, IsPureSystem (uniformOfFintype (Fin
   rw [ENNReal.div_eq_div_iff h3 (by norm_num) h3 (by norm_num)] at h1
   norm_cast at h1
 
-/-! ### The Vigenère cipher -/
-
-/-- The keyword `1 2` over `ZMod 3` on the all-zero message of three letters gives `1 2 1`: the
-keyword repeats from position `2`. -/
-example : vigenereWord (ZMod 3) 3 2 ![1, 2] 0 = ![1, 2, 1] := by decide
-
-/-- Over `Unit` there is only one message, so the Vigenère cipher with a keyword of one letter on
-two-letter messages is perfectly secret although `2 > 1`: `Nontrivial G` cannot be dropped. -/
-example : (vigenereScheme Unit 2 1).PerfectlySecret := by
-  rw [EncScheme.perfectlySecret_iff_ciphertextIndist]
-  intro m₀ m₁
-  rw [Subsingleton.elim m₀ m₁]
-
 /-- The Caesar shifts of `ZMod 3` have a single residue class, so by
 `EncScheme.mutualInfo_jointDist_ofEquiv_le` the ciphertext carries no information about the
 message, whatever the prior. -/
@@ -385,7 +372,7 @@ example (msgDist : PMF (ZMod 3)) :
       ⟨Quotient.mk _ 0⟩⟩
     change encDec caesar3 (m - m') 0 m' = m
     rw [encDec_apply]
-    simp only [caesar3, Equiv.coe_addRight, Equiv.addRight_symm, Equiv.coe_addRight]
+    simp only [caesar3, Equiv.coe_addRight, Equiv.addRight_symm]
     ring
   refine le_antisymm ?_ (mutualInfo_nonneg _)
   simpa [hone] using EncScheme.mutualInfo_jointDist_ofEquiv_le hT (by decide) msgDist
@@ -398,5 +385,32 @@ example : Disjoint (cryptogramClass (fun _ : Unit => Equiv.refl Bool) false)
     (isPure_iff.2 fun _ _ _ => ⟨(), by ext x; simp⟩) false true).resolve_left fun h => ?_)
   have := h ▸ mem_cryptogramClass.2 ⟨(), rfl⟩
   simp [mem_cryptogramClass] at this
+
+/-- The nonzero-leakage regime: the identity cipher on `Bool` has two residue classes, one per
+message, so by `EncScheme.conditionalEntropy_jointDist_swap_ofEquiv` the ciphertext leaves no
+uncertainty about the message, whatever the prior. -/
+example (msgDist : PMF Bool) : conditionalEntropy
+    (((EncScheme.ofEquiv (uniformOfFintype Unit) fun _ => Equiv.refl Bool).jointDist
+      msgDist).map Prod.swap) = 0 := by
+  have hT : IsPure (fun _ : Unit => Equiv.refl Bool) :=
+    isPure_iff.2 fun _ _ _ => ⟨(), by ext x; simp⟩
+  rw [EncScheme.conditionalEntropy_jointDist_swap_ofEquiv hT (fun _ _ _ => rfl),
+    entropy_map_of_injective _ fun m m' h => ?_, sub_self]
+  obtain ⟨⟨g, hg⟩, rfl⟩ := Quotient.exact h.symm
+  obtain ⟨i, j, rfl⟩ := (mem_messageGroup hT).1 hg
+  simp
+
+/-! ### The Vigenère cipher -/
+
+/-- The keyword `1 2` over `ZMod 3` on the all-zero message of three letters gives `1 2 1`: the
+keyword repeats from position `2`. -/
+example : vigenereWord (ZMod 3) 3 2 ![1, 2] 0 = ![1, 2, 1] := by decide
+
+/-- Over `Unit` there is only one message, so the Vigenère cipher with a keyword of one letter on
+two-letter messages is perfectly secret although `2 > 1`: `Nontrivial G` cannot be dropped. -/
+example : (vigenereScheme Unit 2 1).PerfectlySecret := by
+  rw [EncScheme.perfectlySecret_iff_ciphertextIndist]
+  intro m₀ m₁
+  rw [Subsingleton.elim m₀ m₁]
 
 end CslibFrontierTests.Crypto.PerfectSecrecy
