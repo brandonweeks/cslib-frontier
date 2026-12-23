@@ -418,7 +418,10 @@ register_result "stnu-minimum-dispatchable-networks" where
     recorded on #21519 \
     (https://github.com/cslib-community/cslib-frontier/pull/21519#issuecomment-8008692206). \
     It read the definitions, the algorithm, Lemma 3 and Theorems 5 and 6 of the source, \
-    and recomputed the examples. It did not check the proofs."
+    and recomputed the examples. It did not check the proofs. The later changes, among \
+    them that the size may be infinite, were checked by another such agent at commit \
+    33da6c0484adfd2cee2e7a4ab85083baa3558252 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21519#issuecomment-8010421937)."
   scope := "Finitely many contingent links, positive least durations, distinct contingent \
     time-points for distinct links, and times in any linearly ordered commutative group. \
     The source leaves the distinctness implicit. Another hypothesis is not in the \
