@@ -27,6 +27,14 @@ register_result "quasi-eigenfunction-approximation" where
     Cslib.DiscreteTime.norm_convolution_modulated_sub_le,
     Cslib.DiscreteTime.norm_convolution_modulated_sub_le_of_integrable
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-63 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked both statements at 77bd014ecae7a699a89a677e58524c12e3fe6983 \
+    on 2026-12-23, and that they are unchanged at 7c83fc1ec9e5a892e7fd3e2313cad374350705ab, \
+    against Havlicek, AM-FM Image Models, 1996, printed pp. 97-100 and 328-332, in the PDF on \
+    the author's site. Accepted deviations: frequency in cycles per sample, a complex envelope \
+    that need not be bounded, its value at the sample for its supremum, and a local bound that \
+    assumes only that the error sum is summable."
   scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
     convolution with its impulse response, and frequencies are in cycles per sample. The source \
     uses the angle 2 pi f. The input is an envelope times a unit complex exponential of the \
@@ -48,6 +56,12 @@ register_result "quasi-eigenfunction-lipschitz-modulation" where
     Cslib.DiscreteTime.norm_convolution_modulated_sub_le_of_lipschitz,
     Cslib.DiscreteTime.abs_arg_convolution_modulated_le
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-63 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked both statements at 77bd014ecae7a699a89a677e58524c12e3fe6983 \
+    on 2026-12-23, and that they are unchanged at 7c83fc1ec9e5a892e7fd3e2313cad374350705ab. The \
+    statements are original to this library and have no source to compare; the check covered \
+    their hypotheses, constants and non-vacuity."
   scope := "Signals are sampled at the integers from functions on the real line, a filter is the \
     convolution with its impulse response, and frequencies are in cycles per sample. The error is \
     the distance between the output at a sample and the input times the frequency response at the \
