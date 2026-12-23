@@ -293,13 +293,13 @@ register_result "hunsberger-posenato-stnu-dispatchability" where
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.isDispatchable_iff_runsSucceed
   ]
   review := .agentReviewed
-  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human \
-    review: Claude (Opus 5.6), 2026-12-23, at commit 06393fbba3587d5df3657e284b8f040dbe9db19e, \
-    recorded on #21220 \
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 06393fbba3587d5df3657e284b8f040dbe9db19e, recorded \
+    on #21220 \
     (https://github.com/cslib-community/cslib-frontier/pull/21220#issuecomment-7983334359). It \
     read the proceedings version of Hunsberger and Posenato (2024), pp. 255 and 257-263, and the \
-    passages on activations and misleading waits in their later paper, pp. 291-292. It did not \
-    check the proofs."
+    passages on activations and misleading waits in their ICAPS 2024 paper \
+    (HunsbergerPosenato2024Minimal), pp. 291-292. It did not check the proofs."
   scope := "Networks with positive waits, finitely many time-points, positive least durations, \
     distinct contingent time-points for distinct links, and times in any linearly ordered \
     commutative group (the source uses the reals). The bounds of a link may be equal. A run is a \
@@ -308,13 +308,13 @@ register_result "hunsberger-posenato-stnu-dispatchability" where
     source's oracle leaves implicit. The source's algorithm fails as soon as no enabled \
     time-point can be executed by the first deadline because of its waits. Read literally, it \
     can therefore fail in a dispatchable network if a wait is longer than the greatest duration \
-    of its link; later work by the same authors shortens such waits first. Here a run fails only \
-    if it gets stuck or ends with a constraint violated, and waits can have any positive length. \
-    The module has an example. Activations may be contingent, and waits on such links count; the \
-    source's algorithm, read literally, activates waits only when an executable time-point is \
-    executed. Dispatchability for known durations is that of Morris (2016). Success includes \
-    waits on contingent time-points. No running-time claim, and nothing about making a network \
-    dispatchable."
+    of its link; the same authors' ICAPS 2024 paper (HunsbergerPosenato2024Minimal) shortens \
+    such waits first. Here a run fails only if it gets stuck or ends with a constraint violated, \
+    and waits can have any positive length. The module has an example. Activations may be \
+    contingent, and waits on such links count; the source's algorithm, read literally, activates \
+    waits only when an executable time-point is executed. Dispatchability for known durations is \
+    that of Morris (2016). Success includes waits on contingent time-points. No running-time \
+    claim, and nothing about making a network dispatchable."
 
 register_result "morris-stnu-dispatchable-controllable" where
   title := "A dispatchable simple temporal network with uncertainty is dynamically controllable \

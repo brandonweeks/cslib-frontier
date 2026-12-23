@@ -181,7 +181,7 @@ variable [AddCommMonoid G] [LinearOrder G] {D : V → V → WithTop G} {s : V �
 /-- Executing `a` next, at a time `e` that meets all deadlines, turns an execution sequence into a
 dispatch sequence. -/
 theorem IsExecution.concat [DecidableEq V] [IsOrderedAddMonoid G] (h : IsExecution D s l) {a : V}
-    (ha : a ∉ l) (hpred : ∀ j, D a j < 0 → j ∈ l) (haa : 0 ≤ D a a) {e : G}
+    (ha : a ∉ l) (hpred : ∀ j, D a j < 0 → j ∈ l) {e : G}
     (hnow : ∀ i ∈ l, s i ≤ e) (hout : ∀ j ∈ l, (s j : WithTop G) ≤ e + D a j)
     (hin : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (e : WithTop G) ≤ s i + D i x) :
     IsDispatch D (Function.update s a e) (l ++ [a]) := by
@@ -205,7 +205,7 @@ theorem IsExecution.concat [DecidableEq V] [IsOrderedAddMonoid G] (h : IsExecuti
     · rw [List.mem_singleton.mp hi, hs j hj, hse]
       exact hout j hj
     · rw [List.mem_singleton.mp hi, List.mem_singleton.mp hj]
-      exact le_add_of_nonneg_right haa
+      exact le_add_of_nonneg_right (not_lt.mp fun h => ha (hpred a h))
   · intro i hi j hij
     rcases List.mem_append.mp hi with hi | hi
     · exact List.mem_append_left _ (h.mem_of_neg i hi j hij)
@@ -237,7 +237,6 @@ theorem IsDispatch.of_concat {a : V} (h : IsDispatch D s (l ++ [a])) : IsDispatc
 /-- In a dispatchable network it does no harm to wait: a dispatch sequence can be completed from any
 time `t` on that is not past the deadline of an enabled time-point. -/
 theorem IsDispatchable.exists_isExecution_ge (hD : IsDispatchable D) (h : IsDispatch D s l) {t : G}
-    (hnow : ∀ i ∈ l, s i ≤ t)
     (ht : ∀ x ∉ l, (∀ j, D x j < 0 → j ∈ l) → ∀ i ∈ l, (t : WithTop G) ≤ s i + D i x) :
     ∃ s' r, (∀ i ∈ l, s' i = s i) ∧ IsExecution D s' (l ++ r) ∧ (∀ v, v ∈ l ++ r) ∧
       ∀ v ∈ r, t ≤ s' v := by
@@ -256,7 +255,7 @@ theorem IsDispatchable.exists_isExecution_ge (hD : IsDispatchable D) (h : IsDisp
     he.le_add i (hall i) k (hall k)
   have h₁ := h.toIsExecution.concat hjl (fun p hp => (List.mem_append.mp (hall p)).resolve_right
       fun hpr => (nonneg_of_coe_le_coe_add (hle j p) (hfirst p hpr)).not_gt hp)
-    (nonneg_of_coe_le_coe_add (hle j j) le_rfl) hnow
+    (fun i hi => hs' i hi ▸ (hm.2.2 i hi j (by simp)).trans (not_le.mp hj).le)
     (fun i hi => hs' i hi ▸ (hle j i).trans
       (add_le_add_left (by exact_mod_cast (not_le.mp hj).le) _)) ht
   obtain ⟨s₂, r₂, hs₂, he₂, hall₂⟩ := hD _ _ h₁
@@ -493,7 +492,6 @@ private theorem exists_concat [Finite V] (hd : IsDist D d) (hv : ∀ i j, d i j 
     (h : IsDispatch D s l) {v : V} (hvl : v ∉ l) :
     ∃ s' a, (∀ i ∈ l, s' i = s i) ∧ IsDispatch D s' (l ++ [a]) := by
   classical
-  have haa : ∀ i, 0 ≤ D i i := fun i => hd.self i ▸ hd.le i i
   have hready : {x | x ∉ l ∧ ∀ j, D x j < 0 → j ∈ l}.Nonempty := by
     obtain ⟨x, hx, hmin⟩ := Set.exists_min_image {x | x ∉ l} π (Set.toFinite _) ⟨v, hvl⟩
     refine ⟨x, hx, fun j hj => by_contra fun hjl => ?_⟩
@@ -507,11 +505,11 @@ private theorem exists_concat [Finite V] (hd : IsDist D d) (hv : ∀ i j, d i j 
     fun {a} _ ha i hi => Function.update_of_ne (fun h : i = a => ha (h ▸ hi)) _ _
   rcases List.eq_nil_or_concat' l with rfl | ⟨l', b, rfl⟩
   · obtain ⟨a, ha, hen⟩ := hready
-    exact ⟨_, a, hup ha, h.concat ha hen (haa a) (e := 0) (by simp) (by simp) (by simp)⟩
+    exact ⟨_, a, hup ha, h.concat ha hen (e := 0) (by simp) (by simp) (by simp)⟩
   · have key := fun x hx y => timeOrNow_le_add hd hv h (x := x) hx y
     choose e hnow hout hleast using fun x => exists_earliest (s b) s (D x) (l' ++ [b])
     obtain ⟨a, ⟨ha, hen⟩, hmin⟩ := Set.exists_min_image _ e (Set.toFinite _) hready
-    refine ⟨_, a, hup ha, h.concat ha hen (haa a) (e := e a) (fun i hi => ?_) (hout a) ?_⟩
+    refine ⟨_, a, hup ha, h.concat ha hen (e := e a) (fun i hi => ?_) (hout a) ?_⟩
     · refine le_trans ?_ (hnow a)
       simpa [timeOrNow, hi] using timeOrNow_le h.toIsExecution i
     · intro x hx hxen i hi
