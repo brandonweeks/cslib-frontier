@@ -19,6 +19,12 @@ import Mathlib.Tactic.NormNum
 # Pseudorandom Generator Tests (CTR-DRBG, LFSR, Linear Congruential)
 
 Consolidated executable and algebraic tests for CTR-DRBG, LFSRs, and LCGs.
+
+The LFSR as a linear recurrence: [StinsonPaterson2019], Example 2.8 (pp. 36–37), the register of
+`z (i + 4) = z i + z (i + 1)` over `𝔽₂` started from `(1, 0, 0, 0)`, puts out `100010011010111`
+and first returns to its start after `15 = 2 ^ 4 − 1` clocks, so the bound of
+`Cslib.Crypto.PRG.LFSR.periodic_bit` is reached; and without its hypothesis on the oldest tap,
+`periodic_bit` fails.
 -/
 
 set_option linter.privateModule false
@@ -503,3 +509,35 @@ example : ComputableInPolyTime
 end CslibFrontierTests.Crypto.LinearCongruential
 
 end
+
+namespace CslibFrontierTests.Crypto.LFSRRecurrence
+
+open Cslib.Crypto.PRG.LFSR
+
+/-- The taps of [StinsonPaterson2019], Example 2.8: `z (i + 4) = z i + z (i + 1)`. -/
+private def exampleTaps : List Bool := [true, true, false, false]
+
+/-- The initialization vector `(1, 0, 0, 0)` of Example 2.8. -/
+private def exampleSeed : List Bool := [true, false, false, false]
+
+/-- The first 15 output bits are the book's `100010011010111`. -/
+example : output exampleTaps 15 exampleSeed =
+    [true, false, false, false, true, false, false, true, true, false, true, false, true, true,
+      true] := by
+  decide
+
+/-- The register first returns to its start after `15 = 2 ^ 4 − 1` clocks, so the bound of
+`periodic_bit` is reached. -/
+example : (step exampleTaps)^[15] exampleSeed = exampleSeed ∧
+    ∀ k ∈ Finset.Ioo 0 15, (step exampleTaps)^[k] exampleSeed ≠ exampleSeed := by
+  decide
+
+/-- With the tap of the oldest bit clear, `z (i + 2) = z (i + 1)` started from `(1, 0)` puts out
+a `1` and then only `0`s: the register never returns to its start, so `periodic_bit` needs the
+tap. The first clock already reaches `(0, 0)`, which the register then never leaves. -/
+example : bit [false, true] [true, false] 0 = true ∧
+    step [false, true] [true, false] = [false, false] ∧
+    step [false, true] [false, false] = [false, false] := by
+  decide
+
+end CslibFrontierTests.Crypto.LFSRRecurrence
