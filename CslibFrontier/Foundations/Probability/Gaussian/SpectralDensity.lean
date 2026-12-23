@@ -314,7 +314,7 @@ private theorem exists_path (h₀ : ∀ f, 0 ≤ S f) (he : S.Even) (hi : Integr
 
 /-- **Existence of Gaussian processes with a given power spectral density.** Every nonnegative, even
 and integrable function is the power spectral density of a jointly measurable centered Gaussian
-process. -/
+process. Such a process is stationary in law, which is not stated here. -/
 theorem exists_hasPowerSpectralDensity (h₀ : ∀ f, 0 ≤ S f) (he : S.Even) (hi : Integrable S) :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (X : ℝ → Ω → ℝ),
       IsGaussianProcess X P ∧ Measurable (uncurry X) ∧ (∀ t, ∫ ω, X t ω ∂P = 0) ∧

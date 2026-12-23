@@ -17,9 +17,9 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 # White Gaussian noise
 
 The noise in a receiver is often modelled as a stationary Gaussian process whose power spectral
-density is constant. No process has a constant density at all frequencies, because the density is
-integrable. So white noise is defined here with respect to a bandwidth `W`, as in the source: the
-density is `N₀ / 2` at the frequencies up to `W`, and it is not specified above `W`.
+density is constant. No process has a nonzero constant density at all frequencies, because the
+density is integrable. So white noise is defined here with respect to a bandwidth `W`, as in the
+source: the density is `N₀ / 2` at the frequencies up to `W`, and it is not specified above `W`.
 
 A receiver only sees integrals of the noise against signals. For signals that are bandlimited to
 `W`, these integrals are jointly Gaussian, and their covariances are `N₀ / 2` times the inner
@@ -45,8 +45,9 @@ products of the signals. So the noise at the output of a filter has the power th
 
 ## Implementation notes
 
-`IsWhiteNoise` does not ask for stationarity in law, which follows: the process is Gaussian and
-centered, and its covariances depend only on the time difference.
+`IsWhiteNoise` does not ask for stationarity in law. This follows from the other conditions, because
+the process is Gaussian and centered and its covariances depend only on the time difference, but it
+is not proved here.
 
 ## References
 

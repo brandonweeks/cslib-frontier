@@ -210,7 +210,8 @@ end
 
 /-- **Integrals of a Gaussian process are jointly Gaussian.** The values of a jointly measurable
 Gaussian process with bounded second moments, together with its integrals against integrable
-weights, form a Gaussian process. -/
+weights, form a Gaussian process. The bound is a sufficient condition for the integrals to be square
+integrable. -/
 theorem IsGaussianProcess.sumElim_integral [SFinite μ] (hX : IsGaussianProcess X P)
     (hm : Measurable (uncurry X)) (hC : ∀ t, ∫ ω, X t ω ^ 2 ∂P ≤ C) {s : ι → T → ℝ}
     (hs : ∀ i, Integrable (s i) μ) :
