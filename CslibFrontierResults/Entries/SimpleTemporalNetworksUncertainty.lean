@@ -13,6 +13,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Checker
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Controllability
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.Dispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.DispatchableForm
+import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.ExtremeDurations
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.InstantaneousReaction
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
@@ -392,3 +393,29 @@ register_result "morris-stnu-dispatchable-form" where
     strategies is not stated in the source. The bounds of a link may be equal. Dispatchability \
     for known durations is that of Morris (2016). No running-time claim, and the result need not \
     be minimal."
+
+register_result "cairo-rizzi-stnu-extreme-durations" where
+  title := "Dynamic controllability does not change if durations can only be least or greatest \
+    (Cairo and Rizzi 2017)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := CairoRizzi2017,
+      theorem := "Corollary 14, second half; Definition 2; Lemma 6 (background)",
+      locator := "Section 5, p. 8:13; Section 4, pp. 8:8-8:9; Section 2, p. 8:5" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllableOn_iff
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.STNU.isDynamicallyControllableOn_extremes_iff
+  ]
+  review := .recorded
+  scope := "Well-formed networks with finitely many time-points, times in any linearly ordered \
+    commutative group (the source uses the reals), and delayed or instantaneous reaction (the \
+    source has delayed reaction only). The durations are known to form a situation in a set that \
+    is extremal-closed in the sense of Definition 2 and not empty, as in Section 2 of the \
+    source. No time horizon is needed, where Theorem 12 of the source assumes one. Corollary 14 \
+    itself is about least and greatest durations only, and that is the corollary here; the \
+    theorem is for every such set, as Lemma 6 of the source. The first half of Corollary 14, on \
+    revealing a duration early, is not stated. The proof uses the edge-generation rules and \
+    semi-reducible negative loops instead of the source's rules and its late strategy."
