@@ -45,7 +45,8 @@ leaves in the phase of the output.
 * [J. P. Havlicek, *AM-FM Image Models*][Havlicek1996], Section 3.8.1 (pp. 97-99): Lemma 3.2 and
   Theorem 3.3 (p. 99), proved in Appendices D and E (pp. 328-332). The dissertation measures
   frequency as the angle `2 π φ'` and takes a nonnegative envelope; here the envelope may be
-  complex. Its bounds use the supremum of the envelope where these use the value at the instant. It
+  complex. Its bounds use the supremum of the envelope where these use the value at the instant. The
+  integrals in its Lemma 3.2 have the wrong sign for negative delays, which is corrected here. It
   credits the bounds to Bovik et al.
 
 The bound for Lipschitz modulations and the bound on the phase are original to this library.
@@ -147,10 +148,17 @@ private theorem abs_tangent_le_of_lipschitz (hφ : ∀ t, HasDerivAt φ (φ' t) 
 /-- **The quasi-eigenfunction approximation, local bound.** At sample `k` the output of the filter
 `g` differs from the input times the frequency response at the instantaneous frequency by at most
 the variation of the envelope and of the frequency between `k - n` and `k`, summed over the delays
-`n` with weights `‖g n‖`. The source's conditions imply that this sum converges and
-that `g` is summable. The latter is not needed: when the terms of the frequency response
-are not summable and the input is not zero at `k`, those of the output are not either, and both sums
-are zero. -/
+`n` with weights `‖g n‖`.
+
+This corrects Lemma 3.2 of the source, which prints the integrals from `k - n` to `k` without
+absolute values, also for `n < 0`. With signed integrals those terms are negative, and the printed
+bound fails: for `k = 0`, a filter whose only tap is `g (-1) = 1`, envelope `1 + arctan t` and
+constant phase, the error is `π / 4` and the printed bound is `-π / 4`. Here each integral is over
+the interval between `k - n` and `k`, whatever the sign of `n`.
+
+The source's conditions imply that the sum converges and that `g` is summable. The latter is not
+needed: when the terms of the frequency response are not summable and the input is not zero at `k`,
+those of the output are not either, and both sums are zero. -/
 theorem norm_convolution_modulated_sub_le (ha : ∀ t, HasDerivAt a (a' t) t)
     (hφ : ∀ t, HasDerivAt φ (φ' t) t) (hφ' : ∀ t, HasDerivAt φ' (φ'' t) t)
     (hai : ∀ s t, IntervalIntegrable a' volume s t)

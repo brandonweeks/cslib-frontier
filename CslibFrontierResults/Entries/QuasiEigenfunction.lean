@@ -42,7 +42,12 @@ register_result "quasi-eigenfunction-approximation" where
     phase, and its instantaneous frequency is the derivative of the phase. The theorems bound the \
     distance between the output at a sample and the input times the frequency response at the \
     instantaneous frequency. The first is Lemma 3.2: it assumes that the error sum is summable, \
-    which the source's conditions imply. The second is Theorem 3.3, with the same constant. In \
+    which the source's conditions imply. It corrects the source, which prints the integrals from \
+    k - n to k without absolute values, also for negative delays n. With signed integrals the \
+    printed bound can be negative and fail: for k = 0, the single tap g(-1) = 1, envelope \
+    1 + arctan t and constant phase, the error is pi/4 and the printed bound is -pi/4. Here each \
+    integral is over the interval between k - n and k. The second is Theorem 3.3, with the same \
+    constant; it is not affected. In \
     both the envelope may be complex and need not be bounded, and its value at the sample \
     replaces its supremum. The source credits the bounds to Bovik et al. Its multidimensional \
     approximations are not included. Page numbers are those of the PDF on the author's site, a \
