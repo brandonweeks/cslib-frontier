@@ -148,14 +148,17 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
     Claude (Opus 5.6), 2026-12-23, at commit 465f23b4de1a32029f3780cfb7962185f5d4bf92, recorded on \
     #21449 (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003059985). \
     It read a scan of all of the source, and Morris (2016), pp. 244-249, and worked the examples \
-    by hand. It did not check the proofs."
+    by hand. It did not check the proofs. The later changes to the definition of domination and \
+    to the assumptions were checked by another such agent at commit \
+    bd4dd6022625a478c27748889f311710b67bfef5 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003823727)."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source uses the reals and a connected network). No two \
     time-points may be at a fixed distance from each other, so tasks of fixed duration are not \
-    covered. The source has no such condition; Morris (2016), p. 246, notes that its algorithm can \
-    then give a network that is not equivalent, and the module has examples. Only the lower bound \
-    allows fixed distances. It needs a nontrivial G. That the schedules stay the same \
-    also holds in cancellative monoids. Dispatchability is that of Morris (2016), not \
-    the controller of the source, and domination is the triangle rule of Theorem 3, not Definition \
-    1; that they agree is not proved. Theorems 2 and 4 are not stated separately. The proof uses \
-    vee-paths. No running-time claim."
+    covered. The source has no such condition; Morris (2016), p. 246, notes that its algorithm \
+    can then give a network that is not equivalent, and the module has examples. Only the \
+    lower bound allows fixed distances. It needs a nontrivial G. That the schedules stay the \
+    same also holds in linearly ordered cancellative commutative monoids. Dispatchability is \
+    that of Morris (2016), not the controller of the source, and domination is the triangle \
+    rule of Theorem 3, not Definition 1; that they agree is not proved. Theorems 2 and 4 are \
+    not stated separately. The proof uses vee-paths. No running-time claim."

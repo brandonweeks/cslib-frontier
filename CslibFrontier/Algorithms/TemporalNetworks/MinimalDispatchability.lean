@@ -76,7 +76,8 @@ network has the entry `D i j`, or `k` dominates it. For a nonnegative entry, loo
 * The source's algorithm marks edges of the closed matrix, with a choice where two dominate each
   other, and then deletes the marked ones. `removeDominated` has no such choice. It can be computed,
   and there is no claim about its running time.
-* The source assumes a connected network (p. 445). Here the network need not be connected.
+* The source assumes a connected network (p. 445). Here the network need not be connected, and
+  entries of the closed matrix may be `⊤`.
 
 ## Main definitions
 
