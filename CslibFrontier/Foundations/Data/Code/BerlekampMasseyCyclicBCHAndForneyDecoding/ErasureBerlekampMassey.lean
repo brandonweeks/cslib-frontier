@@ -118,7 +118,7 @@ private theorem step_ofState (Γ S : F[X]) (s m : ℕ) (st : BMState F)
     simp [ofState, hz]
   have hnext : nextCfg.connectionPoly = st.cur.connectionPoly -
       C scale * (X ^ st.shift * st.prev.connectionPoly) := by
-    rw [← connectionPoly_bmStep st seq m hbal]
+    rw [← connectionPoly_bmStep st seq m hbal.le]
     unfold bmStep
     rw [ite_eq_right hz]
     dsimp only

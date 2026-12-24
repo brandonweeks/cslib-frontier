@@ -626,7 +626,7 @@ open Polynomial in
 /-- A Berlekamp–Massey step subtracts a multiple of the shifted reference polynomial from the
 connection polynomial. The multiple is zero when the discrepancy is. -/
 theorem connectionPoly_bmStep [DecidableEq F] (st : BMState F) (s : ℕ → F) (m : ℕ)
-    (hbal : st.cur.len + st.prev.len + st.shift = m + 1) :
+    (hbal : st.cur.len + st.prev.len + st.shift ≤ m + 1) :
     (bmStep st s m).cur.connectionPoly = st.cur.connectionPoly -
       C (lfsrDiscrepancy st.cur s m * st.prevDisc⁻¹) *
         (X ^ st.shift * st.prev.connectionPoly) := by

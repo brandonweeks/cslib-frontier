@@ -34,15 +34,16 @@ register_result "binary-berlekamp-massey" where
     Cslib.Code.BerlekampMasseyBCHForney.binaryBerlekampMasseyRun_eq_locator
   ]
   review := .agentReviewed
-  reviewNote := "Independent non-author agent fable-reviewer-68 (Claude Fable 5.2, authoring \
+  reviewNote := "Independent non-author agent fable-reviewer-69 (Claude Fable 5.2, authoring \
     fleet, not human review) checked the three statements at \
-    1b42a6cbb0ea03c7fc623b66f7efaff1c2cd6eba on 2026-12-23. Read: Berlekamp, Algebraic Coding \
-    Theory, McGraw-Hill 1968, p. 184 (Algorithm 7.4) and pp. 192-194 (Lemma 7.61, Theorems 7.62 \
-    and 7.63, Algorithm 7.64), as page images; Blahut, Algebraic Codes for Data Transmission, \
-    CUP 2003, pp. 191-193 (Theorem 7.3.1 and its proof, Table 7.1, the combined iteration). \
-    Library step m, counted from zero, is Berlekamp's step m and Blahut's iteration m + 1. The \
-    deviations are in the scope; those about Blahut's Theorem 7.3.1 and about the length test \
-    come from this check. Not checked: a formal equivalence with Algorithm 7.64 or with \
+    472384a435566949362efb302544a95a6f1e5e47 on 2026-12-23. Since then only the hypothesis on \
+    the syndromes in the corollary has changed: it no longer includes the last one. Read, as \
+    page images: Berlekamp, Algebraic Coding Theory, McGraw-Hill 1968, p. 184 (Algorithm 7.4) \
+    and pp. 192-194 (Lemma 7.61, Theorems 7.62 and 7.63, Algorithm 7.64); Blahut, Algebraic \
+    Codes for Data Transmission, CUP 2003, pp. 191-193 (Theorem 7.3.1 and its proof, Table 7.1, \
+    the combined iteration). Library step m, counted from zero, is Berlekamp's step m and \
+    Blahut's iteration m + 1. fable-reviewer-68 (same model, separate context) made the same \
+    check on an earlier version. Not checked: a formal equivalence with Algorithm 7.64 or with \
     Blahut's combined iteration as printed."
   scope := "For a sequence S_1, S_2, ... over a field of characteristic 2 with S_2j = S_j^2 for \
     the terms read, every step of the Berlekamp-Massey algorithm that reads some S_2j has \
@@ -55,7 +56,8 @@ register_result "binary-berlekamp-massey" where
     polynomial, which Theorem 7.63 (not included) identifies with the length; the library tests \
     the stored length. Blahut derives the conclusion from Theorem 7.3.1, which is about a \
     connection polynomial of degree nu whose recurrence also holds at index nu, with a term S_0 \
-    before the start of the sequence; as printed, its sums end at n - 1 instead of nu. The \
-    proof here does not use it. As a corollary, for a binary received word at distance at most \
-    t from a word whose syndromes S_1, ..., S_2t are zero, t steps give the number of errors \
-    and the error locator. An operation count is not included."
+    before the start of the sequence; as printed, the sum for the next term S_2nu and the sums \
+    in the proof end at n - 1 instead of nu. The proof here does not use it. As a corollary, \
+    for a binary received word at distance at most t from a word whose syndromes S_1, ..., S_2t \
+    are zero, t steps give the number of errors and the error locator without using S_2t. An \
+    operation count is not included."

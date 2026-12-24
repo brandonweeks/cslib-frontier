@@ -206,9 +206,9 @@ private theorem EvenInv.step_cur {s : ℕ → F} {m : ℕ} {st : BMState F} (h :
     ∀ i ≤ m + 1, Odd i →
       coeff i (((bmStep st s m).cur.connectionPoly : F⟦X⟧) * genSeries s) = 0 := by
   intro i hi hodd
-  rw [connectionPoly_bmStep st s m hbal, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_mul,
-    Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X, sub_mul, mul_assoc, map_sub,
-    coeff_C_mul]
+  rw [connectionPoly_bmStep st s m hbal.le, Polynomial.coe_sub, Polynomial.coe_mul,
+    Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X, sub_mul,
+    mul_assoc, map_sub, coeff_C_mul]
   obtain hi | rfl := Nat.lt_or_eq_of_le hi
   · rw [h.cur i (by omega) hodd, h.prev i (by omega) hodd, mul_zero, sub_zero]
   · rw [coeff_connectionPoly_mul _ s hlen, h.disc, mul_assoc, inv_mul_cancel₀ h.disc_ne, mul_one,
@@ -302,25 +302,40 @@ theorem binaryBerlekampMasseyRun_eq [CharP F 2] {s : ℕ → F} {k : ℕ}
     exact (bmStep_of_eq_zero (lfsrDiscrepancy_berlekampMasseyLFSR_odd
       fun j hj => hs j (by omega))).symm
 
+/-- The first `k` steps of the shortened algorithm depend only on the terms below `2 * k - 1`. -/
+private theorem binaryBerlekampMasseyRun_congr {s s' : ℕ → F} {k : ℕ}
+    (h : ∀ j < 2 * k - 1, s j = s' j) :
+    binaryBerlekampMasseyRun s k = binaryBerlekampMasseyRun s' k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [binaryBerlekampMasseyRun, binaryBerlekampMasseyRun, ih fun j hj => h j (by omega)]
+    have hd : lfsrDiscrepancy (binaryBerlekampMasseyRun s' k).cur s (2 * k) =
+        lfsrDiscrepancy (binaryBerlekampMasseyRun s' k).cur s' (2 * k) :=
+      Finset.sum_congr rfl fun j _ => by rw [h _ (by omega)]
+    simp only [bmStep, hd]
+
 /-- **Binary BCH decoding needs only every second step**: if a received binary word `c + e` differs
 from a word `c` with `2 * t` zero syndromes, starting at the exponent 1, in at most `t` places, then
 `t` steps of the shortened algorithm on its syndromes give the number of errors and the error
-locator polynomial. The last syndrome, `syn (2 * t - 1)`, is never read. -/
+locator polynomial. The last syndrome, number `2 * t`, is not used. -/
 theorem binaryBerlekampMasseyRun_eq_locator [CharP F 2] {n : ℕ} (loc : Fin n → F)
     (hloc_ne : ∀ i, loc i ≠ 0) (hloc_inj : Function.Injective loc) (t : ℕ) {c e : Fin n → F}
     (hc : IsAlternantBCHWord loc 1 t c) (he : cyclicWordWeight e ≤ t)
     (hbin : ∀ i, (c + e) i ^ 2 = (c + e) i) {syn : ℕ → F}
-    (hsyn : ∀ j < 2 * t, syn j = ∑ i, (c + e) i * loc i ^ (1 + j)) :
+    (hsyn : ∀ j < 2 * t - 1, syn j = ∑ i, (c + e) i * loc i ^ (1 + j)) :
     let R := (binaryBerlekampMasseyRun syn t).cur
     R.len = cyclicWordWeight e ∧ R.connectionPoly = bchErrorLocator loc e := by
-  have hrel : ∀ j < t, syn (2 * j + 1) = syn j ^ 2 := fun j hj => by
-    rw [hsyn _ (by omega), hsyn _ (by omega), CharTwo.sum_sq]
+  rw [binaryBerlekampMasseyRun_congr hsyn]
+  have hrel : ∀ j < t, (∑ i, (c + e) i * loc i ^ (1 + (2 * j + 1))) =
+      (∑ i, (c + e) i * loc i ^ (1 + j)) ^ 2 := fun j _ => by
+    rw [CharTwo.sum_sq]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [mul_pow, hbin, ← pow_mul]
     ring
   rw [binaryBerlekampMasseyRun_eq hrel]
   obtain ⟨h1, h2, -⟩ :=
-    berlekampMassey_eq_locator_evaluator loc hloc_ne hloc_inj 1 t hc he hsyn
+    berlekampMassey_eq_locator_evaluator loc hloc_ne hloc_inj 1 t hc he fun _ _ => rfl
   exact ⟨h1, h2⟩
 
 end Cslib.Code.BerlekampMasseyBCHForney
