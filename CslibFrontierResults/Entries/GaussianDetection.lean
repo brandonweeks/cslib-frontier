@@ -40,11 +40,12 @@ register_result "gaussian-detection-error-probability" where
   review := .agentReviewed
   reviewNote := "Independent non-author agent fable-reviewer-93 (Claude Fable 5.2, authoring \
     fleet, not human review) checked the statements at 27232a9c2ad23649cc6ed19031ee2dd7b7b8a170 \
-    on 2026-12-24 against the second edition (Cambridge University Press), pp. 428-430 and \
-    458-464, with the setup lines on pp. 424 and 441, read as extracted text, with pp. 461-463 \
-    also viewed as page images. Accepted deviations: deterministic tie-breaking, priors that \
-    need not sum to one, any nonzero σ for the optimal decoder and any σ for nearest-neighbor \
-    decoders, and conditional bounds without positive priors or a measurable decoder. See \
+    on 2026-12-24, which are the same at 08420b0c10ddaf3cd6d0b540372704560198c7b4, against the \
+    second edition (Cambridge University Press), pp. 428-430 and 458-464, with the setup lines \
+    on pp. 424 and 441, read as extracted text, with pp. 461-463 also viewed as page images. \
+    Accepted deviations: deterministic tie-breaking, priors that need not sum to one, any \
+    nonzero σ for the optimal decoder and any σ for nearest-neighbor decoders, and conditional \
+    bounds without positive priors or a measurable decoder. See \
     https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044512950. The \
     page numbers are those of the published edition. An agent outside the authoring fleet, \
     codex-sweep-gaussian-22079, also checked them, at 1e6447364466fe998c74ea41f5556606002d0061, \
@@ -57,7 +58,9 @@ register_result "gaussian-detection-error-probability" where
     le_bayesRisk_gaussianObservation at 7d74b739155cc7651fade5840cce3af0fe6c7ae3 on 2026-12-24, \
     relying on its earlier reading of pp. 428-429 and 461-464: each hypothesis that two vectors \
     differ is that of Lemma 20.14.1 for the pair compared. Further accepted deviation: countably \
-    many messages in the lower bound for one message."
+    many messages in the lower bound for one message. After that the bounds for one message were \
+    changed to ask only that the decoder never picks a message with a smaller score than one \
+    given message."
   scope := "For finitely many messages with positive finite prior weights, and vectors in a \
     finite-dimensional real inner product space, in Gaussian noise of standard deviation |σ| in \
     every direction, where σ ≠ 0 for the optimal decoder, σ is any real number for \
@@ -77,6 +80,8 @@ register_result "gaussian-detection-error-probability" where
     probability is exactly that of (20.98); its two conditional equalities are not stated. Each \
     lower bound asks only that the two vectors it compares are different, and for one sent \
     message it also holds for countably many messages. The upper bound for one message asks only \
-    that its vector differs from the others. The conditional bounds do not assume positive \
-    finite prior weights or a measurable decoder; a message whose weight is zero or infinite \
-    then has the score term log 0 = 0."
+    that its vector differs from the others. The conditional bounds hold for every decoder that \
+    never picks a message with a smaller score than the compared message, for a lower bound, or \
+    than the sent message, for the upper bound. They do not assume positive finite prior weights \
+    or a measurable decoder; a message whose weight is zero or infinite then has the score term \
+    log 0 = 0."
