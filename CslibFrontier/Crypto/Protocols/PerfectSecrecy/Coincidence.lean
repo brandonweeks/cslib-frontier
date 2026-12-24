@@ -458,9 +458,12 @@ theorem dvd_val_sub_iff {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
 /-- **The Kappa–Phi⁽ᵘ⁾ theorem, cyclically** [Bauer, §17.5.2, p. 327][Bauer2002]: when `u ∣ n`,
 the coincidences at the nonzero shifts that are multiples of `u` add up to the ordered pairs of
 equal letters within the columns of a depth of width `u`, that is, to the sum of the columns'
-`φ`. The mean of Kappa over those `n/u − 1` shifts is therefore this count over `n (n/u − 1)`;
-Bauer's normalization `u/(n(n−1))` of the sum of the columns' `φ` (his example's
-`12 · 190/(187 · 186)`) differs from it by the factor `(n − u)/(n − 1)`. -/
+`φ`. The mean of Kappa over those `n/u − 1` shifts is therefore this count over `n (n/u − 1)`.
+Bauer glosses `Phi⁽ᵘ⁾` as this mean, and his normalization `u/(n(n−1))` of the sum of the
+columns' `φ` differs from it by the factor `(n − u)/(n − 1)` (read literally, with the turns
+`u ρ` for `ρ < n` taken mod `n`, his sum differs by an added term instead). His example,
+`12 · 190/(187 · 186)`, has `12 ∤ 187`; its columns of 16 and 15 letters have `2730` ordered pairs,
+so the properly normalized value is `190/2730`. -/
 theorem sum_cyclicCoincidencesAt_dvd {u : ℕ} (hu : u ∣ n) (x : Fin n → α) :
     ∑ r ∈ univ.filter (fun r : Fin n => r ≠ 0 ∧ u ∣ (r : ℕ)), cyclicCoincidencesAt r x x =
       #{ij : Fin n × Fin n | ij.1 ≠ ij.2 ∧ (ij.1 : ℕ) % u = (ij.2 : ℕ) % u ∧ x ij.1 = x ij.2} := by
