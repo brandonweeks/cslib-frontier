@@ -37,7 +37,8 @@ register_result "passband-filtering" where
     7.6.14), p. 175 (Exercise 9.14), pp. 138-141 (section 7.7.3) and pp. 170-171 (complex \
     sampling). Accepted deviations: the spectral description of a passband signal, any sampling \
     period with W <= 1/T, any real carrier frequency, unconditional sums, and the conclusions \
-    of the proposition that are not stated."
+    of the proposition that are not stated. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21802#issuecomment-8025254549"
   scope := "The input x is the inverse Fourier transform of a square-integrable spectrum that \
     vanishes at almost every frequency f with | |f| - f0 | > W/2. The filter has the impulse \
     response h; if h is not integrable, the first two theorems only say 0 = 0. The first theorem \
