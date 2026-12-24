@@ -86,7 +86,8 @@ register_result "hunsberger-posenato-cstnu-propagation" where
     the one of completeness: here both directions go through the network in which \
     observations replace the durations. Times lie in a linearly ordered commutative group, which \
     is Archimedean for completeness, and end within a given horizon. The source uses the horizon \
-    M * n for n time-points, without a proof that it is enough for uncertain durations; here it \
-    is M * (n + m - 1) for m links. The program takes integers as bounds, and its answer also \
-    holds for integer multiples of one positive element. It uses all rules on all bounds in every \
-    round. No running-time claim."
+    M * n for n time-points and the largest absolute value M of a negative edge, which is at \
+    least every greatest duration, without a proof that it is enough for uncertain durations; \
+    here M * (n - 1) is proved to be enough, and the program uses it. The program takes integers \
+    as bounds, and its answer also holds for integer multiples of one positive element. It uses \
+    all rules on all bounds in every round. No running-time claim."
