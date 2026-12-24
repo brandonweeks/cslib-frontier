@@ -497,6 +497,14 @@ register_result "stnu-entry-removal" where
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.size_shrink_le,
     Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.worstDist_le_iff
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 489ece8dc98fa753c15117a81aea7a0bdd3e5320, \
+    recorded on #21731 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21731#issuecomment-8020537055). \
+    It read Definitions 1-11, Algorithms 1-3, Lemmas 1-3, Theorems 1-6 and Corollary 1 \
+    of the source, compared the statements and definitions with them, and recomputed the \
+    examples. It did not build the code or check the Lean proofs."
   scope := "Finitely many time-points and contingent links, positive least durations, distinct \
     contingent time-points for distinct links, and times in any linearly ordered commutative \
     group, nontrivial except in the corollary on the fewest entries. The list of entries has to \
