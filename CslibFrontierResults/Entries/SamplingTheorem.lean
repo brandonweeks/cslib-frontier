@@ -42,7 +42,8 @@ register_result "sampling-theorem" where
     Accepted deviations: unconditional sums, the band condition at almost every frequency and \
     with 1/(2T), the sign of the summation index, a square-integrable spectrum in the pointwise \
     theorem, and signals described by (8.18)-(8.20), whose equivalence with Definition 6.4.1 is \
-    not proved. The corollary was reviewed as an original statement, without a source."
+    not proved. The corollary was reviewed as an original statement, without a source. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21724#issuecomment-8020224886"
   scope := "The signal x is the inverse Fourier transform of a square-integrable complex \
     spectrum that vanishes at almost every frequency above 1/(2T), where T > 0 is the sampling \
     period; this is the source's description (8.18)-(8.20) of a signal of finite energy \
