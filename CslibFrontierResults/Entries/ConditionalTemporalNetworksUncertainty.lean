@@ -70,6 +70,13 @@ register_result "hunsberger-posenato-cstnu-propagation" where
     Cslib.Algorithms.TemporalNetworks.CSTNU.isControllableDirect_iff,
     Cslib.Algorithms.TemporalNetworks.CSTNU.isControllableDirect_iff_scale
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 5816a520261df0869f8d91a4251b65c3dc542b0f, \
+    recorded on #21753 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21753#issuecomment-8021766104). \
+    It compared the statements and definitions with the published paper and did not \
+    build the code."
   scope := "Networks with finitely many time-points, propositions and contingent links, labels \
     on constraints only (streamlined, Definition 4 of the source), and positive least durations. \
     Strategies have to order the observations in agreement with their times, which the source \
