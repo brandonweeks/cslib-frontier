@@ -44,7 +44,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E]
 
 /-- The observation of the vector `s m` in Gaussian noise. The noise has independent components of
-standard deviation `|σ|` in every orthonormal basis. -/
+standard deviation `|σ|` in every orthonormal basis. For `σ = 0` there is no noise. -/
 noncomputable def gaussianObservation (s : M → E) (σ : ℝ) : Kernel M E :=
   Kernel.ofFunOfCountable fun m => (stdGaussian E).map fun z => s m + σ • z
 
@@ -60,7 +60,8 @@ instance (s : M → E) (σ : ℝ) : IsMarkovKernel (gaussianObservation s σ) :=
 
 end
 
-/-- The coordinates of an observation in Gaussian noise are independent and normal. -/
+/-- The coordinates of an observation in Gaussian noise are independent and normal, with the
+coordinates of the vector as means and variance `σ ^ 2`. For `σ = 0` they are constant. -/
 theorem gaussianObservation_toLp_map_ofLp {ι : Type*} [Fintype ι] (s : M → ι → ℝ) (σ : ℝ) (m : M) :
     (gaussianObservation (fun m => WithLp.toLp 2 (s m)) σ m).map WithLp.ofLp =
       Measure.pi fun i => gaussianReal (s m i) (σ ^ 2).toNNReal := by
