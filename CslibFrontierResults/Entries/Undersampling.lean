@@ -41,7 +41,8 @@ register_result "undersampling-error" where
     (Definition 6.4.1 and Propositions 6.4.5-6.4.6). Accepted deviations: an integrable spectrum \
     with square-summable samples in place of finite energy and a bounded band, the sum over bands \
     in part (iii) written as one integral, the sign of the summation index, and unconditional \
-    sums. The corollaries were reviewed as original statements, without a source."
+    sums. The corollaries were reviewed as original statements, without a source. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21744#issuecomment-8021197878"
   scope := "The signal x is the inverse Fourier transform of an integrable complex spectrum X, \
     and T > 0 is the sampling period. The samples x(nT) are assumed to be square summable; this \
     is proved for a square-integrable X that vanishes at almost every frequency above some W, \
