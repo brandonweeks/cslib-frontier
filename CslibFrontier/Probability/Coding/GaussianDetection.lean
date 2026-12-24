@@ -74,7 +74,7 @@ optimal too is not proved here.
 * [A. Lapidoth, *A Foundation in Digital Communication*, second edition][Lapidoth2017],
   Section 20.14, Lemma 20.14.1, pp. 428-429 (its content is proved privately, not stated here), and
   (20.98), p. 430; Section 21.6, Proposition 21.6.1 (i) and (ii), pp. 460-461, and
-  (21.58)-(21.67), pp. 462-464;
+  (21.58)-(21.67), pp. 463-464;
   Section 26.5, Theorem 26.5.3, p. 631 (its rule, not its optimality), and Section 26.6, (26.44) and
   (26.48), pp. 633-634.
 -/
@@ -144,26 +144,28 @@ private theorem gaussianReal_real_Ici {δ : ℝ} (hδ : 0 < δ) (a : ℝ) :
 
 omit [MeasurableSpace M] [MeasurableSingletonClass M] in
 /-- **A lower bound for a decoder that compares scores.** Let the message be `m`, and let the
-decoder pick a message with the largest score `Z`. For another message `k` let the difference
+decoder never pick a message with a smaller score `Z` than another message `k`. Let the difference
 `Z k - Z m` have the normal law of mean `a - δ² / 2` and variance `δ²`. This gives a lower bound for
 the error probability. -/
 private theorem le_measureReal_error {P : Measure Ω} [IsProbabilityMeasure P] {Z : M → Ω → ℝ}
-    {g : Ω → M} (hg : ∀ ω k, Z k ω ≤ Z (g ω) ω) {k m : M} {a δ : ℝ} (hδ : 0 < δ)
+    {g : Ω → M} {k m : M} (hg : ∀ ω, Z k ω ≤ Z (g ω) ω) {a δ : ℝ} (hδ : 0 < δ)
     (hZ : HasLaw (fun ω => Z k ω - Z m ω) (gaussianReal (a - δ ^ 2 / 2) (δ ^ 2).toNNReal) P) :
     Φ (a / δ - δ / 2) ≤ P.real {ω | g ω ≠ m} := by
   rw [← (gaussianReal_real_Ici hδ a).2, ← hZ.map_eq,
     map_measureReal_apply_of_aemeasurable hZ.aemeasurable measurableSet_Ioi]
   refine measureReal_mono fun ω hω h => ?_
-  have := hg ω k
+  have := hg ω
   rw [h] at this
   exact absurd (mem_Ioi.1 hω) (by simpa using this)
 
 omit [MeasurableSpace M] [MeasurableSingletonClass M] in
-/-- **The union bound for a decoder that compares scores.** If the differences `Z k - Z m` have
-normal laws as in `le_measureReal_error` for every other message `k`, then the sum of the terms is
-an upper bound for the error probability. -/
+/-- **The union bound for a decoder that compares scores.** Let the decoder never pick a message
+with a smaller score than the message `m` that was sent. If the differences `Z k - Z m` have normal
+laws as in `le_measureReal_error` for every other message `k`, then the sum of the terms is an upper
+bound for the error probability. -/
 private theorem measureReal_error_le [Fintype M] [DecidableEq M] {P : Measure Ω}
-    [IsProbabilityMeasure P] {Z : M → Ω → ℝ} {g : Ω → M} (hg : ∀ ω k, Z k ω ≤ Z (g ω) ω) {m : M}
+    [IsProbabilityMeasure P] {Z : M → Ω → ℝ} {g : Ω → M} {m : M}
+    (hg : ∀ ω, Z m ω ≤ Z (g ω) ω)
     {a δ : M → ℝ} (hδ : ∀ k ≠ m, 0 < δ k)
     (hZ : ∀ k ≠ m, HasLaw (fun ω => Z k ω - Z m ω)
       (gaussianReal (a k - δ k ^ 2 / 2) (δ k ^ 2).toNNReal) P) :
@@ -171,7 +173,7 @@ private theorem measureReal_error_le [Fintype M] [DecidableEq M] {P : Measure Ω
   have hsub : {ω | g ω ≠ m} ⊆ ⋃ k ∈ Finset.univ.erase m, {ω | 0 ≤ Z k ω - Z m ω} := by
     intro ω hω
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_iUnion, exists_prop]
-    exact ⟨g ω, hω, sub_nonneg.2 (hg ω m)⟩
+    exact ⟨g ω, hω, sub_nonneg.2 (hg ω)⟩
   refine (measureReal_mono hsub (measure_ne_top _ _)).trans
     ((measureReal_biUnion_finset_le _ _).trans_eq ?_)
   refine Finset.sum_congr rfl fun k hk => ?_
@@ -326,26 +328,28 @@ theorem isBayesEstimator_of_norm_sub_le [Finite M] (hπ : ∀ m k, π {m} = π {
     gcongr
     exact h y m
 
-/-- **A lower bound in Gaussian noise.** For the decoder that picks a message with the largest
-score, let `δ` be the distance between the vectors of two messages over the standard deviation of
-the noise. If `m` was sent, then `Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the
-error probability, for every message `k` with another vector. The decoder need not be measurable;
-the probability is then an outer measure. A message whose prior weight is zero or infinite has the
-logarithm `0` in the scores and in the bound, because `Measure.real` is then zero and
-`Real.log 0 = 0`. -/
+/-- **A lower bound in Gaussian noise.** Let a decoder never pick a message with a smaller score
+than the message `k`, as is true for every `k` if it picks a message with the largest score. Let `δ`
+be the distance between the vectors of two messages over the standard deviation of the noise. If `m`
+was sent, then `Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the error probability if
+`k` has another vector. The decoder need not be measurable; the probability is then an outer
+measure. A message whose prior weight is zero or infinite has the logarithm `0` in the scores and in
+the bound, because `Measure.real` is then zero and `Real.log 0 = 0`. -/
 theorem le_gaussianObservation_error [Countable M] (hσ : 0 < σ) {g : E → M}
-    (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y) {k m : M}
+    {k m : M} (h : ∀ y, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y)
     (hs : s k ≠ s m) :
     Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
       ‖s k - s m‖ / σ / 2) ≤ (gaussianObservation s σ m).real {y | g y ≠ m} :=
   le_measureReal_error (Z := gaussianScore π s σ) h
     (div_pos (norm_pos_iff.2 (sub_ne_zero.2 hs)) hσ) (hasLaw_score_sub hσ)
 
-/-- **The union bound in Gaussian noise.** If `m` was sent and its vector differs from those of the
-other messages, then the sum over the other messages of the terms in `le_gaussianObservation_error`
-is an upper bound for the error probability. The same conventions apply. -/
+/-- **The union bound in Gaussian noise.** Let a decoder never pick a message with a smaller score
+than the message `m`, as is true if it picks a message with the largest score. If `m` was sent and
+its vector differs from those of the other messages, then the sum over the other messages of the
+terms in `le_gaussianObservation_error` is an upper bound for the error probability. The same
+conventions apply. -/
 theorem gaussianObservation_error_le [Fintype M] [DecidableEq M] (hσ : 0 < σ) {g : E → M}
-    (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y) {m : M}
+    {m : M} (h : ∀ y, gaussianScore π s σ m y ≤ gaussianScore π s σ (g y) y)
     (hs : ∀ k ≠ m, s k ≠ s m) :
     (gaussianObservation s σ m).real {y | g y ≠ m} ≤ ∑ k ∈ Finset.univ.erase m,
       Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
@@ -381,7 +385,7 @@ theorem bayesRisk_gaussianObservation_le [Fintype M] [DecidableEq M]
   obtain ⟨g, -, h, he⟩ := exists_bayesRisk_eq (s := s) hπ hσ
   rw [he]
   gcongr with m
-  exact gaussianObservation_error_le hσ h fun _ hk => hs.ne hk
+  exact gaussianObservation_error_le hσ (fun y => h y m) fun _ hk => hs.ne hk
 
 /-- **A lower bound for the smallest error probability** in Gaussian noise. It compares every
 message `m` with one message `r m` that has another vector. The best choice is the one with the
@@ -398,7 +402,7 @@ theorem le_bayesRisk_gaussianObservation [Fintype M]
   obtain ⟨g, -, h, he⟩ := exists_bayesRisk_eq (s := s) hπ hσ
   rw [he]
   gcongr with m
-  exact le_gaussianObservation_error hσ h (hs m)
+  exact le_gaussianObservation_error hσ (fun y => h y _) (hs m)
 
 /-- **Two equally likely messages.** The smallest error probability is `Φ (-d / (2 σ))`, where `d`
 is the distance between the two vectors. -/
@@ -509,16 +513,17 @@ private theorem sqrt_energy_pos (h₀ : 0 < N₀) {k m : M} (hk : IsBandlimited 
   positivity
 
 omit [MeasurableSingletonClass M] in
-/-- **A lower bound in white Gaussian noise.** A receiver picks a message with the largest
-correlation score. Let `δ² = 2 ∫ (s k - s m)² / N₀`. If `m` was sent, then
-`Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the error probability, for every message
-`k` with another signal. The receiver is deterministic and breaks ties by any choice, not uniformly
-at random as in the source. It need not be measurable; the probability is then an outer measure. A
-message whose prior weight is zero or infinite has the logarithm `0` in the scores and in the bound,
-because `Measure.real` is then zero and `Real.log 0 = 0`. -/
+/-- **A lower bound in white Gaussian noise.** Let a receiver never pick a message with a smaller
+correlation score than the message `k`, as is true for every `k` if it picks a message with the
+largest score. Let `δ² = 2 ∫ (s k - s m)² / N₀`. If `m` was sent, then
+`Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the error probability if `k` has another
+signal. The receiver is deterministic and breaks ties by any choice, not uniformly at random as in
+the source. It need not be measurable; the probability is then an outer measure. A message whose
+prior weight is zero or infinite has the logarithm `0` in the scores and in the bound, because
+`Measure.real` is then zero and `Real.log 0 = 0`. -/
 theorem _root_.Cslib.IsWhiteNoise.le_correlationScore_error (hN : IsWhiteNoise N N₀ W P)
-    (h₀ : 0 < N₀) {g : (ℝ → ℝ) → M}
-    (hg : ∀ y k, correlationScore π s N₀ k y ≤ correlationScore π s N₀ (g y) y) {k m : M}
+    (h₀ : 0 < N₀) {g : (ℝ → ℝ) → M} {k m : M}
+    (hg : ∀ y, correlationScore π s N₀ k y ≤ correlationScore π s N₀ (g y) y)
     (hk : IsBandlimited (s k) W) (hm : IsBandlimited (s m) W) (hs : s k ≠ s m) :
     Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) /
         √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) - √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) / 2) ≤
@@ -528,14 +533,16 @@ theorem _root_.Cslib.IsWhiteNoise.le_correlationScore_error (hN : IsWhiteNoise N
     (fun _ => hg _) (sqrt_energy_pos h₀ hk hm hs) (hasLaw_correlationScore_sub hN h₀ hk hm)
 
 omit [MeasurableSingletonClass M] in
-/-- **The union bound in white Gaussian noise.** If `m` was sent and its signal differs from those
-of the other messages, then the sum over the other messages of the terms in
-`Cslib.IsWhiteNoise.le_correlationScore_error` is an upper bound for the error probability. The same
-conventions apply. -/
+/-- **The union bound in white Gaussian noise.** Let a receiver never pick a message with a smaller
+correlation score than the message `m`, as is true if it picks a message with the largest score. If
+`m` was sent and its signal differs from those of the other messages, then the sum over the other
+messages of the terms in `Cslib.IsWhiteNoise.le_correlationScore_error` is an upper bound for the
+error probability. The same conventions apply. -/
 theorem _root_.Cslib.IsWhiteNoise.correlationScore_error_le [Fintype M] [DecidableEq M]
     (hN : IsWhiteNoise N N₀ W P) (h₀ : 0 < N₀) (hb : ∀ m, IsBandlimited (s m) W)
-    {g : (ℝ → ℝ) → M} (hg : ∀ y k, correlationScore π s N₀ k y ≤ correlationScore π s N₀ (g y) y)
-    {m : M} (hs : ∀ k ≠ m, s k ≠ s m) :
+    {g : (ℝ → ℝ) → M} {m : M}
+    (hg : ∀ y, correlationScore π s N₀ m y ≤ correlationScore π s N₀ (g y) y)
+    (hs : ∀ k ≠ m, s k ≠ s m) :
     P.real {ω | g (fun t => s m t + N t ω) ≠ m} ≤ ∑ k ∈ Finset.univ.erase m,
       Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) /
         √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) - √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) / 2) :=
