@@ -35,7 +35,9 @@ register_result "alternation-theorem" where
     statements at b0b451ff37bdf536666548175ad87a59ecdeea2c on 2026-12-24 against Oppenheim and \
     Schafer, Discrete-Time Signal Processing, 3rd ed., printed pp. 556-560 (the Alternation \
     Theorem is on pp. 557-558). Accepted deviations: at least r + 2 points in F, F compact, and \
-    the added existence of a best polynomial."
+    the added existence of a best polynomial. \
+    Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21842#issuecomment-8027745821"
   scope := "F is a compact set of real numbers with at least r + 2 points, and D and the positive \
     weight W are continuous on F. The first theorem is the Alternation Theorem of the source: a \
     polynomial P of degree at most r is the unique one with the least maximum of |W (D - P)| on \
