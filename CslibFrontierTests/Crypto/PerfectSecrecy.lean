@@ -522,10 +522,24 @@ example : collisionCount (![0, 0, 1, 1] : Fin 4 → ZMod 2) = 2 ∧
       ![0, 0, 1, 1] = 4 := by
   decide
 
-/-- The collision probability is `1/2` for the uniform distribution on two points (the reverse
-direction of `collisionProbability_eq_inv_card_iff`). -/
-example : collisionProbability (uniformOfFintype (ZMod 2)) = (Fintype.card (ZMod 2) : ℝ)⁻¹ :=
-  (collisionProbability_eq_inv_card_iff _).2 rfl
+/-- The collision probability of the uniform distribution on two points is `1/2`, computed from
+the definition. -/
+example : collisionProbability (uniformOfFintype (ZMod 2)) = 1 / 2 := by
+  rw [collisionProbability_eq_sum]
+  simp only [uniformOfFintype_apply, ZMod.card, ENNReal.toReal_inv,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  norm_num
+
+/-- A distribution with collision probability `1` is a point mass (the forward direction of
+`collisionProbability_eq_one_iff`), on a type that may be infinite. -/
+example (p : PMF ℕ) (h : collisionProbability p = 1) : ∃ a, p = _root_.PMF.pure a :=
+  (collisionProbability_eq_one_iff p).1 h
+
+/-- A uniform distribution on two points is not a point mass: its collision probability is not
+`1`. -/
+example : ¬∃ a, uniformOfFintype (ZMod 2) = _root_.PMF.pure a := by
+  rw [← collisionProbability_eq_one_iff, collisionProbability_uniform, ZMod.card]
+  norm_num
 
 /-! ### The affine cipher -/
 

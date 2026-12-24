@@ -62,8 +62,8 @@ divided by `n`, the Kappa of the two texts.
   its collisions, `∑ₐ nₐ (nₐ − 1)`.
 * `cyclicCoincidencesAt_vigenereWord_of_dvd`: when the period divides both the length and the turn,
   a Vigenère cryptogram has exactly the plaintext's cyclic coincidences.
-* `sum_cyclicCoincidencesAt_dvd`: the turns that are multiples of `u ∣ n` give the pairs of equal
-  letters within the columns of a depth of width `u`.
+* `sum_cyclicCoincidencesAt_dvd`: the nonzero turns that are multiples of `u ∣ n` give the ordered
+  pairs of distinct positions with equal letters within the columns of a depth of width `u`.
 * `expected_ioc_independentAlphabets`: an i.i.d. message enciphered by `p` independent uniformly
   random alphabets in turn has expected index of coincidence
   `(1/p)·(L − p)/(L − 1)·κₚ + ((p − 1)/p)·L/(L − 1)·κᵣ`.
@@ -416,7 +416,7 @@ theorem sum_cyclicCoincidencesAt (x y : Fin n → α) :
 
 omit [NeZero n] in
 /-- A word against itself: the pairs of equal letters are twice its collisions plus its length. -/
-theorem crossCollisionCount_self (x : Fin n → α) :
+private theorem crossCollisionCount_self (x : Fin n → α) :
     crossCollisionCount x x = 2 * collisionCount x + n := by
   have hswap : #{ij : Fin n × Fin n | ij.2 < ij.1 ∧ x ij.1 = x ij.2} = collisionCount x := by
     refine card_bij' (fun ij _ => ij.swap) (fun ij _ => ij.swap) ?_ ?_ ?_ ?_ <;>
@@ -537,46 +537,51 @@ theorem card_mul_card_apply_eq_apply {c c' : Fin p} (hc : c ≠ c') (a b : α) :
 
 variable {L : ℕ} [NeZero p]
 
-/-- **Expected coincidences under independent random alphabets, for one message**: averaged over
-the keys, an ordered pair of positions of the same column coincides exactly when the message's
-letters do, and a pair of different columns with probability `1/n`. -/
-private theorem card_mul_sum_card_coincident (m : Fin L → α) :
-    Fintype.card α * ∑ k : Fin p → Equiv.Perm α, #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
-        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} =
-      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * #{ij : Fin L × Fin L |
-        ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2} +
-        #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := by
-  have hij : ∀ ij : Fin L × Fin L, Fintype.card α * #{k : Fin p → Equiv.Perm α | ij.1 ≠ ij.2 ∧
-      k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} =
-      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * (if ij.1 ≠ ij.2 ∧
-        column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2 then 1 else 0) +
-        if column p ij.1 ≠ column p ij.2 then 1 else 0) := by
-    rintro ⟨i, j⟩
-    by_cases h1 : i = j
-    · subst h1; simp
-    by_cases hc : column p i = column p j
-    · simp only [h1, hc, ne_eq, not_false_eq_true, true_and, not_true_eq_false, ↓reduceIte,
-        add_zero]
-      by_cases hm : m i = m j <;> simp [hm, mul_comm]
-    · have : ∀ k : Fin p → Equiv.Perm α,
-          (i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j)) ↔
-            k (column p i) (m i) = k (column p j) (m j) := fun k => ⟨fun h => h.2, fun h => ⟨h1, h⟩⟩
-      simp only [this, hc, ne_eq, false_and, and_false, ↓reduceIte, mul_zero, zero_add,
-        not_false_eq_true, mul_one]
-      exact card_mul_card_apply_eq_apply hc _ _
-  calc Fintype.card α * ∑ k : Fin p → Equiv.Perm α, #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
-        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)}
-      = ∑ ij : Fin L × Fin L, Fintype.card α * #{k : Fin p → Equiv.Perm α | ij.1 ≠ ij.2 ∧
-        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} := by
-        simp only [card_filter, mul_sum]; rw [sum_comm]
-    _ = _ := by
-        rw [sum_congr rfl fun ij _ => hij ij, ← mul_sum, sum_add_distrib, ← mul_sum, card_filter,
-          card_filter]
-
 omit [DecidableEq α] in
 private theorem sum_prod_eq_one (q : α → ℝ) (hq : ∑ a, q a = 1) :
     ∑ m : Fin L → α, ∏ k, q (m k) = 1 := by
   rw [← Fintype.prod_sum (fun _ x => q x)]; simp [hq]
+
+/-- **One ordered pair of positions, averaged over the message and the keys**: `n` times its
+expected coincidence is `n ∑ₐ q(a)²` for distinct positions of one column, `1` for positions of
+different columns, and `0` for one position twice; each times the number of keys. -/
+private theorem card_mul_expected_pair (q : α → ℝ) (hq : ∑ a, q a = 1) (i j : Fin L) :
+    (Fintype.card α : ℝ) * ∑ m : Fin L → α, (∏ k, q (m k)) *
+        ∑ k : Fin p → Equiv.Perm α,
+          (if i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j) then 1 else 0) =
+      Fintype.card (Fin p → Equiv.Perm α) *
+        (Fintype.card α * (if i ≠ j ∧ column p i = column p j then 1 else 0) * ∑ a, q a ^ 2 +
+          if column p i ≠ column p j then 1 else 0) := by
+  by_cases hij : i = j
+  · subst hij; simp
+  by_cases hc : column p i = column p j
+  · have hin : ∀ m : Fin L → α, ∑ k : Fin p → Equiv.Perm α,
+        (if i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j) then (1 : ℝ) else 0) =
+          Fintype.card (Fin p → Equiv.Perm α) * (if m i = m j then 1 else 0) := fun m => by
+      have hk : ∀ k : Fin p → Equiv.Perm α,
+          (i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j)) ↔ m i = m j := fun k => by
+        rw [hc, (k (column p j)).injective.eq_iff]; exact ⟨fun h => h.2, fun h => ⟨hij, h⟩⟩
+      simp only [hk, sum_const, card_univ, nsmul_eq_mul, mul_ite, mul_one, mul_zero]
+    simp only [hin]
+    simp only [hc, hij, ne_eq, not_false_eq_true, and_self, ↓reduceIte, not_true_eq_false,
+      add_zero, mul_one]
+    rw [← sum_prod_mul_ite_eq q hq hij, mul_sum, mul_sum, mul_sum]
+    exact sum_congr rfl fun m _ => by ring
+  · have hk : ∀ m : Fin L → α, (Fintype.card α : ℝ) * ∑ k : Fin p → Equiv.Perm α,
+        (if i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j) then 1 else 0) =
+          Fintype.card (Fin p → Equiv.Perm α) := fun m => by
+      have h := card_mul_card_apply_eq_apply (p := p) hc (m i) (m j)
+      rw [card_filter] at h
+      have h' := congrArg (fun t : ℕ => (t : ℝ)) h
+      push_cast at h'
+      simpa [hij] using h'
+    calc _ = ∑ m : Fin L → α, (∏ k, q (m k)) * ((Fintype.card α : ℝ) *
+          ∑ k : Fin p → Equiv.Perm α,
+            (if i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j) then 1 else 0)) := by
+          rw [mul_sum]; exact sum_congr rfl fun m _ => by ring
+      _ = _ := by
+          simp only [hk, ← sum_mul, sum_prod_eq_one q hq]
+          simp [hc]
 
 /-- **Expected coincidences under independent random alphabets**, for an i.i.d. message: `n`
 times the expectation is `n S ∑ₐ q(a)² + D`, with `S` the ordered pairs of distinct positions
@@ -588,43 +593,18 @@ private theorem card_mul_expected_coincident (q : α → ℝ) (hq : ∑ a, q a =
       Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α *
         #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2} * ∑ a, q a ^ 2 +
         #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := by
-  have hm : ∀ m : Fin L → α, (Fintype.card α : ℝ) * ∑ k : Fin p → Equiv.Perm α,
-      (#{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
-        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ) =
-      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * ∑ ij : Fin L × Fin L,
-        (if ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 then
-          (if m ij.1 = m ij.2 then 1 else 0) else 0) +
-        #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := fun m => by
-    have h := congrArg (fun t : ℕ => (t : ℝ)) (card_mul_sum_card_coincident (p := p) m)
-    push_cast at h
-    rw [h, card_filter (s := univ) (fun ij : Fin L × Fin L => ij.1 ≠ ij.2 ∧
-      column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2)]
-    push_cast
-    congr 3
-    refine sum_congr rfl fun ij _ => ?_
-    by_cases h1 : ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2
-    · by_cases h2 : m ij.1 = m ij.2 <;> simp [h1, h2]
-    · have h3 : ¬(ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2) :=
-        fun h => h1 ⟨h.1, h.2.1⟩
-      simp only [h1, h3, ↓reduceIte]
-  simp only [mul_sum, ← mul_assoc, mul_comm (Fintype.card α : ℝ) (∏ _, q _)]
-  simp only [mul_assoc, ← mul_sum, hm]
-  rw [sum_congr rfl fun x _ => mul_left_comm _ _ _, ← mul_sum]
-  congr 1
-  simp only [mul_add, sum_add_distrib, ← sum_mul, sum_prod_eq_one q hq, one_mul]
-  congr 1
-  simp only [mul_left_comm _ (Fintype.card α : ℝ), ← mul_sum]
-  congr 1
-  rw [card_filter, Nat.cast_sum, sum_mul]
-  simp only [mul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun ij _ => ?_
-  by_cases h1 : ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2
-  · have h := sum_prod_mul_ite_eq q hq h1.1
-    simp only [ne_eq, h1.1, h1.2, not_false_eq_true, and_self, ↓reduceIte, Nat.cast_one,
-      one_mul] at h ⊢
-    exact h
-  · simp [h1]
+  simp only [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  have hswap : (∑ m : Fin L → α, (∏ k, q (m k)) * ∑ k : Fin p → Equiv.Perm α,
+      ∑ ij : Fin L × Fin L, (if ij.1 ≠ ij.2 ∧
+        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2) then (1 : ℝ) else 0)) =
+      ∑ ij : Fin L × Fin L, ∑ m : Fin L → α, (∏ k, q (m k)) * ∑ k : Fin p → Equiv.Perm α,
+        (if ij.1 ≠ ij.2 ∧ k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2) then (1 : ℝ)
+          else 0) := by
+    simp only [mul_sum]
+    exact (sum_congr rfl fun _ _ => Finset.sum_comm (β := ℝ)).trans (Finset.sum_comm (β := ℝ))
+  rw [hswap]
+  rw [mul_sum, sum_congr rfl fun ij _ => card_mul_expected_pair q hq ij.1 ij.2, ← mul_sum,
+    sum_add_distrib, ← sum_mul, ← mul_sum]
 
 omit [DecidableEq α] [Fintype α] in
 private theorem card_mod_eq (hdvd : p ∣ L) (r : ℕ) :
@@ -641,35 +621,37 @@ private theorem card_mod_eq (hdvd : p ∣ L) (r : ℕ) :
     exact ⟨⟨x, hx.1⟩, by simp only [mem_filter, mem_univ, true_and]; exact hx.2, rfl⟩
 
 omit [DecidableEq α] [Fintype α] in
-/-- Written in `p` columns with `p ∣ L`, a word has `L (L/p − 1)` ordered pairs of distinct
-positions in one column. -/
+/-- Written in `p` columns with `p ∣ L`, each column has `L/p` positions. -/
+private theorem card_column_eq (hdvd : p ∣ L) (i : Fin L) :
+    #{j : Fin L | column p i = column p j} = L / p := by
+  rw [← card_mod_eq hdvd i]
+  congr 1; ext j; simp [column, Fin.ext_iff, eq_comm]
+
+omit [DecidableEq α] [Fintype α] in
+/-- Hence `L (L/p − 1)` ordered pairs of distinct positions in one column. -/
 private theorem card_sameColumn (hdvd : p ∣ L) :
     #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2} = L * (L / p - 1) := by
   rw [card_filter, Fintype.sum_prod_type]
   have hrow : ∀ i : Fin L, ∑ j : Fin L, (if i ≠ j ∧ column p i = column p j then 1 else 0) =
       L / p - 1 := fun i => by
-    rw [← card_filter, ← card_mod_eq hdvd i]
-    rw [show (univ.filter fun j : Fin L => i ≠ j ∧ column p i = column p j) =
-      (univ.filter fun j : Fin L => (j : ℕ) % p = (i : ℕ) % p).erase i by
-        ext j; simp [column, Fin.ext_iff, eq_comm]]
-    rw [card_erase_of_mem (by simp)]
+    rw [← card_filter, ← card_column_eq hdvd i, ← card_erase_of_mem (s := univ.filter _)
+      (by simp : i ∈ univ.filter fun j : Fin L => column p i = column p j)]
+    congr 1; ext j; simp [eq_comm (a := j)]
   simp only [hrow, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
 
 omit [DecidableEq α] [Fintype α] in
-/-- Written in `p` columns with `p ∣ L`, a word has `L (L − L/p)` ordered pairs of positions in
-different columns. -/
+/-- And `L (L − L/p)` ordered pairs of positions in different columns. -/
 private theorem card_diffColumn (hdvd : p ∣ L) :
     #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2} = L * (L - L / p) := by
   rw [card_filter, Fintype.sum_prod_type]
   have hrow : ∀ i : Fin L, ∑ j : Fin L, (if column p i ≠ column p j then 1 else 0) =
       L - L / p := fun i => by
-    rw [← card_filter, ← card_mod_eq hdvd i]
     have h := card_filter_add_card_filter_not (s := univ)
-      (fun j : Fin L => (j : ℕ) % p = (i : ℕ) % p)
-    rw [card_univ, Fintype.card_fin] at h
-    rw [show (univ.filter fun j : Fin L => column p i ≠ column p j) =
-      univ.filter fun j : Fin L => ¬(j : ℕ) % p = (i : ℕ) % p by
-        ext j; simp [column, Fin.ext_iff, eq_comm]]
+      (fun j : Fin L => column p i = column p j)
+    rw [card_univ, Fintype.card_fin, card_column_eq hdvd i] at h
+    rw [← card_filter]
+    simp only [ne_eq]
+    generalize L / p = d at h ⊢
     omega
   simp only [hrow, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
 
@@ -677,13 +659,17 @@ private theorem card_diffColumn (hdvd : p ∣ L) :
 i.i.d. message of `L` letters, with `p ∣ L`, enciphered by `p` independent uniformly random
 alphabets used in turn has expected index of coincidence
 `(1/p)·(L − p)/(L − 1)·κₚ + ((p − 1)/p)·L/(L − 1)·κᵣ`, where `κₚ = ∑ₐ q(a)²` and `κᵣ = 1/n`. -/
-theorem expected_ioc_independentAlphabets [Nonempty α] (q : α → ℝ) (hq : ∑ a, q a = 1)
+theorem expected_ioc_independentAlphabets (q : α → ℝ) (hq : ∑ a, q a = 1)
     (hdvd : p ∣ L) (hL : 2 ≤ L) :
     (∑ m : Fin L → α, (∏ k, q (m k)) * ∑ k : Fin p → Equiv.Perm α, (#{ij : Fin L × Fin L |
         ij.1 ≠ ij.2 ∧ k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ)) /
         (Fintype.card (Fin p → Equiv.Perm α) * (L * (L - 1))) =
       1 / p * ((L - p) / (L - 1)) * ∑ a, q a ^ 2 +
         (p - 1) / p * (L / (L - 1)) * (1 / Fintype.card α) := by
+  have : Nonempty α := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp at hq
   have h := card_mul_expected_coincident (p := p) (L := L) q hq
   rw [card_sameColumn hdvd, card_diffColumn hdvd] at h
   have hp0 : (0 : ℝ) < p := by exact_mod_cast Nat.pos_of_neZero p

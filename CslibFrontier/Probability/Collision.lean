@@ -259,69 +259,34 @@ theorem dist_uniform_le [Fintype α] [Nonempty α] (p : PMF α) :
 
 /-! ### When the bounds are reached -/
 
-section Extreme
-
-variable {α : Type*}
-
-/-- **The collision probability is `1` exactly for a point mass.** -/
-theorem collisionProbability_eq_one_iff [Finite α] (p : PMF α) :
+/-- **The collision probability is `1` exactly for a point mass.** The type may be infinite. -/
+theorem collisionProbability_eq_one_iff (p : PMF α) :
     collisionProbability p = 1 ↔ ∃ a, p = _root_.PMF.pure a := by
-  have := Fintype.ofFinite α
-  rw [collisionProbability_eq_sum]
   constructor
   · intro h
-    have hs := sum_toReal p
-    have hterm : ∀ a, 0 ≤ (p a).toReal - (p a).toReal ^ 2 := fun a => by
-      have h0 := ENNReal.toReal_nonneg (a := p a)
-      have h1 := toReal_apply_le_one p a
-      nlinarith
-    have hz : ∑ a, ((p a).toReal - (p a).toReal ^ 2) = 0 := by
-      rw [Finset.sum_sub_distrib, hs, h, sub_self]
-    have h01 : ∀ a, (p a).toReal = 0 ∨ (p a).toReal = 1 := fun a => by
-      have := (Fintype.sum_eq_zero_iff_of_nonneg hterm).1 hz
-      have ha : (p a).toReal * (1 - (p a).toReal) = 0 := by
-        have := congrFun this a; simp only [Pi.zero_apply] at this; nlinarith
-      rcases mul_eq_zero.1 ha with h | h
-      · exact Or.inl h
-      · exact Or.inr (by linarith)
-    obtain ⟨a, ha⟩ : ∃ a, (p a).toReal = 1 := by
-      by_contra hne
-      simp only [not_exists] at hne
-      have : ∑ a, (p a).toReal = 0 :=
-        Finset.sum_eq_zero fun a _ => (h01 a).resolve_right (hne a)
-      linarith
-    refine ⟨a, ?_⟩
+    obtain ⟨a, ha⟩ := exists_le_toReal_of_le_collisionProbability p h.ge
     have hpa : p a = 1 := by
-      rw [← ENNReal.toReal_eq_one_iff]; exact ha
-    ext b
-    by_cases hb : b = a
-    · subst hb; simp [hpa]
-    · rw [show (_root_.PMF.pure a) b = 0 by simp [_root_.PMF.pure_apply, hb]]
-      have hsupp := (PMF.apply_eq_one_iff p a).1 hpa
-      exact (PMF.apply_eq_zero_iff p b).2 (by rw [hsupp]; simpa using hb)
+      rw [← ENNReal.toReal_eq_one_iff]
+      exact le_antisymm (toReal_apply_le_one p a) ha
+    refine ⟨a, PMF.ext fun b => ?_⟩
+    rw [_root_.PMF.pure_apply]
+    split_ifs with hb
+    · rw [hb, hpa]
+    · exact (PMF.apply_eq_zero_iff p b).2 (by rw [(PMF.apply_eq_one_iff p a).1 hpa]; simpa using hb)
   · rintro ⟨a, rfl⟩
-    rw [Finset.sum_eq_single a (fun b _ hb => by simp [PMF.pure_apply, hb]) (by simp)]
+    rw [collisionProbability, tsum_eq_single a (fun b hb => by simp [_root_.PMF.pure_apply, hb])]
     simp
 
 /-- **The collision probability is `1/n` exactly for the uniform distribution.** -/
 theorem collisionProbability_eq_inv_card_iff [Fintype α] [Nonempty α] (p : PMF α) :
-    collisionProbability p = (Fintype.card α : ℝ)⁻¹ ↔
-      p = Cslib.Probability.PMF.uniformOfFintype α := by
+    collisionProbability p = (Fintype.card α : ℝ)⁻¹ ↔ p = PMF.uniformOfFintype α := by
   have hn : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
   constructor
   · intro h
     have hd := dist_uniform_sq_le p
     rw [h, mul_inv_cancel₀ hn.ne', sub_self] at hd
-    have h0 : 0 ≤ dist p (Cslib.Probability.PMF.uniformOfFintype α) := dist_nonneg
-    have : dist p (Cslib.Probability.PMF.uniformOfFintype α) = 0 := by nlinarith
-    exact dist_eq_zero.1 this
+    exact dist_eq_zero.1 (by nlinarith [dist_nonneg (x := p) (y := PMF.uniformOfFintype α)])
   · rintro rfl
-    rw [collisionProbability_eq_sum]
-    simp only [Cslib.Probability.PMF.uniformOfFintype_apply, ENNReal.toReal_inv,
-      ENNReal.toReal_natCast,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    field_simp
-
-end Extreme
+    exact collisionProbability_uniform
 
 end Cslib.Probability.PMF
