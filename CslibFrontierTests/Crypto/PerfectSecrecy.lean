@@ -505,6 +505,26 @@ example : (!![0, 1; 1, 1] : Matrix (Fin 2) (Fin 2) (ZMod 26)) * !![0, 1; 1, 1] �
 example : (!![12, 13; 13, 12] : Matrix (Fin 2) (Fin 2) (ZMod 26)) ∈ involutoryDetOne :=
   (mul_self_eq_one_and_det_eq_one_iff _).1 ⟨by decide, by rw [Matrix.det_fin_two_of]; decide⟩
 
+/-! ### Coincidences at a cyclic shift -/
+
+/-- `0011` turned by two against itself agrees nowhere, and by one in two places (`1 → 1` and
+`0 → 0` across the seam): with the turn `0` (four) the total over all turns is
+`crossCollisionCount = 2² + 2² = 8`, Bauer's Kappa-Chi. -/
+example : cyclicCoincidencesAt 2 (![0, 0, 1, 1] : Fin 4 → ZMod 2) ![0, 0, 1, 1] = 0 ∧
+    cyclicCoincidencesAt 1 (![0, 0, 1, 1] : Fin 4 → ZMod 2) ![0, 0, 1, 1] = 2 ∧
+    ∑ r, cyclicCoincidencesAt r (![0, 0, 1, 1] : Fin 4 → ZMod 2) ![0, 0, 1, 1] = 8 := by
+  decide
+
+/-- At the turns `1, 2, 3` the same word has `2 + 0 + 2 = 4` coincidences, twice its two
+collisions, Bauer's Kappa-Phi. -/
+example : collisionCount (![0, 0, 1, 1] : Fin 4 → ZMod 2) = 2 := by
+  decide
+
+/-- The collision probability is `1/2` for the uniform distribution on two points, and so for no
+other. -/
+example : collisionProbability (uniformOfFintype (ZMod 2)) = (Fintype.card (ZMod 2) : ℝ)⁻¹ :=
+  (collisionProbability_eq_inv_card_iff _).2 rfl
+
 /-! ### The affine cipher -/
 
 /-- The key `(3, 5)` over `ZMod 26` takes `7` to `3 · 7 + 5 = 26 = 0`. -/

@@ -9,9 +9,12 @@ module
 
 public import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Vigenere
 public import CslibFrontier.Probability.IID.CollisionCount
+public import CslibFrontier.Probability.IID.CrossCollisionCount
+public import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Leakage
+import Mathlib.Data.Int.CardIntervalMod
 
 /-!
-# Coincidences of the Vigenère cipher: the kappa test and the mutual index
+# Coincidences of the Vigenère cipher: the kappa test, the mutual index, cyclic shifts
 
 **The kappa test.** Write a word against itself shifted by `s` places and count the columns where
 the two copies agree: `coincidencesAt s x`.
@@ -50,10 +53,34 @@ letter distribution `μ`: `mutualIndex μ y g`.
   unless `μ` is invariant under the shift by `g − k`; the equality case is not in the book. The
   proof gives the shortfall exactly, as half the squared distance from `μ` to its shift.
 
+**Cyclic shifts.** Write a word of `n` letters on a circle, turn it by `r` places against a second
+word, and count the places where they agree: `cyclicCoincidencesAt r x y`. Bauer calls this count,
+divided by `n`, the Kappa of the two texts.
+* `sum_cyclicCoincidencesAt`: summed over every turn, the count is the number of pairs of equal
+  letters between the two words, `crossCollisionCount x y = ∑ₐ nₐ(x) nₐ(y)`.
+* `sum_cyclicCoincidencesAt_self`: for one word against itself, the turns other than `0` give twice
+  its collisions, `∑ₐ nₐ (nₐ − 1)`.
+* `cyclicCoincidencesAt_vigenereWord_of_dvd`: when the period divides both the length and the turn,
+  a Vigenère cryptogram has exactly the plaintext's cyclic coincidences.
+* `sum_cyclicCoincidencesAt_dvd`: the turns that are multiples of `u ∣ n` give the pairs of equal
+  letters within the columns of a depth of width `u`.
+* `expected_ioc_independentAlphabets`: an i.i.d. message enciphered by `p` independent uniformly
+  random alphabets in turn has expected index of coincidence
+  `(1/p)·(L − p)/(L − 1)·κₚ + ((p − 1)/p)·L/(L − 1)·κᵣ`.
+
+The first two are Bauer's Kappa-Chi and Kappa-Phi theorems [Bauer, §16.3.2 and §16.4.1,
+pp. 307–308][Bauer2002], stated there as means: the mean of the Kappas over all turns is Chi, and
+over the turns other than `0` it is Phi. The third is his Theorem 1 of §17.1 [Bauer, p. 311]
+[Bauer2002] for one key, which he states for the expected Kappa and with `d ∣ M`. The fourth is
+his Kappa–Phi⁽ᵘ⁾ theorem [Bauer, §17.5.2, p. 327][Bauer2002], whose normalization is off as
+printed (see its docstring), and the last is Sinkov's formula [Sinkov, p. 69][Sinkov1966], which
+he states without proof ("can be shown to be").
+
 ## Main definitions
 
 * `coincidencesAt`: the coincidences of a word at a shift.
 * `mutualIndex`: Stinson and Paterson's `M_g`.
+* `cyclicCoincidencesAt`: the coincidences of two words at a cyclic shift.
 
 ## Main results
 
@@ -61,6 +88,9 @@ letter distribution `μ`: `mutualIndex μ y g`.
   `sum_coincidencesAt_vigenereWord`, `sum_mul_coincidencesAt_vigenereWord`,
   `collisionCount_eq_sum_coincidencesAt`, `sum_collisionCount_vigenereWord`.
 * `sum_iid_mul_mutualIndex`, `sum_iid_mul_mutualIndex_le`, `sum_iid_mul_mutualIndex_eq_iff`.
+* `sum_cyclicCoincidencesAt`, `sum_cyclicCoincidencesAt_self`,
+  `cyclicCoincidencesAt_vigenereWord_of_dvd`, `sum_cyclicCoincidencesAt_dvd`,
+  `card_mul_card_apply_eq_apply`, `expected_ioc_independentAlphabets`.
 
 ## References
 
@@ -68,6 +98,8 @@ letter distribution `μ`: `mutualIndex μ y g`.
 * [W. F. Friedman, *The Index of Coincidence and Its Applications in
   Cryptanalysis*][Friedman1935]
 * [D. R. Stinson and M. B. Paterson, *Cryptography: Theory and Practice*][StinsonPaterson2019]
+* [F. L. Bauer, *Decrypted Secrets*][Bauer2002]
+* [A. Sinkov, *Elementary Cryptanalysis*][Sinkov1966]
 -/
 
 public section
@@ -361,5 +393,331 @@ theorem sum_iid_mul_mutualIndex_eq_iff (μ : PMF G) {n : ℕ} (hn : 0 < n) (k g 
   · intro hz; rw [hz, zero_div] at h; linarith
 
 end MutualIndex
+
+/-! ### Coincidences at a cyclic shift -/
+
+section Cyclic
+
+variable {α : Type*} [DecidableEq α] {n : ℕ} [NeZero n]
+
+/-- The coincidences of `x`, turned cyclically by `r` places, against `y`: the positions `i` with
+`x (i + r) = y i`. -/
+@[expose] def cyclicCoincidencesAt (r : Fin n) (x y : Fin n → α) : ℕ :=
+  #{i | x (i + r) = y i}
+
+/-- **Kappa-Chi.** Summed over every cyclic turn, the coincidences of two words of one length are
+the pairs of equal letters between them. -/
+theorem sum_cyclicCoincidencesAt (x y : Fin n → α) :
+    ∑ r, cyclicCoincidencesAt r x y = crossCollisionCount x y := by
+  simp only [cyclicCoincidencesAt, crossCollisionCount, card_filter, Fintype.sum_prod_type]
+  rw [Finset.sum_comm, Finset.sum_comm (γ := Fin n) (f := fun j i => if x j = y i then 1 else 0)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact Fintype.sum_equiv (Equiv.addLeft i) _ _ fun r => rfl
+
+omit [NeZero n] in
+/-- A word against itself: the pairs of equal letters are twice its collisions plus its length. -/
+theorem crossCollisionCount_self (x : Fin n → α) :
+    crossCollisionCount x x = 2 * collisionCount x + n := by
+  have hswap : #{ij : Fin n × Fin n | ij.2 < ij.1 ∧ x ij.1 = x ij.2} = collisionCount x := by
+    refine card_bij' (fun ij _ => ij.swap) (fun ij _ => ij.swap) ?_ ?_ ?_ ?_ <;>
+      simp +contextual
+  have hdiag : #{ij : Fin n × Fin n | ij.1 = ij.2} = n := by
+    rw [card_filter, Fintype.sum_prod_type]
+    simp
+  have hsplit : crossCollisionCount x x = collisionCount x +
+      #{ij : Fin n × Fin n | ij.1 = ij.2} +
+        #{ij : Fin n × Fin n | ij.2 < ij.1 ∧ x ij.1 = x ij.2} := by
+    simp only [crossCollisionCount, collisionCount, card_filter, ← sum_add_distrib]
+    refine sum_congr rfl fun ⟨a, b⟩ _ => ?_
+    rcases lt_trichotomy a b with h | rfl | h
+    · simp [h, h.ne, h.not_gt]
+    · simp
+    · simp [h, h.ne', h.not_gt]
+  omega
+
+/-- **Kappa-Phi.** Summed over every cyclic turn other than `0`, the coincidences of a word with
+itself are twice its collisions. -/
+theorem sum_cyclicCoincidencesAt_self (x : Fin n → α) :
+    ∑ r ∈ univ.erase 0, cyclicCoincidencesAt r x x = 2 * collisionCount x := by
+  have h0 : cyclicCoincidencesAt 0 x x = n := by simp [cyclicCoincidencesAt]
+  have h := sum_cyclicCoincidencesAt x x
+  rw [← Finset.add_sum_erase _ _ (mem_univ 0), h0, crossCollisionCount_self] at h
+  omega
+
+omit [NeZero n] in
+/-- With `u ∣ n`, a cyclic shift of `Fin n` is a multiple of `u` exactly when it keeps each
+position in its residue class mod `u`. -/
+theorem dvd_val_sub_iff {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
+    u ∣ ((j - i : Fin n) : ℕ) ↔ (j : ℕ) % u = (i : ℕ) % u := by
+  rw [Fin.val_sub, Nat.dvd_mod_iff hu, show n - i + j = n + j - i by omega,
+    ← Nat.modEq_iff_dvd' (by omega)]
+  unfold Nat.ModEq
+  rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hu, zero_add, Nat.mod_mod]
+  exact eq_comm
+
+/-- **The Kappa–Phi⁽ᵘ⁾ theorem, cyclically** [Bauer, §17.5.2, p. 327][Bauer2002]: when `u ∣ n`,
+the coincidences at the nonzero shifts that are multiples of `u` add up to the ordered pairs of
+equal letters within the columns of a depth of width `u`, that is, to the sum of the columns'
+`φ`. The mean of Kappa over those `n/u − 1` shifts is therefore this count over `n (n/u − 1)`;
+Bauer's normalization `u/(n(n−1))` of the sum of the columns' `φ` (his example's
+`12 · 190/(187 · 186)`) differs from it by the factor `(n − u)/(n − 1)`. -/
+theorem sum_cyclicCoincidencesAt_dvd {u : ℕ} (hu : u ∣ n) (x : Fin n → α) :
+    ∑ r ∈ univ.filter (fun r : Fin n => r ≠ 0 ∧ u ∣ (r : ℕ)), cyclicCoincidencesAt r x x =
+      #{ij : Fin n × Fin n | ij.1 ≠ ij.2 ∧ (ij.1 : ℕ) % u = (ij.2 : ℕ) % u ∧ x ij.1 = x ij.2} := by
+  simp only [cyclicCoincidencesAt, card_filter, sum_filter, Fintype.sum_prod_type]
+  have h : ∀ r : Fin n, (if r ≠ 0 ∧ u ∣ (r : ℕ) then ∑ i, if x (i + r) = x i then 1 else 0
+      else 0) = ∑ i, if (r ≠ 0 ∧ u ∣ (r : ℕ)) ∧ x (i + r) = x i then 1 else 0 := fun r => by
+    split_ifs with hr <;> simp [hr]
+  rw [Finset.sum_congr rfl fun r _ => h r, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Fintype.sum_equiv (Equiv.addLeft i) _ (fun j => if ((j - i : Fin n) ≠ 0 ∧
+    u ∣ ((j - i : Fin n) : ℕ)) ∧ x j = x i then 1 else 0) fun r => by simp [add_comm i r]]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [dvd_val_sub_iff hu, ne_eq, sub_eq_zero, and_assoc, eq_comm (a := i),
+    eq_comm (a := (i : ℕ) % u), eq_comm (a := x i)]
+
+section IndependentAlphabets
+
+variable [Fintype α] {p : ℕ}
+
+private theorem card_fiber_eq {c c' : Fin p} (hc : c ≠ c') (a b y y' z : α) :
+    #{k : Fin p → Equiv.Perm α | k c a = y ∧ k c' b = z} =
+      #{k : Fin p → Equiv.Perm α | k c a = y' ∧ k c' b = z} := by
+  let Φ : (Fin p → Equiv.Perm α) → Fin p → Equiv.Perm α :=
+    fun k => Function.update k c (Equiv.swap y y' * k c)
+  have hΦ : ∀ k, Φ (Φ k) = k := fun k => by
+    funext d
+    by_cases hd : d = c
+    · subst hd; ext x; simp [Φ]
+    · simp [Φ, Function.update_of_ne hd]
+  refine card_bij' (fun k _ => Φ k) (fun k _ => Φ k) ?_ ?_ (fun k _ => hΦ k) (fun k _ => hΦ k)
+  · intro k hk
+    simp only [mem_filter, mem_univ, true_and] at hk ⊢
+    simp [Φ, Function.update_of_ne hc.symm, hk.1, hk.2]
+  · intro k hk
+    simp only [mem_filter, mem_univ, true_and] at hk ⊢
+    simp [Φ, Function.update_of_ne hc.symm, hk.1, hk.2]
+
+/-- **Letters in different columns match with probability `1/n`** under independent uniformly
+random alphabets: of the keys, exactly one in `n` sends `a` in column `c` and `b` in column `c'`
+to the same letter. -/
+theorem card_mul_card_apply_eq_apply {c c' : Fin p} (hc : c ≠ c') (a b : α) :
+    Fintype.card α * #{k : Fin p → Equiv.Perm α | k c a = k c' b} =
+      Fintype.card (Fin p → Equiv.Perm α) := by
+  rcases isEmpty_or_nonempty α with hα | ⟨⟨y₀⟩⟩
+  · exact (hα.false a).elim
+  set N := #{k : Fin p → Equiv.Perm α | k c a = y₀ ∧ k c' b = y₀}
+  have hF : ∀ y z, #{k : Fin p → Equiv.Perm α | k c a = y ∧ k c' b = z} = N := by
+    intro y z
+    rw [card_fiber_eq hc a b y y₀ z]
+    have := card_fiber_eq hc.symm b a z y₀ y₀
+    simp only [and_comm] at this
+    exact this
+  have hdiag : #{k : Fin p → Equiv.Perm α | k c a = k c' b} =
+      ∑ y : α, #{k : Fin p → Equiv.Perm α | k c a = y ∧ k c' b = y} := by
+    rw [card_eq_sum_card_fiberwise (f := fun k => k c' b) (t := univ) fun _ _ => mem_univ _]
+    refine sum_congr rfl fun y _ => ?_
+    congr 1; ext k; simp only [mem_filter, mem_univ, true_and]
+    constructor
+    · rintro ⟨h1, h2⟩; exact ⟨h1.trans h2, h2⟩
+    · rintro ⟨h1, h2⟩; exact ⟨h1.trans h2.symm, h2⟩
+  have hall : Fintype.card (Fin p → Equiv.Perm α) =
+      ∑ y : α, ∑ z : α, #{k : Fin p → Equiv.Perm α | k c a = y ∧ k c' b = z} := by
+    rw [← card_univ, card_eq_sum_card_fiberwise (f := fun k => k c a) (t := univ)
+      fun _ _ => mem_univ _]
+    refine sum_congr rfl fun y _ => ?_
+    rw [card_eq_sum_card_fiberwise (f := fun k => k c' b) (t := univ) fun _ _ => mem_univ _]
+    refine sum_congr rfl fun z _ => ?_
+    congr 1; ext k; simp
+  rw [hdiag, hall]
+  simp only [hF, sum_const, card_univ, smul_eq_mul]
+
+variable {L : ℕ} [NeZero p]
+
+/-- **Expected coincidences under independent random alphabets, for one message**: averaged over
+the keys, an ordered pair of positions of the same column coincides exactly when the message's
+letters do, and a pair of different columns with probability `1/n`. -/
+theorem card_mul_sum_card_coincident (m : Fin L → α) :
+    Fintype.card α * ∑ k : Fin p → Equiv.Perm α, #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
+        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} =
+      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * #{ij : Fin L × Fin L |
+        ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2} +
+        #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := by
+  have hij : ∀ ij : Fin L × Fin L, Fintype.card α * #{k : Fin p → Equiv.Perm α | ij.1 ≠ ij.2 ∧
+      k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} =
+      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * (if ij.1 ≠ ij.2 ∧
+        column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2 then 1 else 0) +
+        if column p ij.1 ≠ column p ij.2 then 1 else 0) := by
+    rintro ⟨i, j⟩
+    by_cases h1 : i = j
+    · subst h1; simp
+    by_cases hc : column p i = column p j
+    · simp only [h1, hc, ne_eq, not_false_eq_true, true_and, not_true_eq_false, ↓reduceIte,
+        add_zero]
+      by_cases hm : m i = m j <;> simp [hm, mul_comm]
+    · have : ∀ k : Fin p → Equiv.Perm α,
+          (i ≠ j ∧ k (column p i) (m i) = k (column p j) (m j)) ↔
+            k (column p i) (m i) = k (column p j) (m j) := fun k => ⟨fun h => h.2, fun h => ⟨h1, h⟩⟩
+      simp only [this, hc, ne_eq, false_and, and_false, ↓reduceIte, mul_zero, zero_add,
+        not_false_eq_true, mul_one]
+      exact card_mul_card_apply_eq_apply hc _ _
+  calc Fintype.card α * ∑ k : Fin p → Equiv.Perm α, #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
+        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)}
+      = ∑ ij : Fin L × Fin L, Fintype.card α * #{k : Fin p → Equiv.Perm α | ij.1 ≠ ij.2 ∧
+        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} := by
+        simp only [card_filter, mul_sum]; rw [sum_comm]
+    _ = _ := by
+        rw [sum_congr rfl fun ij _ => hij ij, ← mul_sum, sum_add_distrib, ← mul_sum, card_filter,
+          card_filter]
+
+omit [DecidableEq α] in
+theorem sum_prod_eq_one (q : α → ℝ) (hq : ∑ a, q a = 1) : ∑ m : Fin L → α, ∏ k, q (m k) = 1 := by
+  rw [← Fintype.prod_sum (fun _ x => q x)]; simp [hq]
+
+/-- **Expected coincidences under independent random alphabets**, for an i.i.d. message: `n`
+times the expectation is `n S ∑ₐ q(a)² + D`, with `S` the ordered pairs of distinct positions
+in one column and `D` those in different columns. -/
+theorem card_mul_expected_coincident (q : α → ℝ) (hq : ∑ a, q a = 1) :
+    (Fintype.card α : ℝ) * ∑ m : Fin L → α, (∏ k, q (m k)) *
+        ∑ k : Fin p → Equiv.Perm α, (#{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
+          k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ) =
+      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α *
+        #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2} * ∑ a, q a ^ 2 +
+        #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := by
+  have hm : ∀ m : Fin L → α, (Fintype.card α : ℝ) * ∑ k : Fin p → Equiv.Perm α,
+      (#{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
+        k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ) =
+      Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * ∑ ij : Fin L × Fin L,
+        (if ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 then
+          (if m ij.1 = m ij.2 then 1 else 0) else 0) +
+        #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2}) := fun m => by
+    have h := congrArg (fun t : ℕ => (t : ℝ)) (card_mul_sum_card_coincident (p := p) m)
+    push_cast at h
+    rw [h, card_filter (s := univ) (fun ij : Fin L × Fin L => ij.1 ≠ ij.2 ∧
+      column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2)]
+    push_cast
+    congr 3
+    refine sum_congr rfl fun ij _ => ?_
+    by_cases h1 : ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2
+    · by_cases h2 : m ij.1 = m ij.2 <;> simp [h1, h2]
+    · have h3 : ¬(ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2 ∧ m ij.1 = m ij.2) :=
+        fun h => h1 ⟨h.1, h.2.1⟩
+      simp only [h1, h3, ↓reduceIte]
+  simp only [mul_sum, ← mul_assoc, mul_comm (Fintype.card α : ℝ) (∏ _, q _)]
+  simp only [mul_assoc, ← mul_sum, hm]
+  rw [sum_congr rfl fun x _ => mul_left_comm _ _ _, ← mul_sum]
+  congr 1
+  simp only [mul_add, sum_add_distrib, ← sum_mul, sum_prod_eq_one q hq, one_mul]
+  congr 1
+  simp only [mul_left_comm _ (Fintype.card α : ℝ), ← mul_sum]
+  congr 1
+  rw [card_filter, Nat.cast_sum, sum_mul]
+  simp only [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun ij _ => ?_
+  by_cases h1 : ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2
+  · have h := sum_prod_mul_ite_eq q hq h1.1
+    simp only [ne_eq, h1.1, h1.2, not_false_eq_true, and_self, ↓reduceIte, Nat.cast_one,
+      one_mul] at h ⊢
+    exact h
+  · simp [h1]
+
+omit [DecidableEq α] [Fintype α] in
+private theorem card_mod_eq (hdvd : p ∣ L) (r : ℕ) :
+    #{j : Fin L | (j : ℕ) % p = r % p} = L / p := by
+  have h := Nat.count_modEq_card (b := L) (Nat.pos_of_neZero p) r
+  rw [Nat.mod_eq_zero_of_dvd hdvd] at h
+  simp only [Nat.not_lt_zero, ↓reduceIte, add_zero, Nat.count_eq_card_filter_range] at h
+  rw [← h]
+  refine card_bij (fun j _ => (j : ℕ)) (fun j hj => ?_) (fun _ _ _ _ h => Fin.ext h)
+    fun x hx => ?_
+  · simp only [mem_filter, mem_univ, true_and] at hj
+    simp only [mem_filter, mem_range]; exact ⟨j.isLt, hj⟩
+  · simp only [mem_filter, mem_range] at hx
+    exact ⟨⟨x, hx.1⟩, by simp only [mem_filter, mem_univ, true_and]; exact hx.2, rfl⟩
+
+omit [DecidableEq α] [Fintype α] in
+/-- Written in `p` columns with `p ∣ L`, a word has `L (L/p − 1)` ordered pairs of distinct
+positions in one column. -/
+theorem card_sameColumn (hdvd : p ∣ L) :
+    #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2} = L * (L / p - 1) := by
+  rw [card_filter, Fintype.sum_prod_type]
+  have hrow : ∀ i : Fin L, ∑ j : Fin L, (if i ≠ j ∧ column p i = column p j then 1 else 0) =
+      L / p - 1 := fun i => by
+    rw [← card_filter, ← card_mod_eq hdvd i]
+    rw [show (univ.filter fun j : Fin L => i ≠ j ∧ column p i = column p j) =
+      (univ.filter fun j : Fin L => (j : ℕ) % p = (i : ℕ) % p).erase i by
+        ext j; simp [column, Fin.ext_iff, eq_comm]]
+    rw [card_erase_of_mem (by simp)]
+  simp only [hrow, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+
+omit [DecidableEq α] [Fintype α] in
+/-- Written in `p` columns with `p ∣ L`, a word has `L (L − L/p)` ordered pairs of positions in
+different columns. -/
+theorem card_diffColumn (hdvd : p ∣ L) :
+    #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2} = L * (L - L / p) := by
+  rw [card_filter, Fintype.sum_prod_type]
+  have hrow : ∀ i : Fin L, ∑ j : Fin L, (if column p i ≠ column p j then 1 else 0) =
+      L - L / p := fun i => by
+    rw [← card_filter, ← card_mod_eq hdvd i]
+    have h := card_filter_add_card_filter_not (s := univ)
+      (fun j : Fin L => (j : ℕ) % p = (i : ℕ) % p)
+    rw [card_univ, Fintype.card_fin] at h
+    rw [show (univ.filter fun j : Fin L => column p i ≠ column p j) =
+      univ.filter fun j : Fin L => ¬(j : ℕ) % p = (i : ℕ) % p by
+        ext j; simp [column, Fin.ext_iff, eq_comm]]
+    omega
+  simp only [hrow, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+
+/-- **Sinkov's expected index of coincidence of `p` alphabets** [Sinkov, p. 69][Sinkov1966]: an
+i.i.d. message of `L` letters, with `p ∣ L`, enciphered by `p` independent uniformly random
+alphabets used in turn has expected index of coincidence
+`(1/p)·(L − p)/(L − 1)·κₚ + ((p − 1)/p)·L/(L − 1)·κᵣ`, where `κₚ = ∑ₐ q(a)²` and `κᵣ = 1/n`. -/
+theorem expected_ioc_independentAlphabets [Nonempty α] (q : α → ℝ) (hq : ∑ a, q a = 1)
+    (hdvd : p ∣ L) (hL : 2 ≤ L) :
+    (∑ m : Fin L → α, (∏ k, q (m k)) * ∑ k : Fin p → Equiv.Perm α, (#{ij : Fin L × Fin L |
+        ij.1 ≠ ij.2 ∧ k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ)) /
+        (Fintype.card (Fin p → Equiv.Perm α) * (L * (L - 1))) =
+      1 / p * ((L - p) / (L - 1)) * ∑ a, q a ^ 2 +
+        (p - 1) / p * (L / (L - 1)) * (1 / Fintype.card α) := by
+  have h := card_mul_expected_coincident (p := p) (L := L) q hq
+  rw [card_sameColumn hdvd, card_diffColumn hdvd] at h
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast Nat.pos_of_neZero p
+  have hn : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
+  have hK : (0 : ℝ) < Fintype.card (Fin p → Equiv.Perm α) := by exact_mod_cast Fintype.card_pos
+  have hL1 : (0 : ℝ) < L - 1 := by
+    have : (2 : ℝ) ≤ L := by exact_mod_cast hL
+    linarith
+  have hpL : p ≤ L := Nat.le_of_dvd (by omega) hdvd
+  have hdiv : ((L / p : ℕ) : ℝ) = L / p := Nat.cast_div hdvd hp0.ne'
+  have h1 : 1 ≤ L / p := (Nat.one_le_div_iff (Nat.pos_of_neZero p)).2 hpL
+  have h2 : L / p ≤ L := Nat.div_le_self _ _
+  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub h1, Nat.cast_sub h2, hdiv, Nat.cast_one] at h
+  rw [div_eq_iff (by positivity)]
+  apply mul_left_cancel₀ hn.ne'
+  rw [h]
+  field_simp
+
+end IndependentAlphabets
+
+variable {G : Type*} [AddCommGroup G] [DecidableEq G] {p : ℕ} [NeZero p]
+
+omit [NeZero n] in
+/-- **The cyclic kappa test.** When the period divides the length and the turn, both copies are
+under the same key letter, so a Vigenère cryptogram keeps the plaintext's cyclic coincidences. -/
+theorem cyclicCoincidencesAt_vigenereWord_of_dvd (hn : p ∣ n) {r : Fin n} (hr : p ∣ (r : ℕ))
+    (k : Fin p → G) (m : Fin n → G) :
+    cyclicCoincidencesAt r (vigenereWord G n p k m) (vigenereWord G n p k m) =
+      cyclicCoincidencesAt r m m := by
+  unfold cyclicCoincidencesAt
+  congr 1
+  refine Finset.filter_congr fun i _ => ?_
+  have hk : (Fin.ofNat p ((i + r : Fin n) : ℕ) : Fin p) = Fin.ofNat p (i : ℕ) := by
+    ext
+    simp only [Fin.val_add, Fin.ofNat_eq_cast, Fin.val_natCast]
+    rw [Nat.mod_mod_of_dvd _ hn, Nat.add_mod, Nat.mod_eq_zero_of_dvd hr, add_zero, Nat.mod_mod]
+  simp only [vigenereWord, hk, add_left_inj]
+
+end Cyclic
 
 end Cslib.Crypto.Protocols.PerfectSecrecy

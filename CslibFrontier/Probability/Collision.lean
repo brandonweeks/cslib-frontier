@@ -43,11 +43,16 @@ The distance-to-uniform estimate is the Cauchy–Schwarz step in the leftover ha
 * `Cslib.Probability.PMF.four_mul_dist_sq_le_card_mul_sum_sq`: Cauchy–Schwarz between
   statistical distance and `ℓ₂` distance.
 * `Cslib.Probability.PMF.dist_uniform_le`: distance to uniform from excess collisions.
+* `Cslib.Probability.PMF.collisionProbability_eq_one_iff`,
+  `Cslib.Probability.PMF.collisionProbability_eq_inv_card_iff`: the bounds `1` and `1/n` are
+  reached exactly by point masses and by the uniform distribution, as Bauer states for the
+  expected Kappa of two texts from one source [Bauer, §16.1.3, p. 304][Bauer2002].
 
 ## References
 
 * [T. Holenstein, *Pseudorandom Generators from One-Way Functions: A Simple Construction for
   Any Hardness*][Holenstein2006], Section 3.3, proof of Lemma 1, equation (2).
+* [F. L. Bauer, *Decrypted Secrets*][Bauer2002]
 
 Adapted from Probability/Collision.lean on the cslib `crypto` branch at
 `5ff69ca93402e7c947208dc56396d6d86203ccd8`, using the upstream statistical-distance metric.
@@ -251,5 +256,72 @@ theorem dist_uniform_le [Fintype α] [Nonempty α] (p : PMF α) :
   apply (le_div_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr
   apply Real.le_sqrt_of_sq_le
   nlinarith [dist_uniform_sq_le p]
+
+/-! ### When the bounds are reached -/
+
+section Extreme
+
+variable {α : Type*}
+
+/-- **The collision probability is `1` exactly for a point mass.** -/
+theorem collisionProbability_eq_one_iff [Finite α] (p : PMF α) :
+    collisionProbability p = 1 ↔ ∃ a, p = _root_.PMF.pure a := by
+  have := Fintype.ofFinite α
+  rw [collisionProbability_eq_sum]
+  constructor
+  · intro h
+    have hs := sum_toReal p
+    have hterm : ∀ a, 0 ≤ (p a).toReal - (p a).toReal ^ 2 := fun a => by
+      have h0 := ENNReal.toReal_nonneg (a := p a)
+      have h1 := toReal_apply_le_one p a
+      nlinarith
+    have hz : ∑ a, ((p a).toReal - (p a).toReal ^ 2) = 0 := by
+      rw [Finset.sum_sub_distrib, hs, h, sub_self]
+    have h01 : ∀ a, (p a).toReal = 0 ∨ (p a).toReal = 1 := fun a => by
+      have := (Fintype.sum_eq_zero_iff_of_nonneg hterm).1 hz
+      have ha : (p a).toReal * (1 - (p a).toReal) = 0 := by
+        have := congrFun this a; simp only [Pi.zero_apply] at this; nlinarith
+      rcases mul_eq_zero.1 ha with h | h
+      · exact Or.inl h
+      · exact Or.inr (by linarith)
+    obtain ⟨a, ha⟩ : ∃ a, (p a).toReal = 1 := by
+      by_contra hne
+      simp only [not_exists] at hne
+      have : ∑ a, (p a).toReal = 0 :=
+        Finset.sum_eq_zero fun a _ => (h01 a).resolve_right (hne a)
+      linarith
+    refine ⟨a, ?_⟩
+    have hpa : p a = 1 := by
+      rw [← ENNReal.toReal_eq_one_iff]; exact ha
+    ext b
+    by_cases hb : b = a
+    · subst hb; simp [hpa]
+    · rw [show (_root_.PMF.pure a) b = 0 by simp [_root_.PMF.pure_apply, hb]]
+      have hsupp := (PMF.apply_eq_one_iff p a).1 hpa
+      exact (PMF.apply_eq_zero_iff p b).2 (by rw [hsupp]; simpa using hb)
+  · rintro ⟨a, rfl⟩
+    rw [Finset.sum_eq_single a (fun b _ hb => by simp [PMF.pure_apply, hb]) (by simp)]
+    simp
+
+/-- **The collision probability is `1/n` exactly for the uniform distribution.** -/
+theorem collisionProbability_eq_inv_card_iff [Fintype α] [Nonempty α] (p : PMF α) :
+    collisionProbability p = (Fintype.card α : ℝ)⁻¹ ↔
+      p = Cslib.Probability.PMF.uniformOfFintype α := by
+  have hn : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
+  constructor
+  · intro h
+    have hd := dist_uniform_sq_le p
+    rw [h, mul_inv_cancel₀ hn.ne', sub_self] at hd
+    have h0 : 0 ≤ dist p (Cslib.Probability.PMF.uniformOfFintype α) := dist_nonneg
+    have : dist p (Cslib.Probability.PMF.uniformOfFintype α) = 0 := by nlinarith
+    exact dist_eq_zero.1 this
+  · rintro rfl
+    rw [collisionProbability_eq_sum]
+    simp only [Cslib.Probability.PMF.uniformOfFintype_apply, ENNReal.toReal_inv,
+      ENNReal.toReal_natCast,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp
+
+end Extreme
 
 end Cslib.Probability.PMF
