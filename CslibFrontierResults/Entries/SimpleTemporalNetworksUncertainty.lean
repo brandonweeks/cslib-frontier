@@ -224,10 +224,15 @@ register_result "morris-stnu-cubic-time" where
     Cslib.Algorithms.WordRAM.TemporalNetworks.decidesInTime_isCausallyControllable,
     Cslib.Algorithms.WordRAM.TemporalNetworks.inputAdmissible_encode
   ]
-  review := .agentReviewed
-  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-23, at commit dab296900749de8146dade6c252db17bbe036946, \
-    recorded on #21711 \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet source check by an agent, not a human review: \
+    codex-source-21711 (edemaine's account), 2026-12-24, at commit \
+    57858bfdba2ff6a2350c8a95fac6f70244e0c883, recorded on #21711 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21711#pullrequestreview-6490795830). \
+    It read Sections 2 and 4, Figure 1 and Theorem 3 in the author's copy at NASA. An \
+    earlier check: source check by a non-author agent of the authoring fleet, not a \
+    human review: Claude (Opus 5.6), 2026-12-23, at commit \
+    dab296900749de8146dade6c252db17bbe036946, recorded on #21711 \
     (https://github.com/cslib-community/cslib-frontier/pull/21711#issuecomment-8019742379). \
     It read Morris (2014), Sections 2-4 with Figure 1 and the remarks on sparse networks \
     in Section 6, and compared the statements, their definitions and the program with \
