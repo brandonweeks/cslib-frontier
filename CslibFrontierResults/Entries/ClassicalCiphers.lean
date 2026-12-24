@@ -530,19 +530,17 @@ register_result "rejewski-paired-cycles" where
     different cycles. Bauer's interleaving of the two involutions' 2-cycles is not stated."
 
 register_result "involution-counts" where
-  title := "Involutions with k swaps number N! / (2ᵏ (N − 2k)! k!), fixed-point-free ones \
-    (2k − 1)!!, and one-cycle permutations (N − 1)!"
+  title := "Involutions with k swaps number N! / (2ᵏ (N − 2k)! k!), and fixed-point-free ones \
+    (2k − 1)!!"
   topic := "cryptography"
   sources := [
     { paper := Bauer2002,
-      theorem := "The number d(k, N) of reflections; permutations with exactly one cycle; \
-        properly self-reciprocal permutations",
-      locator := "3rd edition, §3.2.2, p. 46, and §12.1.1.2–§12.1.1.3, p. 221" }
+      theorem := "The number d(k, N) of reflections; properly self-reciprocal permutations",
+      locator := "3rd edition, §3.2.2, p. 46, and §12.1.1.3, p. 221" }
   ]
   theorems := [
     Cslib.ForMathlib.Equiv.Perm.card_cycleType_replicate_two_mul,
     Cslib.ForMathlib.Equiv.Perm.card_cycleType_replicate_two,
-    Cslib.ForMathlib.Equiv.Perm.card_cycleType_singleton_card,
     Cslib.ForMathlib.Equiv.Perm.cycleType_eq_replicate_iff]
   review := .agentReviewed
   reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
@@ -550,6 +548,6 @@ register_result "involution-counts" where
     §3.2.2, p. 46, and §12.1.1.2–§12.1.1.3, p. 221 (agent review, \
     not human review): PASS."
   scope := "Counts of permutations of a finite type by cycle type, as corollaries of Mathlib's \
-    card_of_cycleType: k twos (stated multiplied out, for 2k ≤ N), k twos on 2k letters, and one \
-    N-cycle for N ≥ 2 (Mathlib's cycleType omits 1-cycles); a permutation of 2k letters has \
-    cycle type k twos exactly when it is an involution with no fixed point."
+    card_of_cycleType: k twos (stated multiplied out, for 2k ≤ N) and k twos on 2k letters; a \
+    permutation of 2k letters has cycle type k twos exactly when it is an involution with no \
+    fixed point. The one-cycle count (N − 1)! is Mathlib's card_of_cycleType_singleton."

@@ -8,15 +8,19 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.GroupTheory.Perm.Centralizer
-public import Mathlib.GroupTheory.Perm.ConjAct
+public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import CslibFrontier.Foundations.Data.Finset.Involution
+import Mathlib.GroupTheory.Perm.Centralizer
+import Mathlib.GroupTheory.Perm.ConjAct
 
 /-!
 # Products of two involutions, and counts of involutions
 
 A permutation `σ` with `σ * σ = 1` and no fixed point is what Bauer calls a properly
 self-reciprocal permutation: the Enigma's reflector, and its whole enciphering at one position.
+
+## Main results
 
 * `apply_zpow_apply`, `not_sameCycle_apply`: **the pairing Rejewski used.** Let `σ` and `τ` be
   fixed-point-free involutions and `ρ = σ τ`. Then `σ (ρⁱ x) = ρ⁻ⁱ (σ x)`, and `x` and `σ x` lie on
@@ -30,8 +34,6 @@ self-reciprocal permutation: the Enigma's reflector, and its whole enciphering a
   `N! / (2ᵏ (N − 2k)! k!)`, Bauer's count `d(k, N)` of plugboard settings with `k` cables
   [Bauer, §3.2.2, p. 46][Bauer2002]; `card_cycleType_replicate_two`: the fixed-point-free ones of
   `2k` letters number `(2k − 1)!!` [Bauer, §3.2.2, p. 46, and §12.1.1.3, p. 221][Bauer2002].
-* `card_cycleType_singleton_card`: the permutations of `N ≥ 2` letters with one cycle number
-  `(N − 1)!` [Bauer, §12.1.1.2, p. 221][Bauer2002].
 * `cycleType_eq_replicate_iff`: a permutation is an involution with no fixed point exactly when
   its cycle type is `k` twos with `2k` the number of letters, so the last count is the number of
   fixed-point-free involutions.
@@ -55,7 +57,7 @@ section Rejewski
 variable {σ τ : Perm α}
 
 /-- `σ` reflects `ρ = σ τ`: `σ ρ σ⁻¹ = ρ⁻¹`. -/
-theorem mul_mul_inv_eq_inv (hσ : σ * σ = 1) (hτ : τ * τ = 1) :
+private theorem mul_mul_inv_eq_inv (hσ : σ * σ = 1) (hτ : τ * τ = 1) :
     σ * (σ * τ) * σ⁻¹ = (σ * τ)⁻¹ := by
   rw [inv_eq_of_mul_eq_one_right hσ, mul_inv_rev, inv_eq_of_mul_eq_one_right hσ,
     inv_eq_of_mul_eq_one_right hτ, ← mul_assoc, hσ, one_mul]
@@ -91,7 +93,7 @@ theorem not_sameCycle_apply (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : �
 variable [DecidableEq α] [Fintype α]
 
 /-- The inverse of a cycle of `f` is a cycle of `f⁻¹`. -/
-theorem inv_mem_cycleFactorsFinset_inv {f c : Perm α} (hc : c ∈ f.cycleFactorsFinset) :
+private theorem inv_mem_cycleFactorsFinset_inv {f c : Perm α} (hc : c ∈ f.cycleFactorsFinset) :
     c⁻¹ ∈ f⁻¹.cycleFactorsFinset := by
   rw [mem_cycleFactorsFinset_iff] at hc ⊢
   refine ⟨hc.1.inv, fun a ha => ?_⟩
@@ -136,16 +138,6 @@ private theorem partner_partner (hσ : σ * σ = 1) (c : Perm α) :
   simp only [mul_inv_rev, inv_inv, hσ', mul_assoc]
   rw [hσ, mul_one, ← mul_assoc, hσ, one_mul]
 
-/-- A finite set with an involution that fixes no point has an even number of elements. -/
-private theorem even_card_of_involution {β : Type*} [Fintype β] (g : β → β)
-    (hg : ∀ b, g (g b) = b) (hg₀ : ∀ b, g b ≠ b) : Even (Fintype.card β) := by
-  classical
-  have h := card_fixedPoints_modEq (p := 2) (n := 1) (f := g) (by funext b; simp [hg])
-  have h0 : Fintype.card (Function.fixedPoints g) = 0 :=
-    Fintype.card_eq_zero_iff.2 ⟨fun b => hg₀ b.val b.property⟩
-  rw [h0] at h
-  exact Nat.even_iff.2 h
-
 /-- **The cycles of a product of two fixed-point-free involutions come in pairs of equal length**
 [Bauer, §19.6.2.1, p. 391][Bauer2002]: each length occurs in the cycle type an even number of
 times. -/
@@ -156,14 +148,13 @@ theorem even_count_cycleType (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : �
     rw [cycleType_def, Multiset.count_map, Finset.card_def, Finset.filter_val]
     congr 1
     exact Multiset.filter_congr fun c _ => eq_comm
-  rw [hcount, ← Fintype.card_coe]
-  have hmem : ∀ c ∈ T, (σ * c * σ⁻¹)⁻¹ ∈ T := fun c hc => by
-    rw [Finset.mem_filter] at hc ⊢
-    refine ⟨partner_mem hσ hτ hc.1, ?_⟩
-    rw [supportFinset_inv, card_supportFinset_conj, hc.2]
-  refine even_card_of_involution (fun c => ⟨_, hmem c.val c.property⟩) (fun c => ?_) (fun c h => ?_)
-  · exact Subtype.ext (partner_partner hσ c.val)
-  · exact partner_ne hσ hτ hσ₀ hτ₀ (Finset.mem_filter.1 c.property).1 (congrArg Subtype.val h)
+  rw [hcount]
+  refine Finset.even_card_of_involution (fun c => (σ * c * σ⁻¹)⁻¹) (fun c hc => ?_)
+    (fun c _ => partner_partner hσ c)
+    (fun c hc => partner_ne hσ hτ hσ₀ hτ₀ (Finset.mem_filter.1 hc).1)
+  rw [Finset.mem_filter] at hc ⊢
+  refine ⟨partner_mem hσ hτ hc.1, ?_⟩
+  rw [supportFinset_inv, card_supportFinset_conj, hc.2]
 
 /-- And the fixed points of `σ τ` come in pairs, exchanged by `σ`. -/
 theorem even_card_fixedPoints (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : ∀ x, σ x ≠ x) :
@@ -178,10 +169,8 @@ theorem even_card_fixedPoints (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : 
     have h := apply_zpow_apply hσ hτ (-1) x
     rw [hinv, neg_neg, zpow_one] at h
     exact h.symm
-  rw [← Fintype.card_coe]
-  refine even_card_of_involution (fun x => ⟨_, hmem x.val x.property⟩) (fun x => ?_) (fun x h => ?_)
-  · exact Subtype.ext (by simp only [← Perm.mul_apply, hσ, Perm.one_apply])
-  · exact hσ₀ x.val (congrArg Subtype.val h)
+  exact Finset.even_card_of_involution σ hmem
+    (fun x _ => by simp only [← Perm.mul_apply, hσ, Perm.one_apply]) (fun x _ => hσ₀ x)
 
 end Rejewski
 
@@ -243,12 +232,6 @@ theorem card_cycleType_replicate_two {k : ℕ} (hk : Fintype.card α = 2 * k) :
         show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
     rw [hf, mul_comm] at h
     exact Nat.eq_of_mul_eq_mul_left (by positivity) h
-
-/-- **The permutations of `N ≥ 2` letters with one cycle number `(N − 1)!`** [Bauer, §12.1.1.2,
-p. 221][Bauer2002]. -/
-theorem card_cycleType_singleton_card (h : 2 ≤ Fintype.card α) :
-    #({g | g.cycleType = {Fintype.card α}} : Finset (Perm α)) = (Fintype.card α - 1)! := by
-  simpa using card_of_cycleType_singleton h le_rfl
 
 end Counts
 
