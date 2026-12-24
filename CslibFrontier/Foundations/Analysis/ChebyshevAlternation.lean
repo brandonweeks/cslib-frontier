@@ -7,10 +7,13 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Init
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Instances.Real.Lemmas
+import CslibFrontier.Foundations.Algebra.Polynomial.RealRootSign
+import CslibFrontier.Foundations.Analysis.Convex.CompactConvexHull
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -35,8 +38,8 @@ frequency response is prescribed, and the gaps between them are left free.
 
 * `Cslib.ChebyshevApproximation.weightedError`: the weighted error at a point.
 * `Cslib.ChebyshevApproximation.maxError`: its greatest absolute value on `F`.
-* `Cslib.ChebyshevApproximation.Alternates`: the weighted error alternates `n` times between its
-  extreme values.
+* `Cslib.ChebyshevApproximation.Alternates`: the weighted error takes its extreme
+  values, with alternating signs, at `n + 1` points.
 
 ## Main results
 
@@ -83,7 +86,7 @@ variable {F : Set ℝ} {W D : ℝ → ℝ} {P Q : ℝ[X]} {r : ℕ}
 
 /-- The greatest absolute value of the weighted error on `F`. It is the least upper bound, which is
 attained if `F` is compact and not empty and `W` and `D` are continuous on it. It is `0` if the
-error is not bounded on `F`. -/
+error is not bounded on `F` or `F` is empty. -/
 @[expose] noncomputable def maxError (F : Set ℝ) (W D : ℝ → ℝ) (P : ℝ[X]) : ℝ :=
   ⨆ x : F, |weightedError W D P x|
 
@@ -112,20 +115,6 @@ private theorem exists_abs_weightedError_eq (hF : IsCompact F) (ne : F.Nonempty)
   have : Nonempty F := ne.to_subtype
   exact ⟨x, hx, (abs_weightedError_le hF hW hD P hx).antisymm (ciSup_le fun y => h y.property)⟩
 
-private theorem prod_sub_sign {x : Fin (r + 2) → ℝ} (hx : StrictMono x) (i : Fin (r + 2)) :
-    0 < (-1) ^ (r + 1 - i : ℕ) * ∏ j ∈ univ.erase i, (x i - x j) := by
-  have e : (-1 : ℝ) ^ (r + 1 - i : ℕ) = ∏ j ∈ univ.erase i, if i < j then -1 else 1 := by
-    rw [prod_ite, prod_const_one, mul_one, prod_const]
-    congr 1
-    rw [show ({j ∈ univ.erase i | i < j} : Finset _) = Finset.Ioi i by
-      ext j; simpa using fun h => ne_of_gt h, Fin.card_Ioi]
-    omega
-  rw [e, ← prod_mul_distrib]
-  refine prod_pos fun j hj => ?_
-  rcases lt_or_gt_of_ne (ne_of_mem_erase hj) with h | h
-  · simpa [h.not_gt] using hx h
-  · simpa [h] using hx h
-
 /-- A polynomial of degree at most `r` that weakly alternates in sign at `r + 2` points is zero. -/
 private theorem eq_zero_of_alternating {x : Fin (r + 2) → ℝ} (hx : StrictMono x) {R : ℝ[X]}
     (hR : R.degree ≤ r) (h : ∀ i : Fin (r + 2), 0 ≤ (-1) ^ (i : ℕ) * R.eval (x i)) : R = 0 := by
@@ -143,7 +132,7 @@ private theorem eq_zero_of_alternating {x : Fin (r + 2) → ℝ} (hx : StrictMon
       rw [← pow_add]; congr 1; omega
     have s : ((-1 : ℝ) ^ (r + 1 - i : ℕ)) * (-1) ^ (r + 1 - i : ℕ) = 1 := by
       rw [← mul_pow]; simp
-    have p := prod_sub_sign hx i
+    have p := ForMathlib.Polynomial.prod_erase_sub_sign_pos hx i
     have p' : ∏ j ∈ univ.erase i, (x i - x j) ≠ 0 := right_ne_zero_of_mul p.ne'
     rw [e, eq_div_iff p.ne']
     field_simp
@@ -151,9 +140,9 @@ private theorem eq_zero_of_alternating {x : Fin (r + 2) → ℝ} (hx : StrictMon
   have zero := congrArg ((-1 : ℝ) ^ (r + 1) * ·) sum
   simp only [mul_zero, mul_sum, term] at zero
   have all := (sum_eq_zero_iff_of_nonneg fun i _ =>
-    div_nonneg (h i) (prod_sub_sign hx i).le).mp zero.symm
+    div_nonneg (h i) (ForMathlib.Polynomial.prod_erase_sub_sign_pos hx i).le).mp zero.symm
   refine eq_zero_of_degree_lt_of_eval_index_eq_zero univ hx.injective.injOn hR' fun i hi => ?_
-  simpa [(prod_sub_sign hx i).ne'] using all i hi
+  simpa [(ForMathlib.Polynomial.prod_erase_sub_sign_pos hx i).ne'] using all i hi
 
 /-- If the error of `P` alternates at `r + 2` points, no other polynomial of degree at most `r` is
 as good. -/
@@ -190,51 +179,6 @@ theorem Alternates.eq_of_maxError_le (hF : IsCompact F) (hW : ContinuousOn W F)
     refine (le_abs_self _).trans ?_
     rw [abs_mul, ← abs_mul_abs_self (weightedError W D P (x i))]
     exact mul_le_mul_of_nonneg_left (bound i) (abs_nonneg _)
-
-/-- The convex hull of a compact set in a finite-dimensional space is compact. -/
-private theorem isCompact_convexHull {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {s : Set E} (hs : IsCompact s) : IsCompact (convexHull ℝ s) := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
-  · simp
-  let n := Module.finrank ℝ E + 1
-  have key : convexHull ℝ s = (fun p : (Fin n → ℝ) × (Fin n → E) => ∑ i, p.1 i • p.2 i) ''
-      ({w | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} ×ˢ Set.univ.pi fun _ => s) := by
-    ext y
-    constructor
-    · intro hy
-      obtain ⟨ι, _, z, w, hz, ind, hw, sum, rfl⟩ := eq_pos_convex_span_of_mem_convexHull hy
-      obtain ⟨e⟩ : Nonempty (ι ↪ Fin n) := Function.Embedding.nonempty_of_card_le (by
-        rw [Fintype.card_fin]
-        exact ind.card_le_finrank_succ.trans (Nat.succ_le_succ (Submodule.finrank_le _)))
-      refine ⟨(Function.extend e w 0, Function.extend e z fun _ => a), ⟨⟨fun i => ?_, ?_⟩,
-        fun i _ => ?_⟩, ?_⟩
-      · by_cases h : ∃ j, e j = i
-        · obtain ⟨j, rfl⟩ := h
-          simpa [e.injective.extend_apply] using (hw j).le
-        · simp [Function.extend_apply' _ _ _ h]
-      · rw [← sum]
-        refine (Fintype.sum_of_injective e e.injective w (Function.extend e w 0) (fun i h => ?_)
-          fun i => ?_).symm
-        · simp [Function.extend_apply' w _ i h]
-        · simp [e.injective.extend_apply]
-      · by_cases h : ∃ j, e j = i
-        · obtain ⟨j, rfl⟩ := h
-          simpa [e.injective.extend_apply] using hz ⟨j, rfl⟩
-        · simpa [Function.extend_apply' _ _ _ h] using ha
-      · refine (Fintype.sum_of_injective e e.injective _ _ (fun i h => ?_) fun i => ?_).symm
-        · simp [Function.extend_apply' w _ i h]
-        · simp [e.injective.extend_apply]
-    · rintro ⟨⟨w, z⟩, ⟨hw, hz⟩, rfl⟩
-      exact (convex_convexHull ℝ s).sum_mem (fun i _ => hw.1 i) hw.2 fun i _ =>
-        subset_convexHull ℝ s (hz i trivial)
-  have simplex : IsCompact {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} := by
-    refine (isCompact_univ_pi fun _ => isCompact_Icc (a := (0 : ℝ)) (b := 1)).of_isClosed_subset
-      ?_ fun w hw i _ => ⟨hw.1 i, hw.2 ▸ single_le_sum (fun j _ => hw.1 j) (mem_univ i)⟩
-    simp only [ofPred_and, ofPred_forall]
-    exact (isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)).inter
-      (isClosed_eq (by fun_prop) continuous_const)
-  rw [key]
-  exact (simplex.prod (isCompact_univ_pi fun _ => hs)).image (by fun_prop)
 
 /-- If a polynomial has the sign of the error wherever the error is greatest, a small multiple of
 it improves the approximation. -/
@@ -290,7 +234,8 @@ private theorem zero_mem_convexHull (hF : IsCompact F) (ne : F.Nonempty) (hW : C
     continuousOn_pi.mpr fun j => hE.mul (by fun_prop)
   by_contra no
   obtain ⟨f, u, hu, hf⟩ := geometric_hahn_banach_point_closed (convex_convexHull ℝ _)
-    (isCompact_convexHull (hA.image_of_continuousOn (hv.mono inter_subset_left))).isClosed no
+    (ForMathlib.isCompact_convexHull
+      (hA.image_of_continuousOn (hv.mono inter_subset_left))).isClosed no
   rw [map_zero] at hu
   let Q : ℝ[X] := ∑ j : Fin (r + 1), C (f (Pi.single j 1)) * X ^ (j : ℕ)
   have hQ : Q.degree ≤ r := (degree_sum_le _ _).trans (Finset.sup_le fun j _ =>
