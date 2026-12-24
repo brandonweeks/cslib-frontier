@@ -268,7 +268,13 @@ register_result "hunsberger-temporal-decoupling" where
     Cslib.Algorithms.TemporalNetworks.isDecoupling_close_iff,
     Cslib.Algorithms.TemporalNetworks.IsDecoupling.exists_decouple_eq_some
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit eeb366958192fb47b68ead156fb2b9c96c2c2f7c, \
+    recorded on #21652 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21652#issuecomment-8016228578). \
+    It read the definitions, results and algorithm of the source and compared them with \
+    the statements and the program. It did not review the proofs line by line."
   scope := "Any number of agents, where the source treats two, and times in a linearly ordered \
     commutative group (nontrivial for Theorem 10), where the source has real times. A \
     decoupling is one matrix whose finite entries each belong to one agent; \
