@@ -44,16 +44,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E]
 
 /-- The observation of the vector `s m` in Gaussian noise. The noise has independent components of
-standard deviation `|σ|` in every orthonormal basis. For `σ = 0` there is no noise. -/
-noncomputable def gaussianObservation (s : M → E) (σ : ℝ) : Kernel M E :=
+standard deviation `|σ|` in every orthonormal basis. For `σ = 0` there is no noise.
+
+The Borel σ-algebra makes `z ↦ s m + σ • z` measurable. Without it `Measure.map` could be a point
+mass, and the kernel would not be the law of the observation. -/
+@[nolint unusedArguments]
+noncomputable def gaussianObservation [BorelSpace E] (s : M → E) (σ : ℝ) : Kernel M E :=
   Kernel.ofFunOfCountable fun m => (stdGaussian E).map fun z => s m + σ • z
 
 /-- The observation of `s m` is a scaled standard Gaussian vector moved to `s m`. -/
-theorem gaussianObservation_apply (s : M → E) (σ : ℝ) (m : M) :
+theorem gaussianObservation_apply [BorelSpace E] (s : M → E) (σ : ℝ) (m : M) :
     gaussianObservation s σ m = (stdGaussian E).map fun z => s m + σ • z := by
   rfl
 
-instance (s : M → E) (σ : ℝ) : IsMarkovKernel (gaussianObservation s σ) :=
+instance [BorelSpace E] (s : M → E) (σ : ℝ) : IsMarkovKernel (gaussianObservation s σ) :=
   ⟨fun m => by
     rw [gaussianObservation_apply]
     infer_instance⟩
