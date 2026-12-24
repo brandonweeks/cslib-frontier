@@ -257,7 +257,7 @@ private theorem vee_of_iterate [Fintype V] (hN : N.WellFormed) (hω : N.IsSituat
       exact (Vee.cons hp h0 (ih z e he.le)).mono_right (by grind)
     · obtain ⟨h₁, h₂⟩ := sup_le_iff.mp h
       obtain ⟨q, e, hq, he, hqe⟩ := exists_of_add_le h₂
-      have hp := (le_projection_iff.mp (le_refl (N.projection ω x (N.act k)))).2 k |>.2 rfl |>.2
+      have hp := projection_wait (N := N) (ω := ω) x k
       rw [hq, ← WithTop.coe_max] at hp
       obtain ⟨c, hc, hcq⟩ := WithTop.le_coe_iff.mp hp
       have hpos := good.pos k
@@ -269,13 +269,10 @@ private theorem vee_of_iterate [Fintype V] (hN : N.WellFormed) (hω : N.IsSituat
       by_cases hqk : q ≤ -ω k
       · obtain ⟨b, hb, g⟩ := exists_walk_of_nonnegDist h₁
         obtain ⟨b', hb', g⟩ := good.walk g
-        have hl := ((le_projection_iff.mp
-          (le_refl (N.projection ω (N.act k) (N.tgt k)))).2 k).1 rfl rfl
-        obtain ⟨l, hl', hlk⟩ := WithTop.le_coe_iff.mp hl
+        obtain ⟨l, hl', hlk⟩ := WithTop.le_coe_iff.mp (projection_act_tgt (N := N) (ω := ω) k)
         have hl0 : 0 ≤ l := by
           have h₁ := (hC _ _).trans_eq hl'
-          have h₂ := (hC (N.tgt k) (N.act k)).trans
-            (((le_projection_iff.mp le_rfl).2 k |>.2 rfl).1 rfl)
+          have h₂ := (hC (N.tgt k) (N.act k)).trans (projection_tgt_act k)
           have := hd.nonneg_add h₁ h₂
           grind
         exact ⟨N.act k, c + 0, b' + (l + 0), .cons hc hc0 (.nil _),
@@ -305,15 +302,13 @@ private theorem meets_of_isRef (hω : N.IsSituation ω) (hd : IsRef d)
   req x z := (hd.tri x y z).trans
     (add_le_add_left ((hC x z).trans (projection_le_req x z)) _)
   act k := (hd.tri _ y (N.tgt k)).trans (add_le_add_left ((hC _ _).trans
-    ((((le_projection_iff.mp le_rfl).2 k).1 rfl rfl).trans (by exact_mod_cast (hω k).2))) _)
+    ((projection_act_tgt k).trans (by exact_mod_cast (hω k).2))) _)
   tgt k := (hd.tri _ y (N.act k)).trans (add_le_add_left ((hC _ _).trans
     ((projection_tgt_act k).trans
       (by exact_mod_cast neg_le_neg (hω k).1))) _)
   wait x k := by
-    have h₁ := (hC _ _).trans (((le_projection_iff.mp (le_refl
-      (N.projection ω x (N.act k)))).2 k).2 rfl).2
-    have h₂ := (hC _ _).trans (((le_projection_iff.mp (le_refl
-      (N.projection ω (N.act k) (N.tgt k)))).2 k).1 rfl rfl)
+    have h₁ := (hC _ _).trans (projection_wait x k)
+    have h₂ := (hC _ _).trans (projection_act_tgt k)
     refine (hd.tri x y (N.act k)).trans ?_
     rcases le_sup_iff.mp h₁ with h | h
     · exact le_sup_of_le_right (add_le_add_left h _)
