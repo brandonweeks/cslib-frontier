@@ -60,6 +60,12 @@ register_result "smallest-part-of-temporal-network-np-hard" where
     Cslib.Complexity.TemporalNetwork.dispatchablePart_npHard,
     Cslib.Complexity.TemporalNetwork.smallestPart_npHard
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit 28b3bf86c1a232c57904566fa4f1aeb36115f0b5, \
+    recorded on #21840 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8027437915). \
+    The arXiv versions of the sources were checked, not the journal versions."
   scope := "An instance is a list of numbered time-points, a list of constraints with integers in \
     binary as bounds, and a number k. Times lie in any linearly ordered ring, such as the \
     real numbers. Constraints can only be removed: whether k are enough when new ones may \
