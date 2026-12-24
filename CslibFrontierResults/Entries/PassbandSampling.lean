@@ -40,7 +40,8 @@ register_result "passband-sampling" where
     7.7.12), pp. 137-139 (sections 7.7.2 and 7.7.3), p. 119 (Definition 7.6.1), p. 106 \
     (Definition 7.2.1) and p. 135 (Proposition 7.7.2). Accepted deviations: the spectral \
     description of a passband signal, any sampling period with W <= 1/T, any real carrier \
-    frequency, unconditional sums, and a corollary that does not need a real signal."
+    frequency, unconditional sums, and a corollary that does not need a real signal. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21787#issuecomment-8024195889"
   scope := "The real signal x is the inverse Fourier transform of a square-integrable spectrum \
     that vanishes at almost every frequency f with | |f| - f0 | > W/2, where f0 is the carrier \
     frequency. Its baseband representation is the part of x at positive frequencies, with \
