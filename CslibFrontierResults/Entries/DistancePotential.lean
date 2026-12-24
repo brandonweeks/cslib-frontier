@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
+import CslibFrontier.Algorithms.ShortestPaths.Closure
 import CslibFrontier.Algorithms.ShortestPaths.DistancePotential
 
 /-! # Shortest distances and feasible potentials -/
@@ -15,14 +16,15 @@ register_result "shortest-distance-potential-duality" where
   title := "The shortest distance is the greatest difference of a feasible potential"
   topic := "graph algorithms"
   sources := [
-    { paper := Schrijver2003, theorem := "Theorem 8.2, and after Theorem 8.3",
+    { paper := Schrijver2003, theorem := "Theorem 8.2, and a variant of Theorem 8.3",
       locator := "Chapter 8, p. 107; Section 8.2, p. 108" }
   ]
   theorems := [
     Cslib.Algorithms.ShortestPaths.IsShortestDistanceMatrix.isGreatest_sub
   ]
   corollaries := [
-    Cslib.Algorithms.ShortestPaths.exists_isShortestDistanceMatrix_iff
+    Cslib.Algorithms.ShortestPaths.exists_isShortestDistanceMatrix_iff,
+    Cslib.Algorithms.ShortestPaths.exists_isShortestDistanceMatrix_iff_walkWeight_nonneg
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
@@ -37,7 +39,9 @@ register_result "shortest-distance-potential-duality" where
     only have to meet the arcs on walks between the two vertices. The statement of \
     Theorem 8.3 does not repeat the assumption of the chapter that no directed circuit has \
     negative length, which is needed for a potential to exist. Here the whole graph has none, \
-    because it has shortest distances. The corollary is Theorem 8.2 with the existence of \
-    shortest distances in place of that condition. The distance is finite: if there is no walk \
-    and G is nontrivial, then the differences are unbounded, by \
+    because it has shortest distances. The first corollary is Theorem 8.2 with the existence of \
+    shortest distances in place of that condition. The second says that these exist if and \
+    only if no closed walk has negative length. For both, G may be a linearly ordered \
+    cancellative commutative monoid. The distance is finite: if there is no walk and G is \
+    nontrivial, then the differences are unbounded, by \
     IsDistanceMatrix.exists_isFeasiblePotential_add_le."

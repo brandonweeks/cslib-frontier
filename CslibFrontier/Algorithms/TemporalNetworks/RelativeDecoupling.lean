@@ -510,9 +510,7 @@ private theorem lambdaBounds_iff (hd : IsShortestDistanceMatrix D d)
         | top => exact ⟨i, hi, le_top⟩
         | coe w =>
           obtain ⟨p, hp, rfl⟩ := hd.walk i u w h
-          rcases exists_last_outside hd he hu hp with ⟨i', hi', h⟩ | ⟨h, -⟩
-          · exact ⟨i', hi', h⟩
-          · exact absurd h hi
+          exact (exists_last_outside hd he hu hp).resolve_right fun h => hi h.1
       · exact ⟨u, hu, by simp [he.self]⟩
     obtain ⟨j', hj', h₂⟩ : ∃ j' ∉ W, f v j' + d j' j ≤ d v j := by
       by_cases hv : v ∈ W
@@ -520,8 +518,7 @@ private theorem lambdaBounds_iff (hd : IsShortestDistanceMatrix D d)
         | top => exact ⟨j, hj, le_top⟩
         | coe w =>
           obtain ⟨p, hp, rfl⟩ := hd.walk v j w h
-          obtain ⟨j', hj', h⟩ := exists_first_outside hd hf hj hv hp
-          exact ⟨j', hj', h⟩
+          exact exists_first_outside hd hf hj hv hp
       · exact ⟨v, hv, by simp [hf.self]⟩
     calc d i j ≤ d i i' + (d i' j' + d j' j) :=
           (hd.tri i j i').trans (add_le_add_right (hd.tri i' j j') _)

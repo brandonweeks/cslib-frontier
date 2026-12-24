@@ -345,7 +345,7 @@ private theorem extractSimpleCycleTo_some {G : ArcGraph V E W} {p : E → Prop} 
       else G.peelNegCycleAux v fuel (r.pre ++ r.post)
 
 omit [DecidableEq V] in
-/-- Without closed walks of negative weight, some of the arcs of a walk form a walk that is no
+/-- If all closed walks have nonnegative weight, some of the arcs of a walk form a walk that is no
 heavier and has fewer arcs than there are vertices. -/
 theorem IsWalk.exists_sublist_length_lt_card [Fintype V] [AddCommMonoid W] [PartialOrder W]
     [IsOrderedAddMonoid W] {G : ArcGraph V E W} {p : E → Prop} {u v : V} {arcs : List E}
