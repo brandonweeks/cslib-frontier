@@ -27,10 +27,14 @@ register_result "weighted-transitive-reduction" where
     Cslib.Algorithms.TemporalNetworks.isGreatest_linkMatrix_of_isFeasiblePotential_iff,
     Cslib.Algorithms.TemporalNetworks.isLeast_ncard_of_isFeasiblePotential_iff
   ]
-  review := .recorded
-  reviewNote := "No separate source check is recorded yet."
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit 3758b1ae66e5d367015210d156faf510b3c82f4f, \
+    recorded on #21947 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21947#issuecomment-8034097979). \
+    For Sou's paper the arXiv version was checked, not the journal version."
   scope := "A finite weighted graph is a matrix over WithTop G, for a linearly ordered \
-    cancellative monoid G, without parallel arcs. New arcs can be used. Without closed \
+    cancellative commutative monoid G, without parallel arcs. New arcs can be used. Without closed \
     walks of weight 0 between different points, one graph with the given shortest \
     distances is contained in all others. Theorem 1 of Aho, Garey and Ullman is the case \
     of an acyclic graph without weights, stated here for a finite partial order, and \
