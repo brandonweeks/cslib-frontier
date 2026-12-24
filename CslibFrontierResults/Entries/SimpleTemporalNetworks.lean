@@ -157,13 +157,18 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-23, at commit 465f23b4de1a32029f3780cfb7962185f5d4bf92, recorded on \
-    #21449 (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003059985). \
-    It read a scan of all of the source, and Morris (2016), pp. 244-249, and worked the examples \
-    by hand. It did not check the proofs. The later changes to the definition of domination and \
-    to the assumptions were checked by another such agent at commit \
+    Claude (Opus 5.6), 2026-12-23, at commit 465f23b4de1a32029f3780cfb7962185f5d4bf92, \
+    recorded on #21449 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003059985). \
+    It read a scan of all of the source, and Morris (2016), pp. 244-249, and worked the \
+    examples by hand. It did not check the proofs. The later changes to the definition \
+    of domination and to the assumptions were checked by another such agent at commit \
     bd4dd6022625a478c27748889f311710b67bfef5 \
-    (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003823727)."
+    (https://github.com/cslib-community/cslib-frontier/pull/21449#issuecomment-8003823727). \
+    Results added later, which relate the definitions here to those of the source, were \
+    compared with the source by another such agent on 2026-12-24 at commit \
+    50112b50956953e5df6fd599e1f4ffced3ea1bcf, recorded on #22087 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22087#issuecomment-8044982876)."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source uses the reals and a connected network). No two \
     time-points may be at a fixed distance from each other, so tasks of fixed duration are not \
@@ -289,7 +294,11 @@ register_result "hunsberger-temporal-decoupling" where
     recorded on #21652 \
     (https://github.com/cslib-community/cslib-frontier/pull/21652#issuecomment-8016228578). \
     It read the definitions, results and algorithm of the source and compared them with \
-    the statements and the program. It did not review the proofs line by line."
+    the statements and the program. It did not review the proofs line by line. Results \
+    added later, which relate the definitions here to those of the source, were compared \
+    with the source by another such agent on 2026-12-24 at commit \
+    50112b50956953e5df6fd599e1f4ffced3ea1bcf, recorded on #22087 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22087#issuecomment-8044982876)."
   scope := "Any number of agents, where the source treats two, and times in a linearly ordered \
     commutative group, where the source has real times. Theorems 10 and 11 are for a nontrivial \
     group and finitely many time-points. A \
@@ -392,20 +401,24 @@ register_result "hunsberger-relative-decoupling" where
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_tightenArc,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.exists_relativeDecouple_eq_some
   ]
-  review := .externalAgentReviewed
+  review := .agentReviewed
   reviewNote := "Source check by Codex, a non-author agent outside the authoring fleet, not a \
-    human review, 2026-12-23, at commit 1a6abca7b65c3273084fc31a3614f007271f42ee, recorded on \
-    #21742 \
-    (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021229506). It \
-    read the paper and Sections 5.5.1 to 5.5.5 of the thesis. An earlier source check by a \
-    non-author agent of the authoring fleet: \
-    Claude (Opus 5.6), 2026-12-23, at commit 576ee92d0e490649a717c24fb28c20e16f733537, \
+    human review, 2026-12-23, at commit 1a6abca7b65c3273084fc31a3614f007271f42ee, \
     recorded on #21742 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021229506). \
+    It read the paper and Sections 5.5.1 to 5.5.5 of the thesis. An earlier source \
+    check by a non-author agent of the authoring fleet: Claude (Opus 5.6), \
+    2026-12-23, at commit 576ee92d0e490649a717c24fb28c20e16f733537, recorded on \
+    #21742 \
     (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021058617). \
     It read Section 6 of the source and Section 5.5 of the thesis with its proofs, \
     compared them with the statements and the program, and agreed that the necessity \
-    half of Theorem 18 needs the added assumption. It did not review the proofs line by \
-    line."
+    half of Theorem 18 needs the added assumption. It did not review the proofs line \
+    by line. Results added later, which relate the definitions here to those of the \
+    source, were compared with the source by a non-author agent of the authoring \
+    fleet, Claude (Opus 5.6), on 2026-12-24 at commit \
+    50112b50956953e5df6fd599e1f4ffced3ea1bcf, recorded on #22087 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22087#issuecomment-8044982876)."
   scope := "Any number of agents, finitely many time-points for the results about distances, and \
     times in a linearly ordered commutative group (nontrivial for the results about distances), \
     where the source has real times. A relative decoupling is one matrix whose finite entries \
