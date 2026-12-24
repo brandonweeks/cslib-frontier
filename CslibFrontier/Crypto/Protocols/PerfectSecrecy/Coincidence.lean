@@ -447,7 +447,7 @@ theorem sum_cyclicCoincidencesAt_self (x : Fin n → α) :
 omit [NeZero n] in
 /-- With `u ∣ n`, a cyclic shift of `Fin n` is a multiple of `u` exactly when it keeps each
 position in its residue class mod `u`. -/
-theorem dvd_val_sub_iff {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
+private theorem dvd_val_sub_iff {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
     u ∣ ((j - i : Fin n) : ℕ) ↔ (j : ℕ) % u = (i : ℕ) % u := by
   rw [Fin.val_sub, Nat.dvd_mod_iff hu, show n - i + j = n + j - i by omega,
     ← Nat.modEq_iff_dvd' (by omega)]
@@ -540,7 +540,7 @@ variable {L : ℕ} [NeZero p]
 /-- **Expected coincidences under independent random alphabets, for one message**: averaged over
 the keys, an ordered pair of positions of the same column coincides exactly when the message's
 letters do, and a pair of different columns with probability `1/n`. -/
-theorem card_mul_sum_card_coincident (m : Fin L → α) :
+private theorem card_mul_sum_card_coincident (m : Fin L → α) :
     Fintype.card α * ∑ k : Fin p → Equiv.Perm α, #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
         k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} =
       Fintype.card (Fin p → Equiv.Perm α) * (Fintype.card α * #{ij : Fin L × Fin L |
@@ -574,13 +574,14 @@ theorem card_mul_sum_card_coincident (m : Fin L → α) :
           card_filter]
 
 omit [DecidableEq α] in
-theorem sum_prod_eq_one (q : α → ℝ) (hq : ∑ a, q a = 1) : ∑ m : Fin L → α, ∏ k, q (m k) = 1 := by
+private theorem sum_prod_eq_one (q : α → ℝ) (hq : ∑ a, q a = 1) :
+    ∑ m : Fin L → α, ∏ k, q (m k) = 1 := by
   rw [← Fintype.prod_sum (fun _ x => q x)]; simp [hq]
 
 /-- **Expected coincidences under independent random alphabets**, for an i.i.d. message: `n`
 times the expectation is `n S ∑ₐ q(a)² + D`, with `S` the ordered pairs of distinct positions
 in one column and `D` those in different columns. -/
-theorem card_mul_expected_coincident (q : α → ℝ) (hq : ∑ a, q a = 1) :
+private theorem card_mul_expected_coincident (q : α → ℝ) (hq : ∑ a, q a = 1) :
     (Fintype.card α : ℝ) * ∑ m : Fin L → α, (∏ k, q (m k)) *
         ∑ k : Fin p → Equiv.Perm α, (#{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧
           k (column p ij.1) (m ij.1) = k (column p ij.2) (m ij.2)} : ℝ) =
@@ -642,7 +643,7 @@ private theorem card_mod_eq (hdvd : p ∣ L) (r : ℕ) :
 omit [DecidableEq α] [Fintype α] in
 /-- Written in `p` columns with `p ∣ L`, a word has `L (L/p − 1)` ordered pairs of distinct
 positions in one column. -/
-theorem card_sameColumn (hdvd : p ∣ L) :
+private theorem card_sameColumn (hdvd : p ∣ L) :
     #{ij : Fin L × Fin L | ij.1 ≠ ij.2 ∧ column p ij.1 = column p ij.2} = L * (L / p - 1) := by
   rw [card_filter, Fintype.sum_prod_type]
   have hrow : ∀ i : Fin L, ∑ j : Fin L, (if i ≠ j ∧ column p i = column p j then 1 else 0) =
@@ -657,7 +658,7 @@ theorem card_sameColumn (hdvd : p ∣ L) :
 omit [DecidableEq α] [Fintype α] in
 /-- Written in `p` columns with `p ∣ L`, a word has `L (L − L/p)` ordered pairs of positions in
 different columns. -/
-theorem card_diffColumn (hdvd : p ∣ L) :
+private theorem card_diffColumn (hdvd : p ∣ L) :
     #{ij : Fin L × Fin L | column p ij.1 ≠ column p ij.2} = L * (L - L / p) := by
   rw [card_filter, Fintype.sum_prod_type]
   have hrow : ∀ i : Fin L, ∑ j : Fin L, (if column p i ≠ column p j then 1 else 0) =
