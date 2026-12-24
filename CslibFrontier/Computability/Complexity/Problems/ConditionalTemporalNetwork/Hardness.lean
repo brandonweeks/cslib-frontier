@@ -9,10 +9,10 @@ module
 
 public import CslibFrontier.Computability.Complexity.Classes.Space
 public import CslibFrontier.Computability.Complexity.Problems.ConditionalTemporalNetwork
-public import CslibFrontier.Logics.Propositional.CNF
 import CslibFrontier.Computability.Complexity.Classes.Space.TQBF.LastQuantifier
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int.Binary
 import CslibFrontier.Foundations.Data.List.Counting
+import CslibFrontier.Logics.Propositional.CNF
 import CslibFrontier.Tactic.PolyTime
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
@@ -80,8 +80,6 @@ That the problem is in `PSPACE` for discrete bounds, such as integers, and real 
 * [M. Cairo and R. Rizzi, *Dynamic Controllability of Conditional Simple Temporal Networks Is
   PSPACE-complete*][CairoRizzi2016]
 -/
-
-public section
 
 namespace Cslib.Complexity.ConditionalNetwork
 
@@ -487,14 +485,14 @@ private theorem holds_iff (hxs : xs.length = 2 * n) (hψ : ∀ c ∈ ψ, ∀ l �
   constructor
   · rintro ⟨l, hl, he⟩ h
     have := h _ _ ⟨l, hl, rfl, rfl⟩
-    rw [getD_prefixOf (hxs ▸ lastIdx_lt (hψ c hc l hl)), this] at he
+    rw [getD_prefixOf (hxs ▸ lastIdx_lt (List.ne_nil_of_mem (hψ c hc l hl))), this] at he
     simp at he
   · intro h
     by_contra! hne
     refine h ?_
     rintro _ _ ⟨l, hl, rfl, rfl⟩
     have := hne l hl
-    rw [getD_prefixOf (hxs ▸ lastIdx_lt (hψ c hc l hl))] at this
+    rw [getD_prefixOf (hxs ▸ lastIdx_lt (List.ne_nil_of_mem (hψ c hc l hl)))] at this
     exact Bool.eq_not_of_ne this
 
 /-- The constraint `c` holds for the times `t` in the scenario `s`. -/
@@ -514,7 +512,7 @@ private theorem valid_of_mem (hxs : xs.length = 2 * n) (hψ : ∀ c ∈ ψ, ∀ 
   · refine ⟨by simp [clauseConstraint], by simp only [clauseConstraint]; omega, ?_⟩
     simp only [clauseConstraint, List.mem_map]
     rintro _ ⟨l, hl, rfl⟩
-    have := lastIdx_lt (hψ c hc l hl)
+    have := lastIdx_lt (x := l.1) (List.ne_nil_of_mem (hψ c hc l hl))
     simp only
     omega
 
@@ -796,14 +794,12 @@ private theorem strategy_congr {s s' : Fin (ofFormula n xs ψ).observations.leng
 
 /-- A strategy in which times only depend on what is observed earlier is dynamic for both
 definitions. -/
-private theorem isDynamic_of_congr {N : ConditionalNetwork} (hN : N.observations.Nodup)
+private theorem isDynamic_of_congr {N : ConditionalNetwork}
     {τ : (Fin N.observations.length → Bool) → N.Point → ℕ}
     (hτ : ∀ s s' x, (∀ p, τ s (N.obs p) < τ s x → s' p = s p) → τ s' x = τ s x) :
     (N.toLabeledCSTN K).IsDynamic (fun s x => (τ s x : K)) ∧
       (N.toCSTN K).IsDynamic ⟨fun s x => (τ s x : K),
         fun s p => τ s (N.obs p) * N.observations.length + p⟩ := by
-  have hinj : Function.Injective (N.toCSTN K).obs := fun p q h =>
-    Fin.ext (hN.getElem_inj_iff.mp (congrArg Subtype.val h))
   have hlt : ∀ s p q, τ s (N.obs p) < τ s (N.obs q) →
       τ s (N.obs p) * N.observations.length + p < τ s (N.obs q) * N.observations.length + q := by
     intro s p q h
@@ -849,7 +845,7 @@ private theorem ofFormula_mem_strict_iff {n : ℕ} {xs : List ℕ} {ψ : CNF ℕ
       hv s x y l hl (isExecuted s x) (isExecuted s y)
   · intro h
     exact ⟨hN, _, fun s x y l hl _ _ => strategy_meets hxs hψ h s x y l hl,
-      (isDynamic_of_congr hN fun _ _ _ => strategy_congr).1⟩
+      (isDynamic_of_congr fun _ _ _ => strategy_congr).1⟩
 
 private theorem ofFormula_mem_iff {n : ℕ} {xs : List ℕ} {ψ : CNF ℕ} (hxs : xs.length = 2 * n)
     (hψ : ∀ c ∈ ψ, ∀ l ∈ c, l.1 ∈ xs) :
@@ -862,7 +858,7 @@ private theorem ofFormula_mem_iff {n : ℕ} {xs : List ℕ} {ψ : CNF ℕ} (hxs 
   · intro h
     refine ⟨hN, ((n + 4) * (n + 1) : ℕ), _, ⟨fun s => ?_, fun s x => Nat.cast_nonneg _,
       fun s x => Nat.cast_le.mpr (times_le (mem_points.mp x.property)), strategy_meets hxs hψ h⟩,
-      (isDynamic_of_congr hN fun _ _ _ => strategy_congr).2⟩
+      (isDynamic_of_congr fun _ _ _ => strategy_congr).2⟩
     exact (congrArg Nat.cast (strategy_zero s)).trans Nat.cast_zero
 
 private theorem noNetwork_notMem :
@@ -892,12 +888,13 @@ private theorem reduce_mem_iff (x : PrenexCNF) :
 
 /-- **It is `PSPACE`-hard to decide whether a conditional network is dynamically consistent**, if an
 observation can only be used later [CairoRizzi2016, Theorem 1][CairoRizzi2016]. -/
-theorem dynamicallyConsistentStrict_pspaceHard : PSPACEHard enc (dynamicallyConsistentStrict K) :=
+public theorem dynamicallyConsistentStrict_pspaceHard :
+    PSPACEHard enc (dynamicallyConsistentStrict K) :=
   TQBFCNF_pspaceHard.trans
     ⟨reduce, computableInPolyTime_reduce, fun x => (reduce_mem_iff K x).1.symm⟩
 
 /-- **It is also `PSPACE`-hard if an observation can be used at the same time.** -/
-theorem dynamicallyConsistent_pspaceHard : PSPACEHard enc (dynamicallyConsistent K) :=
+public theorem dynamicallyConsistent_pspaceHard : PSPACEHard enc (dynamicallyConsistent K) :=
   TQBFCNF_pspaceHard.trans
     ⟨reduce, computableInPolyTime_reduce, fun x => (reduce_mem_iff K x).2.symm⟩
 

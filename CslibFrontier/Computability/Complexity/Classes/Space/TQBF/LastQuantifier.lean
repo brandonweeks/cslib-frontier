@@ -38,12 +38,13 @@ open Cslib.Logic.PL Turing.MultiTapeTM
 
 namespace TQBF
 
-/-- The position of the last quantifier over `x` in the list `xs` of quantified variables. -/
+/-- The position of the last quantifier over `x` in the list `xs` of quantified variables. It is `0`
+if there is none. -/
 def lastIdx (xs : List ℕ) (x : ℕ) : ℕ := xs.length - 1 - xs.reverse.idxOf x
 
-/-- The last quantifier over a quantified variable is one of the quantifiers. -/
-theorem lastIdx_lt {xs : List ℕ} {x : ℕ} (hx : x ∈ xs) : lastIdx xs x < xs.length := by
-  have := List.length_pos_of_mem hx
+/-- The position is that of an entry of a nonempty list. -/
+theorem lastIdx_lt {xs : List ℕ} {x : ℕ} (hxs : xs ≠ []) : lastIdx xs x < xs.length := by
+  have := List.length_pos_iff.mpr hxs
   unfold lastIdx
   omega
 

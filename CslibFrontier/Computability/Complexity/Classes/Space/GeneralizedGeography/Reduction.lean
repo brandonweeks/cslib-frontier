@@ -269,8 +269,8 @@ private theorem geographyWins_clauseNode {vis : List ℕ} {i : ℕ} (hi : i < ψ
     exact ⟨l, hl, hlx, hwvis⟩
   · rintro ⟨l, hl, hlx, hvis'⟩
     exact ⟨_, mk_clauseNode_mem_formulaArcs_iff.2 ⟨hi, l, hl, hlx, rfl⟩, hvis',
-      not_geographyWins_valueNode (lastIdx_lt hlx)
-        (List.mem_cons_of_mem _ (hvis _ (lastIdx_lt hlx)))⟩
+      not_geographyWins_valueNode (lastIdx_lt (List.ne_nil_of_mem hlx))
+        (List.mem_cons_of_mem _ (hvis _ (lastIdx_lt (List.ne_nil_of_mem hlx))))⟩
 
 /-- **The end of a play**: after the last diamond, the first player wins exactly when the chosen
 values satisfy the formula. -/
@@ -285,7 +285,7 @@ theorem geographyWins_topNode_length {z : List Bool} (hz : z.length = xs.length)
       (bottomNode_mem_visOf.2 (hz ▸ hj))), Clause.eval_eq_true_iff]
     refine exists_congr fun ⟨x, b⟩ => and_congr_right fun hl => ?_
     have hlx : x ∈ xs := hvars _ (List.getElem_mem hi) (x, b) hl
-    have hlt : lastIdx xs x < z.length := hz ▸ lastIdx_lt hlx
+    have hlt : lastIdx xs x < z.length := hz ▸ lastIdx_lt (List.ne_nil_of_mem hlx)
     simp only [List.mem_cons, valueNode_mem_visOf, not_or, hlx, hlt, true_and]
     cases z.getD (lastIdx xs x) false <;> cases b <;>
       simp [valueNode, clauseNode, chooserNode, Nat.pair_eq_pair]

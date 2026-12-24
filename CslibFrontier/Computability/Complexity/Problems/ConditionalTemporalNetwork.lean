@@ -131,7 +131,7 @@ abbrev Point (N : ConditionalNetwork) : Type := {v // v ∈ N.zero :: (N.observa
 
 section Meets
 
-variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] {N : ConditionalNetwork}
+variable {K : Type*} [Add K] [IntCast K] [LinearOrder K] [AddLeftMono K] {N : ConditionalNetwork}
   {s : Fin N.observations.length → Bool} {t : N.Point → K}
 
 /-- The entries of the matrix hold if and only if the constraints do. -/
