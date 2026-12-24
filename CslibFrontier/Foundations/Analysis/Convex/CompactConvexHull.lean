@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+import CslibFrontier.Foundations.Topology.NonnegSumCompact
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
@@ -64,13 +65,7 @@ public theorem isCompact_convexHull {E : Type*} [AddCommGroup E] [Module ℝ E]
     · rintro ⟨⟨w, z⟩, ⟨hw, hz⟩, rfl⟩
       exact (convex_convexHull ℝ s).sum_mem (fun i _ => hw.1 i) hw.2 fun i _ =>
         subset_convexHull ℝ s (hz i trivial)
-  have simplex : IsCompact {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} := by
-    refine (isCompact_univ_pi fun _ => isCompact_Icc (a := (0 : ℝ)) (b := 1)).of_isClosed_subset
-      ?_ fun w hw i _ => ⟨hw.1 i, hw.2 ▸ single_le_sum (fun j _ => hw.1 j) (mem_univ i)⟩
-    simp only [ofPred_and, ofPred_forall]
-    exact (isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)).inter
-      (isClosed_eq (by fun_prop) continuous_const)
   rw [key]
-  exact (simplex.prod (isCompact_univ_pi fun _ => hs)).image (by fun_prop)
+  exact (isCompact_nonneg_sum_eq_one.prod (isCompact_univ_pi fun _ => hs)).image (by fun_prop)
 
 end Cslib.ForMathlib
