@@ -104,7 +104,12 @@ register_result "smallest-part-of-temporal-network-np-complete" where
     Cslib.Complexity.TemporalNetwork.equivalentPart_npComplete,
     Cslib.Complexity.TemporalNetwork.dispatchablePart_npComplete
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit 521282452aa5b45adb6c4436352b36e1cb233f0a, \
+    recorded on #22038 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22038#issuecomment-8041545344). \
+    The arXiv versions of the sources were checked, not the journal versions."
   scope := "The instances and problems are those of the entry on NP-hardness, which has the \
     hardness parts of both theorems. The source has optimization problems. It discusses \
     neither membership in NP nor dispatchability. A certificate lists the constraints that \

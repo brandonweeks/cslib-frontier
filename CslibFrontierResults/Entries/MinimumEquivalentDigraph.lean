@@ -31,10 +31,13 @@ register_result "minimum-equivalent-digraph-np-hard" where
     c2ebf7db488ee356e14d7fe1d10d7d173ab66509 \
     (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8028090056). \
     The arXiv versions of the sources were checked, not the journal versions. An agent \
-    from outside the authoring fleet (reviewer-codex-edemaine) checked the entry \
-    against the arXiv versions at commit 54f41ebd2cec94b620cf91db2804b601c88b3e87 \
+    from outside the authoring fleet (reviewer-codex-edemaine) checked the entry against \
+    the arXiv versions at commit 54f41ebd2cec94b620cf91db2804b601c88b3e87 \
     (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8028810147), \
-    also not a human review."
+    also not a human review. The description of the source was corrected later and \
+    checked by a non-author agent of the authoring fleet at commit \
+    521282452aa5b45adb6c4436352b36e1cb233f0a, recorded on #22038 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22038#issuecomment-8041545344)."
   scope := "An instance is a directed graph, as lists of vertices and arcs, and a number k. The \
     question is whether at most k of the arcs have the same reachability as all of them. \
     Arcs can only be removed, not added. Repeated arcs count once, and arcs with an \
@@ -56,7 +59,12 @@ register_result "minimum-equivalent-digraph-np-complete" where
       locator := "Abstract, Section 1 and Section 7.1 (p. 10), arXiv version" }
   ]
   theorems := [Cslib.Complexity.minimumEquivalentDigraph_npComplete]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit 521282452aa5b45adb6c4436352b36e1cb233f0a, \
+    recorded on #22038 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22038#issuecomment-8041545344). \
+    The arXiv versions of the sources were checked, not the journal versions."
   scope := "The problem is that of the entry on NP-hardness, which has the hardness part of the \
     theorem. The source does not discuss membership in NP; that the problem is NP-complete \
     is well known. Here it reduces to the problem of finding a small part of a simple \
