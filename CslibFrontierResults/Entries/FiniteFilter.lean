@@ -38,7 +38,9 @@ register_result "finite-filter" where
     statements at 8d29cfb298a1140d01329fa7a1aa1e3ca94748c0 on 2026-12-24 against Oppenheim and \
     Schafer, Discrete-Time Signal Processing, 3rd ed., printed p. 554 (equations (7.85) and \
     (7.86)) and p. 590 (Problem 7.25). Accepted deviations: frequency in cycles per sample, any \
-    finite set of coefficients, any summable g in the first theorem, and the added uniqueness."
+    finite set of coefficients, any summable g in the first theorem, and the added uniqueness. \
+    Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21833#issuecomment-8026900089"
   scope := "The desired frequency response H is square integrable over one period, and its \
     impulse response is given by the inverse transform. The first theorem is part (a) of the \
     problem: the mean-square error of the response of absolutely summable coefficients g is the \
