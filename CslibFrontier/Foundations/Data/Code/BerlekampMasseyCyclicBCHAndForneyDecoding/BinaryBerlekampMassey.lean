@@ -44,13 +44,14 @@ The proof follows [Berlekamp1968] (Lemma 7.61 and Theorem 7.62). Let `T = 1 + S�
 The relation says that the even part of `T` is `T ^ 2`, so the only even term of `T⁻¹` is the
 constant one. By induction, the product of `T` with the current connection polynomial has no odd
 terms among those already read, and dividing by `T` shows that the next even term is zero too.
-Berlekamp's algorithm keeps the evaluator polynomials as well and chooses between registers of equal
-length by a further rule. The induction here is for `berlekampMasseyRun`, which does neither.
+Berlekamp's algorithm keeps the evaluator polynomials as well, and has a further rule for a nonzero
+discrepancy at an odd step, which cannot occur here. The induction is for `berlekampMasseyRun`,
+which has neither.
 
 [Blahut2003] concludes on p. 193 that every second discrepancy is zero, and gives the combined
-iteration. The supporting Theorem 7.3.1 is about a connection polynomial of degree `ν` whose
-recurrence also holds at the index `ν`, where it uses a term `S₀` before the start of the sequence.
-The proof here does not use that theorem and needs no such term.
+iteration, with the skipped step first. The supporting Theorem 7.3.1 is about a connection
+polynomial of degree `ν` whose recurrence also holds at the index `ν`, where it uses a term `S₀`
+before the start of the sequence. The proof here does not use that theorem and needs no such term.
 
 An even step still uses the syndromes `S₂ⱼ` in its discrepancy. No operation count is claimed.
 
@@ -271,9 +272,10 @@ private theorem evenInv_run [CharP F 2] {s : ℕ → F} {N : ℕ}
     exact h.step_skip (even_two_mul k) (berlekampMasseyRun_length_balance s _)
       (berlekampMasseyLFSR_generates_and_minimal s _).1
 
-/-- **Every second discrepancy is zero** ([Berlekamp1968], Theorem 7.62; [Blahut2003], §7.3): in
-characteristic 2, if `s (2 * j + 1) = s j ^ 2` for every `j ≤ k`, then the register found from the
-first `2 * k + 1` terms also generates the next one, `s (2 * k + 1)`. -/
+/-- **Every second discrepancy is zero** (the claim about the discrepancies in [Berlekamp1968],
+Theorem 7.62; [Blahut2003], §7.3, p. 193): in characteristic 2, if `s (2 * j + 1) = s j ^ 2` for
+every `j ≤ k`, then the register found from the first `2 * k + 1` terms also generates the next one,
+`s (2 * k + 1)`. -/
 theorem lfsrDiscrepancy_berlekampMasseyLFSR_odd [CharP F 2] {s : ℕ → F} {k : ℕ}
     (hs : ∀ j ≤ k, s (2 * j + 1) = s j ^ 2) :
     lfsrDiscrepancy (berlekampMasseyLFSR s (2 * k + 1)) s (2 * k + 1) = 0 :=
