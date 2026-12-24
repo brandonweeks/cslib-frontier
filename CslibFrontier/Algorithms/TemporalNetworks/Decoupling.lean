@@ -355,8 +355,9 @@ is finite and less than `E i z + E z j`, lower these two entries to values that 
 and close the matrix.
 
 This is meant for the pairs that `decouple` uses (`crossPairs`): `i`, `j` and `z` are distinct then,
-and the matrices always close, so the case `.inl` does not occur. For `i = j = z` the two entries
-are one, which is lowered to the smaller of both values, so they need not add up to `D i j`. -/
+and the matrices always close, so the case `.inl` does not occur. In general, the step returns `S`
+if the lowered matrix does not close. For `i = j = z` the two entries are one, and the matrix to be
+closed has the smaller of both values there. If that is negative, the step returns `S`. -/
 @[expose] def decoupleStep {n : ℕ} (z : Fin n) (D : Fin n → Fin n → WithTop G)
     (pick : Fin n → Fin n → G) (S : Vector (WithTop G) (n * n)) (p : Fin n × Fin n) :
     Vector (WithTop G) (n * n) :=
