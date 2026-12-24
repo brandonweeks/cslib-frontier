@@ -9,6 +9,7 @@ import CslibFrontier.Foundations.Data.Code.HintDecoding
 import CslibFrontier.Foundations.Data.Code.LowDegreeExtension
 import CslibFrontier.Foundations.Data.Rat.Approximation
 import CslibFrontier.Foundations.GroupTheory.Perm.Fin
+import CslibFrontier.Foundations.GroupTheory.Perm.Involution
 import CslibFrontier.Foundations.GroupTheory.Perm.FiveCycle
 import CslibFrontier.Foundations.GroupTheory.Perm.Last
 import CslibFrontier.Foundations.LinearAlgebra.Interpolation
@@ -438,3 +439,26 @@ example : ∃ p q : ℕ, 0 < q ∧ (-1 : ℚ) < (p : ℚ) / q ∧ (p : ℚ) / q 
   exists_nat_div_nat_btwn (a := (-1 : ℚ)) (b := (1 : ℚ)) (by norm_num) (by norm_num)
 
 end CslibFrontierTests.FoundationsExamples
+
+section Involution
+
+open Equiv Cslib.ForMathlib.Equiv.Perm
+
+/-- Three fixed-point-free involutions of four letters, `(2 · 2 − 1)!! = 3`. -/
+example : ({g | g.cycleType = Multiset.replicate 2 2} : Finset (Perm (Fin 4))).card = 3 := by
+  rw [card_cycleType_replicate_two (k := 2) (by simp)]
+  rfl
+
+/-- Six one-cycle permutations of four letters. -/
+example : ({g | g.cycleType = {4}} : Finset (Perm (Fin 4))).card = 6 := by
+  have h := card_cycleType_singleton_card (α := Fin 4) (by simp)
+  simp only [Fintype.card_fin] at h
+  rw [h]
+  rfl
+
+/-- Rejewski: with two reflectors of 26 letters, a cycle of length 13 has a partner. -/
+example (σ τ : Perm (Fin 26)) (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : ∀ x, σ x ≠ x)
+    (hτ₀ : ∀ x, τ x ≠ x) : Even ((σ * τ).cycleType.count 13) :=
+  even_count_cycleType hσ hτ hσ₀ hτ₀ 13
+
+end Involution
