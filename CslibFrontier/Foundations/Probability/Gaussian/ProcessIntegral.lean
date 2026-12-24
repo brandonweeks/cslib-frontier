@@ -33,6 +33,8 @@ Gaussian, because the Gaussian random variables form a closed subset of `L²`.
   the closed span of a Gaussian process in `L²` form a Gaussian process.
 * `Cslib.ForMathlib.ProbabilityTheory.IsGaussianProcess.sumElim_integral`: the values and the
   integrals of a Gaussian process form a Gaussian process.
+* `Cslib.ForMathlib.ProbabilityTheory.ae_integrable_mul_process`: the integrals exist almost
+  surely.
 * `Cslib.ForMathlib.ProbabilityTheory.integral_integral_process`: the mean of an integral.
 * `Cslib.ForMathlib.ProbabilityTheory.covariance_integral_process`: the covariance of two
   integrals.
@@ -172,6 +174,12 @@ private theorem integrable_weight_mul (hs : Integrable s μ) {Z : Ω → ℝ} (h
   integrable_mul_uncurry (F := fun t ω => X t ω * Z ω) hs
     (hm.aestronglyMeasurable.mul hZ.aestronglyMeasurable.comp_snd)
     (fun t => (hX₂ t).integrable_mul hZ) fun t => integral_abs_mul_le (hX₂ t) hZ (hC t) le_rfl
+
+/-- The integral of a process with bounded second moments against an integrable weight exists almost
+surely. -/
+theorem ae_integrable_mul_process [SFinite μ] (hs : Integrable s μ) :
+    ∀ᵐ ω ∂P, Integrable (fun t => s t * X t ω) μ := by
+  simpa using (integrable_weight_mul hm hX₂ hC hs (memLp_const 1)).prod_left_ae
 
 private theorem integrable_weight_mul_mul (hs₁ : Integrable s₁ μ) (hs₂ : Integrable s₂ μ) :
     Integrable (fun p : (T × T) × Ω => s₁ p.1.1 * s₂ p.1.2 * (X p.1.1 p.2 * X p.1.2 p.2))

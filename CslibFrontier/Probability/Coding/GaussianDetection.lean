@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Probability.Gaussian.WhiteNoise
 public import CslibFrontier.Init
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Decision.BayesEstimator
@@ -16,14 +17,14 @@ import CslibFrontier.Foundations.Probability.Gaussian.Multivariate
 import CslibFrontier.Foundations.Probability.Gaussian.Standard
 import Mathlib.Probability.Decision.Risk.Basic
 import Mathlib.Probability.Decision.Risk.Countable
-import Mathlib.Probability.HasLaw
 
 /-!
 # Detecting signals in Gaussian noise
 
 A transmitter sends one of finitely many vectors, and the receiver sees it in Gaussian noise. This
 file proves which receiver guesses the message with the smallest error probability, and bounds this
-probability in terms of the distances between the vectors.
+probability in terms of the distances between the vectors. The same bounds hold for a receiver of
+waveforms in white noise that compares their correlations with the signals.
 
 An error probability is an average risk in the sense of Mathlib, for the loss `errorLoss` that is
 one for a wrong guess. So the smallest error probability is a `ProbabilityTheory.bayesRisk`, over
@@ -39,7 +40,8 @@ the pairs is an upper bound.
 
 * `Cslib.Probability.errorLoss`: the loss of a wrong guess.
 * `Cslib.Probability.gaussianObservation`: the observation of a vector in Gaussian noise.
-* `Cslib.Probability.gaussianScore`: the score of a message for an observation.
+* `Cslib.Probability.gaussianScore`, `Cslib.Probability.correlationScore`: the scores of a message
+  for an observed vector and for a received waveform.
 
 ## Main results
 
@@ -53,8 +55,14 @@ the pairs is an upper bound.
   smallest error probability.
 * `Cslib.Probability.bayesRisk_gaussianObservation_bool`: the smallest error probability for two
   equally likely messages.
+* `Cslib.IsWhiteNoise.correlationScore_error_bounds`: the bounds for the correlation receiver of a
+  waveform in white Gaussian noise.
 
 ## Implementation notes
+
+For waveforms, only the error probability of the correlation receiver is bounded. That no other
+receiver of the waveform is better needs the sufficiency of the correlations, which is not proved
+here.
 
 For a finite joint distribution of message and observation, the optimality of the most likely
 message among deterministic decoders is `Cslib.Probability.PMF.errorProb_maxPosteriorGuess_le`.
@@ -69,7 +77,9 @@ ties uniformly at random. That these randomized rules are optimal too is not pro
   Section 20.14, Lemma 20.14.1, pp. 428-429 (its content is proved privately, not stated here), and
   (20.98), p. 430; Section 21.3, Theorem 21.3.1, pp. 444-445, and Theorem 21.3.3, p. 446 (the
   optimality of the most likely message, for any observation with densities); Section 21.6,
-  Proposition 21.6.1 (i) and (ii), pp. 460-461, and (21.58)-(21.67), pp. 462-464.
+  Proposition 21.6.1 (i) and (ii), pp. 460-461, and (21.58)-(21.67), pp. 462-464;
+  Section 26.5, Theorem 26.5.3, p. 631 (its rule, not its optimality), and Section 26.6, (26.44) and
+  (26.48), pp. 633-634.
 -/
 
 public section
@@ -489,5 +499,92 @@ theorem bayesRisk_gaussianObservation_bool {s : Bool → E} {π : Measure Bool}
     ring
 
 end Vector
+
+/-! ### Signals in white noise -/
+
+section WhiteNoise
+
+variable {N : ℝ → Ω → ℝ} {N₀ W : ℝ} {P : Measure Ω} {s : M → ℝ → ℝ} {π : Measure M}
+
+/-- The score of the message `m` for the received waveform `y`: the logarithm of its prior
+probability, plus the correlation of `y` with the signal `s m`, corrected by half the energy of the
+signal and scaled by `2 / N₀`. A message of prior probability zero has the logarithm `0`, by the
+convention of `Real.log`. -/
+@[expose] noncomputable def correlationScore (π : Measure M) (s : M → ℝ → ℝ) (N₀ : ℝ) (m : M)
+    (y : ℝ → ℝ) : ℝ :=
+  Real.log (π.real {m}) + 2 / N₀ * ((∫ t, y t * s m t) - (∫ t, s m t ^ 2) / 2)
+
+omit [MeasurableSingletonClass M] in
+/-- **Error bounds in white Gaussian noise.** A receiver picks a message with the largest
+correlation score. Let `δ² = 2 ∫ (s k - s m)² / N₀`. If `m` was sent, then
+`Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the error probability for every other
+message `k`, and the sum over `k` is an upper bound. The receiver is deterministic and breaks ties
+by any choice, not uniformly at random as in the source. It need not be measurable; the probability
+is then an outer measure. A message of prior probability zero has the logarithm `0` in
+the scores and in the bounds, by the convention of `Real.log`. -/
+theorem _root_.Cslib.IsWhiteNoise.correlationScore_error_bounds [Fintype M] [DecidableEq M]
+    (hN : IsWhiteNoise N N₀ W P) (h₀ : 0 < N₀) (hs : ∀ m, IsBandlimited (s m) W)
+    {g : (ℝ → ℝ) → M} (hg : ∀ y k, correlationScore π s N₀ k y ≤ correlationScore π s N₀ (g y) y)
+    {m : M} (hs' : ∀ k ≠ m, s k ≠ s m) :
+    (∀ k ≠ m, Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) /
+        √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) - √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) / 2) ≤
+        P.real {ω | g (fun t => s m t + N t ω) ≠ m}) ∧
+      P.real {ω | g (fun t => s m t + N t ω) ≠ m} ≤ ∑ k ∈ Finset.univ.erase m,
+        Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) /
+          √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) -
+            √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀) / 2) := by
+  have := hN.isGaussianProcess.isProbabilityMeasure
+  have hpos (k : M) (hk : k ≠ m) : 0 < ∫ t, (s k t - s m t) ^ 2 :=
+    ((hs k).sub (hs m)).integral_sq_pos fun h => hs' k hk (sub_eq_zero.1 h)
+  let δ (k : M) : ℝ := √(2 * (∫ t, (s k t - s m t) ^ 2) / N₀)
+  refine measureReal_error_bounds (δ := δ)
+    (Z := fun k ω => correlationScore π s N₀ k fun t => s m t + N t ω)
+    (fun ω => hg _) (fun k hk => ?_) fun k hk => ?_
+  · have := hpos k hk
+    positivity
+  set D := ∫ t, (s k t - s m t) ^ 2 with hD
+  have hδ₂ : δ k ^ 2 = 2 * D / N₀ := by
+    have := hpos k hk
+    exact Real.sq_sqrt (by positivity)
+  have hd := (hs k).sub (hs m)
+  have hlaw : HasLaw (fun ω => Real.log (π.real {k}) - Real.log (π.real {m}) - δ k ^ 2 / 2 +
+      2 / N₀ * ∫ t, (s k t - s m t) * N t ω)
+      (gaussianReal (Real.log (π.real {k}) - Real.log (π.real {m}) - δ k ^ 2 / 2)
+        (δ k ^ 2).toNNReal) P := by
+    have h := gaussianReal_const_add (gaussianReal_const_mul (hN.hasLaw_integral hd) (2 / N₀))
+      (Real.log (π.real {k}) - Real.log (π.real {m}) - δ k ^ 2 / 2)
+    convert h using 2
+    · ring
+    · have := hpos k hk
+      ext
+      rw [NNReal.coe_mul, Real.coe_toNNReal _ (sq_nonneg _), Real.coe_toNNReal _ (by positivity),
+        hδ₂]
+      change _ = (2 / N₀) ^ 2 * (N₀ / 2 * D)
+      field_simp
+  refine hlaw.congr ?_
+  filter_upwards [hN.ae_integrable_mul (hs k).integrable, hN.ae_integrable_mul (hs m).integrable]
+    with ω hk' hm'
+  have h₁ (j : M) (hj : Integrable fun t => s j t * N t ω) :
+      ∫ t, (s m t + N t ω) * s j t = (∫ t, s m t * s j t) + ∫ t, s j t * N t ω := by
+    rw [← integral_add ((hs m).integrable_mul (hs j).integrable) hj]
+    congr 1 with t
+    ring
+  have h₂ : ∫ t, (s k t - s m t) * N t ω = (∫ t, s k t * N t ω) - ∫ t, s m t * N t ω := by
+    rw [← integral_sub hk' hm']
+    simp only [sub_mul]
+  have h₃ : D = (∫ t, s k t ^ 2) - 2 * (∫ t, s m t * s k t) + ∫ t, s m t ^ 2 := by
+    have hi (i j : M) := (hs i).integrable_mul (hs j).integrable
+    simp only [sq]
+    rw [← integral_const_mul, ← integral_sub (hi k k) ((hi m k).const_mul 2),
+      ← integral_add (f := fun t => s k t * s k t - 2 * (s m t * s k t))
+        ((hi k k).sub ((hi m k).const_mul 2)) (hi m m)]
+    simp only [hD]
+    congr 1 with t
+    ring
+  simp only [correlationScore, h₁ k hk', h₁ m hm', hδ₂, h₂, h₃, ← sq]
+  field_simp
+  ring
+
+end WhiteNoise
 
 end Cslib.Probability

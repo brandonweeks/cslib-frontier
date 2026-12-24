@@ -37,6 +37,7 @@ products of the signals. So the noise at the output of a filter has the power th
   `Cslib.IsWhiteNoise.covariance_integral`: the integrals of white noise are jointly
   Gaussian, with covariances `N₀ / 2` times the inner products of the signals.
 * `Cslib.IsWhiteNoise.hasLaw_integral`: the law of one integral.
+* `Cslib.IsWhiteNoise.ae_integrable_mul`: the integrals exist almost surely.
 * `Cslib.IsWhiteNoise.iIndepFun_integral`: the integrals against orthogonal signals are
   independent.
 * `Cslib.IsWhiteNoise.variance_filter`: the variance of the noise at the output of a filter.
@@ -193,9 +194,50 @@ private theorem integral_fourier_mul_conj (hs₁ : IsBandlimited s₁ W) (hs₂ 
   rw [this, inv]
   simp
 
+/-- The product of a bandlimited signal and an integrable signal is integrable. -/
+theorem integrable_mul (hs₁ : IsBandlimited s₁ W) (hs₂ : Integrable s₂) :
+    Integrable fun t => s₁ t * s₂ t := by
+  refine hs₂.bdd_mul (c := ∫ f, ‖𝓕 (fun t => (s₁ t : ℂ)) f‖)
+    hs₁.continuous.aestronglyMeasurable (.of_forall fun t => ?_)
+  have inv := congrFun ((Complex.continuous_ofReal.comp hs₁.continuous).fourierInv_fourier_eq
+    hs₁.integrable.ofReal hs₁.integrable_fourier) t
+  rw [← Complex.norm_real, ← show _ = (s₁ t : ℂ) from inv, Real.fourierInv_eq]
+  refine (norm_integral_le_integral_norm _).trans_eq ?_
+  simp only [Circle.norm_smul]
+  rfl
+
+/-- The difference of two bandlimited signals is bandlimited. -/
+theorem sub (hs₁ : IsBandlimited s₁ W) (hs₂ : IsBandlimited s₂ W) :
+    IsBandlimited (fun t => s₁ t - s₂ t) W where
+  continuous := hs₁.continuous.sub hs₂.continuous
+  integrable := hs₁.integrable.sub hs₂.integrable
+  fourier_eq_zero f hf := by
+    have h₁ := hs₁.fourier_eq_zero f hf
+    have h₂ := hs₂.fourier_eq_zero f hf
+    rw [Real.fourier_eq] at h₁ h₂ ⊢
+    simp only [Complex.ofReal_sub, smul_sub]
+    rw [integral_sub, h₁, h₂, sub_zero]
+    · exact (Real.fourierIntegral_convergent_iff f).2 hs₁.integrable.ofReal
+    · exact (Real.fourierIntegral_convergent_iff f).2 hs₂.integrable.ofReal
+
+/-- A nonzero bandlimited signal has positive energy. -/
+theorem integral_sq_pos (hs : IsBandlimited s W) (h : s ≠ 0) : 0 < ∫ t, s t ^ 2 := by
+  refine (integral_pos_iff_support_of_nonneg (fun t => sq_nonneg (s t))
+    (by simpa only [sq] using hs.integrable_mul hs.integrable)).2 ?_
+  have hsupp : support (fun t => s t ^ 2) = support s := by ext t; simp
+  rw [hsupp]
+  exact hs.continuous.isOpen_support.measure_pos _ (support_nonempty_iff.2 h)
+
 end IsBandlimited
 
 namespace IsWhiteNoise
+
+/-- The integral of white noise against an integrable signal exists almost surely. -/
+theorem ae_integrable_mul (hN : IsWhiteNoise N N₀ W P) (hs : Integrable s) :
+    ∀ᵐ ω ∂P, Integrable fun t => s t * N t ω := by
+  obtain ⟨S, hS, -⟩ := hN.exists_density
+  have := hN.isGaussianProcess.isProbabilityMeasure
+  exact ae_integrable_mul_process hN.measurable hS.memLp (fun t => (hS.integral_sq_eq t 0).le) hs
 
 /-- The integrals of white noise against bandlimited signals have covariance `N₀ / 2` times the
 inner product of the signals. -/
