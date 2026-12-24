@@ -19,7 +19,8 @@ import Mathlib.LinearAlgebra.Lagrange
 A real filter with `2 L + 1` coefficients is to approximate a desired real frequency response `D` on
 a compact set `F` of frequencies, such as a passband and a stopband. Its quality is the greatest
 error on `F`, weighted by a positive function `W`. A filter is better than all the others if and
-only if its error takes its greatest absolute value with alternating signs at `L + 2` frequencies.
+only if its error takes its greatest absolute value at `L + 2` frequencies, with opposite values at
+neighbouring ones. These values are all `0` if the fit is exact.
 This filter is symmetric.
 
 Frequencies are in cycles per sample, between `0` and `1 / 2`. The response of a real filter at `-f`
@@ -29,8 +30,8 @@ causal filter they are delayed by `L` samples, which multiplies the response by 
 ## Main definitions
 
 * `Cslib.DiscreteTime.maxFilterError`: the greatest weighted error of a filter on `F`.
-* `Cslib.DiscreteTime.ErrorAlternates`: the weighted error takes its greatest absolute value, with
-  alternating signs, at `n + 1` frequencies.
+* `Cslib.DiscreteTime.ErrorAlternates`: the weighted error takes its greatest absolute value at
+  `n + 1` frequencies, with opposite values at neighbouring ones.
 
 ## Main results
 
@@ -78,9 +79,9 @@ or `F` is empty. -/
   ⨆ f : F, W f * ‖(D f : ℂ) - dtft (fun n => h n) f‖
 
 /-- The weighted error of `h` takes its greatest absolute value at `n + 1` increasing frequencies in
-`F`, with opposite values at neighbouring ones. The signs are those of `D` minus the real part
-of the response. The greatest error includes the imaginary part, so where the weight is positive the
-response is real at these frequencies. -/
+`F`, with opposite values at neighbouring ones. The values are those of `D` minus the real part
+of the response, and are all `0` for an exact fit. The greatest error includes the imaginary part,
+so where the weight is positive the response is real at these frequencies. -/
 @[expose] def ErrorAlternates (F : Set ℝ) (W D : ℝ → ℝ) (h : ℤ → ℝ) (n : ℕ) : Prop :=
   ∃ f : Fin (n + 1) → ℝ, StrictMono f ∧ (∀ i, f i ∈ F) ∧
     (∀ i, W (f i) * |D (f i) - (dtft (fun k => h k) (f i)).re| = maxFilterError F W D h) ∧
@@ -432,8 +433,8 @@ theorem ErrorAlternates.eq_of_maxFilterError_le (cF : IsCompact F) (hF : F ⊆ S
 
 /-- **The alternation theorem for filters.** A real filter with coefficients from `-L` to `L` has a
 smaller greatest error on `F` than every other one if and only if its weighted error takes its
-greatest absolute value, with alternating signs, at `L + 2` frequencies in `F`. Symmetry is not
-assumed. It follows, by `ErrorAlternates.apply_neg`. -/
+greatest absolute value at `L + 2` increasing frequencies in `F`, with opposite values at
+neighbouring ones. Symmetry is not assumed. It follows, by `ErrorAlternates.apply_neg`. -/
 theorem errorAlternates_iff_forall_maxFilterError_lt (cF : IsCompact F) (hF : F ⊆ Set.Icc 0 (1 / 2))
     (card : (L + 2 : ℕ) ≤ F.encard) (hW : ContinuousOn W F) (pos : ∀ f ∈ F, 0 < W f)
     (hD : ContinuousOn D F) (supp : ∀ n : ℤ, L < |n| → h n = 0) :
