@@ -16,7 +16,6 @@ import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Basic
-import Mathlib.Data.Fintype.Option
 import Mathlib.Data.Nat.Cast.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -91,7 +90,7 @@ public section
 
 namespace Cslib.Algorithms.TemporalNetworks.CSTN
 
-variable {n k c : ℕ}
+variable {n k : ℕ}
 
 /-! ### The program -/
 

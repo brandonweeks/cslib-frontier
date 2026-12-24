@@ -86,7 +86,7 @@ private def viaLabel (N : CSTNU (Fin n) (Fin k) (Fin m) ℤ) (h : ℤ) (y : Fin 
       (if N.tgt i = y ∧ i ∉ A then [((N.act i, toQ l, A), d - N.lower i)] else []) ++
       if N.act i = y then [((N.tgt i, toQ l, insert i A), d + N.upper i)] else []
 
-/-- What the rules `zLr`, `zqR0` and `zqR3*` give for the bound `e` of `y` under the q-label `b` and
+/-- What the rules `zLr` and `zqR3*` give for the bound `e` of `y` under the q-label `b` and
 the links in `B`. -/
 private def viaQLabel (N : CSTNU (Fin n) (Fin k) (Fin m) ℤ) (T : Cell n k m → WithBot ℤ)
     (y : Fin n) (b : Fin k → QLit) (B : Finset (Fin m)) (e : ℤ) : List (Cell n k m × ℤ) :=

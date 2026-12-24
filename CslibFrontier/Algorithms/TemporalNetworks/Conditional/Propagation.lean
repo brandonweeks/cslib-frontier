@@ -156,6 +156,7 @@ variable [AddCommGroup G] [LinearOrder G] {h : G} {σ : Strategy V P G}
     N.Before σ (σ.time s x) (N.pos σ s x) s p
 
 omit [AddCommGroup G] in
+/-- A valid bound under an ordinary label holds in all scenarios that agree with the label. -/
 theorem Respects.le {x : V} {l : P → Option Bool} {d : G}
     (h : N.Respects σ x (fun p => .ofOption (l p)) d) {s : P → Bool} (hs : Sat s l) :
     d ≤ σ.time s x := by
@@ -199,13 +200,12 @@ theorem Respects.mono {x : V} {a b : P → QLit} {d e : G} (hr : N.Respects σ x
 
 omit [DecidableEq P] in
 /-- The rule `LP` for the horizon keeps bounds valid. -/
-theorem Respects.horizon (hN : Function.Injective N.obs) (hv : N.IsViable h σ)
-    (hσ : N.IsDynamic σ) {x : V} {l : P → Option Bool} {d : G}
+theorem Respects.horizon (hv : N.IsViable h σ) {x : V} {l : P → Option Bool} {d : G}
     (hr : N.Respects σ x (fun p => .ofOption (l p)) d) :
-    N.Respects σ N.zero (fun p => .ofOption (l p)) (d - h) := by
-  refine hσ.respects hN fun s hs => ?_
+    N.Respects σ N.zero (fun p => .ofOption (l p)) (d - h) := fun s => .inl <| by
+  have hs : Sat (fun p => (l p).getD false) l := fun p b hl => by simp [hl]
   rw [hv.zero]
-  exact sub_nonpos.mpr ((hr.le hs).trans (hv.le s x))
+  exact sub_nonpos.mpr ((hr.le hs).trans (hv.le _ x))
 
 omit [DecidableEq P] in
 /-- The rule `LP` keeps bounds valid. -/
@@ -275,7 +275,7 @@ private theorem Bound.respects (hN : Function.Injective N.obs) (hv : N.IsViable 
     N.Respects σ x a d := by
   induction hb with
   | init x => exact fun s => .inl (hv.nonneg s x)
-  | horizon _ ih => exact ih.horizon hN hv hσ
+  | horizon _ ih => exact ih.horizon hv
   | lp hc _ hk hlm ih => exact ih.lp hN hv hσ hc.le hk hlm
   | r0 _ _ ih => exact ih.r0 hN
   | r3 _ _ _ _ _ ih₁ ih₂ => exact ih₁.r3 hN ih₂

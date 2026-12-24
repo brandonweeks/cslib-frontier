@@ -10,10 +10,7 @@ module
 
 public import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Basic
 public import Mathlib.Data.Fintype.Sum
-import Mathlib.Algebra.Order.AddGroupWithTop
-import Mathlib.Algebra.Order.Group.Basic
 import Mathlib.Basic.Finite.Sum
-import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Tactic.Abel
 
 /-!

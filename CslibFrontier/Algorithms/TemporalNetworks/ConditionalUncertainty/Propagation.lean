@@ -44,7 +44,7 @@ be Archimedean.
 
 ## Relation to the source
 
-The rules are those of Table 3 of [HunsbergerPosenato2018Complete][HunsbergerPosenato2018Complete]
+The rules are those of Table 3 of Hunsberger and Posenato [HunsbergerPosenato2018Complete]
 (p. 14:9), and `isDynamicallyControllable_iff` corresponds to Theorem 24 (pp. 14:12 to 14:14) and
 the soundness of the rules (Lemmas 21 to 23, pp. 14:10 to 14:12, for `zLc/Cc`, `z!` and `zLr`). The
 proof is not from the source, which sketches the one of completeness.
@@ -446,7 +446,7 @@ private theorem Bound.respects [DecidableEq P] (hN : N.WellFormed)
   | init x => exact fun s => .inl (hv.nonneg s _)
   | horizon _ ih =>
     rw [withUpper_ofOption] at ih ⊢
-    exact ih.horizon hM hv hσ
+    exact ih.horizon hv
   | @lp x y l m c A w d hc _ hk hlm ih =>
     rw [withUpper_ofOption] at ih ⊢
     refine ih.lp hM hv hσ (x := .inl x) (l := Sum.elim l fun _ => none)

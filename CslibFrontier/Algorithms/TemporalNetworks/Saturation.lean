@@ -13,7 +13,6 @@ public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.List.FinRange
 import Mathlib.Data.DFinsupp.WellFounded
 import Mathlib.Data.ENat.Basic
-import Mathlib.Data.Nat.Cast.Order.Basic
 
 /-!
 # Applying rules for bounds until nothing changes
@@ -23,12 +22,14 @@ every *cell*, for example every time-point and label. `saturate` uses all rules 
 table, again and again. It stops when a bound cannot hold, or when nothing changes. A bound cannot
 hold if it is a positive one for one of the `goals`, or above the horizon `h`.
 
-`saturate_iff` is the correctness of this loop for any rules. It terminates because in every other
-round an entry rises, no entry can rise above the horizon, and the entries are whole numbers.
+`saturate_iff` is the correctness of this loop for any rules. It terminates because an entry rises
+in every round except the last, no entry can rise above the horizon, and the entries are whole
+numbers.
 
 ## Main definitions
 
 * `saturate`: the loop.
+* `saturateFor`: the loop with a limit on the number of rounds.
 * `listAll`, `ofBound`, `ofCon`: helpers to write down what the rules give as a list.
 
 ## Main results
