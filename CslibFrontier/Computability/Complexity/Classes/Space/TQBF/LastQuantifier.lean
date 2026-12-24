@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Copyright (c) 2026 Samuel Schlesinger. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Brandon Weeks
+Authors: Samuel Schlesinger, Brandon Weeks
 -/
 
 module
@@ -89,6 +89,7 @@ namespace TQBF
 
 variable {γ : Type} {encIn : γ ↪ List Bool}
 
+/-- The position of the last quantifier is polynomial-time, in unary. -/
 @[fun_prop]
 theorem computableInPolyTime_lastIdx {xs : γ → List ℕ} {v : γ → ℕ}
     (hxs : ComputableInPolyTime xs encIn (encList encNat))

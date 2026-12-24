@@ -28,7 +28,7 @@ definitions of what a strategy can use:
   reduction uses neither.
 * `ConditionalNetwork.dynamicallyConsistent`: an observation can be used at the time at which it is
   made (`CSTN.IsDynamicallyConsistent`). Here the time-point `zero` is at time `0`, no time is
-  negative, and all times are below some horizon.
+  negative, and all times are at most some horizon.
 
 `ConditionalTemporalNetwork.Hardness` proves that both are `PSPACE`-hard.
 
