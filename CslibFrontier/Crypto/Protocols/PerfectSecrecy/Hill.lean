@@ -327,14 +327,15 @@ theorem mul_self_eq_one_iff_trace_eq_zero {R : Type*} [CommRing R]
       | linear_combination A 0 1 * h
       | linear_combination A 1 0 * h
 
-/-- The eight involutory `2 × 2` keys of determinant `1` on 26 letters. -/
+/-- The `2 × 2` matrices over `ZMod 26` with `A * A = 1` and determinant `1`: the identity and
+Sinkov's seven involutory keys (he calls a matrix involutory only if it has period 2). -/
 @[expose] def involutoryDetOne : Finset (Matrix (Fin 2) (Fin 2) (ZMod 26)) :=
   {!![1, 0; 0, 1], !![25, 0; 0, 25], !![1, 13; 0, 1], !![25, 13; 0, 25], !![1, 0; 13, 1],
     !![25, 0; 13, 25], !![12, 13; 13, 12], !![14, 13; 13, 14]}
 
 /-- **The involutory `2 × 2` keys of determinant `1` on 26 letters** (Sinkov [Sinkov, §4.3,
-p. 129][Sinkov1966]): the identity and seven others. Such a key is its own adjugate, so `a = d`,
-`2b = 2c = 0` and `a² − bc = 1`. -/
+pp. 128–129][Sinkov1966]): the identity and seven others. Such a key is its own adjugate, so
+`a = d`, `2b = 2c = 0` and `a² − bc = 1`. -/
 theorem mul_self_eq_one_and_det_eq_one_iff (A : Matrix (Fin 2) (Fin 2) (ZMod 26)) :
     A * A = 1 ∧ A.det = 1 ↔ A ∈ involutoryDetOne := by
   constructor
