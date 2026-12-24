@@ -24,6 +24,13 @@ register_result "dechter-meiri-pearl-tcsp-np-complete" where
     Cslib.Complexity.TemporalCSP.twoInterval_npComplete
   ]
   corollaries := [Cslib.Complexity.TemporalCSP.isConsistent_iff_int]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 0a2098f75c368da2fcee9c6cd8faf149cfe40294, \
+    recorded on #21668 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21668#issuecomment-8017130990). \
+    It compared the statements and definitions with the published paper and read the \
+    proofs, but did not build the library."
   scope := "An instance is a list of constraints. Each one says that the distance between two \
     numbered variables lies in one of a list of closed intervals, with integers in binary \
     as endpoints, which can be missing. Times lie in any linearly ordered ring, such as \
