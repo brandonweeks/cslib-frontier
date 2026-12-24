@@ -57,8 +57,8 @@ agents' choices or keeps within bounds that leave these choices open. This file 
   assumption.
 * The Lambda Bounds are stated as inequalities, not as a maximum, because entries can be `⊤`. In
   `IsRelativeDecoupling.tightenArc_iff_of_le` they use the distances of the whole network.
-  `IsRelativeDecoupling.tightenArc_iff_lambdaBounds` has the source's distances, along paths inside
-  `W`. The new constraint may be between any two time-points.
+  `IsRelativeDecoupling.tightenArc_iff_lambdaBounds` has the source's distances, along paths whose
+  arcs all end, or all begin, in `W`. The new constraint may be between any two time-points.
 * The source's networks with a time-point for the present moment are not covered, and there is no
   claim about running time.
 * The reduction to ordinary decouplings, and that every relative decoupling lies within an output of
