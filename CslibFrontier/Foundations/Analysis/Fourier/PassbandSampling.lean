@@ -28,10 +28,12 @@ The real signal is `𝓕⁻ X` for a square-integrable spectrum `X`, and the sam
 with `W ≤ 1 / T`. The baseband representation is defined from the positive frequencies of `X`. The
 negative ones are their mirror image, because the signal is real, so nothing is lost.
 
-A filter can be applied after the frequencies are lowered instead of before. Its output has the
-baseband representation that results from convolving those of the filter and of the input. This
-convolution is computed from samples at the same rate, so a real filter around the carrier frequency
-can be replaced by arithmetic on `W` complex numbers per second.
+A filter with impulse response `h` multiplies the spectrum `X` by `𝓕 h`. The baseband representation
+of the signal with spectrum `𝓕 h * X` is the convolution of those of the filter and of the input,
+and it is computed from samples at the same rate. If `h` is integrable, `𝓕 h * X` is the spectrum of
+the output `h ⋆ 𝓕⁻ X`, by `Cslib.DiscreteTime.convolution_fourierInv`. A real integrable filter
+around the carrier frequency can then be applied after the frequencies are lowered instead of
+before, by arithmetic on `W` complex numbers per second.
 
 ## Main definitions
 
@@ -50,12 +52,12 @@ can be replaced by arithmetic on `W` complex numbers per second.
   many terms tends to zero.
 * `Cslib.SamplingTheorem.hasSum_baseband_mul_conj` and
   `Cslib.SamplingTheorem.hasSum_norm_baseband_sq`: inner products and energy from the samples.
-* `Cslib.SamplingTheorem.baseband_fourier_mul`: the baseband representation of the output of a
-  filter.
+* `Cslib.SamplingTheorem.baseband_fourier_mul`: the baseband representation of the signal with
+  spectrum `𝓕 h * X`, which is the output of the filter `h` if `h` is integrable.
 * `Cslib.SamplingTheorem.hasSum_basebandFilter_mul_baseband`: its samples, from the samples of the
   baseband representations of the filter and of the input.
-* `Cslib.SamplingTheorem.hasSum_filter_mul_sinc`: the output of a real filter at any time, from the
-  same samples.
+* `Cslib.SamplingTheorem.hasSum_filter_mul_sinc`: the output of a real integrable filter at any
+  time, from the same samples.
 
 ## References
 
@@ -447,9 +449,11 @@ private theorem basebandFilter_eq_zero {h : ℝ → ℂ} (hh : ¬ Integrable h) 
     basebandFilter f₀ W h = 0 := by
   rw [basebandFilter, fourier_eq_zero hh, indicator_zero', baseband_zero]
 
-/-- **Filtering at baseband.** The baseband representation of the output of a filter is the
-convolution of the baseband representations of the filter and of the input. The output is
-`h ⋆ 𝓕⁻ X`, and its spectrum is `𝓕 h * X` by `DiscreteTime.convolution_fourierInv`. -/
+/-- **Filtering at baseband.** The baseband representation of the signal with spectrum `𝓕 h * X` is
+the convolution of the baseband representations of the filter and of the input. If `h` is
+integrable, this signal is the output `h ⋆ 𝓕⁻ X` of the filter, by
+`DiscreteTime.convolution_fourierInv`. If it is not, `𝓕 h` is `0` by convention, so both sides are
+`0` and the theorem says nothing about the output. -/
 theorem baseband_fourier_mul (h : ℝ → ℂ) (hX : MemLp X 2)
     (band : ∀ᵐ f, W / 2 < |(|f| - f₀)| → X f = 0) :
     baseband f₀ (fun f => 𝓕 h f * X f) = basebandFilter f₀ W h ⋆[mul ℂ ℂ] baseband f₀ X := by
@@ -471,9 +475,11 @@ theorem baseband_fourier_mul (h : ℝ → ℂ) (hX : MemLp X 2)
   · simpa only [indicator_of_mem pos] using hf
   · simp only [indicator_of_notMem pos, mul_zero]
 
-/-- **Filtering the complex samples.** At every time, the baseband representation of the output of a
-filter is a sum over the samples of the baseband representation of the filter. When `t` is a
-multiple of `T`, the sum is the convolution of two sequences of samples. -/
+/-- **Filtering the complex samples.** At every time, the baseband representation of the signal with
+spectrum `𝓕 h * X` is a sum over the samples of the baseband representation of the filter. When `t`
+is a multiple of `T`, the sum is the convolution of two sequences of samples. As in
+`baseband_fourier_mul`, this signal is the output `h ⋆ 𝓕⁻ X` if `h` is integrable; otherwise both
+sides are `0`. -/
 theorem hasSum_basebandFilter_mul_baseband (h : ℝ → ℂ) (hX : MemLp X 2)
     (band : ∀ᵐ f, W / 2 < |(|f| - f₀)| → X f = 0) (hW : W ≤ 1 / T) (t : ℝ) :
     HasSum (fun k : ℤ => T * (basebandFilter f₀ W h (k * T) * baseband f₀ X (t - k * T)))
@@ -489,10 +495,10 @@ theorem hasSum_basebandFilter_mul_baseband (h : ℝ → ℂ) (hX : MemLp X 2)
     baseband_eq_fourierInv]
   exact H
 
-/-- **Filtering a passband signal by its complex samples.** The output of a real filter, at every
-time, from the samples of the baseband representations of the input and the filter: the samples are
-convolved, and the result is the sequence of samples from which `hasSum_baseband_mul_sinc` rebuilds
-the output. -/
+/-- **Filtering a passband signal by its complex samples.** The output of a real integrable filter,
+at every time, from the samples of the baseband representations of the input and the filter: the
+samples are convolved, and the result is the sequence of samples from which
+`hasSum_baseband_mul_sinc` rebuilds the output. -/
 theorem hasSum_filter_mul_sinc {h : ℝ → ℂ} (hh : Integrable h) (realh : ∀ t, (h t).im = 0)
     (hX : MemLp X 2) (real : ∀ t, (𝓕⁻ X t).im = 0)
     (band : ∀ᵐ f, W / 2 < |(|f| - f₀)| → X f = 0) (hW : W ≤ 1 / T) (t : ℝ) :
