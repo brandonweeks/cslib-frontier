@@ -33,6 +33,7 @@ products of the signals. So the noise at the output of a filter has the power th
 ## Main results
 
 * `Cslib.exists_isWhiteNoise`: white noise exists for every bandwidth.
+* `Cslib.exists_isBandlimited_ne_zero`: there are nonzero signals that are bandlimited to `W > 0`.
 * `Cslib.IsWhiteNoise.isGaussianProcess_integral`,
   `Cslib.IsWhiteNoise.covariance_integral`: the integrals of white noise are jointly
   Gaussian, with covariances `N₀ / 2` times the inner products of the signals.
@@ -105,7 +106,7 @@ structure IsBandlimited (s : ℝ → ℝ) (W : ℝ) : Prop where
 
 /-- There are nonzero signals that are bandlimited to `W`: the inverse Fourier transform of a smooth
 bump on `[-W, W]`, which is real because it is an autocovariance function. -/
-private example (hW : 0 < W) : ∃ s, IsBandlimited s W ∧ s ≠ 0 := by
+theorem exists_isBandlimited_ne_zero (hW : 0 < W) : ∃ s, IsBandlimited s W ∧ s ≠ 0 := by
   let φ : ContDiffBump (0 : ℝ) := ⟨W / 2, W, by positivity, by linarith⟩
   have hφ : HasCompactSupport fun f => (φ f : ℂ) :=
     φ.hasCompactSupport.comp_left Complex.ofReal_zero

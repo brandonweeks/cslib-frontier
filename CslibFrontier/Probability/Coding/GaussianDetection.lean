@@ -551,6 +551,44 @@ theorem _root_.Cslib.IsWhiteNoise.correlationScore_error_le [Fintype M] [Decidab
     (fun _ => hg _) (fun k hk => sqrt_energy_pos h₀ (hb k) (hb m) (hs k hk))
     fun k _ => hasLaw_correlationScore_sub hN h₀ (hb k) (hb m)
 
+/-- The hypotheses of the two bounds can hold together, and the bounds can agree. Let two equally
+likely messages have the signals `u ≠ 0` and `0`, let the energy of `u` be `2 N₀`, and let the
+receiver pick a message with the largest score. If the message with the signal `0` was sent, then
+the error probability is exactly `Φ (-1)`, which is positive. -/
+private example (hW : 0 < W) :
+    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (N : ℝ → Ω → ℝ) (N₀ : ℝ)
+      (s : Bool → ℝ → ℝ) (g : (ℝ → ℝ) → Bool), IsWhiteNoise N N₀ W P ∧ 0 < N₀ ∧
+      (∀ b, IsBandlimited (s b) W) ∧ s true ≠ s false ∧
+      (∀ y k, correlationScore ((2⁻¹ : ℝ≥0∞) • Measure.count) s N₀ k y ≤
+        correlationScore ((2⁻¹ : ℝ≥0∞) • Measure.count) s N₀ (g y) y) ∧
+      P.real {ω | g (fun t => s false t + N t ω) ≠ false} = Φ (-1) ∧ 0 < Φ (-1) := by
+  obtain ⟨u, hu, hu₀⟩ := exists_isBandlimited_ne_zero hW
+  have hE := hu.integral_sq_pos hu₀
+  set E := ∫ t, u t ^ 2 with hEu
+  obtain ⟨Ω, _, P, N, hN⟩ := exists_isWhiteNoise (N₀ := E / 2) (by positivity) W
+  let s : Bool → ℝ → ℝ := fun b => if b then u else fun t => u t - u t
+  have hb (b : Bool) : IsBandlimited (s b) W := by
+    cases b
+    exacts [hu.sub hu, hu]
+  have hs : s true ≠ s false := fun h => hu₀ (h.trans (funext fun t => sub_self (u t)))
+  have hex (y : ℝ → ℝ) := Finite.exists_max fun b =>
+    correlationScore ((2⁻¹ : ℝ≥0∞) • Measure.count) s (E / 2) b y
+  choose g hg using hex
+  have hδ : √(2 * (∫ t, (s true t - s false t) ^ 2) / (E / 2)) = 2 := by
+    have : ∫ t, (s true t - s false t) ^ 2 = E := by simp [s, hEu]
+    rw [this, show 2 * E / (E / 2) = 2 ^ 2 by field_simp, Real.sqrt_sq two_pos.le]
+  have h₁ := hN.le_correlationScore_error (by positivity) (fun y => hg y true) (hb true)
+    (hb false) hs
+  have h₂ := hN.correlationScore_error_le (by positivity) hb (fun y => hg y false)
+    (m := false) (by simpa using hs)
+  rw [show (Finset.univ.erase false : Finset Bool) = {true} from rfl, Finset.sum_singleton] at h₂
+  have hΦ : (0 - 2 / 2 : ℝ) = -1 := by norm_num
+  have hπ : Real.log (((2⁻¹ : ℝ≥0∞) • Measure.count).real {true}) -
+      Real.log (((2⁻¹ : ℝ≥0∞) • Measure.count).real {false}) = 0 := by simp [measureReal_def]
+  rw [hδ, hπ, zero_div, hΦ] at h₁ h₂
+  refine ⟨Ω, _, P, N, E / 2, s, g, hN, by positivity, hb, hs, hg, le_antisymm h₂ h₁,
+    ProbabilityTheory.cdf_pos (gaussianReal_absolutelyContinuous' 0 one_ne_zero) _⟩
+
 end WhiteNoise
 
 end Cslib.Probability
