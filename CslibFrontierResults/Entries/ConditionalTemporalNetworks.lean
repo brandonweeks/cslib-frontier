@@ -122,7 +122,13 @@ register_result "hunsberger-posenato-cstn-checker" where
     Cslib.Algorithms.TemporalNetworks.CSTN.check_iff,
     Cslib.Algorithms.TemporalNetworks.CSTN.check_iff_not_hasContradiction
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 8174d8ae6cadbf80dfbf873cb8a1304ad5a29431, \
+    recorded on #21640 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21640#issuecomment-8015245579). \
+    It compared the statements, definitions and program with the published paper and did \
+    not build the code."
   scope := "Networks with n numbered time-points and finitely many numbered propositions, \
     each with its own observation, and labels on constraints only, with the definitions of \
     the entry hunsberger-posenato-cstn-dynamic-consistency. In these no time is before 0, \
