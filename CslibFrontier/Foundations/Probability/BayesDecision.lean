@@ -20,8 +20,9 @@ observation has a density for every message, then a decoder that picks a message
 product of prior weight and density is optimal.
 
 The error probability is an average risk in the sense of Mathlib, for the loss `errorLoss` that is
-one for a wrong guess. The prior may be any measure. If it is not a probability measure, then the
-average risk is a weighted sum of error probabilities, which can be larger than one.
+one for a wrong guess. The prior may be any measure, and the densities need not integrate to one. If
+the prior is not a probability measure, then the average risk is a weighted sum of error
+probabilities, which can be larger than one.
 
 ## Main definitions
 
@@ -55,8 +56,8 @@ namespace Cslib.Probability
 
 variable {M 𝓧 : Type*} [MeasurableSpace M] [MeasurableSingletonClass M] {m𝓧 : MeasurableSpace 𝓧}
 
-/-- The loss of a guess: one if it is wrong. If the prior is a probability measure, then the average
-risk is the error probability. -/
+/-- The loss of a guess: one if it is wrong. If the prior and the laws of the observation are
+probability measures, then the average risk is the error probability. -/
 @[expose] noncomputable def errorLoss (m : M) : M → ℝ≥0∞ := ({m}ᶜ : Set M).indicator 1
 
 /-- The average risk for `errorLoss` is the sum over the messages of the error probabilities,
@@ -68,7 +69,7 @@ theorem avgRisk_errorLoss [Fintype M] (P : Kernel M 𝓧) (κ : Kernel 𝓧 M) (
   have hm : MeasurableSet ({m}ᶜ : Set M) := (measurableSet_singleton m).compl
   rw [errorLoss, lintegral_indicator_one hm, Kernel.comp_apply' _ _ _ hm]
 
-/-- For a decoder without randomness, only the probabilities of the wrong decisions remain. -/
+/-- For a deterministic decoder `g`, the average risk is `∑ m, P m {y | g y ≠ m} * π {m}`. -/
 theorem avgRisk_errorLoss_deterministic [Fintype M] (P : Kernel M 𝓧) {g : 𝓧 → M} (hg : Measurable g)
     (π : Measure M) :
     avgRisk errorLoss P (Kernel.deterministic g hg) π = ∑ m, P m {y | g y ≠ m} * π {m} := by
@@ -103,8 +104,8 @@ private theorem sum_wrong_le [Fintype M] [DecidableEq M] (κ : Measure M)
 /-- **The most likely message is the best guess.** Let the observation have the density `f m` when
 the message is `m`. A decoder that always picks a message with the largest product of
 prior weight and density has the smallest average risk, also among randomized decoders. If the prior
-is a probability measure, this is the smallest error probability. The decoder is deterministic; ties
-are broken by any measurable choice. -/
+and the laws `P m` are probability measures, this is the smallest error probability. The decoder is
+deterministic; ties are broken by any measurable choice. -/
 theorem isBayesEstimator_of_mul_le [Finite M] {P : Kernel M 𝓧} {π : Measure M}
     {ν : Measure 𝓧} {f : M → 𝓧 → ℝ≥0∞} (hf : ∀ m, Measurable (f m))
     (hP : ∀ m, P m = ν.withDensity (f m)) {g : 𝓧 → M} (hg : Measurable g)

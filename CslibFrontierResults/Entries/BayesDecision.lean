@@ -19,7 +19,8 @@ register_result "most-likely-message-optimality" where
   topic := "information theory"
   sources := [
     { paper := Lapidoth2017,
-      theorem := "Theorems 21.3.1 and 21.3.3: the optimality of the most likely message",
+      theorem := "Theorem 21.3.1: the optimality of the most likely message, with the comparison \
+        to randomized rules of Theorem 21.3.3",
       locator := "Ch. 21, §21.3, Theorem 21.3.1, pp. 444-445, and Theorem 21.3.3, p. 446" }
   ]
   theorems := [Cslib.Probability.isBayesEstimator_of_mul_le]
@@ -39,8 +40,9 @@ register_result "most-likely-message-optimality" where
   scope := "For finitely many messages, any prior measure, and an observation that has a density \
     for every message, with respect to one measure on any measurable space. A decoder that picks \
     a message with the largest product of prior weight and density at almost every observation \
-    has the smallest average risk among all decoders, randomized or not. If the prior is a \
-    probability measure, this risk is the error probability; otherwise it is a weighted sum of \
-    error probabilities, which can be larger than one. The decoder is deterministic and breaks \
-    ties by any measurable choice, as in Theorem 21.3.1; the rule of Theorem 21.3.3, which \
-    breaks ties uniformly at random, is not itself covered."
+    has the smallest average risk among all decoders, randomized or not. The densities need not \
+    integrate to one. If they do and the prior is a probability measure, this risk is the error \
+    probability; for another prior it is a weighted sum of error probabilities, which can be \
+    larger than one. The decoder is deterministic and breaks ties by any measurable choice, as \
+    in Theorem 21.3.1; the rule of Theorem 21.3.3, which breaks ties uniformly at random, is not \
+    itself covered."
