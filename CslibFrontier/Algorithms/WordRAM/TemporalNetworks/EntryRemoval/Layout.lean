@@ -9,10 +9,8 @@ module
 
 public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Program
 public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Values
-public import CslibFrontier.Computability.WordRAM.Realization.FramedLoop
+import CslibFrontier.Computability.WordRAM.Realization.FramedLoop
 import CslibFrontier.Foundations.Data.List.RowMajor
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Set
 import Mathlib.Tactic.SplitIfs
 
 /-!
@@ -73,6 +71,20 @@ structure Holds (w ws : ℕ) (σ : St n m) (s : Memory.State) : Prop where
 def set2 {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α) (y : β) (v : γ) :
     α → β → γ := fun i j => if i = x ∧ j = y then v else f i j
 
+@[simp] theorem set2_self {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
+    (y : β) (v : γ) : set2 f x y v x y = v := by simp [set2]
+
+@[simp] theorem set2_set2 {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
+    (y : β) (u v : γ) : set2 (set2 f x y u) x y v = set2 f x y v := by
+  funext i j; unfold set2; split_ifs <;> rfl
+
+theorem set2_eq_self {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
+    (y : β) : set2 f x y (f x y) = f := by
+  funext i j; unfold set2; split_ifs with h; exacts [by rw [h.1, h.2], rfl]
+
+theorem set2_ne {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) {x i : α}
+    (y j : β) (v : γ) (h : i ≠ x) : set2 f x y v i j = f i j := by simp [set2, h]
+
 /-- Extending a changed part of a row by one entry. -/
 theorem set2_row {p q : ℕ} {α : Type*} (A : Fin p → Fin q → α) (F : Fin q → α)
     (x : Fin p) (z : Fin q) :
@@ -94,7 +106,6 @@ variable {w ws : ℕ} {σ : St n m} {s : Memory.State}
 private theorem fit_update (h : Holds w ws σ s) {a v : ℕ} (hv : Fits w v) (b : ℕ) :
     Fits w (Function.update s.mem a v b) := by
   rw [Function.update_apply]; split_ifs; exacts [hv, h.fit b]
-
 
 /-- A cell of another row or table keeps its value. -/
 local macro "keep₁ " h:term:max k:ident : tactic => `(tactic|
@@ -357,9 +368,6 @@ theorem cl {p : Memory.Prog β} {k : β → Memory.Prog α} {c₁ c : ℕ} {Q₁
     HT w s (p >>= k) c Q :=
   (Memory.FramedTriple.call hp subset_rfl fun b t h _ => hk b t h).mono (by omega) fun _ _ => id
 
-theorem HT.le {p : Memory.Prog α} {c c' : ℕ} {Q : α → Memory.State → Prop} (h : HT w s p c Q)
-    (hc : c ≤ c') : HT w s p c' Q := h.mono hc fun _ _ => id
-
 theorem loop {Env : Type} {body : Env × ℕ → Memory.Prog Unit} {env : Env} {N c : ℕ}
     {Q : Memory.State → Prop} (I : ℕ → Memory.State → Prop) (h₀ : I 0 s)
     (hs : ∀ (z : Fin N) t, I z t → HT w t (body (env, z)) c fun _ t' => I (z + 1) t')
@@ -371,6 +379,9 @@ theorem foldLoop {Env : Type} {body : (Env × ℕ) × ℕ → Memory.Prog ℕ} {
     (hs : ∀ (z : Fin N) b t, I z b t → HT w t (body ((env, z), b)) c (I (z + 1)))
     (hQ : ∀ b t, I N b t → Q b t) : HT w s (forRangeFoldProg body env N a) (c * N) Q :=
   forRangeFoldProg_framed_triple I h₀ (fun k hk b t h _ => hs ⟨k, hk⟩ b t h) fun b t h _ => hQ b t h
+
+theorem Holds.pos (h : Holds w ws σ s) : 0 < s.frontier := by
+  have := h.fr; have := h.base; omega
 
 theorem Holds.cast (h : Holds w ws σ s) (e : σ = σ') : Holds w ws σ' s := e ▸ h
 
@@ -434,14 +445,16 @@ theorem Holds.addT (h : Holds w ws σ s) {a b : WithTop ℤ}
     (hf : Fits w (encodeDist a + encodeDist b + 1)) :
     HT w s (addP (Lay.out ⟨n, m, ws⟩) (encodeDist a) (encodeDist b)) 1
       fun r t => r = encodeDist (a + b) ∧ Holds w ws σ t := by
+  rw [addP_eq]
   exact Memory.FramedTriple.write_bind_of_mem h.lt_out hf trivial
     (.pure ⟨cadd_eq a b, h.setOut hf⟩)
 
-theorem Holds.negT (h : Holds w ws σ s) {z : ℤ} (hz : 0 < z) (hf : Fits w (encodeDist z + 1)) :
+theorem Holds.negT (h : Holds w ws σ s) {z : ℤ} (hf : Fits w (encodeDist z + 1)) :
     HT w s (negP (Lay.out ⟨n, m, ws⟩) (encodeDist z)) 1
       fun r t => r = encodeDist ((-z : ℤ) : WithTop ℤ) ∧ Holds w ws σ t := by
+  rw [negP_eq]
   exact Memory.FramedTriple.write_bind_of_mem h.lt_out hf trivial
-    (.pure ⟨cneg_eq hz, h.setOut hf⟩)
+    (.pure ⟨cneg_eq z, h.setOut hf⟩)
 
 theorem maxT {a b : WithTop ℤ} {Q : Memory.State → Prop} (h : Q s) :
     HT w s (maxP (encodeDist a) (encodeDist b)) 0 fun r t => r = encodeDist (a ⊔ b) ∧ Q t :=

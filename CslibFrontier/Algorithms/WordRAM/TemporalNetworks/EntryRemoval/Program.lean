@@ -8,13 +8,14 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.WordRAM.BellmanFord
-public import CslibFrontier.Computability.WordRAM.ListOutput
-public import CslibFrontier.Computability.WordRAM.Realization.Structure
-public import CslibFrontier.Computability.WordRAM.Realization.ArrayOps
 public import CslibFrontier.Computability.WordRAM.Realization.ForRange
 public import CslibFrontier.Computability.WordRAM.Realization.ForRangeFold
-import CslibFrontier.Computability.WordRAM.Realization.FramedLoop
-import CslibFrontier.Computability.WordRAM.Realization.Program.Standard
+public import CslibFrontier.Computability.WordRAM.Realization.Signed
+public import CslibFrontier.Computability.WordRAM.Realization.Structure
+public import CslibFrontier.DataStructure.Memory.Copy
+public import CslibFrontier.Tactic.WramOmega.Init
+import CslibFrontier.Computability.WordRAM.Realization.ArrayOps
+import CslibFrontier.Computability.WordRAM.Realization.QueryPaid
 import CslibFrontier.Tactic.Realize
 
 /-!
@@ -30,17 +31,16 @@ that it tests every entry once, in place.
 
 @[expose] public section
 namespace Cslib.Algorithms.WordRAM.EntryRemoval
-open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization
+open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization Cslib.WordRAM.Realization.Signed
 
 /-! ### Operations on codes
 
-The code of `⊤` is `1`, of `z ≥ 0` it is `2 z`, and of `z < 0` it is `2 |z| + 1`. -/
+The code of `⊤` is `1`, of `z ≥ 0` it is `2 z`, and of `z < 0` it is `2 |z| + 1`. The operations
+on finite numbers are those of `Cslib.WordRAM.Realization.Signed`. -/
 
 /-- Whether the first number is at most the second, from their codes: `1` for yes, `0` for no. -/
 def cle (a b : ℕ) : ℕ :=
-  if b = 1 then 1 else if a = 1 then 0
-  else if a % 2 = 1 then (if b % 2 = 1 then (if b ≤ a then 1 else 0) else 1)
-  else if b % 2 = 1 then 0 else if a ≤ b then 1 else 0
+  if b = 1 then 1 else if a = 1 then 0 else if SignedLtWord b a then 0 else 1
 
 /-- The code of the minimum. -/
 def cmin (a b : ℕ) : ℕ := if cle a b = 1 then a else b
@@ -48,15 +48,13 @@ def cmin (a b : ℕ) : ℕ := if cle a b = 1 then a else b
 /-- The code of the maximum. -/
 def cmax (a b : ℕ) : ℕ := if cle a b = 1 then b else a
 
-/-- The code of the sum. -/
+/-- The code of the sum: the result of `signedAddProg`, unless a summand is `⊤`. -/
 def cadd (a b : ℕ) : ℕ :=
   if a = 1 then 1 else if b = 1 then 1
-  else if a % 2 = 0 then
-    (if b % 2 = 0 then a + b else if b ≤ a + 1 then a + 1 - b else b - a)
-  else if b % 2 = 0 then (if a ≤ b + 1 then b + 1 - a else a - b) else a + b - 1
+  else (Memory.spec 0).clientResult ⟨fun _ => 0, 0⟩ (signedAddProg (a, b))
 
-/-- The code of `-z`, from that of `z > 0`. -/
-def cneg (a : ℕ) : ℕ := if a % 2 = 0 then a + 1 else a - 1
+/-- The code of `-z`, from that of `z`: the result of `signedNegProg`. -/
+def cneg (a : ℕ) : ℕ := (Memory.spec 0).clientResult ⟨fun _ => 0, 0⟩ (signedNegProg a)
 
 /-- `cmin` as a call. -/
 def minP (a b : ℕ) : Memory.Prog ℕ := pure (cmin a b)
@@ -64,15 +62,29 @@ def minP (a b : ℕ) : Memory.Prog ℕ := pure (cmin a b)
 /-- `cmax` as a call. -/
 def maxP (a b : ℕ) : Memory.Prog ℕ := pure (cmax a b)
 
-/-- `cadd` as a call. The write to the scratch cell `c` shows that the sum fits a word. -/
+/-- `signedAddProg` with `1` for `⊤`. The write to the scratch cell `c` shows that the sum fits a
+word. -/
 def addP (c a b : ℕ) : Memory.Prog ℕ := do
   Memory.write c (a + b + 1)
-  pure (cadd a b)
+  if a = 1 then pure 1 else if b = 1 then pure 1 else signedAddProg (a, b)
 
-/-- `cneg` as a call. The write to the scratch cell `c` shows that the result fits a word. -/
+/-- `signedNegProg`. The write to the scratch cell `c` shows that the result fits a word. -/
 def negP (c a : ℕ) : Memory.Prog ℕ := do
   Memory.write c (a + 1)
-  pure (cneg a)
+  signedNegProg a
+
+theorem addP_eq (c a b : ℕ) :
+    addP c a b = Memory.write c (a + b + 1) >>= fun _ => pure (cadd a b) := by
+  unfold addP cadd signedAddProg
+  congr 1; funext _
+  dsimp only
+  split_ifs <;> rfl
+
+theorem negP_eq (c a : ℕ) :
+    negP c a = Memory.write c (a + 1) >>= fun _ => pure (cneg a) := by
+  unfold negP cneg signedNegProg
+  congr 1; funext _
+  split_ifs <;> rfl
 
 /-- `cle` as a call. -/
 def leP (a b : ℕ) : Memory.Prog ℕ := pure (cle a b)
@@ -124,7 +136,7 @@ def minAt (a v : ℕ) : Memory.Prog Unit := do
   let r ← minP c v
   Memory.write a r
 
-/-- Splits the requirement from `x` to `z` into the rows of negative and nonnegative entries. -/
+/-- Copies the requirement from `x` to `z` to both rows. -/
 def rowReq (q : (Lay × ℕ) × ℕ) : Memory.Prog Unit := do
   let ((l, x), z) := q
   let r ← Memory.read (l.req + x * l.n + z)
@@ -238,13 +250,14 @@ def findStep (q : (Lay × ℕ) × ℕ) : Memory.Prog ℕ := do
     if ok = 1 then pure x else pure best
   else pure best
 
-/-- Lowers the entry of `T` for `x` and `y` with the negative entry from `x` to `z`. -/
-def stepN (q : (Lay × ℕ × ℕ) × ℕ) : Memory.Prog Unit := do
-  let ((l, x, y), z) := q
+/-- Lowers the entry for `x` and `y` of a table with the negative entry from `x` to `z`. The table
+starts at `base` and has rows of `cols` cells. -/
+def stepNeg (q : (Lay × ℕ × ℕ × ℕ × ℕ) × ℕ) : Memory.Prog Unit := do
+  let ((l, base, cols, x, y), z) := q
   let a ← Memory.read (l.rowN + z)
-  let t ← Memory.read (l.T + z * l.n + y)
+  let t ← Memory.read (base + z * cols + y)
   let v ← addP l.out a t
-  minAt (l.T + x * l.n + y) v
+  minAt (base + x * cols + y) v
 
 /-- Lowers the entry of `T` for `x` and `y` with the wait of `x` for a link. -/
 def stepW (q : (Lay × ℕ × ℕ) × ℕ) : Memory.Prog Unit := do
@@ -263,16 +276,8 @@ def fillT (q : (Lay × ℕ) × ℕ) : Memory.Prog Unit := do
   let ((l, x), y) := q
   let p ← Memory.read (l.P + x * l.n + y)
   Memory.write (l.T + x * l.n + y) p
-  forRangeProg stepN (l, x, y) l.n
+  forRangeProg stepNeg (l, l.T, l.n, x, y) l.n
   forRangeProg stepW (l, x, y) l.m
-
-/-- Lowers the entry of `Q` for `x` and a link with the negative entry from `x` to `z`. -/
-def stepQ (q : (Lay × ℕ × ℕ) × ℕ) : Memory.Prog Unit := do
-  let ((l, x, k), z) := q
-  let a ← Memory.read (l.rowN + z)
-  let t ← Memory.read (l.Q + z * l.m + k)
-  let v ← addP l.out a t
-  minAt (l.Q + x * l.m + k) v
 
 /-- Computes one entry of the row of `x` in `Q`. -/
 def fillQ (q : (Lay × ℕ) × ℕ) : Memory.Prog Unit := do
@@ -283,7 +288,7 @@ def fillQ (q : (Lay × ℕ) × ℕ) : Memory.Prog Unit := do
   let u ← negP l.out up
   let v ← minP w u
   Memory.write (l.Q + x * l.m + k) (if t = x then v else w)
-  forRangeProg stepQ (l, x, k) l.n
+  forRangeProg stepNeg (l, l.Q, l.m, x, k) l.n
 
 /-- Marks a time-point as finished. -/
 def mark (q : Lay × ℕ) : Memory.Prog Unit := Memory.write (q.1.done + q.2) 1
@@ -393,27 +398,17 @@ def solve (l : Lay) : Memory.Prog Unit := do
   forRangeProg testReqRow l l.n
   forRangeProg testWaitRow l l.n
 
-/-- Copies one cell. -/
-def copyCell (q : (ℕ × ℕ) × ℕ) : Memory.Prog Unit := do
-  let ((src, dst), i) := q
-  let v ← Memory.read (src + i)
-  Memory.write (dst + i) v
-
 /-- Writes the length of the output, the requirements and the waits. -/
 def writeOut (l : Lay) : Memory.Prog ℕ := do
   Memory.write l.out (l.n * l.n + l.n * l.m)
-  forRangeProg copyCell (l.req, l.out + 1) (l.n * l.n)
-  forRangeProg copyCell (l.wait, l.out + 1 + l.n * l.n) (l.n * l.m)
+  Memory.copy l.req (l.out + 1) (l.n * l.n)
+  Memory.copy l.wait (l.out + 1 + l.n * l.n) (l.n * l.m)
   pure l.out
 
-/-- clears one cell of the workspace; all values that the program reads are then bounded -/
-def clearCell (q : ℕ × ℕ) : Memory.Prog Unit := Memory.write (q.1 + q.2) 0
-
 /-- The program. Its arguments are the numbers of time-points and links. The rest of the input is in
-memory. -/
+memory. The workspace starts with zeros, so all values that the program reads are bounded. -/
 def shrinkProg (q : ℕ × ℕ) : Memory.Prog ℕ := do
-  let ws ← Memory.allocBlockDirty (wsSize q.1 q.2)
-  forRangeProg clearCell ws.base (wsSize q.1 q.2)
+  let ws ← Memory.allocBlock (wsSize q.1 q.2)
   solve ⟨q.1, q.2, ws.base⟩
   writeOut ⟨q.1, q.2, ws.base⟩
 
@@ -428,15 +423,10 @@ theorem cle_eq (a b : WithTop ℤ) : cle (encodeDist a) (encodeDist b) = 1 ↔ a
   | coe y => cases a with
     | top => simp [cle, encodeDist_coe, encode_ne_one]
     | coe x =>
-      have hx := encode_ne_one x
-      have hy := encode_ne_one y
       rw [encodeDist_coe, encodeDist_coe, WithTop.coe_le_coe]
       unfold cle
-      simp only [hx, hy, ite_false]
-      unfold encode
-      constructor
-      · intro h; split_ifs at h <;> omega
-      · intro h; split_ifs <;> omega
+      simp only [encode_ne_one, ite_false, signedLtWord_iff]
+      split_ifs with h <;> simp [h, not_lt.mp, not_le.mpr]
 
 theorem cmin_eq (a b : WithTop ℤ) : cmin (encodeDist a) (encodeDist b) = encodeDist (a ⊓ b) := by
   unfold cmin
@@ -456,19 +446,15 @@ theorem cadd_eq (a b : WithTop ℤ) : cadd (encodeDist a) (encodeDist b) = encod
   | coe x => cases b with
     | top => simp [cadd]
     | coe y =>
-      have hx := encode_ne_one x
-      have hy := encode_ne_one y
       rw [← WithTop.coe_add, encodeDist_coe, encodeDist_coe, encodeDist_coe]
       unfold cadd
-      simp only [hx, hy, ite_false]
-      unfold encode
-      split_ifs <;> omega
+      simp only [encode_ne_one, ite_false]
+      exact clientResult_signedAddProg _ x y
 
-theorem cneg_eq {z : ℤ} (hz : 0 < z) :
-    cneg (encodeDist z) = encodeDist ((-z : ℤ) : WithTop ℤ) := by
-  rw [encodeDist_coe, encodeDist_coe]; unfold cneg encode; split_ifs <;> omega
+theorem cneg_eq (z : ℤ) : cneg (encodeDist z) = encodeDist ((-z : ℤ) : WithTop ℤ) := by
+  rw [encodeDist_coe, encodeDist_coe]; exact clientResult_signedNegProg _ z
 
-theorem codd_iff (a : WithTop ℤ) : (if encodeDist a % 2 = 1 then encodeDist a else 1) =
+theorem codd_eq (a : WithTop ℤ) : (if encodeDist a % 2 = 1 then encodeDist a else 1) =
     encodeDist (if a < 0 then a else ⊤) := by
   cases a with
   | top => simp
@@ -478,7 +464,7 @@ theorem codd_iff (a : WithTop ℤ) : (if encodeDist a % 2 = 1 then encodeDist a 
     rw [Signed.encode_mod_two]
     by_cases h : z < 0 <;> simp [h₀, h, encodeDist_coe]
 
-theorem ceven_iff (a : WithTop ℤ) : (if encodeDist a % 2 = 0 then encodeDist a else 1) =
+theorem ceven_eq (a : WithTop ℤ) : (if encodeDist a % 2 = 0 then encodeDist a else 1) =
     encodeDist (if 0 ≤ a then a else ⊤) := by
   cases a with
   | top => simp
@@ -492,7 +478,10 @@ theorem ceven_iff (a : WithTop ℤ) : (if encodeDist a % 2 = 0 then encodeDist a
 
 /-! ### The operations never leave the range of their arguments by much -/
 
-theorem cadd_le (a b : ℕ) : cadd a b ≤ a + b + 1 := by unfold cadd; split_ifs <;> omega
+theorem cadd_le (a b : ℕ) : cadd a b ≤ a + b + 1 := by
+  unfold cadd signedAddProg
+  dsimp only
+  split_ifs <;> (try simp only [client_simps]) <;> omega
 
 /-! ### Certificates -/
 local macro "unpack_hv" : tactic => `(tactic|
@@ -504,7 +493,7 @@ local macro "unpack_hv" : tactic => `(tactic|
     Memory.step_write, Memory.valid])
 
 local macro "cert_close" : tactic => `(tactic| (
-  try simp only [addP, negP, minAt, minP, maxP, leP, bind_assoc, pure_bind] at *
+  try simp only [addP_eq, negP_eq, minAt, minP, maxP, leP, bind_assoc, pure_bind] at *
   try unpack_hv
   try (have := ‹Memory.WellFormed _ _›.frontier_fits; grind [Fits])))
 
@@ -528,14 +517,14 @@ private theorem realizes_leP : Realizes .exact (fun q : ℕ × ℕ => leP q.1 q.
 
 private theorem realizes_addP : Realizes .exact (fun q : ℕ × ℕ × ℕ => addP q.1 q.2.1 q.2.2)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold addP cadd
-  realize with hv
+  unfold addP
+  realize [signedAddProg_realizes] with hv
   all_goals cert_close
 
 private theorem realizes_negP : Realizes .exact (fun q : ℕ × ℕ => negP q.1 q.2)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold negP cneg
-  realize with hv
+  unfold negP
+  realize [signedNegProg_realizes] with hv
   all_goals cert_close
 
 private theorem realizes_minAt : Realizes .exact (fun q : ℕ × ℕ => minAt q.1 q.2)
@@ -598,21 +587,15 @@ private theorem realizes_diag : Realizes .exact diag
   realize [realizes_minAt, realizes_addP, realizes_maxP, realizes_negP, realizes_minP] with hv
   cert_close
 
-private theorem realizes_stepN : Realizes .exact stepN
+private theorem realizes_stepNeg : Realizes .exact stepNeg
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold stepN
+  unfold stepNeg
   realize [realizes_minAt, realizes_addP, realizes_maxP, realizes_negP, realizes_minP] with hv
   all_goals cert_close
 
 private theorem realizes_stepW : Realizes .exact stepW
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
   unfold stepW
-  realize [realizes_minAt, realizes_addP, realizes_maxP, realizes_negP, realizes_minP] with hv
-  all_goals cert_close
-
-private theorem realizes_stepQ : Realizes .exact stepQ
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold stepQ
   realize [realizes_minAt, realizes_addP, realizes_maxP, realizes_negP, realizes_minP] with hv
   all_goals cert_close
 
@@ -644,8 +627,7 @@ private theorem realizes_testWaitStep : Realizes .exact testWaitStep
 
 private theorem query_rowReq (x) (s : Memory.State) : 1 ≤ memoryCost (rowReq x) s := by
   unfold rowReq
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_rowReq_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg rowReq env n)
@@ -655,8 +637,7 @@ private theorem realizes_rowReq_loop : Realizes .exact
 
 private theorem query_rowLink (x) (s : Memory.State) : 1 ≤ memoryCost (rowLink x) s := by
   unfold rowLink
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_rowLink_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg rowLink env n)
@@ -666,8 +647,7 @@ private theorem realizes_rowLink_loop : Realizes .exact
 
 private theorem query_rowSign (x) (s : Memory.State) : 1 ≤ memoryCost (rowSign x) s := by
   unfold rowSign
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_rowSign_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg rowSign env n)
@@ -677,8 +657,7 @@ private theorem realizes_rowSign_loop : Realizes .exact
 
 private theorem query_copyP (x) (s : Memory.State) : 1 ≤ memoryCost (copyP x) s := by
   unfold copyP
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_copyP_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg copyP env n)
@@ -688,8 +667,7 @@ private theorem realizes_copyP_loop : Realizes .exact
 
 private theorem query_fwCell (x) (s : Memory.State) : 1 ≤ memoryCost (fwCell x) s := by
   unfold fwCell
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_fwCell_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ × ℕ) × ℕ) => forRangeProg fwCell env n)
@@ -697,21 +675,19 @@ private theorem realizes_fwCell_loop : Realizes .exact
   realizes_forRangeProg_stateless realizes_fwCell (fun x _ => query_fwCell x _)
     fun _ _ _ _ _ h _ _ _ => h
 
-private theorem query_stepN (x) (s : Memory.State) : 1 ≤ memoryCost (stepN x) s := by
-  unfold stepN
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+private theorem query_stepNeg (x) (s : Memory.State) : 1 ≤ memoryCost (stepNeg x) s := by
+  unfold stepNeg
+  exact one_le_memoryCost_bind_left le_rfl
 
-private theorem realizes_stepN_loop : Realizes .exact
-    (fun ((env, n) : (Lay × ℕ × ℕ) × ℕ) => forRangeProg stepN env n)
+private theorem realizes_stepNeg_loop : Realizes .exact
+    (fun ((env, n) : (Lay × ℕ × ℕ × ℕ × ℕ) × ℕ) => forRangeProg stepNeg env n)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
-  realizes_forRangeProg_stateless realizes_stepN (fun x _ => query_stepN x _)
+  realizes_forRangeProg_stateless realizes_stepNeg (fun x _ => query_stepNeg x _)
     fun _ _ _ _ _ h _ _ _ => h
 
 private theorem query_stepW (x) (s : Memory.State) : 1 ≤ memoryCost (stepW x) s := by
   unfold stepW
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_stepW_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ × ℕ) × ℕ) => forRangeProg stepW env n)
@@ -719,21 +695,9 @@ private theorem realizes_stepW_loop : Realizes .exact
   realizes_forRangeProg_stateless realizes_stepW (fun x _ => query_stepW x _)
     fun _ _ _ _ _ h _ _ _ => h
 
-private theorem query_stepQ (x) (s : Memory.State) : 1 ≤ memoryCost (stepQ x) s := by
-  unfold stepQ
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
-
-private theorem realizes_stepQ_loop : Realizes .exact
-    (fun ((env, n) : (Lay × ℕ × ℕ) × ℕ) => forRangeProg stepQ env n)
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
-  realizes_forRangeProg_stateless realizes_stepQ (fun x _ => query_stepQ x _)
-    fun _ _ _ _ _ h _ _ _ => h
-
 private theorem query_readyStep (x) (s : Memory.State) : 1 ≤ memoryCost (readyStep x) s := by
   unfold readyStep
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_readyStep_loop :
     Realizes .exact (fun (((env, n), init) : ((Lay × ℕ) × ℕ) × ℕ) =>
@@ -757,8 +721,7 @@ private theorem realizes_initP : Realizes .exact initP
 
 private theorem query_initP (x) (s : Memory.State) : 1 ≤ memoryCost (initP x) s := by
   unfold initP
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_initP_loop : Realizes .exact
     (fun ((env, n) : Lay × ℕ) => forRangeProg initP env n)
@@ -774,8 +737,7 @@ private theorem realizes_fwRow : Realizes .exact fwRow
 
 private theorem query_fwRow (x) (s : Memory.State) : 1 ≤ memoryCost (fwRow x) s := by
   unfold fwRow
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_fwRow_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg fwRow env n)
@@ -791,8 +753,7 @@ private theorem realizes_fwPivot : Realizes .exact fwPivot
 
 private theorem query_fwPivot (x) (s : Memory.State) : 1 ≤ memoryCost (fwPivot x) s := by
   unfold fwPivot
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_fwPivot_loop : Realizes .exact
     (fun ((env, n) : Lay × ℕ) => forRangeProg fwPivot env n)
@@ -818,8 +779,7 @@ private theorem realizes_findStep : Realizes .exact findStep
 
 private theorem query_findStep (x) (s : Memory.State) : 1 ≤ memoryCost (findStep x) s := by
   unfold findStep
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_findStep_loop :
     Realizes .exact (fun (((env, n), init) : (Lay × ℕ) × ℕ) => forRangeFoldProg findStep env n init)
@@ -831,13 +791,12 @@ private theorem realizes_findStep_loop :
 private theorem realizes_fillT : Realizes .exact fillT
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
   unfold fillT
-  realize [realizes_stepN_loop, realizes_stepW_loop] with hv
+  realize [realizes_stepNeg_loop, realizes_stepW_loop] with hv
   all_goals cert_close
 
 private theorem query_fillT (x) (s : Memory.State) : 1 ≤ memoryCost (fillT x) s := by
   unfold fillT
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_fillT_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg fillT env n)
@@ -849,13 +808,12 @@ private theorem realizes_fillQ : Realizes .exact fillQ
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
   unfold fillQ
   realize [realizes_minAt, realizes_addP, realizes_maxP, realizes_negP, realizes_minP,
-    realizes_leP, realizes_stepQ_loop] with hv
+    realizes_leP, realizes_stepNeg_loop] with hv
   all_goals cert_close
 
 private theorem query_fillQ (x) (s : Memory.State) : 1 ≤ memoryCost (fillQ x) s := by
   unfold fillQ
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_fillQ_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg fillQ env n)
@@ -878,8 +836,7 @@ private theorem realizes_round : Realizes .exact round
 
 private theorem query_round (x) (s : Memory.State) : 1 ≤ memoryCost (round x) s := by
   unfold round
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_round_loop : Realizes .exact
     (fun ((env, n) : Lay × ℕ) => forRangeProg round env n)
@@ -889,8 +846,7 @@ private theorem realizes_round_loop : Realizes .exact
 
 private theorem query_testReqStep (x) (s : Memory.State) : 1 ≤ memoryCost (testReqStep x) s := by
   unfold testReqStep
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testReqStep_loop :
     Realizes .exact (fun (((env, n), init) : ((Lay × ℕ × ℕ) × ℕ) × ℕ) =>
@@ -902,8 +858,7 @@ private theorem realizes_testReqStep_loop :
 
 private theorem query_testReqLink (x) (s : Memory.State) : 1 ≤ memoryCost (testReqLink x) s := by
   unfold testReqLink
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testReqLink_loop :
     Realizes .exact (fun (((env, n), init) : ((Lay × ℕ × ℕ) × ℕ) × ℕ) =>
@@ -922,8 +877,7 @@ private theorem realizes_testReq : Realizes .exact testReq
 
 private theorem query_testReq (x) (s : Memory.State) : 1 ≤ memoryCost (testReq x) s := by
   unfold testReq
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testReq_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg testReq env n)
@@ -939,8 +893,7 @@ private theorem realizes_testReqRow : Realizes .exact testReqRow
 
 private theorem query_testReqRow (x) (s : Memory.State) : 1 ≤ memoryCost (testReqRow x) s := by
   unfold testReqRow
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testReqRow_loop : Realizes .exact
     (fun ((env, n) : Lay × ℕ) => forRangeProg testReqRow env n)
@@ -950,8 +903,7 @@ private theorem realizes_testReqRow_loop : Realizes .exact
 
 private theorem query_testWaitStep (x) (s : Memory.State) : 1 ≤ memoryCost (testWaitStep x) s := by
   unfold testWaitStep
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testWaitStep_loop :
     Realizes .exact (fun (((env, n), init) : ((Lay × ℕ × ℕ × ℕ) × ℕ) × ℕ) =>
@@ -970,8 +922,7 @@ private theorem realizes_testWait : Realizes .exact testWait
 
 private theorem query_testWait (x) (s : Memory.State) : 1 ≤ memoryCost (testWait x) s := by
   unfold testWait
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testWait_loop : Realizes .exact
     (fun ((env, n) : (Lay × ℕ) × ℕ) => forRangeProg testWait env n)
@@ -987,25 +938,12 @@ private theorem realizes_testWaitRow : Realizes .exact testWaitRow
 
 private theorem query_testWaitRow (x) (s : Memory.State) : 1 ≤ memoryCost (testWaitRow x) s := by
   unfold testWaitRow
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
+  exact one_le_memoryCost_bind_left le_rfl
 
 private theorem realizes_testWaitRow_loop : Realizes .exact
     (fun ((env, n) : Lay × ℕ) => forRangeProg testWaitRow env n)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
   realizes_forRangeProg_stateless realizes_testWaitRow (fun x _ => query_testWaitRow x _)
-    fun _ _ _ _ _ h _ _ _ => h
-
-private theorem realizes_clearCell : Realizes .exact clearCell
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold clearCell
-  realize with hv
-  cert_close
-
-private theorem realizes_clearCell_loop :
-    Realizes .exact (fun ((env, n) : ℕ × ℕ) => forRangeProg clearCell env n)
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
-  realizes_forRangeProg_stateless realizes_clearCell (fun _ _ => le_rfl)
     fun _ _ _ _ _ h _ _ _ => h
 
 private theorem realizes_solve : Realizes .exact solve
@@ -1015,46 +953,39 @@ private theorem realizes_solve : Realizes .exact solve
     realizes_testReqRow_loop, realizes_testWaitRow_loop] with hv
   cert_close
 
-private theorem realizes_copyCell : Realizes .exact copyCell
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) := by
-  unfold copyCell
-  realize with hv
-  all_goals cert_close
-
-private theorem query_copyCell (x) (s : Memory.State) : 1 ≤ memoryCost (copyCell x) s := by
-  unfold copyCell
-  rw [memoryCost_bind']
-  exact Nat.le_add_right 1 _
-
-private theorem realizes_copyCell_loop :
-    Realizes .exact (fun ((env, n) : (ℕ × ℕ) × ℕ) => forRangeProg copyCell env n)
-    WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
-  realizes_forRangeProg_stateless realizes_copyCell (fun x _ => query_copyCell x _)
-    fun _ _ _ _ _ h _ _ _ => h
-
 private theorem realizes_writeOut : Realizes .exact writeOut
     WordEncoding.encode WordEncoding.encode
-    (fun w l _ => Fits w 4 ∧ Fits w (l.out + 1 + l.n * l.n + l.n * l.m) ∧
-      Fits w (l.wait + l.n * l.m))
+    (fun w l s => Fits w 4 ∧ l.out + 1 + l.n * l.n + l.n * l.m ≤ s.frontier ∧
+      l.wait + l.n * l.m ≤ s.frontier)
     (fun _ _ => 0) := by
   unfold writeOut
-  realize [realizes_copyCell_loop] with hv
+  realize [realizes_copy] with hv
   all_goals
     obtain ⟨h4, h5, h6⟩ := h
-    first | exact h4 | exact h5.of_le (by grind) | exact h6.of_le (by grind)
+    have hf := hmem.frontier_fits
+    first
+    | exact h4.of_le (by omega)
+    | exact hf.of_le (by grind)
+    | exact le_trans (by grind) (Memory.frontier_le_clientState _ _)
+    | grind
 
 theorem realizes_shrinkProg : Realizes .exact shrinkProg
     WordEncoding.encode WordEncoding.encode
     (fun w q s => Fits w 4 ∧ Fits w (s.frontier + wsSize q.1 q.2) ∧
       3 + q.1 * q.1 + 4 * q.2 + q.1 * q.2 ≤ s.frontier) (fun _ _ => 0) := by
   unfold shrinkProg
-  realize [realizes_clearCell_loop, realizes_solve, realizes_writeOut] with hv
+  realize [realizes_allocBlock, realizes_solve, realizes_writeOut] with hv
   all_goals
     obtain ⟨h4, h5, h6⟩ := h
     first
     | exact h4
     | exact h5.of_le (by grind)
-    | exact h5.of_le (show (⟨d.1, d.2, s.frontier⟩ : Lay).out + 1 + d.1 * d.1 + d.1 * d.2 ≤
-        s.frontier + wsSize d.1 d.2 by grind)
+    | refine le_trans ?_ (Memory.frontier_le_clientState _ _)
+      first
+      | change (⟨d.1, d.2, s.frontier⟩ : Lay).out + 1 + d.1 * d.1 + d.1 * d.2 ≤
+          s.frontier + wsSize d.1 d.2
+        grind
+      | change (⟨d.1, d.2, s.frontier⟩ : Lay).wait + d.1 * d.2 ≤ s.frontier + wsSize d.1 d.2
+        grind
 
 end Cslib.Algorithms.WordRAM.EntryRemoval

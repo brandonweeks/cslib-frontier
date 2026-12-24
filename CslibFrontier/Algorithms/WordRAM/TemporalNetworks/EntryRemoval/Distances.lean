@@ -8,8 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Rows
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Set
+import Mathlib.Tactic.SplitIfs
 
 /-!
 # Floyd–Warshall in the entry-removal program
@@ -25,9 +24,6 @@ open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization Cslib.Algorithm
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe)
 variable {n m w ws M b : ℕ} {σ : St n m} {s : Memory.State}
 
-theorem Holds.pos (h : Holds w ws σ s) : 0 < s.frontier := by
-  have := h.fr; have := h.base; omega
-
 /-! ### The matrix of nonnegative entries -/
 
 private theorem copyP_loop (h : Holds w ws σ s) (x : Fin n) :
@@ -41,8 +37,7 @@ private theorem copyP_loop (h : Holds w ws σ s) (x : Fin n) :
   refine (ht.wr_P x z (ht.rP z ▸ ht.fit _)).mono (by omega) fun _ _ h₁ => h₁.cast ?_
   simpa using set2_row σ.P σ.rP x z
 
-theorem initP_loop (h : Holds w ws σ s) (hw : Room w M) (hN : NetBd σ.net M)
-    (hlo : ∀ k, 0 < σ.net.lower k) (hup : ∀ k, 0 < σ.net.upper k) :
+theorem initP_loop (h : Holds w ws σ s) (hw : Room w M) (hN : NetBd σ.net M) :
     HT w s (forRangeProg initP ⟨n, m, ws⟩ n) ((9 * n + 21 * m + 2) * n) fun _ t =>
       ∃ rN rP, Holds w ws { σ with P := σ.net.nonnegPart, rN := rN, rP := rP } t := by
   refine loop (fun k t => ∃ rN rP, Holds w ws { σ with
@@ -51,7 +46,7 @@ theorem initP_loop (h : Holds w ws σ s) (hw : Room w M) (hN : NetBd σ.net M)
     fun t ⟨rN, rP, ht⟩ => ⟨rN, rP, by simpa using ht⟩
   unfold initP
   refine rd ht.pos rfl ?_
-  refine cl (rowProg_triple ht hw hN hlo hup x) fun _ _ h₁ => ?_
+  refine cl (rowProg_triple ht hw hN x) fun _ _ h₁ => ?_
   refine (copyP_loop h₁ x).mono (by omega) fun _ _ h₂ =>
     ⟨σ.net.negPart x, σ.net.nonnegPart x, h₂.cast ?_⟩
   congr 1
@@ -61,7 +56,7 @@ theorem initP_loop (h : Holds w ws σ s) (hw : Room w M) (hN : NetBd σ.net M)
   · have : i.val ≠ x.val := fun h => hi (Fin.ext h)
     simp only [hi, ite_false]; congr 1; exact propext (by omega)
 
-theorem diag_loop (h : Holds w ws σ s) (h1 : Fits w 1) :
+theorem diag_loop (h : Holds w ws σ s) :
     HT w s (forRangeProg diag ⟨n, m, ws⟩ n) (1 * n) fun _ t =>
       Holds w ws { σ with P := zeroDiag σ.P } t := by
   refine loop (fun k t => Holds w ws { σ with
@@ -70,7 +65,7 @@ theorem diag_loop (h : Holds w ws σ s) (h1 : Fits w 1) :
       congr 1; funext i j; simp [zeroDiag])
   have h0 : encodeDist (0 : WithTop ℤ) = 0 := rfl
   unfold diag
-  refine (h0 ▸ ht.wr_P x x (v := 0) (h0 ▸ h1.of_le (by omega))).mono le_rfl fun _ _ h₁ => h₁.cast ?_
+  refine (h0 ▸ ht.wr_P x x (v := 0) (h0 ▸ Nat.two_pow_pos w)).mono le_rfl fun _ _ h₁ => h₁.cast ?_
   congr 1
   funext i j
   unfold set2

@@ -11,7 +11,6 @@ public import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.QuickRemoval
 public import CslibFrontier.Algorithms.WordRAM.BellmanFord
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Set
 import Mathlib.Tactic.SplitIfs
 
 /-!
@@ -19,7 +18,7 @@ import Mathlib.Tactic.SplitIfs
 
 This is the part of the correctness proof without a machine: Floyd–Warshall with a zero diagonal
 computes `ExtendedSTNU.nonnegDist`, a round adds one correct row to each table, and all values stay
-at most polynomial in the size of the network (`fw_bound`, `Rounds.next`).
+in `O(n M)` for `n` time-points and numbers of the network up to `M` (`fw_bound`, `Rounds.next`).
 -/
 
 @[expose] public section
@@ -39,6 +38,8 @@ theorem bd_coe {b : ℕ} {z : ℤ} : Bd b z ↔ -b ≤ z ∧ z ≤ b :=
   ⟨fun h => h z rfl, fun h y hy => by rwa [← WithTop.coe_injective hy]⟩
 
 theorem bd_top {b : ℕ} : Bd b ⊤ := fun _ h => absurd h.symm (WithTop.coe_ne_top)
+
+theorem bd_zero {b : ℕ} : Bd b 0 := by rw [← WithTop.coe_zero, bd_coe]; omega
 
 theorem Bd.mono {b c : ℕ} {v : WithTop ℤ} (h : Bd b v) (hbc : b ≤ c) : Bd c v := fun z hz => by
   have := h z hz; omega
@@ -67,7 +68,7 @@ theorem Bd.encode_le {b : ℕ} {v : WithTop ℤ} (h : Bd b v) : encodeDist v ≤
   | top => simp
   | coe z =>
     rw [bd_coe] at h
-    rw [encodeDist_coe]; unfold encode; split_ifs <;> omega
+    exact Cslib.WordRAM.Signed.encode_le_two_mul_add_one (by omega)
 
 theorem bd_finset_inf {ι : Type*} {b : ℕ} (s : Finset ι) {f : ι → WithTop ℤ}
     (h : ∀ i ∈ s, Bd b (f i)) : Bd b (s.inf f) := by
@@ -254,16 +255,13 @@ private theorem fw_bound {M : ℕ} (hM : ∀ x y, Bd M (E x y)) {k : ℕ} (hk : 
   constructor <;> omega
 end Bound
 
-theorem nonnegPart_nonneg (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (x y : Fin n) :
-    0 ≤ N.nonnegPart x y := by
-  unfold ExtendedSTNU.nonnegPart; split_ifs with h <;> simp [h]
-
 /-- Floyd–Warshall with zeros on the diagonal computes `nonnegDist`. -/
 theorem fw_eq_nonnegDist (N : ExtendedSTNU (Fin n) (Fin m) ℤ) :
     fw (zeroDiag N.nonnegPart) n = N.nonnegDist (List.finRange n) := by
+  have h := ExtendedSTNU.zero_le_nonnegPart (N := N)
   funext x y
-  rw [fw_all, foldl_relax_zeroDiag (nonnegPart_nonneg N), ExtendedSTNU.nonnegDist,
-    close_eq_foldl (nonnegPart_nonneg N)]
+  rw [fw_all, foldl_relax_zeroDiag h, ExtendedSTNU.nonnegDist,
+    close_eq_foldl h]
   rfl
 
 /-! ### Rows of the current network -/
@@ -315,11 +313,11 @@ theorem bd_nonnegPart (hN : NetBd N M) : Bd M (N.nonnegPart x z) := by
 
 theorem bd_fw (hN : NetBd N M) {k : ℕ} (hk : k ≤ n) (x y : Fin n) :
     Bd (n * M) (fw (zeroDiag N.nonnegPart) k x y) :=
-  fw_bound (fun x y => by unfold zeroDiag; split_ifs <;> simp [nonnegPart_nonneg])
+  fw_bound (fun x y => by unfold zeroDiag; split_ifs <;> simp [ExtendedSTNU.zero_le_nonnegPart])
     (by simp [zeroDiag])
     (fun x y => by
       unfold zeroDiag; split_ifs
-      exacts [by rw [← WithTop.coe_zero, bd_coe]; omega, bd_nonnegPart hN]) hk x y
+      exacts [bd_zero, bd_nonnegPart hN]) hk x y
 
 theorem NetBd.without (hN : NetBd N M) (e : Entry (Fin n) (Fin m)) : NetBd (N.without e) M where
   req x z := by simp only [ExtendedSTNU.without]; split_ifs; exacts [bd_top, hN.req x z]
@@ -359,12 +357,8 @@ variable {N} {M b : ℕ} {S : Finset (Fin n)} {T : Fin n → Fin n → WithTop �
 theorem negPart_act_ne_top (hN : N.WellFormed) {x : Fin n} {k : Fin m} (h : N.wait x k ≠ ⊤) :
     N.negPart x (N.act k) ≠ ⊤ := by
   have hlt : N.projection N.lower x (N.act k) < 0 := by
-    refine (inf_le_right.trans ((Finset.inf_le (Finset.mem_univ k)).trans ?_)).trans_lt
-      (max_lt (hN.wait_neg x k h) (show ((-N.lower k : ℤ) : WithTop ℤ) < 0 by
-        have := hN.lower_pos k
-        exact_mod_cast neg_neg_of_pos this))
-    rw [ite_eq_left rfl]
-    exact inf_le_right.trans inf_le_right
+    refine (ExtendedSTNU.projection_wait x k).trans_lt (max_lt (hN.wait_neg x k h) ?_)
+    exact_mod_cast neg_neg_of_pos (hN.lower_pos k)
   rw [ExtendedSTNU.negPart, ite_eq_left hlt]
   exact (hlt.trans_le le_top).ne
 

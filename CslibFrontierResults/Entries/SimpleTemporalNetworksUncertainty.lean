@@ -575,8 +575,9 @@ register_result "stnu-entry-removal" where
     formalized. No running-time claim."
 
 register_result "stnu-entry-removal-cubic-time" where
-  title := "Redundant entries of a dispatchable simple temporal network with uncertainty are \
-    removed in cubic time on the word RAM"
+  title := "If only contingent links fix distances and their durations vary, redundant entries \
+    of a dispatchable simple temporal network with uncertainty are removed in cubic time on the \
+    word RAM"
   topic := "graph algorithms"
   original := true
   sources := [
@@ -606,9 +607,11 @@ register_result "stnu-entry-removal-cubic-time" where
     integers too, also in the notions of dispatchable and equivalent; the source has real \
     numbers. The network has to be dispatchable already, with positive least durations \
     strictly below the greatest ones, distinct contingent time-points for distinct links, and \
-    negative waits, and only links may fix distances. The source has no such condition on \
-    fixed distances. An example in the module shows that the quicker test can remove too much \
-    if more than links fix distances. The output is the network of stnu-entry-removal for one \
+    waits for a positive time (negative entries), and only links may fix distances. The source \
+    has no such condition on fixed distances. Examples show that the quicker test can remove \
+    too much if more than links fix distances, or if a link has only one duration. The output \
+    words are the requirements and the waits that are left, without the sizes and the links, \
+    which stay the same. They describe the network of stnu-entry-removal for one \
     order of the entries: it is irredundant and equivalent to the input, and has the fewest \
     entries among all equivalent dispatchable networks. The program is not the source's \
     Algorithm 1, which removes entries with the help of stand-in edges and takes O(k n^3) for \

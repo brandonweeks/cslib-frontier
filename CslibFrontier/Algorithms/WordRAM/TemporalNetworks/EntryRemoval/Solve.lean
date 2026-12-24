@@ -7,12 +7,14 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Tests
+public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Rows
 public import CslibFrontier.Computability.WordRAM.ListOutput
+import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Distances
+import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Tables
+import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Tests
 import CslibFrontier.Computability.WordRAM.ListArray
 import CslibFrontier.Foundations.Data.List.RowMajor
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Push
 import Mathlib.Tactic.Set
 import Mathlib.Tactic.SplitIfs
 
@@ -33,69 +35,51 @@ variable {N : ExtendedSTNU (Fin n) (Fin m) ℤ} {T : Fin n → Fin n → WithTop
 
 /-! ### The tests of all entries -/
 
-theorem Fine.foldl {ι : Type*} (g : ι → Entry (Fin n) (Fin m)) (l : List ι) (h : Fine N T Q M b) :
-    Fine (l.foldl (fun N j => EntryRemoval.step T Q N (g j)) N) T Q M b := by
-  induction l generalizing N with
-  | nil => exact h
-  | cons a l ih => exact ih (h.step _)
+/-- The network after the tests of the entries `e j`. -/
+private def testAll {p : ℕ} (T : Fin n → Fin n → WithTop ℤ) (Q : Fin n → Fin m → WithTop ℤ)
+    (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (e : Fin p → Entry (Fin n) (Fin m)) :
+    ExtendedSTNU (Fin n) (Fin m) ℤ :=
+  (List.finRange p).foldl (fun N j => step T Q N (e j)) N
 
-/-- The network after the tests of one row of requirements, and of one row of waits. -/
-def reqRow (T : Fin n → Fin n → WithTop ℤ) (Q : Fin n → Fin m → WithTop ℤ)
-    (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (i : Fin n) : ExtendedSTNU (Fin n) (Fin m) ℤ :=
-  (List.finRange n).foldl (fun N j => step T Q N (.inl (i, j))) N
+private theorem Fine.testAll {p : ℕ} (h : Fine N T Q M b) (e : Fin p → Entry (Fin n) (Fin m)) :
+    Fine (testAll T Q N e) T Q M b :=
+  List.foldlRecOn (motive := fun N => Fine N T Q M b) _ _ h fun _ h _ _ => h.step _
 
-@[inherit_doc reqRow]
-def waitRow (T : Fin n → Fin n → WithTop ℤ) (Q : Fin n → Fin m → WithTop ℤ)
-    (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (x : Fin n) : ExtendedSTNU (Fin n) (Fin m) ℤ :=
-  (List.finRange m).foldl (fun N k => step T Q N (.inr (x, k))) N
+private theorem Fine.testRows {p : ℕ} (h : Fine N T Q M b)
+    (e : Fin n → Fin p → Entry (Fin n) (Fin m)) (l : List (Fin n)) :
+    Fine (l.foldl (fun N i => EntryRemoval.testAll T Q N (e i)) N) T Q M b :=
+  List.foldlRecOn (motive := fun N => Fine N T Q M b) _ _ h fun _ h _ _ => h.testAll _
 
-theorem Fine.rows {f : ExtendedSTNU (Fin n) (Fin m) ℤ → Fin n → ExtendedSTNU (Fin n) (Fin m) ℤ}
-    (hf : ∀ N i, Fine N T Q M b → Fine (f N i) T Q M b) (l : List (Fin n)) (h : Fine N T Q M b) :
-    Fine (l.foldl f N) T Q M b := by
-  induction l generalizing N with
-  | nil => exact h
-  | cons a l ih => exact ih (hf _ _ h)
-
-theorem Has.pos (h : Has w ws N T Q s) : 0 < s.frontier := by
+private theorem Has.pos (h : Has w ws N T Q s) : 0 < s.frontier := by
   obtain ⟨σ, -, -, -, h⟩ := h; exact h.pos
 
-private theorem testReqRows_loop (h : Has w ws N T Q s) (hw : Room w b) (hF : Fine N T Q M b) :
-    HT w s (forRangeProg testReqRow ⟨n, m, ws⟩ n) (((12 * n + 27 * m + 5) * n + 1) * n) fun _ t =>
-      Has w ws ((List.finRange n).foldl (reqRow T Q) N) T Q t := by
-  refine loop (fun i t => Has w ws (((List.finRange n).take i).foldl (reqRow T Q) N) T Q t)
+/-- The tests of a matrix of entries, row by row, from the test of one entry. -/
+private theorem testRows_loop {p c : ℕ} {row : Lay × ℕ → Memory.Prog Unit}
+    {test : (Lay × ℕ) × ℕ → Memory.Prog Unit} {e : Fin n → Fin p → Entry (Fin n) (Fin m)}
+    (hrow : ∀ i, row (⟨n, m, ws⟩, i) =
+      Memory.read 0 >>= fun _ => forRangeProg test (⟨n, m, ws⟩, i) p)
+    (htest : ∀ {N s}, Has w ws N T Q s → Fine N T Q M b → ∀ (i : Fin n) (j : Fin p),
+      HT w s (test ((⟨n, m, ws⟩, i), j)) c fun _ t => Has w ws (step T Q N (e i j)) T Q t)
+    (h : Has w ws N T Q s) (hF : Fine N T Q M b) :
+    HT w s (forRangeProg row ⟨n, m, ws⟩ n) ((c * p + 1) * n) fun _ t =>
+      Has w ws ((List.finRange n).foldl (fun N i => testAll T Q N (e i)) N) T Q t := by
+  refine loop (fun i t => Has w ws
+      (((List.finRange n).take i).foldl (fun N i => testAll T Q N (e i)) N) T Q t)
     (by simpa using h) (fun i t ht => ?_)
     fun t ht => by rwa [List.take_of_length_le (by simp)] at ht
-  have hF₁ := hF.rows (f := reqRow T Q) (fun _ _ h => h.foldl _ _) ((List.finRange n).take i)
+  have hF₁ := hF.testRows e ((List.finRange n).take i)
   rw [List.take_succ_finRange (Fin.isLt _), List.foldl_concat]
-  generalize ((List.finRange n).take i).foldl (reqRow T Q) N = N₁ at *
-  unfold testReqRow
+  generalize ((List.finRange n).take i).foldl _ N = N₁ at *
+  rw [hrow]
   refine rd ht.pos rfl ?_
-  refine (loop (c := 12 * n + 27 * m + 5) (fun j t => Has w ws
-    (((List.finRange n).take j).foldl (fun N j => step T Q N (.inl (i, j))) N₁) T Q t)
+  refine (loop (c := c) (fun j t => Has w ws
+    (((List.finRange p).take j).foldl (fun N j => step T Q N (e i j)) N₁) T Q t)
     (by simpa using ht) (fun j t ht => ?_)
     fun t ht => by rwa [List.take_of_length_le (by simp)] at ht).mono
-      (show (12 * n + 27 * m + 5) * n ≤ _ by omega) fun _ _ h => h
+      (show c * p ≤ _ by omega) fun _ _ h => h
   rw [List.take_succ_finRange (Fin.isLt _), List.foldl_concat]
-  exact testReq_triple ht hw (hF₁.foldl _ _) i j
-
-private theorem testWaitRows_loop (h : Has w ws N T Q s) (hw : Room w b) (hF : Fine N T Q M b) :
-    HT w s (forRangeProg testWaitRow ⟨n, m, ws⟩ n) (((11 * n + 21 * m + 10) * m + 1) * n) fun _ t =>
-      Has w ws ((List.finRange n).foldl (waitRow T Q) N) T Q t := by
-  refine loop (fun i t => Has w ws (((List.finRange n).take i).foldl (waitRow T Q) N) T Q t)
-    (by simpa using h) (fun x t ht => ?_)
-    fun t ht => by rwa [List.take_of_length_le (by simp)] at ht
-  have hF₁ := hF.rows (f := waitRow T Q) (fun _ _ h => h.foldl _ _) ((List.finRange n).take x)
-  rw [List.take_succ_finRange (Fin.isLt _), List.foldl_concat]
-  generalize ((List.finRange n).take x).foldl (waitRow T Q) N = N₁ at *
-  unfold testWaitRow
-  refine rd ht.pos rfl ?_
-  refine (loop (c := 11 * n + 21 * m + 10) (fun k t => Has w ws
-    (((List.finRange m).take k).foldl (fun N k => step T Q N (.inr (x, k))) N₁) T Q t)
-    (by simpa using ht) (fun k t ht => ?_)
-    fun t ht => by rwa [List.take_of_length_le (by simp)] at ht).mono
-      (show (11 * n + 21 * m + 10) * m ≤ _ by omega) fun _ _ h => h
-  rw [List.take_succ_finRange (Fin.isLt _), List.foldl_concat]
-  exact testWait_triple ht hw (hF₁.foldl _ _) x k
+  exact htest ht (List.foldlRecOn (motive := fun N => Fine N T Q M b) _ _ hF₁
+    fun _ h _ _ => h.step _) i j
 
 /-- The order of the tests: the requirements row by row, then the waits row by row. -/
 def entries (n m : ℕ) : List (Entry (Fin n) (Fin m)) :=
@@ -106,8 +90,9 @@ theorem mem_entries (e : Entry (Fin n) (Fin m)) : e ∈ entries n m := by
   rcases e with ⟨i, j⟩ | ⟨x, k⟩ <;> simp [entries]
 
 private theorem foldl_rows (N : ExtendedSTNU (Fin n) (Fin m) ℤ) :
-    (List.finRange n).foldl (waitRow T Q) ((List.finRange n).foldl (reqRow T Q) N) =
-      ExtendedSTNU.quickShrink T Q (entries n m) N := by
+    (List.finRange n).foldl (fun N x => testAll T Q N fun k => .inr (x, k))
+      ((List.finRange n).foldl (fun N i => testAll T Q N fun j => .inl (i, j)) N) =
+        ExtendedSTNU.quickShrink T Q (entries n m) N := by
   rw [quickShrink_eq_foldl, entries, List.foldl_append, List.foldl_flatMap, List.foldl_flatMap]
   simp only [List.foldl_map]
   rfl
@@ -122,11 +107,11 @@ structure Good (N : ExtendedSTNU (Fin n) (Fin m) ℤ) : Prop where
   onlyLinksFix : N.OnlyLinksFix
 
 /-- The state after the workspace has been cleared. -/
-def cleared (N : ExtendedSTNU (Fin n) (Fin m) ℤ) : St n m :=
+private def cleared (N : ExtendedSTNU (Fin n) (Fin m) ℤ) : St n m :=
   ⟨N, fun _ _ => 0, fun _ _ => 0, fun _ _ => 0, fun _ => false, fun _ => 0, fun _ => 0⟩
 
 /-- A bound for the memory operations of `solve`. -/
-def solveCost (n m : ℕ) : ℕ :=
+private def solveCost (n m : ℕ) : ℕ :=
   1 + (9 * n + 21 * m + 2) * n + n + ((5 * n + 1) * n + 1) * n +
     ((9 * n + 21 * m + 2) * n + (5 * n + 8 * m + 2) * n + (5 * n + 5) * m + 7 * n + 21 * m + 3) * n
     + ((12 * n + 27 * m + 5) * n + 1) * n + ((11 * n + 21 * m + 10) * m + 1) * n
@@ -136,75 +121,32 @@ private theorem solve_triple (h : Holds w ws (cleared N) s) (hw : Room w (2 * (n
     HT w s (solve ⟨n, m, ws⟩) (solveCost n m) fun _ t =>
       ∃ σ : St n m, σ.net = ExtendedSTNU.shrink (List.finRange n) (entries n m) N ∧
         Holds w ws σ t := by
-  have hlo := hN.wellFormed.lower_pos
-  have hup : ∀ k, 0 < N.upper k := fun k => (hlo k).trans (hN.lower_lt_upper k)
   have h0 : ∀ x y, 0 ≤ zeroDiag N.nonnegPart x y := fun x y => by
-    unfold zeroDiag; split_ifs; exacts [le_rfl, nonnegPart_nonneg _ _ _]
+    unfold zeroDiag; split_ifs; exacts [le_rfl, ExtendedSTNU.zero_le_nonnegPart x y]
   unfold solve solveCost
   refine rd h.pos rfl ?_
-  refine cl (initP_loop h (hw.mono (by omega)) hbd hlo hup) fun _ _ ⟨rN, rP, h₁⟩ => ?_
-  refine cl (diag_loop h₁ (hw.fits.of_le (by omega))) fun _ _ h₂ => ?_
+  refine cl (initP_loop h (hw.mono (by omega)) hbd) fun _ _ ⟨rN, rP, h₁⟩ => ?_
+  refine cl (diag_loop h₁) fun _ _ h₂ => ?_
   refine cl (fwPivot_loop h₂ (hw.mono (b := n * M) (by omega)) h0 fun k hk x y => bd_fw hbd hk x y)
     fun _ _ h₃ => ?_
-  refine cl (rounds_loop h₃ hw hbd hN.dispatchable hN.wellFormed
-    ⟨rfl, fw_eq_nonnegDist N, ∅, by simp [cleared], ⟨by simp, by simp, fun _ _ => bd_zero,
-      fun _ _ => bd_zero⟩, by simp⟩) fun _ _ ⟨σ, hnet, hT, hQ, hbT, hbQ, h₄⟩ => ?_
+  refine cl (rounds_loop h₃ hw hbd hN.dispatchable hN.wellFormed rfl (fw_eq_nonnegDist N)
+    (fun _ => rfl) (fun _ _ => bd_zero) fun _ _ => bd_zero)
+    fun _ _ ⟨σ, hnet, hT, hQ, hbT, hbQ, h₄⟩ => ?_
   have hF : Fine N σ.T σ.Q M (2 * (n * M) + M) :=
-    ⟨hbd, hlo, hup, by omega, fun i j => (hbT i j).mono (by omega),
+    ⟨hbd, by omega, fun i j => (hbT i j).mono (by omega),
       fun i k => (hbQ i k).mono (by omega)⟩
-  refine cl (testReqRows_loop ⟨σ, hnet, rfl, rfl, h₄⟩ hw hF) fun _ _ h₅ => ?_
-  refine (testWaitRows_loop h₅ hw (hF.rows (f := reqRow σ.T σ.Q)
-    (fun _ _ h => h.foldl _ _) _)).mono (by omega) fun _ _ ⟨σ', h₆, _, _, h₇⟩ => ⟨σ', ?_, h₇⟩
+  refine cl (testRows_loop (c := 12 * n + 27 * m + 5) (row := testReqRow)
+    (e := fun i j => .inl (i, j))
+    (fun _ => rfl) (fun h hF => testReq_triple h hw hF) ⟨σ, hnet, rfl, rfl, h₄⟩ hF) fun _ _ h₅ => ?_
+  refine (testRows_loop (c := 11 * n + 21 * m + 10) (row := testWaitRow)
+    (e := fun x k => .inr (x, k))
+    (fun _ => rfl) (fun h hF => testWait_triple h hw hF) h₅ (hF.testRows _ _)).mono (by omega)
+    fun _ _ ⟨σ', h₆, _, _, h₇⟩ => ⟨σ', ?_, h₇⟩
   rw [h₆, foldl_rows, hT, hQ]
   exact hN.dispatchable.quickShrink_eq hN.wellFormed (List.mem_finRange ·) hN.lower_lt_upper
     hN.onlyLinksFix _
 
-/-! ### Clearing the workspace and writing the output -/
-
-/-- `s` after `k` cells from `src` on have been copied to `dst`. -/
-def copied (s : Memory.State) (src dst k : ℕ) : Memory.State :=
-  ⟨fun a => if dst ≤ a ∧ a < dst + k then s.mem (src + (a - dst)) else s.mem a, s.frontier⟩
-
-private theorem copyCell_loop (hs : ∀ a, Fits w (s.mem a)) {src dst k : ℕ} (h₁ : src + k ≤ dst)
-    (h₂ : dst + k ≤ s.frontier) :
-    HT w s (forRangeProg copyCell (src, dst) k) (2 * k) fun _ t => t = copied s src dst k := by
-  refine loop (c := 2) (fun i t => t = copied s src dst i)
-    (by unfold copied; simp [show ∀ a, ¬ (dst ≤ a ∧ a < dst) by omega]) ?_ fun _ h => h
-  rintro i _ rfl
-  have hi := i.isLt
-  have hr : (copied s src dst i).mem (src + i) = s.mem (src + i) :=
-    ite_eq_right (by omega)
-  unfold copyCell
-  refine rd (show src + i.val < s.frontier by omega) hr ?_
-  refine Memory.FramedTriple.write (show dst + i.val < s.frontier by omega) (hs _) trivial ?_
-  unfold copied
-  congr 1
-  funext a
-  rw [Function.update_apply]
-  by_cases ha : a = dst + i
-  · subst ha; simp
-  · simp only [ha, ite_false]; congr 1; exact propext (by omega)
-
-/-- `s` after `k` cells from `a` on have been cleared. -/
-def clear (s : Memory.State) (a k : ℕ) : Memory.State :=
-  ⟨fun c => if a ≤ c ∧ c < a + k then 0 else s.mem c, s.frontier⟩
-
-private theorem clearCell_loop {a k : ℕ} (h : a + k ≤ s.frontier) :
-    HT w s (forRangeProg clearCell a k) (1 * k) fun _ t => t = clear s a k := by
-  refine loop (fun i t => t = clear s a i)
-    (by unfold clear; simp [show ∀ c, ¬ (a ≤ c ∧ c < a) by omega]) ?_ fun _ h => h
-  rintro i _ rfl
-  have hi := i.isLt
-  unfold clearCell
-  refine Memory.FramedTriple.write (show a + i.val < s.frontier by omega) (Nat.two_pow_pos w)
-    trivial ?_
-  unfold clear
-  congr 1
-  funext c
-  rw [Function.update_apply]
-  by_cases hc : c = a + i
-  · subst hc; simp
-  · simp only [hc, ite_false]; congr 1; exact propext (by omega)
+/-! ### Writing the output -/
 
 /-- A matrix row by row. -/
 def grid {p q : ℕ} (f : Fin p → Fin q → ℕ) : List ℕ :=
@@ -251,31 +193,32 @@ private theorem writeOut_triple (h : Holds w ws σ s) (hf : Fits w (ws + wsSize 
   refine Memory.FramedTriple.mono (c := (1 + 2 * (n * n) + 2 * (n * m) - 1) + 1)
     (Memory.FramedTriple.write_bind_of_mem h.lt_out (hf.of_le (show n * n + n * m ≤ _ by omega))
       trivial ?_) (by omega) fun _ _ h => h
-  refine cl (copyCell_loop h₁.fit (src := 3) (dst := o + 1) (k := n * n) (by omega)
-    (show o + 1 + n * n ≤ s.frontier by omega)) fun _ t ht => ?_
+  refine cl ((Memory.FramedTriple.copy (src := 3) (dst := o + 1) (n := n * n)
+    (Q := fun _ t => t = _) (.inl (by omega)) (by dsimp only; omega) (by dsimp only; omega)
+    (fun _ _ => h₁.fit _) rfl).frame_mono (Set.subset_univ _)) fun _ t ht => ?_
   subst ht
-  refine cl (copyCell_loop (k := n * m) (dst := o + 1 + n * n)
-    (src := 3 + n * n + m + m + m + m) (fun a => ?_) (by omega)
-    (show o + 1 + n * n + n * m ≤ s.frontier by omega)) fun _ t ht => ?_
-  · unfold copied; dsimp only; split_ifs <;> exact h₁.fit _
+  refine cl ((Memory.FramedTriple.copy (src := 3 + n * n + m + m + m + m) (dst := o + 1 + n * n)
+    (n := n * m) (Q := fun _ t => t = _) (.inl (by omega)) (by dsimp only; omega)
+    (by dsimp only; omega) (fun i hi => ?_) rfl).frame_mono (Set.subset_univ _)) fun _ t ht => ?_
+  · dsimp only
+    rw [ArrayCopy.copyPrefix_outside (by omega)]; exact h₁.fit _
   subst ht
   refine .pure ⟨outputList_eq_iff.mpr ⟨?_, Block.HoldsList.append (holds_grid fun i j => ?_)
     (holds_grid fun i k => ?_)⟩, by rw [length_netWords]; omega⟩
   · rw [length_netWords]
-    unfold copied
     dsimp only
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), Function.update_self]
+    rw [ArrayCopy.copyPrefix_outside (by omega), ArrayCopy.copyPrefix_outside (by omega),
+      Function.update_self]
   · have := cell_lt i.isLt j.isLt
-    unfold copied
     dsimp only
-    rw [ite_eq_right (by omega), ite_eq_left (by omega), Function.update_of_ne (by omega), ← h.req]
+    rw [ArrayCopy.copyPrefix_outside (by omega), ArrayCopy.copyPrefix_read (by omega),
+      Function.update_of_ne (by omega), ← h.req]
     congr 1; omega
   · have := cell_lt i.isLt k.isLt
     rw [length_grid]
-    unfold copied
     dsimp only
-    rw [ite_eq_left (by omega), ite_eq_right (by omega), Function.update_of_ne (by omega),
-      ← h.wait]
+    rw [ArrayCopy.copyPrefix_read (by omega), ArrayCopy.copyPrefix_outside (by omega),
+      Function.update_of_ne (by omega), ← h.wait]
     congr 1; omega
 
 /-- The memory holds the network `N` as the input, and nothing else is allocated. -/
@@ -290,16 +233,14 @@ structure Input (w : ℕ) (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (s : Memory.Sta
   wait (i : Fin n) (k : Fin m) :
     s.mem (3 + n * n + m + m + m + m + i * m + k) = encodeDist (N.wait i k)
 
-theorem Input.holds (h : Input w N s) :
+private theorem Input.holds (h : Input w N s) :
     Holds w s.frontier (cleared N)
-      (clear ⟨s.mem, s.frontier + wsSize n m⟩ s.frontier (wsSize n m)) := by
+      ⟨clear s.mem s.frontier (wsSize n m), s.frontier + wsSize n m⟩ := by
   have hfr := h.fr
-  have lo {a : ℕ} (ha : a < s.frontier) :
-      (clear ⟨s.mem, s.frontier + wsSize n m⟩ s.frontier (wsSize n m)).mem a = s.mem a :=
-    ite_eq_right (by omega)
+  have lo {a : ℕ} (ha : a < s.frontier) : clear s.mem s.frontier (wsSize n m) a = s.mem a :=
+    clear_of_not_owns fun h => absurd h.1 (by dsimp only; omega)
   have hi {a : ℕ} (ha : s.frontier ≤ a) (ha' : a < s.frontier + wsSize n m) :
-      (clear ⟨s.mem, s.frontier + wsSize n m⟩ s.frontier (wsSize n m)).mem a = 0 :=
-    ite_eq_left ⟨ha, ha'⟩
+      clear s.mem s.frontier (wsSize n m) a = 0 := clear_of_owns ⟨ha, ha'⟩
   have hsz : wsSize n m = 3 * (n * n) + 2 * (n * m) + 3 * n + 1 := rfl
   exact
   { fit a := by
@@ -322,7 +263,7 @@ theorem Input.holds (h : Input w N s) :
 
 /-- The cost of the program in memory operations is cubic. -/
 private theorem cost_le (hmn : m ≤ n) :
-    1 * wsSize n m + (solveCost n m + (1 + 2 * (n * n) + 2 * (n * m))) + 1 ≤ 150 * (n + 1) ^ 3 := by
+    solveCost n m + (1 + 2 * (n * n) + 2 * (n * m)) + (wsSize n m + 1) ≤ 150 * (n + 1) ^ 3 := by
   have h₁ : n * m ≤ n * n := Nat.mul_le_mul_left n hmn
   have h₂ : m * m ≤ n * n := Nat.mul_le_mul hmn hmn
   have h₃ : n * (n * m) ≤ n * (n * n) := Nat.mul_le_mul_left n h₁
@@ -339,9 +280,7 @@ theorem shrinkProg_triple (h : Input w N s) (hw : Room w (2 * (n * M) + M))
     simpa using Fintype.card_le_of_injective _ hN.wellFormed.tgt_injective
   refine Memory.FramedTriple.mono ?_ (cost_le hmn) fun _ _ h => h
   unfold shrinkProg
-  refine Memory.FramedTriple.allocBlockDirty_bind hf ?_
-  refine cl (c₁ := 1 * wsSize n m) (clearCell_loop le_rfl) fun _ t ht => ?_
-  subst ht
+  refine Memory.FramedTriple.allocBlock_bind hf ?_
   refine cl (c₁ := solveCost n m) (solve_triple h.holds hw hbd hN) fun _ t ⟨σ, hσ, h₁⟩ => ?_
   refine (writeOut_triple h₁ hf).mono (by dsimp only; omega) fun r t ⟨h₂, h₃⟩ => ?_
   rw [hσ] at h₂ h₃

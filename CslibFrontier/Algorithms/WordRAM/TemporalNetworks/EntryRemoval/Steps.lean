@@ -7,16 +7,15 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Distances
-import Mathlib.Tactic.Push
+public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Rows
 import Mathlib.Tactic.Set
-import Mathlib.Tactic.SplitIfs
 
 /-!
 # One entry of the tables of the entry-removal program
 
-The loops that compute one distance (`stepN_loop`, `stepW_loop`) and one wait (`stepQ_loop`) from
-the rows of the finished time-points.
+The loops that compute one distance (`stepT_loop`, `stepW_loop`) and one wait (`stepQ_loop`) from
+the rows of the finished time-points. The loops for negative entries are the same for both tables
+(`stepNeg_loop`).
 -/
 
 public section
@@ -25,49 +24,65 @@ open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization Cslib.Algorithm
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe)
 variable {n m w ws M b : ℕ} {σ : St n m} {s : Memory.State}
 
-@[simp] theorem set2_self {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
-    (y : β) (v : γ) : set2 f x y v x y = v := by simp [set2]
+/-- The value read for `z` while the entry for `x` and `y` is `R`. For `z = x` it may be wrong, but
+then the number `c` that is added to it is `⊤`. -/
+private theorem lookup {p : ℕ} {A : Fin n → Fin p → WithTop ℤ} {x z : Fin n} {y : Fin p}
+    {R c : WithTop ℤ} {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → A z y = f z)
+    (hR : Bd (M + b) R) (hb : ∀ z, Bd b (f z)) (hc : z = x → c = ⊤) :
+    Bd (M + b) (set2 A x y R z y) ∧ c + set2 A x y R z y = c + f z := by
+  by_cases hz : z = x
+  · rw [hc hz, top_add, top_add, hz, set2_self]; exact ⟨hR, rfl⟩
+  · rw [set2_ne _ _ _ _ hz, hf z hz]; exact ⟨(hb z).mono (by omega), rfl⟩
 
-@[simp] theorem set2_set2 {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
-    (y : β) (u v : γ) : set2 (set2 f x y u) x y v = set2 f x y v := by
-  funext i j; unfold set2; split_ifs <;> rfl
+/-! ### Negative entries -/
 
-theorem set2_eq_self {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) (x : α)
-    (y : β) : set2 f x y (f x y) = f := by
-  funext i j; unfold set2; split_ifs with h; exacts [by rw [h.1, h.2], rfl]
-
-theorem set2_ne {α β γ : Type*} [DecidableEq α] [DecidableEq β] (f : α → β → γ) {x i : α}
-    (y j : β) (v : γ) (h : i ≠ x) : set2 f x y v i j = f i j := by simp [set2, h]
-
-/-! ### One entry of the table of distances -/
-
-theorem stepN_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x y : Fin n)
-    {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → σ.T z y = f z) (hx : σ.rN x = ⊤)
-    (hr : ∀ z, Bd M (σ.rN z)) (hb : ∀ z, Bd b (f z)) (hc : Bd (M + b) (σ.T x y)) :
-    HT w s (forRangeProg stepN (⟨n, m, ws⟩, x, y) n) (5 * n) fun _ t =>
-      Holds w ws { σ with
-        T := set2 σ.T x y (σ.T x y ⊓ Finset.univ.inf fun z => σ.rN z + f z) } t := by
+/-- The loop of `stepNeg` for a table at `base` with rows of `p` cells. `τ A` is the state in which
+the table is `A`. -/
+private theorem stepNeg_loop {p base : ℕ} {τ : (Fin n → Fin p → WithTop ℤ) → St n m}
+    {r : Fin n → WithTop ℤ} (hτ : ∀ A, (τ A).rN = r)
+    (hrd : ∀ {A s}, Holds w ws (τ A) s → ∀ (z : Fin n) (y : Fin p),
+      base + z * p + y < s.frontier ∧ s.mem (base + z * p + y) = encodeDist (A z y))
+    (hmin : ∀ {A s}, Holds w ws (τ A) s → ∀ (x : Fin n) (y : Fin p) {v},
+      Fits w (encodeDist v) →
+      HT w s (minAt (base + x * p + y) (encodeDist v)) 2 fun _ t =>
+        Holds w ws (τ (set2 A x y (A x y ⊓ v))) t)
+    {A : Fin n → Fin p → WithTop ℤ} (h : Holds w ws (τ A) s) (hw : Room w (M + b)) (x : Fin n)
+    (y : Fin p) {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → A z y = f z) (hx : r x = ⊤)
+    (hr : ∀ z, Bd M (r z)) (hb : ∀ z, Bd b (f z)) (hc : Bd (M + b) (A x y)) :
+    HT w s (forRangeProg stepNeg (⟨n, m, ws⟩, base, p, x, y) n) (5 * n) fun _ t =>
+      Holds w ws (τ (set2 A x y (A x y ⊓ Finset.univ.inf fun z => r z + f z))) t := by
   rw [← pre_all]
-  have hs : ∀ z, Bd (M + b) (σ.rN z + f z) := fun z => (hr z).add (hb z)
-  refine loop (fun k t => Holds w ws { σ with
-    T := set2 σ.T x y (σ.T x y ⊓ pre (fun z => σ.rN z + f z) k) } t)
+  refine loop (fun k t => Holds w ws (τ (set2 A x y (A x y ⊓ pre (fun z => r z + f z) k))) t)
     (h.cast (by simp [set2_eq_self])) (fun z t ht => ?_) fun _ ht => ht
-  set R := σ.T x y ⊓ pre (fun z => σ.rN z + f z) z
-  have hR : Bd (M + b) R := hc.inf (Bd.pre hs _)
-  obtain ⟨v, hv, hvb, hvs⟩ : ∃ v, set2 σ.T x y R z y = v ∧ Bd (M + b) v ∧
-      σ.rN z + v = σ.rN z + f z := by
-    refine ⟨_, rfl, ?_⟩
-    by_cases hz : z = x
-    · subst hz; rw [set2_self, hx, top_add, top_add]; exact ⟨hR, rfl⟩
-    · rw [set2_ne _ _ _ _ hz, hf z hz]; exact ⟨(hb z).mono (by omega), rfl⟩
+  obtain ⟨hvb, hvs⟩ := lookup hf (hc.inf (Bd.pre (fun z => (hr z).add (hb z)) z)) hb
+    (z := z) (c := r z) fun hz => hz ▸ hx
   have hadd := hw.add ((hr z).mono (by omega : M ≤ M + b)) hvb
-  unfold stepN
-  refine rd (ht.lt_rN z) (ht.rN z) ?_
-  refine rd (ht.lt_T z y) ((ht.T z y).trans (congrArg _ hv)) ?_
+  unfold stepNeg
+  refine rd (ht.lt_rN z) ((ht.rN z).trans (by rw [hτ])) <| rd (hrd ht z y).1 (hrd ht z y).2 ?_
   refine cl (ht.addT hadd) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
-  refine (h₁.min_T x y (fit_add hadd)).mono (by omega) fun _ _ h₂ => h₂.cast ?_
-  simp only [set2_self, set2_set2, hvs, pre_succ _ z.isLt, R, inf_assoc]
+  refine (hmin h₁ x y (fit_add hadd)).mono (by omega) fun _ _ h₂ => h₂.cast ?_
+  simp only [set2_self, set2_set2, hvs, pre_succ _ z.isLt, inf_assoc]
+
+theorem stepT_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x y : Fin n)
+    {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → σ.T z y = f z) (hx : σ.rN x = ⊤)
+    (hr : ∀ z, Bd M (σ.rN z)) (hb : ∀ z, Bd b (f z)) (hc : Bd (M + b) (σ.T x y)) :
+    HT w s (forRangeProg stepNeg (⟨n, m, ws⟩, Lay.T ⟨n, m, ws⟩, n, x, y) n) (5 * n) fun _ t =>
+      Holds w ws { σ with
+        T := set2 σ.T x y (σ.T x y ⊓ Finset.univ.inf fun z => σ.rN z + f z) } t :=
+  stepNeg_loop (τ := fun A => { σ with T := A }) (fun _ => rfl)
+    (fun h z y => ⟨h.lt_T z y, h.T z y⟩) (fun h x y _ hv => h.min_T x y hv) h hw x y hf hx hr hb hc
+
+theorem stepQ_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x : Fin n) (k : Fin m)
+    {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → σ.Q z k = f z) (hx : σ.rN x = ⊤)
+    (hr : ∀ z, Bd M (σ.rN z)) (hb : ∀ z, Bd b (f z)) (hc : Bd (M + b) (σ.Q x k)) :
+    HT w s (forRangeProg stepNeg (⟨n, m, ws⟩, Lay.Q ⟨n, m, ws⟩, m, x, k) n) (5 * n) fun _ t =>
+      Holds w ws { σ with
+        Q := set2 σ.Q x k (σ.Q x k ⊓ Finset.univ.inf fun z => σ.rN z + f z) } t :=
+  stepNeg_loop (τ := fun A => { σ with Q := A }) (fun _ => rfl)
+    (fun h z k => ⟨h.lt_Q z k, h.Q z k⟩) (fun h x k _ hv => h.min_Q x k hv) h hw x k hf hx hr hb hc
+
+/-! ### Waits -/
 
 theorem stepW_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x y : Fin n)
     {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → σ.T z y = f z)
@@ -83,54 +98,20 @@ theorem stepW_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x y : Fin n)
   have hs : ∀ k, Bd (M + b) (g k) := fun k => (hP _).sup ((hr k).add (hb _))
   refine loop (fun k t => Holds w ws { σ with T := set2 σ.T x y (σ.T x y ⊓ pre g k) } t)
     (h.cast (by simp [set2_eq_self])) (fun k t ht => ?_) fun _ ht => ht
-  set R := σ.T x y ⊓ pre g k
-  have hR : Bd (M + b) R := hc.inf (Bd.pre hs _)
-  obtain ⟨v, hv, hvb, hvs⟩ : ∃ v, set2 σ.T x y R (σ.net.act k) y = v ∧ Bd (M + b) v ∧
-      σ.net.wait x k + v = σ.net.wait x k + f (σ.net.act k) := by
-    refine ⟨_, rfl, ?_⟩
-    by_cases hz : σ.net.act k = x
-    · rw [hz, set2_self, not_not.mp fun h => hx k h hz, top_add, top_add]; exact ⟨hR, rfl⟩
-    · rw [set2_ne _ _ _ _ hz, hf _ hz]; exact ⟨(hb _).mono (by omega), rfl⟩
+  obtain ⟨hvb, hvs⟩ := lookup hf (hc.inf (Bd.pre hs k)) hb (z := σ.net.act k)
+    (c := σ.net.wait x k) fun hz => not_not.mp fun h => hx k h hz
   have hadd := hw.add ((hr k).mono (by omega : M ≤ M + b)) hvb
   unfold stepW
   refine rd (ht.lt_act k) (ht.act k) <| rd (ht.lt_tgt k) (ht.tgt k) <|
     rd (ht.lt_wait x k) (ht.wait x k) <| rd (ht.lt_P _ y) (ht.P _ y) <|
-    rd (ht.lt_T _ y) ((ht.T _ y).trans (congrArg _ hv)) ?_
+    rd (ht.lt_T _ y) (ht.T _ y) ?_
   refine cl (ht.addT hadd) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
   refine cl (maxT h₁) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
   refine (h₁.min_T x y (fit_sup (hw.code (hP _)) (fit_add hadd))).mono (by omega)
     fun _ _ h₂ => h₂.cast ?_
-  simp only [set2_self, set2_set2, hvs, pre_succ _ k.isLt, R, inf_assoc, hg]
-
-/-! ### One entry of the table of waits -/
-
-theorem stepQ_loop (h : Holds w ws σ s) (hw : Room w (M + b)) (x : Fin n) (k : Fin m)
-    {f : Fin n → WithTop ℤ} (hf : ∀ z, z ≠ x → σ.Q z k = f z) (hx : σ.rN x = ⊤)
-    (hr : ∀ z, Bd M (σ.rN z)) (hb : ∀ z, Bd b (f z)) (hc : Bd (M + b) (σ.Q x k)) :
-    HT w s (forRangeProg stepQ (⟨n, m, ws⟩, x, k) n) (5 * n) fun _ t =>
-      Holds w ws { σ with
-        Q := set2 σ.Q x k (σ.Q x k ⊓ Finset.univ.inf fun z => σ.rN z + f z) } t := by
-  rw [← pre_all]
-  have hs : ∀ z, Bd (M + b) (σ.rN z + f z) := fun z => (hr z).add (hb z)
-  refine loop (fun i t => Holds w ws { σ with
-    Q := set2 σ.Q x k (σ.Q x k ⊓ pre (fun z => σ.rN z + f z) i) } t)
-    (h.cast (by simp [set2_eq_self])) (fun z t ht => ?_) fun _ ht => ht
-  set R := σ.Q x k ⊓ pre (fun z => σ.rN z + f z) z
-  have hR : Bd (M + b) R := hc.inf (Bd.pre hs _)
-  obtain ⟨v, hv, hvb, hvs⟩ : ∃ v, set2 σ.Q x k R z k = v ∧ Bd (M + b) v ∧
-      σ.rN z + v = σ.rN z + f z := by
-    refine ⟨_, rfl, ?_⟩
-    by_cases hz : z = x
-    · subst hz; rw [set2_self, hx, top_add, top_add]; exact ⟨hR, rfl⟩
-    · rw [set2_ne _ _ _ _ hz, hf z hz]; exact ⟨(hb z).mono (by omega), rfl⟩
-  have hadd := hw.add ((hr z).mono (by omega : M ≤ M + b)) hvb
-  unfold stepQ
-  refine rd (ht.lt_rN z) (ht.rN z) ?_
-  refine rd (ht.lt_Q z k) ((ht.Q z k).trans (congrArg _ hv)) ?_
-  refine cl (ht.addT hadd) fun _ _ h₁ => ?_
-  obtain ⟨rfl, h₁⟩ := h₁
-  refine (h₁.min_Q x k (fit_add hadd)).mono (by omega) fun _ _ h₂ => h₂.cast ?_
-  simp only [set2_self, set2_set2, hvs, pre_succ _ z.isLt, R, inf_assoc]
+  dsimp only
+  rw [hvs]
+  simp only [set2_self, set2_set2, pre_succ _ k.isLt, inf_assoc, hg]
 end Cslib.Algorithms.WordRAM.EntryRemoval

@@ -7,9 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Tables
+public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Rows
 import Mathlib.Tactic.Push
-import Mathlib.Tactic.Set
 import Mathlib.Tactic.SplitIfs
 
 /-!
@@ -24,8 +23,6 @@ namespace Cslib.Algorithms.WordRAM.EntryRemoval
 open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization Cslib.Algorithms.TemporalNetworks
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe)
 variable {n m w ws M b : ℕ} {σ : St n m} {s : Memory.State}
-
-theorem bd_zero : Bd b 0 := by rw [← WithTop.coe_zero, bd_coe]; omega
 
 private theorem leT {a b : WithTop ℤ} {Q : Memory.State → Prop} (h : Q s) :
     HT w s (leP (encodeDist a) (encodeDist b)) 0 fun r t => (r = 1 ↔ a ≤ b) ∧ Q t :=
@@ -150,15 +147,13 @@ private theorem without_inr (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (x : Fin n) (
 structure Fine (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (T : Fin n → Fin n → WithTop ℤ)
     (Q : Fin n → Fin m → WithTop ℤ) (M b : ℕ) : Prop where
   bd : NetBd N M
-  lo k : 0 < N.lower k
-  up k : 0 < N.upper k
   le : M ≤ b
   bdT i j : Bd b (T i j)
   bdQ i k : Bd b (Q i k)
 variable {N : ExtendedSTNU (Fin n) (Fin m) ℤ} {T : Fin n → Fin n → WithTop ℤ}
   {Q : Fin n → Fin m → WithTop ℤ}
 
-theorem Fine.without (h : Fine N T Q M b) (e : Entry (Fin n) (Fin m)) :
+private theorem Fine.without (h : Fine N T Q M b) (e : Entry (Fin n) (Fin m)) :
     Fine (N.without e) T Q M b := { h with bd := h.bd.without e }
 
 theorem Fine.step (h : Fine N T Q M b) (e : Entry (Fin n) (Fin m)) :
@@ -170,7 +165,7 @@ def Has (w ws : ℕ) (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (T : Fin n → Fin n
     (Q : Fin n → Fin m → WithTop ℤ) (t : Memory.State) : Prop :=
   ∃ σ : St n m, σ.net = N ∧ σ.T = T ∧ σ.Q = Q ∧ Holds w ws σ t
 
-theorem Holds.has (h : Holds w ws σ s) : Has w ws σ.net σ.T σ.Q s := ⟨σ, rfl, rfl, rfl, h⟩
+private theorem Holds.has (h : Holds w ws σ s) : Has w ws σ.net σ.T σ.Q s := ⟨σ, rfl, rfl, rfl, h⟩
 
 /-- Writing a requirement back undoes its removal. -/
 private theorem restore_inl (N : ExtendedSTNU (Fin n) (Fin m) ℤ) (i j : Fin n) :
@@ -194,7 +189,7 @@ theorem testReq_triple (h : Has w ws N T Q s) (hw : Room w b) (hF : Fine N T Q M
   refine rd (h.lt_req i j) (h.req i j) ?_
   refine cl (h.wr_req i j (v := ⊤) (fit_top (hw.fits.of_le (by omega)))) fun _ _ h₁ => ?_
   rw [without_inl] at h₁
-  refine cl (rowProg_triple h₁ (hw.mono hF.le) hF'.bd hF'.lo hF'.up i) fun _ _ h₂ => ?_
+  refine cl (rowProg_triple h₁ (hw.mono hF.le) hF'.bd i) fun _ _ h₂ => ?_
   refine cl (testReqStep_loop h₂ hw i j (fun z => hM (bd_negPart hF'.bd))
     (fun z => hM (bd_nonnegPart hF'.bd)) (fun z => hF.bdT z j)) fun _ _ h₃ => ?_
   obtain ⟨rfl, h₃⟩ := h₃
@@ -236,15 +231,15 @@ theorem testWait_triple (h : Has w ws N T Q s) (hw : Room w b) (hF : Fine N T Q 
   rw [without_inr] at h₁
   refine rd (h₁.lt_act k) (h₁.act k) <| rd (h₁.lt_tgt k) (h₁.tgt k) <|
     rd (h₁.lt_low k) (h₁.low k) <| rd (h₁.lt_upp k) (h₁.upp k) ?_
-  refine cl (h₁.negT (hF'.lo k) (hw.succ (hM (hF'.bd.lower k)))) fun _ _ h₁ => ?_
+  refine cl (h₁.negT (hw.succ (hM (hF'.bd.lower k)))) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
-  refine cl (h₁.negT (hF'.up k) (hw.succ (hM (hF'.bd.upper k)))) fun _ _ h₁ => ?_
+  refine cl (h₁.negT (hw.succ (hM (hF'.bd.upper k)))) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
   refine cl (maxT h₁) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
   refine cl (minT h₁) fun _ _ h₁ => ?_
   obtain ⟨rfl, h₁⟩ := h₁
-  refine cl (rowProg_triple h₁ (hw.mono hF.le) hF'.bd hF'.lo hF'.up x) fun _ _ h₂ => ?_
+  refine cl (rowProg_triple h₁ (hw.mono hF.le) hF'.bd x) fun _ _ h₂ => ?_
   refine cl (testWaitStep_loop (c := negTime σ.net x k) h₂ hw k (σ.net.act k)
     (fun z => hM (bd_negPart hF'.bd)) (fun z => hF.bdT z _) (fun z => hF.bdQ z k) hnt)
     fun _ _ h₃ => ?_
