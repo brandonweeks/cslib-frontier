@@ -148,6 +148,14 @@ private theorem integrable_mul_uncurry {α : Type*} [MeasurableSpace α] {ν : M
 
 variable {C : ℝ} {s s₁ s₂ : T → ℝ}
 
+/-- The integral of a process with bounded first absolute moments against an integrable weight
+exists almost surely. -/
+theorem ae_integrable_mul_process [SFinite P] [SFinite μ]
+    (hm : AEStronglyMeasurable (uncurry X) (μ.prod P)) (hX : ∀ t, Integrable (X t) P)
+    (hC : ∀ t, ∫ ω, |X t ω| ∂P ≤ C) (hs : Integrable s μ) :
+    ∀ᵐ ω ∂P, Integrable (fun t => s t * X t ω) μ :=
+  (integrable_mul_uncurry hs hm hX hC).prod_left_ae
+
 private theorem integral_abs_mul_le {Y Z : Ω → ℝ} (hY : MemLp Y 2 P) (hZ : MemLp Z 2 P) {A B : ℝ}
     (hA : ∫ ω, Y ω ^ 2 ∂P ≤ A) (hB : ∫ ω, Z ω ^ 2 ∂P ≤ B) :
     ∫ ω, |Y ω * Z ω| ∂P ≤ (A + B) / 2 := by
@@ -174,12 +182,6 @@ private theorem integrable_weight_mul (hs : Integrable s μ) {Z : Ω → ℝ} (h
   integrable_mul_uncurry (F := fun t ω => X t ω * Z ω) hs
     (hm.aestronglyMeasurable.mul hZ.aestronglyMeasurable.comp_snd)
     (fun t => (hX₂ t).integrable_mul hZ) fun t => integral_abs_mul_le (hX₂ t) hZ (hC t) le_rfl
-
-/-- The integral of a process with bounded second moments against an integrable weight exists almost
-surely. -/
-theorem ae_integrable_mul_process [SFinite μ] (hs : Integrable s μ) :
-    ∀ᵐ ω ∂P, Integrable (fun t => s t * X t ω) μ := by
-  simpa using (integrable_weight_mul hm hX₂ hC hs (memLp_const 1)).prod_left_ae
 
 private theorem integrable_weight_mul_mul (hs₁ : Integrable s₁ μ) (hs₂ : Integrable s₂ μ) :
     Integrable (fun p : (T × T) × Ω => s₁ p.1.1 * s₂ p.1.2 * (X p.1.1 p.2 * X p.1.2 p.2))

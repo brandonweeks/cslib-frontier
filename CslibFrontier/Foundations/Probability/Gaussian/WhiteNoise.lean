@@ -201,10 +201,9 @@ theorem integrable_mul (hs₁ : IsBandlimited s₁ W) (hs₂ : Integrable s₂) 
     hs₁.continuous.aestronglyMeasurable (.of_forall fun t => ?_)
   have inv := congrFun ((Complex.continuous_ofReal.comp hs₁.continuous).fourierInv_fourier_eq
     hs₁.integrable.ofReal hs₁.integrable_fourier) t
-  rw [← Complex.norm_real, ← show _ = (s₁ t : ℂ) from inv, Real.fourierInv_eq]
-  refine (norm_integral_le_integral_norm _).trans_eq ?_
-  simp only [Circle.norm_smul]
-  rfl
+  rw [← Complex.norm_real, ← show _ = (s₁ t : ℂ) from inv,
+    Real.fourierInv_eq_fourier_neg]
+  exact Real.norm_fourier_le_integral_norm _ _
 
 /-- The difference of two bandlimited signals is bandlimited. -/
 theorem sub (hs₁ : IsBandlimited s₁ W) (hs₂ : IsBandlimited s₂ W) :
@@ -222,11 +221,10 @@ theorem sub (hs₁ : IsBandlimited s₁ W) (hs₂ : IsBandlimited s₂ W) :
 
 /-- A nonzero bandlimited signal has positive energy. -/
 theorem integral_sq_pos (hs : IsBandlimited s W) (h : s ≠ 0) : 0 < ∫ t, s t ^ 2 := by
-  refine (integral_pos_iff_support_of_nonneg (fun t => sq_nonneg (s t))
-    (by simpa only [sq] using hs.integrable_mul hs.integrable)).2 ?_
-  have hsupp : support (fun t => s t ^ 2) = support s := by ext t; simp
-  rw [hsupp]
-  exact hs.continuous.isOpen_support.measure_pos _ (support_nonempty_iff.2 h)
+  obtain ⟨t, ht⟩ := Function.ne_iff.1 h
+  exact integral_pos_of_integrable_nonneg_ne_zero (hs.continuous.pow 2)
+    (by simpa only [sq] using hs.integrable_mul hs.integrable) (fun t => sq_nonneg (s t))
+    (pow_ne_zero 2 ht)
 
 end IsBandlimited
 
@@ -237,7 +235,19 @@ theorem ae_integrable_mul (hN : IsWhiteNoise N N₀ W P) (hs : Integrable s) :
     ∀ᵐ ω ∂P, Integrable fun t => s t * N t ω := by
   obtain ⟨S, hS, -⟩ := hN.exists_density
   have := hN.isGaussianProcess.isProbabilityMeasure
-  exact ae_integrable_mul_process hN.measurable hS.memLp (fun t => (hS.integral_sq_eq t 0).le) hs
+  have hi (t : ℝ) : Integrable (N t) P := (hS.memLp t).integrable one_le_two
+  refine ae_integrable_mul_process (C := (∫ ω, N 0 ω ^ 2 ∂P + 1) / 2)
+    hN.measurable.aestronglyMeasurable hi (fun t => ?_) hs
+  have hq := (hS.memLp t).integrable_sq.add (integrable_const (1 : ℝ))
+  calc
+    ∫ ω, |N t ω| ∂P ≤ ∫ ω, (N t ω ^ 2 + 1) / 2 ∂P :=
+      integral_mono (hi t).abs (hq.div_const 2) fun ω => by
+        change |N t ω| ≤ (N t ω ^ 2 + 1) / 2
+        nlinarith [sq_nonneg (|N t ω| - 1), sq_abs (N t ω)]
+    _ = _ := by
+      rw [integral_div, integral_add (hS.memLp t).integrable_sq (integrable_const _),
+        hS.integral_sq_eq t 0]
+      simp
 
 /-- The integrals of white noise against bandlimited signals have covariance `N₀ / 2` times the
 inner product of the signals. -/

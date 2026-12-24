@@ -528,9 +528,10 @@ theorem _root_.Cslib.IsWhiteNoise.le_correlationScore_error (hN : IsWhiteNoise N
     (fun _ => hg _) (sqrt_energy_pos h₀ hk hm hs) (hasLaw_correlationScore_sub hN h₀ hk hm)
 
 omit [MeasurableSingletonClass M] in
-/-- **The union bound in white Gaussian noise.** If `m` was sent, then the sum over the other
-messages of the terms in `Cslib.IsWhiteNoise.le_correlationScore_error` is an upper bound for the
-error probability. The same conventions apply. -/
+/-- **The union bound in white Gaussian noise.** If `m` was sent and its signal differs from those
+of the other messages, then the sum over the other messages of the terms in
+`Cslib.IsWhiteNoise.le_correlationScore_error` is an upper bound for the error probability. The same
+conventions apply. -/
 theorem _root_.Cslib.IsWhiteNoise.correlationScore_error_le [Fintype M] [DecidableEq M]
     (hN : IsWhiteNoise N N₀ W P) (h₀ : 0 < N₀) (hb : ∀ m, IsBandlimited (s m) W)
     {g : (ℝ → ℝ) → M} (hg : ∀ y k, correlationScore π s N₀ k y ≤ correlationScore π s N₀ (g y) y)
