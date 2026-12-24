@@ -236,38 +236,42 @@ private dec_structure encListedWalk decListedWalk : ListedWalk where
   start : Decoder.nat, finish : Decoder.nat, arcs : (Decoder.list decTemporalConstraint)
 
 /-- The constraints that are kept, and some walks along them. -/
-private abbrev Certificate := List TemporalConstraint × List ListedWalk
+private structure Certificate where
+  /-- The constraints that are kept. -/
+  kept : List TemporalConstraint
+  /-- Walks along kept constraints. -/
+  walks : List ListedWalk
 
-private abbrev encCertificate : Certificate ↪ List Bool :=
-  encProd (encList encTemporalConstraint) (encList encListedWalk)
+private dec_structure encCertificate decCertificate : Certificate where
+  kept : (Decoder.list decTemporalConstraint), walks : (Decoder.list decListedWalk)
 
 /-- Not too many constraints are kept, all of them are entries of the matrix, and the walks are
 walks along them. -/
 private def checkKept (x : PartInstance × Certificate) : Bool :=
-  decide (x.2.1.length ≤ x.1.bound) && ((x.2.1.all fun c => decide (c ∈ x.1.network.least)) &&
-    x.2.2.all fun p => (p.arcs.all fun c => decide (c ∈ x.2.1)) &&
+  decide (x.2.kept.length ≤ x.1.bound) && ((x.2.kept.all fun c => decide (c ∈ x.1.network.least)) &&
+    x.2.walks.all fun p => (p.arcs.all fun c => decide (c ∈ x.2.kept)) &&
       decide (p.start :: p.arcs.map (·.target) = p.arcs.map (·.source) ++ [p.finish]))
 
 /-- For every entry of the matrix there is a walk that is no heavier. -/
 private def checkCovered (x : PartInstance × Certificate) : Bool :=
-  x.1.network.least.all fun c => x.2.2.any fun p =>
+  x.1.network.least.all fun c => x.2.walks.any fun p =>
     decide (p.start = c.source) && (decide (p.finish = c.target) &&
       decide ((p.arcs.map (·.bound)).sum ≤ c.bound))
 
 /-- Some walk is a closed walk of negative weight. -/
 private def checkNegative (x : PartInstance × Certificate) : Bool :=
-  x.2.2.any fun p => decide (p.start = p.finish) && decide ((p.arcs.map (·.bound)).sum < 0)
+  x.2.walks.any fun p => decide (p.start = p.finish) && decide ((p.arcs.map (·.bound)).sum < 0)
 
 /-- All walks have their negative bounds first. Each time-point has one to itself of weight at most
 `0`, and a walk followed by a kept constraint is no lighter than some walk with the same ends. -/
 private def checkVees (x : PartInstance × Certificate) : Bool :=
-  (x.2.2.all fun p => decide ((p.arcs.filter fun c => decide (c.bound < 0)) ++
+  (x.2.walks.all fun p => decide ((p.arcs.filter fun c => decide (c.bound < 0)) ++
       (p.arcs.filter fun c => !decide (c.bound < 0)) = p.arcs)) &&
-    ((x.1.network.points.all fun v => x.2.2.any fun p =>
+    ((x.1.network.points.all fun v => x.2.walks.any fun p =>
       decide (p.start = v) && (decide (p.finish = v) &&
         decide ((p.arcs.map (·.bound)).sum ≤ 0))) &&
-    x.2.2.all fun p => x.2.1.all fun c => !decide (p.finish = c.source) || x.2.2.any fun q =>
-      decide (q.start = p.start) && (decide (q.finish = c.target) &&
+    x.2.walks.all fun p => x.2.kept.all fun c => !decide (p.finish = c.source) ||
+      x.2.walks.any fun q => decide (q.start = p.start) && (decide (q.finish = c.target) &&
         decide ((q.arcs.map (·.bound)).sum ≤ (p.arcs.map (·.bound)).sum + c.bound)))
 
 /-- The verifier for parts with the same schedules. -/
@@ -281,6 +285,7 @@ private def checkDispatchable (x : PartInstance × Certificate) : Bool :=
 attribute [local fun_prop] encTemporalConstraint_source_polyTime
   encTemporalConstraint_target_polyTime encTemporalConstraint_bound_polyTime
   enc_points_polyTime enc_constraints_polyTime encPart_network_polyTime encPart_bound_polyTime
+  encCertificate_kept_polyTime encCertificate_walks_polyTime
   encListedWalk_start_polyTime encListedWalk_finish_polyTime encListedWalk_arcs_polyTime
 
 @[local fun_prop]
@@ -332,21 +337,21 @@ section Sound
 variable {I : PartInstance}
 
 private theorem checkKept_iff {L : List ListedWalk} :
-    checkKept (I, F, L) = true ↔ F.length ≤ I.bound ∧
+    checkKept (I, ⟨F, L⟩) = true ↔ F.length ≤ I.bound ∧
     (∀ c ∈ F, c ∈ I.network.least) ∧
       ∀ p ∈ L, (∀ c ∈ p.arcs, c ∈ F) ∧ Links p.start p.finish p.arcs := by
   simp [checkKept]
 
 private theorem checkCovered_iff {L : List ListedWalk} :
-    checkCovered (I, F, L) = true ↔ ∀ c ∈ I.network.least,
+    checkCovered (I, ⟨F, L⟩) = true ↔ ∀ c ∈ I.network.least,
       ∃ p ∈ L, p.start = c.source ∧ p.finish = c.target ∧ total p.arcs ≤ c.bound := by
   simp [checkCovered]
 
-private theorem checkNegative_iff {L : List ListedWalk} : checkNegative (I, F, L) = true ↔
+private theorem checkNegative_iff {L : List ListedWalk} : checkNegative (I, ⟨F, L⟩) = true ↔
     ∃ p ∈ L, p.start = p.finish ∧ total p.arcs < 0 := by
   simp [checkNegative]
 
-private theorem checkVees_iff {L : List ListedWalk} : checkVees (I, F, L) = true ↔
+private theorem checkVees_iff {L : List ListedWalk} : checkVees (I, ⟨F, L⟩) = true ↔
     (∀ p ∈ L, (p.arcs.filter fun c => decide (c.bound < 0)) ++
       (p.arcs.filter fun c => !decide (c.bound < 0)) = p.arcs) ∧
     (∀ v ∈ I.network.points, ∃ p ∈ L, p.start = v ∧ p.finish = v ∧ total p.arcs ≤ 0) ∧
@@ -421,7 +426,7 @@ private theorem covered {L : List ListedWalk} (hF : Lists F E)
     (h₁.trans hs ▸ h₂.trans ht ▸ (hL p hp).2)
   exact ⟨q, hq, by rw [hqw]; exact_mod_cast hle⟩
 
-private theorem sound_equivalent {L : List ListedWalk} (h : checkEquivalent (I, F, L) = true) :
+private theorem sound_equivalent {L : List ListedWalk} (h : checkEquivalent (I, ⟨F, L⟩) = true) :
     ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ numEntries E ≤ I.bound := by
   simp only [checkEquivalent, Bool.and_eq_true, Bool.or_eq_true, checkKept_iff, checkNegative_iff,
     checkCovered_iff] at h
@@ -498,7 +503,8 @@ private theorem hasVeePaths_of_check {L : List ListedWalk} (hF : Lists F E)
     rw [hpw, ArcGraph.walkWeight, hlw, ← cast_total]
     exact_mod_cast (hmin q hq h₁ h₂).trans h₃
 
-private theorem sound_dispatchable {L : List ListedWalk} (h : checkDispatchable (I, F, L) = true) :
+private theorem sound_dispatchable {L : List ListedWalk}
+    (h : checkDispatchable (I, ⟨F, L⟩) = true) :
     ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ IsDispatchable E ∧ numEntries E ≤ I.bound := by
   simp only [checkDispatchable, Bool.and_eq_true, checkKept_iff, checkVees_iff,
     checkCovered_iff] at h
@@ -608,7 +614,7 @@ private theorem length_encCertificate_le {I : PartInstance} {F : List TemporalCo
     (hL : ∀ p ∈ L, p.start ∈ I.network.points ∧ p.finish ∈ I.network.points ∧
       (∀ c ∈ p.arcs, c ∈ F) ∧ p.arcs.length ≤ I.network.points.length)
     (hLl : L.length ≤ I.network.points.length * I.network.points.length) :
-    (encCertificate (F, L)).length ≤
+    (encCertificate ⟨F, L⟩).length ≤
       (22 * (Polynomial.X + 1) ^ 4 : Polynomial ℕ).eval (encPart I).length := by
   set m := (encPart I).length with hm
   have hN := encPart_network_length_le I
@@ -636,6 +642,7 @@ private theorem length_encCertificate_le {I : PartInstance} {F : List TemporalCo
     have : m + 1 ≤ (m + 1) ^ 2 := Nat.le_self_pow (by omega) _
     omega
   have h₃ := length_encList_le_mul encListedWalk (hLl.trans (Nat.mul_le_mul hpl hpl)) h₂
+  change (encProd _ _ (F, L)).length ≤ _
   rw [length_encProd]
   simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_X,
     Polynomial.eval_one, Polynomial.eval_ofNat]
@@ -661,7 +668,7 @@ private theorem complete_equivalent
   · obtain ⟨L, h₁, h₂, h₃⟩ := exists_listedWalks (N := I.network) fun i j l =>
       (∀ c ∈ l, c ∈ F) ∧ Links i.val j.val l ∧ l.length ≤ I.network.points.length ∧
         ∀ w : K, I.network.matrix K i j = w → ((total l : ℤ) : K) ≤ w
-    refine ⟨(F, L), ?_, length_encCertificate_le hF hFl (fun p hp => ?_) h₃⟩
+    refine ⟨⟨F, L⟩, ?_, length_encCertificate_le hF hFl (fun p hp => ?_) h₃⟩
     · simp only [checkEquivalent, Bool.and_eq_true, Bool.or_eq_true, checkKept_iff,
         checkCovered_iff]
       refine ⟨⟨hFn.trans hn, hF, fun p hp => ?_⟩, .inr fun c hc => ?_⟩
@@ -689,7 +696,7 @@ private theorem complete_equivalent
       rw [hl₃]
       exact (by simpa using hnd.length_le_card : (a :: r).length ≤ _).trans hcard
     have hi := ((distanceGraph E).src a).property
-    refine ⟨(F, [⟨((distanceGraph E).src a).val, ((distanceGraph E).src a).val, l⟩]), ?_,
+    refine ⟨⟨F, [⟨((distanceGraph E).src a).val, ((distanceGraph E).src a).val, l⟩]⟩, ?_,
       length_encCertificate_le hF hFl (by simpa using ⟨hi, hl₁, hlen⟩) ?_⟩
     · simp only [checkEquivalent, Bool.and_eq_true, Bool.or_eq_true, checkKept_iff,
         checkNegative_iff]
@@ -708,11 +715,8 @@ private theorem complete_dispatchable (h : ∃ E, IsEquivalentPart E (I.network.
   obtain ⟨E, hE, hd, hn⟩ := h
   obtain ⟨F, hl, hF, hFn, hFl⟩ := exists_lists_of_part hE.eq_or_eq_top
   have hcard := card_points_le I.network
-  obtain ⟨s, hs⟩ : ∃ s, (distanceGraph E).IsFeasiblePotential (fun _ => True) s := by
-    obtain ⟨s, l, -, hs, hl⟩ :=
-      hd (fun _ => 0) [] ⟨⟨by simp, by simp, by simp, by simp⟩, by simp⟩
-    exact ⟨s, isFeasiblePotential_distanceGraph_iff.mpr fun i j =>
-      hs.le_add i (hl i) j (hl j)⟩
+  obtain ⟨s, hs⟩ : ∃ s, (distanceGraph E).IsFeasiblePotential (fun _ => True) s :=
+    hd.exists_schedule.imp fun _ => isFeasiblePotential_distanceGraph_iff.mpr
   let R (i j : {v // v ∈ I.network.points}) (l : List TemporalConstraint) : Prop :=
     (∀ c ∈ l, c ∈ F) ∧ Links i.val j.val l ∧ l.length ≤ I.network.points.length ∧
       ((l.filter fun c => decide (c.bound < 0)) ++
@@ -750,7 +754,7 @@ private theorem complete_dispatchable (h : ∃ E, IsEquivalentPart E (I.network.
     obtain ⟨p, hp, -⟩ := hl.exists_isWalk hl₁ hl₂
     obtain ⟨q, hq, hi, hj, -, -, -, -, hm⟩ := h₂ i j (hR i j p hp)
     exact ⟨q, hq, hi, hj, hm l hl₁ hl₂⟩
-  refine ⟨(F, L), ?_, length_encCertificate_le hF hFl (fun p hp => ?_) h₃⟩
+  refine ⟨⟨F, L⟩, ?_, length_encCertificate_le hF hFl (fun p hp => ?_) h₃⟩
   · simp only [checkDispatchable, Bool.and_eq_true, checkKept_iff, checkVees_iff,
       checkCovered_iff]
     refine ⟨⟨hFn.trans hn, hF, fun p hp => ?_⟩, ⟨fun p hp => ?_, fun v hv => ?_,
@@ -787,19 +791,19 @@ private def loop : TemporalNetwork := ⟨[0, 1], [⟨0, 1, 0⟩, ⟨1, 0, 0⟩, 
 
 /-- Two constraints are enough. The empty walks show that the third one follows, and that nothing
 is lighter than the listed walks. -/
-private example : checkDispatchable (⟨loop, 2⟩, [⟨0, 1, 0⟩, ⟨1, 0, 0⟩],
-    [⟨0, 0, []⟩, ⟨1, 1, []⟩, ⟨0, 1, [⟨0, 1, 0⟩]⟩, ⟨1, 0, [⟨1, 0, 0⟩]⟩]) = true := by
+private example : checkDispatchable (⟨loop, 2⟩, ⟨[⟨0, 1, 0⟩, ⟨1, 0, 0⟩],
+    [⟨0, 0, []⟩, ⟨1, 1, []⟩, ⟨0, 1, [⟨0, 1, 0⟩]⟩, ⟨1, 0, [⟨1, 0, 0⟩]⟩]⟩) = true := by
   simp [checkDispatchable, checkVees, checkCovered, checkKept, least, loop]
 
 /-- A certificate that keeps only one of them is rejected if a walk uses the other. -/
-private example : checkEquivalent (⟨loop, 1⟩, [⟨0, 1, 0⟩],
-    [⟨0, 0, []⟩, ⟨0, 1, [⟨0, 1, 0⟩]⟩, ⟨1, 0, [⟨1, 0, 0⟩]⟩]) = false := by
+private example : checkEquivalent (⟨loop, 1⟩, ⟨[⟨0, 1, 0⟩],
+    [⟨0, 0, []⟩, ⟨0, 1, [⟨0, 1, 0⟩]⟩, ⟨1, 0, [⟨1, 0, 0⟩]⟩]⟩) = false := by
   simp [checkEquivalent, checkKept]
 
 /-- Without schedules, a negative cycle is enough for the first problem. The verifier for the second
 one rejects this certificate. -/
 private example : (fun x => (checkEquivalent x, checkDispatchable x))
-    (⟨⟨[0, 1], [⟨0, 0, -1⟩, ⟨0, 1, 0⟩]⟩, 1⟩, [⟨0, 0, -1⟩], [⟨0, 0, [⟨0, 0, -1⟩]⟩]) =
+    (⟨⟨[0, 1], [⟨0, 0, -1⟩, ⟨0, 1, 0⟩]⟩, 1⟩, ⟨[⟨0, 0, -1⟩], [⟨0, 0, [⟨0, 0, -1⟩]⟩]⟩) =
       (true, false) := by
   simp [checkEquivalent, checkDispatchable, checkNegative, checkVees, checkKept, least]
 
@@ -811,8 +815,8 @@ variable (K) [IsStrictOrderedRing K]
 schedules.** -/
 theorem equivalentPart_npComplete : NPComplete encPart
     {I : PartInstance | ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ numEntries E ≤ I.bound} :=
-  ⟨mem_NP_of_check (.pair (.list decTemporalConstraint) (.list decListedWalk))
-      checkEquivalent_polyTime (fun _ _ h => sound_equivalent h) fun _ h => complete_equivalent h,
+  ⟨mem_NP_of_check decCertificate checkEquivalent_polyTime (fun _ _ h => sound_equivalent h)
+      fun _ h => complete_equivalent h,
     equivalentPart_npHard K⟩
 
 /-- **It is `NP`-complete to decide whether at most `k` constraints of a network form a dispatchable
@@ -820,8 +824,7 @@ network with the same schedules.** -/
 theorem dispatchablePart_npComplete : NPComplete encPart
     {I : PartInstance | ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ IsDispatchable E ∧
       numEntries E ≤ I.bound} :=
-  ⟨mem_NP_of_check (.pair (.list decTemporalConstraint) (.list decListedWalk))
-      checkDispatchable_polyTime (fun _ _ h => sound_dispatchable h)
+  ⟨mem_NP_of_check decCertificate checkDispatchable_polyTime (fun _ _ h => sound_dispatchable h)
       fun _ h => complete_dispatchable h,
     dispatchablePart_npHard K⟩
 
