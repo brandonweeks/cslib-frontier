@@ -249,7 +249,11 @@ register_result "cairo-rizzi-cstn-pspace-complete" where
     Cslib.Complexity.ConditionalNetwork.dynamicallyConsistentStrict_int_pspaceComplete,
     Cslib.Complexity.ConditionalNetwork.dynamicallyConsistent_pspaceComplete
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit b7f64c45718f993e06655c03d0c045d8823dc3ea, \
+    recorded on #22161 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22161#issuecomment-8048969878)."
   scope := "The first theorem is for the definition of the source, in which an \
     observation can only be used later, and for times in any linearly ordered field, such as \
     the real numbers of the source. Bounds are integers in binary. The source allows integer \
