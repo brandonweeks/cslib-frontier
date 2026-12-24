@@ -320,6 +320,13 @@ register_result "hunsberger-less-greedy-decoupling" where
     Cslib.Algorithms.TemporalNetworks.length_le_of_lessGreedyStep,
     Cslib.Algorithms.TemporalNetworks.ncard_shortfallPairs_le
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 0600096a378417d6d0da61baf3df07cfbff1d734, \
+    recorded on #21806 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21806#issuecomment-8025459788). \
+    It compared the definitions, statements and scope with the paper and with Section \
+    5.2.4 of the thesis. It did not review the proofs line by line."
   scope := "Any number of agents, where the source treats two, and finitely many time-points. \
     Times lie in a linearly ordered commutative group, or in an ordered field for the less \
     greedy strategy (Archimedean for its completeness), where the source has real times. The \
