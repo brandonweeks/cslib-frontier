@@ -7,14 +7,16 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Algorithms.TemporalNetworks.Conditional.Horizon
-public import CslibFrontier.Algorithms.TemporalNetworks.Store
-public import Mathlib.Algebra.BigOperators.Fin
+public import CslibFrontier.Algorithms.TemporalNetworks.Conditional.Propagation
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Data.DFinsupp.WellFounded
-public import Mathlib.Data.Fintype.Option
+import CslibFrontier.Algorithms.TemporalNetworks.Conditional.Horizon
+import CslibFrontier.Algorithms.TemporalNetworks.Store
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Data.DFinsupp.WellFounded
+import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Nat.Cast.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -22,10 +24,12 @@ import Mathlib.Tactic.NormNum
 /-!
 # A checker for conditional temporal networks
 
-`CSTN.check` decides whether a conditional network with whole numbers as bounds has a viable dynamic
+`CSTN.check` decides whether a conditional network with integers as bounds has a viable dynamic
 strategy that ends within a given horizon, and `CSTN.isConsistent` whether it has one at all. The
-answers also hold for other time domains, such as the real numbers, if the bounds are multiples of
-one positive number. This covers rational bounds (`CSTN.exists_eq_scale`).
+answer of `CSTN.isConsistent` also holds for other time domains, such as the real numbers, if the
+bounds are multiples of one positive number (`CSTN.isConsistent_iff_scale`). Every finite network
+with rational bounds is of this form (`CSTN.exists_eq_scale`). The program does not compute the
+common denominator, and it takes numbered time-points and propositions.
 
 The program keeps a table with the largest lower bound found so far for every time-point and
 q-label. In each round it applies the three rules of `Conditional.Propagation` to all of them. It
@@ -129,15 +133,25 @@ private abbrev Table (n k : ℕ) := Fin n × (Fin k → QLit) → WithBot ℤ
 /-- A label as a q-label. -/
 private abbrev toQ (l : Fin k → Option Bool) : Fin k → QLit := fun p => .ofOption (l p)
 
+/-- What `f` gives for a bound in the table, or nothing if there is none. -/
+private def ofBound {α : Type*} (t : WithBot ℤ) (f : ℤ → List α) : List α :=
+  match t with
+  | ⊥ => []
+  | (d : ℤ) => f d
+
+/-- What `f` gives for the bound of a constraint, or nothing if there is none. -/
+private def ofCon {α : Type*} (t : WithTop ℤ) (f : ℤ → List α) : List α :=
+  match t with
+  | ⊤ => []
+  | (w : ℤ) => f w
+
 /-- What the rule `LP` gives for the bound `d` of `y` under the label `m`. -/
 private def viaLP (N : CSTN (Fin n) (Fin k) ℤ) (h : ℤ) (y : Fin n) (m : Fin k → Option Bool)
     (d : ℤ) : List ((Fin n × (Fin k → QLit)) × ℤ) :=
   ((N.zero, toQ m), d - h) ::
     (List.finRange n).flatMap fun x => (listAll (labelEquiv k)).flatMap fun l =>
-      match N.con x y l with
-      | ⊤ => []
-      | (w : ℤ) => if ∀ p, l p = none ∨ m p = none ∨ l p = m p then
-          [((x, toQ fun p => (l p).or (m p)), d - w)] else []
+      ofCon (N.con x y l) fun w => if ∀ p (b b' : Bool), l p = some b → m p = some b' → b = b' then
+        [((x, toQ fun p => (l p).or (m p)), d - w)] else []
 
 /-- What the rules `qR0` and `qR3*` give for the bound `e` of `y` under the q-label `b`. -/
 private def viaR (N : CSTN (Fin n) (Fin k) ℤ) (T : Table n k) (y : Fin n) (b : Fin k → QLit)
@@ -145,10 +159,8 @@ private def viaR (N : CSTN (Fin n) (Fin k) ℤ) (T : Table n k) (y : Fin n) (b :
   (List.finRange k).flatMap fun p => if b p = .none then [] else
     (if N.obs p = y ∧ 0 < e then [((y, Function.update b p .none), e)] else []) ++
     (listAll (qlabelEquiv k)).flatMap fun a => if a p = .none then
-      match T (N.obs p, a) with
-      | ⊥ => []
-      | (d : ℤ) => if 0 < d then
-          [((y, fun q => (a q).star (Function.update b p .none q)), min d e)] else []
+      ofBound (T (N.obs p, a)) fun d => if 0 < d then
+        [((y, fun q => (a q).star (Function.update b p .none q)), min d e)] else []
     else []
 
 /-- Everything that one use of a rule gives for the bounds in `T`. -/
@@ -156,12 +168,8 @@ private def conclusions (N : CSTN (Fin n) (Fin k) ℤ) (h : ℤ) (T : Table n k)
     List ((Fin n × (Fin k → QLit)) × ℤ) :=
   ((List.finRange n).map fun x => ((x, fun _ : Fin k => QLit.none), (0 : ℤ))) ++
   (List.finRange n).flatMap fun y =>
-    ((listAll (labelEquiv k)).flatMap fun (m : Fin k → Option Bool) => match T (y, toQ m) with
-      | ⊥ => []
-      | (d : ℤ) => viaLP N h y m d) ++
-    (listAll (qlabelEquiv k)).flatMap fun (b : Fin k → QLit) => match T (y, b) with
-      | ⊥ => []
-      | (e : ℤ) => viaR N T y b e
+    ((listAll (labelEquiv k)).flatMap fun m => ofBound (T (y, toQ m)) (viaLP N h y m)) ++
+    (listAll (qlabelEquiv k)).flatMap fun b => ofBound (T (y, b)) (viaR N T y b)
 
 /-- Raise the entries of the stored table to the given bounds. -/
 private def raise {α : Type*} (e : α ≃ Fin c) (v : Vector (WithBot ℤ) c) (l : List (α × ℤ)) :
@@ -225,7 +233,7 @@ private instance (N : CSTN (Fin n) (Fin k) ℤ) (h : ℤ) (T : Table n k) : Deci
 /-- How far a bound can still rise. -/
 private def room (h : ℤ) : WithBot ℤ → ℕ∞
   | ⊥ => ⊤
-  | (d : ℤ) => (h + 1 - d).toNat
+  | (d : ℤ) => (h - d).toNat
 
 private theorem room_lt {h : ℤ} {a b : WithBot ℤ} (hab : a < b) (hb : b ≤ h) :
     room h b < room h a := by
@@ -299,117 +307,77 @@ variable {N : CSTN (Fin n) (Fin k) ℤ} {h : ℤ}
 private def Sound (N : CSTN (Fin n) (Fin k) ℤ) (h : ℤ) (T : Table n k) : Prop :=
   ∀ i d, T i = (d : ℤ) → N.Bound h i.1 i.2 d
 
+private theorem mem_ofBound {α : Type*} {q : α} {t : WithBot ℤ} {f : ℤ → List α} :
+    q ∈ ofBound t f ↔ ∃ d : ℤ, t = d ∧ q ∈ f d := by
+  cases t <;> simp [ofBound]
+
+private theorem mem_ofCon {α : Type*} {q : α} {t : WithTop ℤ} {f : ℤ → List α} :
+    q ∈ ofCon t f ↔ ∃ w : ℤ, t = w ∧ q ∈ f w := by
+  cases t <;> simp [ofCon]
+
+private theorem mem_viaLP {y : Fin n} {m : Fin k → Option Bool} {d : ℤ}
+    {q : (Fin n × (Fin k → QLit)) × ℤ} :
+    q ∈ viaLP N h y m d ↔ q = ((N.zero, toQ m), d - h) ∨ ∃ x l, ∃ w : ℤ, N.con x y l = w ∧
+      (∀ p b b', l p = some b → m p = some b' → b = b') ∧
+        q = ((x, toQ fun p => (l p).or (m p)), d - w) := by
+  simp only [viaLP, List.mem_cons, List.mem_flatMap, List.mem_finRange, mem_listAll, true_and,
+    mem_ofCon, List.mem_ite_nil_right]
+  simp
+
+private theorem mem_viaR {T : Table n k} {y : Fin n} {b : Fin k → QLit} {e : ℤ}
+    {q : (Fin n × (Fin k → QLit)) × ℤ} :
+    q ∈ viaR N T y b e ↔ ∃ p, b p ≠ .none ∧
+      ((N.obs p = y ∧ 0 < e) ∧ q = ((y, Function.update b p .none), e) ∨
+        ∃ a, a p = .none ∧ ∃ d : ℤ, T (N.obs p, a) = d ∧ 0 < d ∧
+          q = ((y, fun q => (a q).star (Function.update b p .none q)), min d e)) := by
+  simp only [viaR, List.mem_flatMap, List.mem_finRange, mem_listAll, true_and, List.mem_append,
+    mem_ofBound, List.mem_ite_nil_left, List.mem_ite_nil_right, List.mem_singleton, ne_eq]
+
+private theorem mem_conclusions {T : Table n k} {q : (Fin n × (Fin k → QLit)) × ℤ} :
+    q ∈ N.conclusions h T ↔ (∃ x, q = ((x, fun _ => .none), 0)) ∨ ∃ y,
+      (∃ m, ∃ d : ℤ, T (y, toQ m) = d ∧ q ∈ viaLP N h y m d) ∨
+        ∃ b, ∃ e : ℤ, T (y, b) = e ∧ q ∈ viaR N T y b e := by
+  simp only [conclusions, List.mem_append, List.mem_map, List.mem_flatMap, List.mem_finRange,
+    mem_listAll, true_and, mem_ofBound, eq_comm (b := q)]
+
 private theorem Sound.conclusions {T : Table n k} (hT : N.Sound h T) :
     ∀ q ∈ N.conclusions h T, N.Bound h q.1.1 q.1.2 q.2 := by
   intro q hq
-  simp only [CSTN.conclusions, List.mem_append, List.mem_map, List.mem_flatMap] at hq
-  rcases hq with ⟨x, -, rfl⟩ | ⟨y, -, ⟨m, -, hq⟩ | ⟨b, -, hq⟩⟩
+  rcases mem_conclusions.mp hq with ⟨x, rfl⟩ | ⟨y, ⟨m, d, hd, hq⟩ | ⟨b, e, he, hq⟩⟩
   · exact .init x
-  · split at hq
-    · simp at hq
-    rename_i d hd
-    have hd := hT _ _ hd
-    simp only [viaLP, List.mem_cons, List.mem_flatMap] at hq
-    rcases hq with rfl | ⟨x, -, l, -, hq⟩
-    · exact .horizon hd
-    split at hq
-    · simp at hq
-    rename_i w hw
-    split_ifs at hq with hlm
-    · rw [List.mem_singleton] at hq
-      subst hq
-      refine .lp hw hd (fun _ => rfl) fun p b b' hl hm => ?_
-      simpa [hl, hm] using hlm p
-    · simp at hq
-  · split at hq
-    · simp at hq
-    rename_i e he
-    have he := hT _ _ he
-    simp only [viaR, List.mem_flatMap] at hq
-    obtain ⟨p, -, hq⟩ := hq
-    by_cases hb : b p = .none
-    · simp [hb] at hq
-    rw [ite_eq_right hb] at hq
-    rcases List.mem_append.mp hq with hq | hq
-    · split_ifs at hq with ho
-      · rw [List.mem_singleton] at hq
-        subst hq
-        obtain ⟨rfl, h0⟩ := ho
-        exact .r0 h0 he
-      · simp at hq
-    · obtain ⟨a, -, hq⟩ := List.mem_flatMap.mp hq
-      split_ifs at hq with ha
-      · split at hq
-        · simp at hq
-        rename_i d hd
-        split_ifs at hq with h0
-        · rw [List.mem_singleton] at hq
-          subst hq
-          exact .r3 h0 ha hb (hT _ _ hd) he
-        · simp at hq
-      · simp at hq
+  · rcases mem_viaLP.mp hq with rfl | ⟨x, l, w, hw, hlm, rfl⟩
+    exacts [.horizon (hT _ _ hd), .lp hw (hT _ _ hd) (fun _ => rfl) hlm]
+  · obtain ⟨p, hb, ⟨⟨rfl, h0⟩, rfl⟩ | ⟨a, ha, d, hd, h0, rfl⟩⟩ := mem_viaR.mp hq
+    exacts [.r0 h0 (hT _ _ he), .r3 h0 ha hb (hT _ _ hd) (hT _ _ he)]
 
 /-- A table that no rule can raise contains all bounds. -/
 private theorem Bound.le_table {T : Table n k}
     (hT : ∀ q ∈ N.conclusions h T, (q.2 : WithBot ℤ) ≤ T q.1) {x : Fin n} {a : Fin k → QLit}
     {d : ℤ} (hb : N.Bound h x a d) : (d : WithBot ℤ) ≤ T (x, a) := by
-  have coe : ∀ {d : ℤ} {t : WithBot ℤ}, (d : WithBot ℤ) ≤ t → ∃ d' : ℤ, t = d' ∧ d ≤ d' := by
-    intro d t ht
-    obtain ⟨d', rfl, h'⟩ := WithBot.coe_le_iff.mp ht
-    exact ⟨d', rfl, h'⟩
-  have lp : ∀ y m d q, T (y, toQ m) = (d : ℤ) → q ∈ viaLP N h y m d → q ∈ N.conclusions h T := by
-    intro y m d q hd hq
-    refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨y, List.mem_finRange y, ?_⟩)
-    refine List.mem_append_left _ (List.mem_flatMap.mpr ⟨m, mem_listAll _ m, ?_⟩)
-    rw [hd]
-    exact hq
-  have rr : ∀ y b d q, T (y, b) = (d : ℤ) → q ∈ viaR N T y b d → q ∈ N.conclusions h T := by
-    intro y b d q hd hq
-    refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨y, List.mem_finRange y, ?_⟩)
-    refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨b, mem_listAll _ b, ?_⟩)
-    rw [hd]
-    exact hq
   induction hb with
-  | init x =>
-    exact hT ((x, fun _ => .none), 0) (List.mem_append_left _
-      (List.mem_map.mpr ⟨x, List.mem_finRange x, rfl⟩))
+  | init x => exact hT ((x, _), 0) (mem_conclusions.mpr (.inl ⟨x, rfl⟩))
   | @horizon x l d _ ih =>
-    obtain ⟨d', hd, hle⟩ := coe ih
-    refine le_trans ?_ (hT ((N.zero, toQ l), d' - h) (lp x l d' _ hd List.mem_cons_self))
-    exact_mod_cast sub_le_sub_right hle h
+    obtain ⟨d', hd, hle⟩ := WithBot.coe_le_iff.mp ih
+    exact (WithBot.coe_le_coe.mpr (sub_le_sub_right hle h)).trans (hT ((N.zero, _), d' - h)
+      (mem_conclusions.mpr (.inr ⟨x, .inl ⟨l, d', hd, mem_viaLP.mpr (.inl rfl)⟩⟩)))
   | @lp x y l m c w d hc _ hk hlm ih =>
-    obtain ⟨d', hd, hle⟩ := coe ih
+    obtain ⟨d', hd, hle⟩ := WithBot.coe_le_iff.mp ih
     obtain rfl : c = fun p => (l p).or (m p) := funext hk
-    refine le_trans ?_ (hT ((x, toQ fun p => (l p).or (m p)), d' - w) (lp y m d' _ hd ?_))
-    · exact_mod_cast sub_le_sub_right hle w
-    · refine List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨x, List.mem_finRange x,
-        List.mem_flatMap.mpr ⟨l, mem_listAll _ l, ?_⟩⟩)
-      rw [hc]
-      have : ∀ p, l p = none ∨ m p = none ∨ l p = m p := fun p => by
-        cases hl : l p with
-        | none => exact .inl rfl
-        | some b => cases hm : m p with
-          | none => exact .inr (.inl rfl)
-          | some b' => rw [hlm p b b' hl hm]; exact .inr (.inr rfl)
-      simp only [ite_eq_left this, List.mem_singleton]
+    exact (WithBot.coe_le_coe.mpr (sub_le_sub_right hle w)).trans (hT ((x, _), d' - w)
+      (mem_conclusions.mpr (.inr ⟨y, .inl ⟨m, d', hd,
+        mem_viaLP.mpr (.inr ⟨x, l, w, hc, hlm, rfl⟩)⟩⟩)))
   | @r0 p a d h0 _ ih =>
     by_cases ha : a p = .none
     · rwa [← ha, Function.update_eq_self]
-    obtain ⟨d', hd, hle⟩ := coe ih
-    refine le_trans (WithBot.coe_le_coe.mpr hle) (hT ((N.obs p, Function.update a p .none), d')
-      (rr _ a d' _ hd (List.mem_flatMap.mpr ⟨p, List.mem_finRange p, ?_⟩)))
-    rw [ite_eq_right ha, ite_eq_left ⟨rfl, h0.trans_le hle⟩]
-    exact List.mem_append_left _ (List.mem_singleton.mpr rfl)
+    obtain ⟨d', hd, hle⟩ := WithBot.coe_le_iff.mp ih
+    exact (WithBot.coe_le_coe.mpr hle).trans (hT ((N.obs p, _), d') (mem_conclusions.mpr
+      (.inr ⟨_, .inr ⟨a, d', hd, mem_viaR.mpr ⟨p, ha, .inl ⟨⟨rfl, h0.trans_le hle⟩, rfl⟩⟩⟩⟩)))
   | @r3 p y a b d e h0 ha hb _ _ ih₁ ih₂ =>
-    obtain ⟨d', hd, hle⟩ := coe ih₁
-    obtain ⟨e', he, hle'⟩ := coe ih₂
-    refine le_trans (WithBot.coe_le_coe.mpr (min_le_min hle hle'))
-      (hT ((y, fun q => (a q).star (Function.update b p .none q)), min d' e')
-      (rr _ b e' _ he (List.mem_flatMap.mpr ⟨p, List.mem_finRange p, ?_⟩)))
-    rw [ite_eq_right hb]
-    refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨a, mem_listAll _ a, ?_⟩)
-    rw [ite_eq_left ha, hd]
-    simp only [ite_eq_left (h0.trans_le hle), List.mem_singleton]
+    obtain ⟨d', hd, hle⟩ := WithBot.coe_le_iff.mp ih₁
+    obtain ⟨e', he, hle'⟩ := WithBot.coe_le_iff.mp ih₂
+    exact (WithBot.coe_le_coe.mpr (min_le_min hle hle')).trans (hT ((y, _), min d' e')
+      (mem_conclusions.mpr (.inr ⟨y, .inr ⟨b, e', he,
+        mem_viaR.mpr ⟨p, hb, .inr ⟨a, ha, d', hd, h0.trans_le hle, rfl⟩⟩⟩⟩)))
 
 private theorem saturate_iff {v : Vector (WithBot ℤ) (n * 4 ^ k)}
     (hv : N.Sound h (fetch (cellEquiv n k) v)) :
@@ -431,9 +399,7 @@ private theorem saturate_iff {v : Vector (WithBot ℤ) (n * 4 ^ k)}
     rintro ⟨l, d, h0, hb⟩
     rw [he] at hf
     refine hf (.inl ⟨l, mem_listAll _ l, lt_of_lt_of_le (by exact_mod_cast h0) (hb.le_table ?_)⟩)
-    intro q hq
-    have := le_raise_of_mem (e := cellEquiv n k) hq v
-    rwa [show raise (cellEquiv n k) v _ = v from he] at this
+    exact fun q hq => he ▸ le_raise_of_mem (e := cellEquiv n k) hq v
   · exact saturate_iff hs
 termination_by wellFounded_lt.wrap (potential h v)
 decreasing_by exact potential_round_lt hf he
@@ -490,7 +456,8 @@ bounds has this form (`exists_eq_scale`). -/
 variable [LinearOrder G] [IsOrderedAddMonoid G] {N : CSTN V P ℤ} {h : ℤ} {g : G}
 
 /-- A strategy for `N` gives one for the scaled network, with its times as multiples of `g`. -/
-theorem IsDynamicallyConsistent.scale (hg : 0 < g) (hc : N.IsDynamicallyConsistent h) :
+private theorem IsDynamicallyConsistent.scale (hg : 0 < g)
+    (hc : N.IsDynamicallyConsistent h) :
     (N.scale g).IsDynamicallyConsistent (h • g) := by
   obtain ⟨σ, hv, hσ⟩ := hc
   have hm : StrictMono fun z : ℤ => z • g := zsmul_left_strictMono hg
@@ -532,7 +499,8 @@ private theorem Bound.scale [DecidableEq P] (hg : 0 < g) {x : V} {a : P → QLit
 end Scale
 
 /-- **The program is correct** for times in any linearly ordered commutative group, and bounds that
-are multiples of one `g`: it answers `true` exactly when there is a viable dynamic strategy. -/
+are multiples of one positive `g`: it answers `true` exactly when there is a viable dynamic
+strategy. -/
 theorem isConsistent_iff_scale {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
     {g : G} (hN : Function.Injective N.obs) (hg : 0 < g) :
     N.isConsistent = true ↔ ∃ h, (N.scale g).IsDynamicallyConsistent h := by
@@ -577,18 +545,13 @@ theorem exists_eq_scale {V P K : Type*} [Finite V] [Finite P] [Field K] [CharZer
   cases hw : c x y l with
   | top => rfl
   | coe w =>
-    obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem (fun i => (q i).den) (Finset.mem_univ (x, y, l))
+    have hdvd := Finset.dvd_prod_of_mem (fun i => (q i).den) (Finset.mem_univ (x, y, l))
     have hd : ((q (x, y, l)).den : K) ≠ 0 := by exact_mod_cast (q (x, y, l)).den_nz
-    have hm0 : (m : K) ≠ 0 := by
-      rintro h
-      rw [hm, Nat.cast_eq_zero.mp h] at hD
-      simp at hD
+    have hD' : ((∏ i, (q i).den : ℕ) : K) ≠ 0 := by exact_mod_cast hD.ne'
     simp only [WithTop.map_coe, WithTop.coe_inj]
-    rw [hq (x, y, l) w hw, hm, Nat.mul_div_cancel_left _ (q (x, y, l)).den_pos]
+    rw [hq (x, y, l) w hw, zsmul_eq_mul, Int.cast_mul, Int.cast_natCast, Nat.cast_div hdvd hd]
     conv_lhs => rw [← Rat.num_div_den (q (x, y, l))]
-    push_cast
-    rw [zsmul_eq_mul]
-    push_cast
+    push_cast at hD' ⊢
     field_simp
 
 /-! ### Examples -/
@@ -632,7 +595,7 @@ private example : ¬ (react 2 1).IsDynamicallyConsistent 1 := fun h =>
   absurd ((check_iff (Function.injective_of_subsingleton _)).mpr h)
     (by rw [check_eq 9 (b := false) (by decide +kernel)]; simp)
 
-/-- With a longer one there is a strategy, and the program finds the horizon itself. -/
+/-- With a longer one there is a strategy, so the program without a horizon answers `true`. -/
 private example : (react 2 1).isConsistent = true :=
   (isConsistent_iff (Function.injective_of_subsingleton _)).mpr
     ⟨2, (check_iff (Function.injective_of_subsingleton _)).mp (check_eq 9 (by decide +kernel))⟩

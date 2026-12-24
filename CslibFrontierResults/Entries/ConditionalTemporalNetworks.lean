@@ -142,8 +142,9 @@ register_result "cairo-et-al-cstn-strict-horizon" where
     bounds that its rules derive. No algorithm and no running-time claim."
 
 register_result "hunsberger-posenato-cstn-checker" where
-  title := "A program that decides whether a conditional simple temporal network with \
-    rational bounds has a viable dynamic strategy (after Hunsberger and Posenato 2018)"
+  title := "A program that decides whether a conditional simple temporal network with integer \
+    bounds, or positive multiples of integers, has a viable dynamic strategy (after \
+    Hunsberger and Posenato 2018)"
   topic := "graph algorithms"
   sources := [
     { paper := HunsbergerPosenato2018Simpler,
@@ -166,19 +167,21 @@ register_result "hunsberger-posenato-cstn-checker" where
     (https://github.com/cslib-community/cslib-frontier/pull/21640#issuecomment-8015245579). \
     It compared the statements, definitions and program with the published paper and did \
     not build the code."
-  scope := "Networks with n numbered time-points and finitely many numbered propositions, \
-    each with its own observation, and labels on constraints only, with the definitions of \
-    the entry hunsberger-posenato-cstn-dynamic-consistency. In these no time is before 0, \
+  scope := "Networks with n numbered time-points and finitely many numbered propositions, each \
+    with its own observation, and labels on constraints only, with the definitions of the \
+    entry hunsberger-posenato-cstn-dynamic-consistency. In these no time is before 0, \
     which the algorithm of the source requires but its definition of dynamic consistency \
-    does not. The program takes whole numbers as bounds. The main theorem is for the network \
+    does not. The program takes integers as bounds. The main theorem is for the network \
     that has the same multiples of one positive element as bounds, with times in any \
     linearly ordered commutative group. By exists_eq_scale this covers rational bounds and \
     real times: a finite network with rational bounds has a common denominator, as the \
-    source notes too. In isConsistent_iff and check_iff the times are whole numbers too. The \
+    source notes too. That theorem only states that the denominator exists; the program \
+    does not compute it. In isConsistent_iff and check_iff the times are integers too. The \
     program is a variant of Algorithm 1 with the same three rules. It keeps the largest \
     bound for every time-point and q-label, applies the rules in every round to all bounds \
     and not only to the new ones, and also stops when a bound is above the horizon. Its \
-    horizon is (n - 1) * M, where M is the longest delay that a constraint requires, and in \
-    the source M * n. That it stops is proved. There is no claim about the running time, \
-    which the source bounds by O(M * n^4 * 3^k) for k propositions. The corollaries for \
-    check are for a given horizon."
+    horizon is (n - 1) * M, where M is the largest absolute value of a negative bound, or \
+    0 if there is none, and in the source M * n. It does not drop a bound that follows \
+    from one with another q-label, as the source does. That it stops is proved. There is \
+    no claim about the running time, which the source bounds by O(M * n^4 * 3^k) for k \
+    propositions. The corollaries for check are for a given horizon."
