@@ -543,16 +543,15 @@ private theorem hasSum_norm_baseband_sub_sq (hX : MemLp X 2) (real : ∀ t, (�
   rw [integral_add_right_eq_self (fun s => ‖𝓕⁻ X s‖ ^ 2) t] at h
   refine ((Equiv.neg ℤ).hasSum_iff.mpr h).congr_fun fun n => ?_
   have e : (Ioi 0).indicator (fun f => (𝐞 (t * f) : ℂ) * X f) =
-      fun f => 𝐞 (t * f) * (Ioi 0).indicator X f := by
-    ext f
-    by_cases m : f ∈ Ioi 0 <;> simp [m]
+      fun f => 𝐞 (t * f) * (Ioi 0).indicator X f :=
+    funext fun _ => indicator_mul_right _ _ _
   simp only [Function.comp_apply, baseband, shiftDown, e, move, norm_mul, Circle.norm_coe, one_mul]
   rw [Equiv.neg_apply, Int.cast_neg, neg_mul, neg_add_eq_sub]
 
 /-- **Filtering a passband signal with finitely many coefficients.** If only the samples of
-`basebandFilter` at the times `k T` with `k ∈ S` are used, the output of a real filter changes at no
-time by more than the square root of `2 T` times the energy of the samples left out, times the
-square root of the energy of the input. -/
+`basebandFilter` at the times `k T` with `k ∈ S` are used, the output of a real integrable filter
+changes at no time by more than `√(2 * T * E) * √E'`. Here `E` is the sum of the squared absolute
+values of the samples left out, and `E'` is the energy of the input. -/
 theorem abs_filter_sub_sum_le {h : ℝ → ℂ} (hh : Integrable h) (realh : ∀ t, (h t).im = 0)
     (hX : MemLp X 2) (real : ∀ t, (𝓕⁻ X t).im = 0)
     (band : ∀ᵐ f, W / 2 < |(|f| - f₀)| → X f = 0) (hW : W ≤ 1 / T) (S : Finset ℤ) (t : ℝ) :

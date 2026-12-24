@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Analysis.Fourier.DiscreteTime
-public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Fourier.AddCircle
 
 /-!
 # Filters with finitely many coefficients
@@ -102,13 +104,7 @@ private theorem fourierCoeffOn_eq (H : ℝ → ℂ) (n : ℤ) :
     AddCircle.fourierCoeffOn half_lt H n = impulseResponse H (-n) := by
   have one : (1 / 2 - -(1 / 2) : ℝ) = 1 := by norm_num
   rw [AddCircle.fourierCoeffOn_eq_integral, impulseResponse, one, div_one, one_smul]
-  refine intervalIntegral.integral_congr fun f _ => ?_
-  simp only [smul_eq_mul]
-  congr 1
-  rw [AddCircle.fourier_coe_apply, Real.fourierChar_apply]
-  congr 1
-  push_cast
-  ring
+  simp only [fourier_eq, smul_eq_mul]
 
 /-- **The mean-square error of a filter.** The mean-square difference between the frequency response
 `H` and that of the coefficients `g` is the energy of the difference of the coefficients. -/
@@ -181,13 +177,6 @@ theorem integral_norm_sub_dtft_truncation_le
     simp [hn, this]
   · simp [hn, hg n hn]
 
-private theorem summable_reflect (hx : Summable fun n => ‖x n‖ ^ 2) (n : ℤ) :
-    Summable fun k => ‖x (n - k)‖ ^ 2 :=
-  (Equiv.subLeft n).summable_iff.mpr hx
-
-private theorem tsum_reflect (x : ℤ → ℂ) (n : ℤ) : ∑' k, ‖x (n - k)‖ ^ 2 = ∑' k, ‖x k‖ ^ 2 :=
-  (Equiv.subLeft n).tsum_eq fun k => ‖x k‖ ^ 2
-
 /-- The time-reversed conjugate of the coefficients is an input that reaches the bound. -/
 private theorem exists_norm_convolution_eq (hh : Summable fun n => ‖h n‖ ^ 2) (n : ℤ) :
     ∃ x : ℤ → ℂ, x ≠ 0 ∧ (Summable fun k => ‖x k‖ ^ 2) ∧
@@ -199,9 +188,12 @@ private theorem exists_norm_convolution_eq (hh : Summable fun n => ‖h n‖ ^ 2
   refine ⟨fun k => conj (h (n - k)), fun e => ne ?_, ?_, ?_⟩
   · ext k
     simpa using congrFun e (n - k)
-  · simpa using summable_reflect hh n
+  · simp only [RCLike.norm_conj]
+    exact (Equiv.subLeft n).summable_iff.mpr hh
   · simp only [convolution_apply, sub_sub_cancel, Complex.mul_conj', RCLike.norm_conj]
-    rw [tsum_reflect, Real.mul_self_sqrt (by positivity)]
+    have e : ∑' k, ‖h (n - k)‖ ^ 2 = ∑' k, ‖h k‖ ^ 2 :=
+      (Equiv.subLeft n).tsum_eq fun k => ‖h k‖ ^ 2
+    rw [e, Real.mul_self_sqrt (by positivity)]
     norm_cast
     exact abs_of_nonneg (tsum_nonneg fun _ => by positivity)
 
