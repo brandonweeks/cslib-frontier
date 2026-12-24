@@ -17,7 +17,9 @@ import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.EntryRemoval
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.ExtremeDurations
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.InstantaneousReaction
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.MinimalDispatchability
+import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.QuickRemoval
 import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.Checker
+import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
 
@@ -571,3 +573,39 @@ register_result "stnu-entry-removal" where
     minimal number of edges without the condition that only links fix distances. Equivalent \
     networks have the same links here. The source's algorithm and its theorems are not \
     formalized. No running-time claim."
+
+register_result "stnu-entry-removal-cubic-time" where
+  title := "Redundant entries of a dispatchable simple temporal network with uncertainty are \
+    removed in cubic time on the word RAM"
+  topic := "graph algorithms"
+  original := true
+  sources := [
+    { paper := HunsbergerPosenato2024Minimal,
+      theorem := "Algorithms 1-3, Theorems 3-6 and the O(k n^3) running time (background)",
+      locator := "Algorithms 1 and 2, p. 294; Algorithm 3 and Theorem 3, p. 295; Theorem 4, \
+        p. 296; Theorem 5, p. 297; Theorem 6, p. 298" }
+  ]
+  theorems := [
+    Cslib.Algorithms.WordRAM.EntryRemoval.exists_shrink_program,
+    Cslib.Algorithms.WordRAM.EntryRemoval.Instance.output_spec
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.ExtendedSTNU.IsDispatchable.quickShrink_eq
+  ]
+  scope := "A fixed word-RAM program that halts within C (n + 1)^3 instructions for n numbered \
+    time-points, for a constant C that is not given, at every word width that fits a bound \
+    quadratic in n and linear in n times the largest absolute value of a bound of the network. \
+    The bounds of the network are integers of one word each, and all times and durations are \
+    integers too, also in the notions of dispatchable and equivalent; the source has real \
+    numbers. The network has to be dispatchable already, with positive least durations \
+    strictly below the greatest ones, distinct contingent time-points for distinct links, and \
+    negative waits, and only links may fix distances. The source has no such condition on \
+    fixed distances. An example in the module shows that the quicker test can remove too much \
+    if more than links fix distances. The output is the network of stnu-entry-removal for one \
+    order of the entries: it is irredundant and equivalent to the input, and has the fewest \
+    entries among all equivalent dispatchable networks. The program is not the source's \
+    Algorithm 1, which removes entries with the help of stand-in edges and takes O(k n^3) for \
+    k links. The source finds the longest shortest paths with stand-in edges, in up to k \
+    rounds (Algorithm 2). Here they are found without such edges, one time-point after the \
+    other. They are computed once, and the test of an entry uses only the first steps of the \
+    paths from its start. The source's algorithms and theorems are not formalized."

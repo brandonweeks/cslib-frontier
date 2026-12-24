@@ -235,6 +235,39 @@ omit [Fintype K] [DecidableEq V] [IsOrderedAddMonoid G] in
 private theorem WellFormed.good (hN : N.WellFormed) (hω : N.IsSituation ω) : Good N ω :=
   ⟨hN.lower_pos, hω⟩
 
+omit [IsOrderedAddMonoid G] [Fintype K] [DecidableEq V] in
+private theorem WellFormed.neg_of_wait (hN : N.WellFormed) (hq : N.wait x k = c) : c < 0 := by
+  have := hN.wait_neg x k (by simp [hq])
+  rw [hq] at this
+  exact_mod_cast this
+
+/-- How a vee-path goes on at a wait. -/
+private theorem vee_of_wait (hN : N.WellFormed) (hω : N.IsSituation ω) (hd : IsRef d)
+    (hC : ∀ i j, d i j ≤ N.projection ω i j) (hq : N.wait x k = c)
+    (h₁ : c ≤ -ω k → ∃ b ≤ w, Walk (fun i j => N.nonnegPart j i) (0 ≤ ·) y (N.tgt k) b)
+    (h₂ : -ω k < c → ∃ e, c + e ≤ w ∧ Vee (N.projection ω) (N.act k) y e) :
+    Vee (N.projection ω) x y w := by
+  have good := hN.good hω
+  have hp := projection_wait (N := N) (ω := ω) x k
+  rw [hq, ← WithTop.coe_max] at hp
+  obtain ⟨e, he, heq⟩ := WithTop.le_coe_iff.mp hp
+  have hpos := good.pos k
+  have hc0 := hN.neg_of_wait hq
+  have he0 : e < 0 := by grind
+  by_cases hqk : c ≤ -ω k
+  · obtain ⟨b, hb, g⟩ := h₁ hqk
+    obtain ⟨b', hb', g⟩ := good.walk g
+    obtain ⟨l, hl', hlk⟩ := WithTop.le_coe_iff.mp (projection_act_tgt (N := N) (ω := ω) k)
+    have hl0 : 0 ≤ l := by
+      have h₁ := (hC _ _).trans_eq hl'
+      have h₂ := (hC (N.tgt k) (N.act k)).trans (projection_tgt_act k)
+      have := hd.nonneg_add h₁ h₂
+      grind
+    exact ⟨N.act k, e + 0, b' + (l + 0), .cons he he0 (.nil _),
+      g.append (.cons hl' hl0 (.nil _)), by grind⟩
+  · obtain ⟨f, hf, hv⟩ := h₂ (not_le.mp hqk)
+    exact (Vee.cons he he0 hv).mono_right (by grind)
+
 private theorem vee_of_iterate [Fintype V] (hN : N.WellFormed) (hω : N.IsSituation ω)
     (hd : IsRef d) (hC : ∀ i j, d i j ≤ N.projection ω i j) (n : ℕ) :
     ∀ x (w : G), (N.worstStep fun z => N.nonnegDist ks z y)^[n]
@@ -257,27 +290,9 @@ private theorem vee_of_iterate [Fintype V] (hN : N.WellFormed) (hω : N.IsSituat
       exact (Vee.cons hp h0 (ih z e he.le)).mono_right (by grind)
     · obtain ⟨h₁, h₂⟩ := sup_le_iff.mp h
       obtain ⟨q, e, hq, he, hqe⟩ := exists_of_add_le h₂
-      have hp := projection_wait (N := N) (ω := ω) x k
-      rw [hq, ← WithTop.coe_max] at hp
-      obtain ⟨c, hc, hcq⟩ := WithTop.le_coe_iff.mp hp
-      have hpos := good.pos k
-      have hq0 : q < 0 := by
-        have := hN.wait_neg x k (by simp [hq])
-        rw [hq] at this
-        exact_mod_cast this
-      have hc0 : c < 0 := by grind
-      by_cases hqk : q ≤ -ω k
-      · obtain ⟨b, hb, g⟩ := exists_walk_of_nonnegDist h₁
-        obtain ⟨b', hb', g⟩ := good.walk g
-        obtain ⟨l, hl', hlk⟩ := WithTop.le_coe_iff.mp (projection_act_tgt (N := N) (ω := ω) k)
-        have hl0 : 0 ≤ l := by
-          have h₁ := (hC _ _).trans_eq hl'
-          have h₂ := (hC (N.tgt k) (N.act k)).trans (projection_tgt_act k)
-          have := hd.nonneg_add h₁ h₂
-          grind
-        exact ⟨N.act k, c + 0, b' + (l + 0), .cons hc hc0 (.nil _),
-          g.append (.cons hl' hl0 (.nil _)), by grind⟩
-      · exact (Vee.cons hc hc0 (ih _ e he.le)).mono_right (by grind)
+      exact vee_of_wait hN hω hd hC hq
+        (fun _ => (exists_walk_of_nonnegDist h₁).imp fun _ h => ⟨h.1, h.2⟩)
+        fun _ => ⟨e, hqe, ih _ e he.le⟩
 
 /-! ### One situation is the worst for all starting points -/
 

@@ -1302,9 +1302,10 @@ private theorem IsIrredundant.size_le_of_nontrivial [Finite V] [Nontrivial G]
     (size_net_erase (N := N.toSTNU) hdiag hne) (size_ne_top N.regularize))
 
 omit [IsOrderedAddMonoid G] in
-/-- With only one time, the conditions of `IsIrredundant.size_le` leave no room for entries. -/
-public theorem OnlyLinksFix.size_eq_zero [Subsingleton G] (hfix : N.OnlyLinksFix)
-    (hlt : ∀ k, N.lower k < N.upper k) (M : ExtendedSTNU V K G) : M.size = 0 := by
+/-- With only one time, there are no links and at most one time-point if only links fix
+distances. -/
+private theorem OnlyLinksFix.subsingleton [Subsingleton G] (hfix : N.OnlyLinksFix)
+    (hlt : ∀ k, N.lower k < N.upper k) : IsEmpty K ∧ Subsingleton V := by
   have hK : IsEmpty K := ⟨fun k => (hlt k).ne (Subsingleton.elim _ _)⟩
   have hl : ∀ i j, N.IsLinked i j → i = j := fun i j h => by
     induction h with
@@ -1312,9 +1313,15 @@ public theorem OnlyLinksFix.size_eq_zero [Subsingleton G] (hfix : N.OnlyLinksFix
     | refl => rfl
     | symm _ _ _ ih => exact ih.symm
     | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
-  have hV : Subsingleton V := ⟨fun i j => by_contra fun hij => by
+  exact ⟨hK, ⟨fun i j => by_contra fun hij => by
     obtain ⟨s, -, hs⟩ := hfix N.lower hK.elim i j (fun h => hij (hl i j h)) 0
-    exact hs (Subsingleton.elim _ _)⟩
+    exact hs (Subsingleton.elim _ _)⟩⟩
+
+omit [IsOrderedAddMonoid G] in
+/-- With only one time, the conditions of `IsIrredundant.size_le` leave no room for entries. -/
+public theorem OnlyLinksFix.size_eq_zero [Subsingleton G] (hfix : N.OnlyLinksFix)
+    (hlt : ∀ k, N.lower k < N.upper k) (M : ExtendedSTNU V K G) : M.size = 0 := by
+  obtain ⟨hK, hV⟩ := hfix.subsingleton hlt
   have h₁ : {p : V × V | p.1 ≠ p.2 ∧ M.req p.1 p.2 ≠ ⊤} = ∅ := by
     ext p
     simp [Subsingleton.elim p.1 p.2]

@@ -247,6 +247,35 @@ private theorem isSituation_withDuration {k : K} {t : G} (h₁ : N.lower k ≤ t
     · simp [ExtendedSTNU.withDuration, hk]
     · simpa [ExtendedSTNU.withDuration, hl] using h l
 
+/-- With the duration `t` of the link `k`, a wait of `x` for `k` can be replaced for all durations
+if it can for that one. -/
+private theorem vee_of_update {M : ExtendedSTNU V K G} (D : N.Dists dd) (hN : N.WellFormed)
+    (h : M.IsPart N) (hω : N.IsSituation ω) {k : K} {q t : G}
+    (ht : t = max (N.lower k) (min (N.upper k) (-q)))
+    (hv : Vee (M.projection (Function.update ω k t)) x (N.act k) (max q (-t))) :
+    Vee (M.projection ω) x (N.act k) (max q (-ω k)) := by
+  have hk := hN.lower_le_upper k
+  have h₁ : N.lower k ≤ t := by grind
+  have h₂ : t ≤ N.upper k := by grind
+  have hω' : N.IsSituation (Function.update ω k t) := fun l => by
+    rcases eq_or_ne l k with rfl | hl
+    · simp [h₁, h₂]
+    · simpa [hl] using hω l
+  have low := fun i j => (D.le _ hω' i j).trans (h.projection_le i j)
+  obtain ⟨g₁, g₂⟩ := vee_projection (k := k)
+    (fun l => (hN.lower_pos l).trans_le (hω l).1) (fun l => (hN.lower_pos l).trans_le (hω' l).1)
+    (fun l hl => by simp [hl]) (D.ref _ hω') low hv
+  rw [Function.update_self] at g₁ g₂
+  have hωk := hω k
+  rcases le_or_gt t (ω k) with hle | hlt
+  · refine (g₂ (by rw [h.act]) hle).mono_right ?_
+    rcases hle.eq_or_lt with rfl | hlt
+    · exact le_rfl
+    · grind
+  · refine g₁.mono_right ?_
+    rw [abs_of_pos (sub_pos.mpr hlt)]
+    grind
+
 /-- With the duration `t` of the link `k` that `canRemove` looks at, a wait of `x` for `k` can be
 replaced for all durations if it can for that one. -/
 private theorem vee_of_withDuration [Fintype V] (D : N.Dists dd) (hN : N.WellFormed)
@@ -263,23 +292,10 @@ private theorem vee_of_withDuration [Fintype V] (D : N.Dists dd) (hN : N.WellFor
     · simp [h₁, h₂]
     · simpa [hl] using hω l
   have low := fun i j => (D.le _ hω' i j).trans (h.projection_le i j)
-  have hv : Vee (M.projection (Function.update ω k t)) x (N.act k) (max q (-t)) :=
-    vee_of_worstDist_le (N := M.withDuration k t) (hM.withDuration k ((hN.lower_pos k).trans_le h₁))
-      ((isSituation_withDuration (h.lower ▸ h₁) (h.upper ▸ h₂)).mpr
-        ⟨h.isSituation.mpr hω', by simp⟩) (D.ref _ hω') low hw
-  obtain ⟨g₁, g₂⟩ := vee_projection (k := k)
-    (fun l => (hN.lower_pos l).trans_le (hω l).1) (fun l => (hN.lower_pos l).trans_le (hω' l).1)
-    (fun l hl => by simp [hl]) (D.ref _ hω') low hv
-  rw [Function.update_self] at g₁ g₂
-  have hωk := hω k
-  rcases le_or_gt t (ω k) with hle | hlt
-  · refine (g₂ (by rw [h.act]) hle).mono_right ?_
-    rcases hle.eq_or_lt with rfl | hlt
-    · exact le_rfl
-    · grind
-  · refine g₁.mono_right ?_
-    rw [abs_of_pos (sub_pos.mpr hlt)]
-    grind
+  exact vee_of_update D hN h hω ht (vee_of_worstDist_le (N := M.withDuration k t)
+    (hM.withDuration k ((hN.lower_pos k).trans_le h₁))
+    ((isSituation_withDuration (h.lower ▸ h₁) (h.upper ▸ h₂)).mpr
+      ⟨h.isSituation.mpr hω', by simp⟩) (D.ref _ hω') low hw)
 
 omit [IsOrderedAddMonoid G] in
 private theorem IsDispatchable.withDuration (h : N.IsDispatchable) {k : K} {t : G}
