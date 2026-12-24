@@ -101,8 +101,9 @@ theorem shiftDown_fourierInv (f₀ : ℝ) (X : ℝ → ℂ) :
 
 /-- **Digital filtering of a sampled signal.** Filtering the samples of the signal with spectrum `X`
 gives the samples of the signal with spectrum `H (T f) * X f`, where `H` is the frequency response
-of the digital filter. The source assumes that `X` vanishes from half the sampling rate upwards;
-here the other frequencies may be present. -/
+of the digital filter. The source assumes that `X` vanishes from half the sampling rate upwards, and
+states the result for the output rebuilt from the samples; here the other frequencies may be
+present, and the result is about the samples. -/
 theorem convolution_sample_fourierInv (hh : Summable h) (hX : Integrable X) (T : ℝ) (n : ℤ) :
     (h ⋆ᵣ₊ sample T (𝓕⁻ X)) n = 𝓕⁻ (fun f => dtft h (T * f) * X f) (n * T) := by
   have term (k : ℤ) : h k * sample T (𝓕⁻ X) (n - k) =

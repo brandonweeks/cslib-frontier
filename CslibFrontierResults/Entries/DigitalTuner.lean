@@ -32,6 +32,15 @@ register_result "digital-filtering-of-sampled-signals" where
     Cslib.DiscreteTime.norm_decimate_convolution_sample_sub_le,
     Cslib.DiscreteTime.decimate_convolution_sample_eq
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-72 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked both statements at \
+    6376d21abe13708a5fc030454566b185094328d6 on 2026-12-23 against Oppenheim and Schafer, \
+    Discrete-Time Signal Processing, 3rd ed., MIT OpenCourseWare release, printed pp. 167-169 \
+    and 173-175. Accepted deviations: frequency in cycles, the samples instead of the rebuilt \
+    output, no band limit in the first statement, and only continuous integrable impulse \
+    responses in the second. The corollaries on tuning were reviewed as original statements, \
+    without a source."
   scope := "The signal is the inverse Fourier transform of an integrable spectrum X, T is the \
     sampling period, frequencies are in cycles per unit time, and H is the discrete-time Fourier \
     transform of a summable impulse response. Filtering the samples gives the samples of the \
