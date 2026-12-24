@@ -7,9 +7,10 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
+import CslibFrontier.Computability.Complexity.Problems.SmallestTemporalNetwork
 import CslibFrontier.Computability.Complexity.Problems.TemporalConstraints
 
-/-! # NP-completeness of temporal constraint satisfaction -/
+/-! # NP-completeness and NP-hardness of problems on temporal constraints -/
 
 register_result "dechter-meiri-pearl-tcsp-np-complete" where
   title := "Consistency of temporal constraint satisfaction problems is NP-complete, also with \
@@ -45,3 +46,31 @@ register_result "dechter-meiri-pearl-tcsp-np-complete" where
     by a reduction from 3-coloring, as in the source, with one variable per vertex and one \
     constraint per edge, where the source has two variables per vertex and three \
     constraints per edge for (ii). Native NP and native polynomial-time reductions."
+
+register_result "smallest-part-of-temporal-network-np-hard" where
+  title := "It is NP-hard to find the fewest constraints of a simple temporal network that have \
+    the same schedules (after Sou 2017), also for dispatchable networks"
+  topic := "NP-completeness"
+  sources := [
+    { paper := Sou2017, theorem := "Theorem 2 (equivalentPart_npHard)",
+      locator := "Section 3.1, pp. 18-19 of the arXiv version; Definition 1 and Lemma 4" }
+  ]
+  theorems := [
+    Cslib.Complexity.TemporalNetwork.equivalentPart_npHard,
+    Cslib.Complexity.TemporalNetwork.dispatchablePart_npHard,
+    Cslib.Complexity.TemporalNetwork.smallestPart_npHard
+  ]
+  scope := "An instance is a list of numbered time-points, a list of constraints with integers in \
+    binary as bounds, and a number k. Times lie in any linearly ordered ring, such as the \
+    real numbers. Constraints can only be removed: whether k are enough when new ones may \
+    be added is not covered. equivalentPart_npHard is the source's theorem as a decision \
+    problem. The source has systems of inequalities with real bounds, asks for an optimum, \
+    and assumes that there is a solution, at most one constraint from one time-point to \
+    another, and none from a time-point to itself. None of this is assumed here, which \
+    does not make the result stronger. The other two theorems are not in the source. \
+    dispatchablePart_npHard asks for a dispatchable part. smallestPart_npHard is about a \
+    promise problem: the given network is dispatchable, and either at most k entries form \
+    a dispatchable network with the same schedules, or every part with the same schedules \
+    has more than k. Hardness is by a native polynomial-time reduction from the minimum \
+    equivalent digraph problem, with all bounds zero, as in the source. Membership in NP \
+    is not proved."
