@@ -236,10 +236,15 @@ theorem ae_integrable_mul (hN : IsWhiteNoise N N₀ W P) (hs : Integrable s) :
     ∀ᵐ ω ∂P, Integrable fun t => s t * N t ω := by
   obtain ⟨S, hS, -⟩ := hN.exists_density
   have := hN.isGaussianProcess.isProbabilityMeasure
-  exact ae_integrable_mul_process hN.measurable.aestronglyMeasurable
-    (fun t => (hS.memLp t).integrable one_le_two)
-    (fun t => by simpa using
-      integral_abs_mul_le (hS.memLp t) (memLp_const 1) (hS.integral_sq_eq t 0).le le_rfl) hs
+  have hlaw (t : ℝ) : P.map (N t) = gaussianReal 0 (∫ ω, N 0 ω ^ 2 ∂P).toNNReal := by
+    rw [(hN.isGaussianProcess.hasGaussianLaw_eval t).map_eq_gaussianReal, hN.integral_eq_zero,
+      variance_of_integral_eq_zero (hS.memLp t).aemeasurable (hN.integral_eq_zero t),
+      hS.integral_sq_eq t 0]
+  refine ae_integrable_mul_process
+    (C := ∫ x, |x| ∂gaussianReal 0 (∫ ω, N 0 ω ^ 2 ∂P).toNNReal)
+    hN.measurable.aestronglyMeasurable (fun t => (hS.memLp t).integrable one_le_two)
+    (fun t => le_of_eq ?_) hs
+  rw [← hlaw t, integral_map (hS.memLp t).aemeasurable (by fun_prop)]
 
 /-- The integrals of white noise against bandlimited signals have covariance `N₀ / 2` times the
 inner product of the signals. -/

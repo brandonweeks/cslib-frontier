@@ -156,9 +156,7 @@ theorem ae_integrable_mul_process [SFinite P] [SFinite μ]
     ∀ᵐ ω ∂P, Integrable (fun t => s t * X t ω) μ :=
   (integrable_mul_uncurry hs hm hX hC).prod_left_ae
 
-/-- Bounds for the second moments of two random variables bound the first absolute moment of their
-product. -/
-theorem integral_abs_mul_le {Y Z : Ω → ℝ} (hY : MemLp Y 2 P) (hZ : MemLp Z 2 P) {A B : ℝ}
+private theorem integral_abs_mul_le {Y Z : Ω → ℝ} (hY : MemLp Y 2 P) (hZ : MemLp Z 2 P) {A B : ℝ}
     (hA : ∫ ω, Y ω ^ 2 ∂P ≤ A) (hB : ∫ ω, Z ω ^ 2 ∂P ≤ B) :
     ∫ ω, |Y ω * Z ω| ∂P ≤ (A + B) / 2 := by
   calc
