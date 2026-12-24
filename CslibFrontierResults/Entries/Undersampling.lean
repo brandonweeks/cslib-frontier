@@ -32,7 +32,16 @@ register_result "undersampling-error" where
     Cslib.SamplingTheorem.summable_norm_sample_sq,
     Cslib.SamplingTheorem.exists_norm_sub_tsum_sample_mul_sinc_eq
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-75 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the statements at \
+    5f738b58b29b0446799069b83b7c4e0d5ef39c0a, unchanged at \
+    09163d42d9cc8eb88a1eabef683831fcabf24925, on 2026-12-23 against Lapidoth, A Foundation in \
+    Digital Communication, 2nd ed., printed pp. 164-165 (Exercise 8.13) and Section 6.4 \
+    (Definition 6.4.1 and Propositions 6.4.5-6.4.6). Accepted deviations: an integrable spectrum \
+    with square-summable samples in place of finite energy and a bounded band, the sum over bands \
+    in part (iii) written as one integral, the sign of the summation index, and unconditional \
+    sums. The corollaries were reviewed as original statements, without a source."
   scope := "The signal x is the inverse Fourier transform of an integrable complex spectrum X, \
     and T > 0 is the sampling period. The samples x(nT) are assumed to be square summable; this \
     is proved for a square-integrable X that vanishes at almost every frequency above some W, \
