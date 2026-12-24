@@ -25,6 +25,9 @@ register_result "minimum-equivalent-digraph-np-hard" where
     Claude (Opus 5.6), 2026-12-24, at commit 28b3bf86c1a232c57904566fa4f1aeb36115f0b5, \
     recorded on #21840 \
     (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8027437915). \
+    The later changes to the definitions were checked in the same way at commit \
+    c2ebf7db488ee356e14d7fe1d10d7d173ab66509 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8028090056). \
     The arXiv versions of the sources were checked, not the journal versions."
   scope := "An instance is a directed graph, as lists of vertices and arcs, and a number k. The \
     question is whether at most k of the arcs have the same reachability as all of them. \

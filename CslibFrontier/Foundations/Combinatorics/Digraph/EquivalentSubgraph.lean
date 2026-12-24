@@ -27,8 +27,9 @@ other. Graphs are given by their arc relation.
 
 * `Cslib.ForMathlib.Digraph.exists_isEquivalentSubgraph_of_cycle`: a cycle through all vertices is
   enough.
-* `Cslib.ForMathlib.Digraph.exists_cycle_of_ncard_le`: conversely, if all vertices reach each other
-  by at most as many arcs as there are vertices, then the arcs form such a cycle.
+* `Cslib.ForMathlib.Digraph.exists_cycle_of_ncard_le`: conversely, if there are at least two
+  vertices, and all reach each other by at most as many arcs as there are vertices, then the arcs
+  form such a cycle.
 
 ## References
 
@@ -77,8 +78,8 @@ theorem exists_isEquivalentSubgraph_of_cycle {A : V → V → Prop} {z : V} {l :
   rw [List.length_consecutivePairs]
   simp
 
-/-- If all vertices reach each other by at most as many arcs as there are vertices, then these form
-a cycle through all vertices. -/
+/-- If at least two vertices all reach each other by at most as many arcs as there are vertices,
+then the arcs form a cycle through all vertices. -/
 theorem exists_cycle_of_ncard_le [Fintype V] [Nontrivial V] {B : V → V → Prop} (z : V)
     (hB : ∀ u v, ReflTransGen B u v) (hn : {e : V × V | B e.1 e.2}.ncard ≤ Fintype.card V) :
     ∃ l : List V, (z :: l).Nodup ∧ (∀ v, v ∈ z :: l) ∧ (z :: l ++ [z]).IsChain B := by
