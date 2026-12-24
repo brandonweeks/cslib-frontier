@@ -73,12 +73,8 @@ theorem gaussianObservation_toLp_map_ofLp {ι : Type*} [Fintype ι] (s : M → �
     Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
   have h (i : ι) : (gaussianReal 0 1).map (fun x => s m i + σ * x) =
       gaussianReal (s m i) (σ ^ 2).toNNReal := by
-    rw [show (fun x => s m i + σ * x) = (fun x => s m i + x) ∘ fun x => σ * x from rfl,
-      ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-      gaussianReal_map_const_add, mul_zero, zero_add, mul_one]
-    congr 1
-    ext
-    exact (Real.coe_toNNReal _ (sq_nonneg σ)).symm
+    refine (gaussianReal_const_add (gaussianReal_const_mul HasLaw.id σ) (s m i)).map_eq.trans ?_
+    rw [mul_zero, zero_add, mul_one, Real.toNNReal_of_nonneg (sq_nonneg σ)]
   simp only [← h]
   exact Measure.pi_map_pi (μ := fun _ : ι => gaussianReal 0 1) (f := fun i x => s m i + σ * x)
     fun i => by fun_prop
