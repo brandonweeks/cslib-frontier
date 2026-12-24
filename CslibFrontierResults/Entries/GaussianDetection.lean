@@ -46,7 +46,8 @@ register_result "gaussian-detection-error-probability" where
     pp. 424 and 441, read as extracted text, with pp. 461-463 also viewed as page images. \
     Accepted deviations: deterministic tie-breaking, priors that need not sum to one, any \
     nonzero σ for the optimal decoder and any σ for nearest-neighbor decoders, and conditional \
-    bounds without positive priors or a measurable decoder."
+    bounds without positive priors or a measurable decoder. See \
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044512950"
   scope := "For finitely many messages with positive prior probabilities, which need not sum to \
     one, and vectors in a finite-dimensional real inner product space, in Gaussian noise of \
     standard deviation |σ| in every direction, where σ ≠ 0 for the optimal decoder, σ is any \
