@@ -64,7 +64,7 @@ here the desired response and the weight are any continuous functions on `F`. Th
 that `F` must have at least `L + 2` points.
 -/
 
-@[expose] public section
+public section
 
 open scoped FourierTransform ComplexConjugate
 open Finset Polynomial Real
@@ -74,14 +74,14 @@ namespace Cslib.DiscreteTime
 /-- The greatest error on `F` of the real filter `h` as an approximation of the frequency response
 `D`, weighted by `W`. It is the least upper bound, which is `0` if the error is not bounded on `F`
 or `F` is empty. -/
-noncomputable def maxFilterError (F : Set ℝ) (W D : ℝ → ℝ) (h : ℤ → ℝ) : ℝ :=
+@[expose] noncomputable def maxFilterError (F : Set ℝ) (W D : ℝ → ℝ) (h : ℤ → ℝ) : ℝ :=
   ⨆ f : F, W f * ‖(D f : ℂ) - dtft (fun n => h n) f‖
 
 /-- The weighted error of `h` takes its greatest absolute value at `n + 1` increasing frequencies in
 `F`, with opposite values at neighbouring ones. The signs are those of `D` minus the real part
 of the response. The greatest error includes the imaginary part, so where the weight is positive the
 response is real at these frequencies. -/
-def ErrorAlternates (F : Set ℝ) (W D : ℝ → ℝ) (h : ℤ → ℝ) (n : ℕ) : Prop :=
+@[expose] def ErrorAlternates (F : Set ℝ) (W D : ℝ → ℝ) (h : ℤ → ℝ) (n : ℕ) : Prop :=
   ∃ f : Fin (n + 1) → ℝ, StrictMono f ∧ (∀ i, f i ∈ F) ∧
     (∀ i, W (f i) * |D (f i) - (dtft (fun k => h k) (f i)).re| = maxFilterError F W D h) ∧
     ∀ i : Fin n, W (f i.castSucc) * (D (f i.castSucc) - (dtft (fun k => h k) (f i.castSucc)).re) =
@@ -182,19 +182,13 @@ private theorem eq_zero_of_card_lt {ι : Type*} [Fintype ι] {φ : ι → ℝ}
     refine eq_zero_of_degree_lt_of_eval_index_eq_zero (v := fun j => (𝐞 (-φ j) : ℂ)) univ
       (fun i _ j _ h => inj ?_) ?_ fun j _ => by rw [eval, zero, mul_zero]
     · have h' := Circle.ext h
-      rw [fourierChar_apply', fourierChar_apply', Circle.exp_eq_exp] at h'
-      obtain ⟨m, hm⟩ := h'
-      have hm' : φ j - φ i = m := by
-        have : (2 * π) * (φ j - φ i - m) = 0 := by linarith
-        linarith [(mul_eq_zero.mp this).resolve_left (by positivity)]
-      have h₁ : (m : ℝ) < 1 := by linarith [range i, range j]
-      have h₂ : (-1 : ℝ) < m := by linarith [range i, range j]
-      have : m = 0 := by
-        have h₁ : m < 1 := by exact_mod_cast h₁
-        have h₂ : -1 < m := by exact_mod_cast h₂
-        omega
-      rw [this, Int.cast_zero] at hm'
-      linarith
+      rw [AddChar.map_neg_eq_inv, AddChar.map_neg_eq_inv, inv_inj, fourierChar_apply',
+        fourierChar_apply', ← div_one (2 * π), ← AddCircle.toCircle_apply_mk,
+        ← AddCircle.toCircle_apply_mk] at h'
+      have mem (k) : φ k ∈ Set.Ioc (-(1 / 2) : ℝ) (-(1 / 2) + 1) :=
+        ⟨(range k).1, by linarith [(range k).2]⟩
+      exact (AddCircle.coe_eq_coe_iff_of_mem_Ioc (mem i) (mem j)).mp
+        (AddCircle.injective_toCircle one_ne_zero h')
     · refine (degree_sum_le _ _).trans_lt
         ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).mpr fun n hn => ?_)
       refine (degree_C_mul_X_pow_le _ _).trans_lt ?_

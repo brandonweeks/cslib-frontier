@@ -28,21 +28,29 @@ register_result "minimax-filter" where
     Cslib.DiscreteTime.exists_errorAlternates
   ]
   corollaries := [
-    Cslib.DiscreteTime.ErrorAlternates.apply_neg
+    Cslib.DiscreteTime.ErrorAlternates.apply_neg,
+    Cslib.DiscreteTime.ErrorAlternates.eq_of_maxFilterError_le
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-91 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements at 0e98fe3beff23c6a90737457733f42efd5e8a27d on 2026-12-24 against Oppenheim and \
+    Schafer, Discrete-Time Signal Processing, 3rd ed., printed pp. 554-560. Accepted deviations: \
+    all real filters are compared, general continuous D and W, at least L + 2 points in F, the \
+    added existence, and frequency in cycles per sample."
   scope := "F is a compact set of frequencies between 0 and 1/2, in cycles per sample, with at \
     least L + 2 points. The desired real response D and the positive weight W are continuous on \
-    F. A filter is a real sequence h that is 0 outside the times from -L to L. The first theorem \
-    is the application of the Alternation Theorem to type I filters in the source: a filter is \
-    the unique best one, for the maximum of W |D - H| on F, if and only if the weighted error \
-    takes its greatest absolute value with alternating signs at L + 2 increasing frequencies. \
-    The source asks for at least L + 2, which is the same. It states this for a lowpass filter \
-    and compares symmetric filters only. Here the desired response is general, and all real \
-    filters with coefficients at the same times are compared, symmetric or not. That part is not \
-    in the source, nor is the corollary, that a filter with an alternating error is symmetric. \
-    The source does not say that F must have L + 2 points. The second theorem is that a \
-    symmetric filter with this property exists, which the source takes for granted. The filter \
-    is centred at time 0, as in (7.87); the delay that makes it causal is not included. The \
-    maximum number of alternations of a lowpass filter, filters of types II to IV, and the \
-    Parks-McClellan algorithm are not included."
+    F. A filter is a real sequence h that is 0 outside the times from -L to L. The two theorems \
+    together contain the application of the Alternation Theorem to type I filters in the source. \
+    The first says that a filter is the unique best one, for the maximum of W |D - H| on F, if \
+    and only if the weighted error takes its greatest absolute value with alternating signs at L \
+    + 2 increasing frequencies. The source asks for at least L + 2, which is the same. It states \
+    this for a lowpass filter and compares symmetric filters only. Here the desired response is \
+    general, and all real filters with coefficients at the same times are compared, symmetric or \
+    not. That part is not in the source, nor is the first corollary, that a filter with an \
+    alternating error is symmetric. The second corollary is the uniqueness, which does not need \
+    L + 2 points as a hypothesis. The source does not say that F must have L + 2 points. The \
+    second theorem is that a symmetric filter with this property exists, which the source takes \
+    for granted. The filter is centred at time 0, as in (7.87); the delay that makes it causal \
+    is not included. The maximum number of alternations of a lowpass filter, filters of types II \
+    to IV, and the Parks-McClellan algorithm are not included."
