@@ -117,7 +117,10 @@ register_result "white-noise-detection-error-bounds" where
     relying on its earlier reading: the terms, the score and the noise model are unchanged, the \
     lower bound needs only the two compared signals to be bandlimited and different and holds \
     for any set of messages, and the upper bound needs only the sent signal to differ from the \
-    others."
+    others. After that the bounds were changed to ask only that the receiver never picks a \
+    message with a smaller score than one given message, and fable-reviewer-97 checked this at \
+    a3474991fa796ce923c873cc56662194f93752dc on 2026-12-24. See \
+    https://github.com/cslib-community/cslib-frontier/pull/22085#issuecomment-8046018013"
   scope := "For finitely many integrable signals bandlimited to W, in white Gaussian noise whose \
     density is N0/2 > 0 at the frequencies up to W. Stationarity in law is not assumed \
     separately. The receiver picks any message with the largest score of Theorem 26.5.3 (i): the \
