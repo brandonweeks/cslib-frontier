@@ -448,7 +448,7 @@ theorem sum_cyclicCoincidencesAt_self [NeZero n] (x : Fin n → α) :
 
 /-- With `u ∣ n`, a cyclic shift of `Fin n` is a multiple of `u` exactly when it keeps each
 position in its residue class mod `u`. -/
-private theorem dvd_val_sub_iff [NeZero n] {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
+private theorem dvd_val_sub_iff {u : ℕ} (hu : u ∣ n) (i j : Fin n) :
     u ∣ ((j - i : Fin n) : ℕ) ↔ (j : ℕ) % u = (i : ℕ) % u := by
   rw [Fin.val_sub, Nat.dvd_mod_iff hu, show n - i + j = n + j - i by omega,
     ← Nat.modEq_iff_dvd' (by omega)]
