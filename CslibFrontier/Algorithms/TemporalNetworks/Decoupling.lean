@@ -339,7 +339,7 @@ variable [DecidableEq V]
 
 /-- `E` with the entries from `i` to `z` and from `z` to `j` lowered to at most `a` and `b`. -/
 @[expose] def lowerRef (z : V) (E : V → V → WithTop G) (i j : V) (a b : G) : V → V → WithTop G :=
-  fun x y => min (E x y) (if x = i ∧ y = z then a else if x = z ∧ y = j then b else ⊤)
+  tightenArc (tightenArc E i z a) z j b
 
 /-- The matrix stored in `S`. -/
 @[expose] def readMatrix {n : ℕ} (S : Vector (WithTop G) (n * n)) (i j : Fin n) : WithTop G :=
@@ -384,24 +384,17 @@ the preferred new distance from `i` to `z`. -/
     some fun i j => if IsLocalPair z owner i j then readMatrix S i j else ⊤
 
 private theorem isFeasiblePotential_lowerRef_iff {E : V → V → WithTop G} {i j : V} {a b : G}
-    {s : V → G} (hi : i ≠ z) :
+    {s : V → G} :
     (distanceGraph (lowerRef z E i j a b)).IsFeasiblePotential (fun _ => True) s ↔
       (distanceGraph E).IsFeasiblePotential (fun _ => True) s ∧ s z ≤ s i + a ∧ s j ≤ s z + b := by
-  simp only [isFeasiblePotential_distanceGraph_iff]
-  constructor
-  · intro h
-    refine ⟨fun x y => (h x y).trans (add_le_add_right (min_le_left _ _) _), ?_, ?_⟩
-    · have := (h i z).trans (add_le_add_right (min_le_right _ _) _)
-      simpa [← WithTop.coe_add] using this
-    · have := (h z j).trans (add_le_add_right (min_le_right _ _) _)
-      simpa [hi.symm, ← WithTop.coe_add] using this
-  · rintro ⟨h, ha, hb⟩ x y
-    rw [lowerRef, ← min_add_add_left]
-    refine le_min (h x y) ?_
-    split_ifs with h₁ h₂
-    · rw [h₁.1, h₁.2]; exact_mod_cast ha
-    · rw [h₂.1, h₂.2]; exact_mod_cast hb
-    · simp
+  rw [lowerRef, isFeasiblePotential_tightenArc_iff, isFeasiblePotential_tightenArc_iff, and_assoc]
+
+omit [AddCommGroup G] [IsOrderedAddMonoid G] in
+private theorem lowerRef_le (E : V → V → WithTop G) (i j : V) (a b : G) :
+    (∀ x y, lowerRef z E i j a b x y ≤ E x y) ∧ lowerRef z E i j a b i z ≤ a ∧
+      lowerRef z E i j a b z j ≤ b :=
+  ⟨fun x y => (tightenArc_le _ _ _ _ x y).trans (tightenArc_le _ _ _ _ x y),
+    (tightenArc_le _ _ _ _ i z).trans (tightenArc_apply_le _ _ _ _), tightenArc_apply_le _ _ _ _⟩
 
 /-- A closed matrix with a finite entry from `i` to `j` keeps a schedule when `z` is put at most `a`
 after `i` and `j` at most `w - a` after `z`. -/
@@ -460,7 +453,7 @@ private theorem exists_isFeasiblePotential_lowerRef (hks : ∀ v, v ∈ ks) {D�
   have hsi : s i = -a := by simpa [hi] using hst (by simp : i ∈ ({z, i, j} : Set V))
   have hsj : s j = m - a := by
     simpa [hj, hij.symm] using hst (by simp : j ∈ ({z, i, j} : Set V))
-  refine ⟨s, (isFeasiblePotential_lowerRef_iff hi).mpr
+  refine ⟨s, isFeasiblePotential_lowerRef_iff.mpr
     ⟨(isFeasiblePotential_iff_of_close_eq_inr hE).mpr hs, ?_, ?_⟩⟩
   · rw [hz, hsi, neg_add_cancel]
   · rw [hz, hsj, zero_add]
@@ -506,15 +499,13 @@ private theorem decoupleStep_spec {D₀ : Fin n → Fin n → WithTop G}
     obtain rfl : storeMatrix E = S' := by simpa [decoupleStep, hw, hle, ← ha, hE] using hS'
     have hlow := le_of_close_eq_inr hE
     rw [readMatrix_storeMatrix]
-    refine ⟨⟨_, hE⟩, fun x y => (hlow x y).trans (min_le_left _ _), ?_, fun s hs h => ?_⟩
-    · have h₁ : E i z ≤ a := (hlow i z).trans ((min_le_right _ _).trans (by simp))
-      have h₂ : E z j ≤ (w - a : G) :=
-        (hlow z j).trans ((min_le_right _ _).trans (by simp [hi.symm]))
-      refine (add_le_add h₁ h₂).trans ?_
+    obtain ⟨h₀, h₁, h₂⟩ := lowerRef_le (z := z) (readMatrix S) i j a (w - a)
+    refine ⟨⟨_, hE⟩, fun x y => (hlow x y).trans (h₀ x y), ?_, fun s hs h => ?_⟩
+    · refine (add_le_add ((hlow i z).trans h₁) ((hlow z j).trans h₂)).trans ?_
       norm_cast
       rw [add_sub_cancel]
     · exact (isFeasiblePotential_iff_of_close_eq_inr hE).mpr
-        ((isFeasiblePotential_lowerRef_iff hi).mpr ⟨hs, h w rfl⟩)
+        (isFeasiblePotential_lowerRef_iff.mpr ⟨hs, h w rfl⟩)
 
 private theorem ne_of_not_isLocalPair {i j : Fin n} (h : ¬ IsLocalPair z owner i j) :
     i ≠ z ∧ j ≠ z ∧ i ≠ j :=

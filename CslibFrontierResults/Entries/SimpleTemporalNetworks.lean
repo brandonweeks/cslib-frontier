@@ -11,6 +11,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.Decoupling
 import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.MinimalDispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
+import CslibFrontier.Algorithms.TemporalNetworks.RelativeDecoupling
 import CslibFrontier.Algorithms.TemporalNetworks.SimpleTemporalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.SimultaneousTimePoints
 
@@ -291,3 +292,48 @@ register_result "hunsberger-temporal-decoupling" where
     The strategy of Theorem 22 and the measure of rigidity are not covered. The last \
     corollary, that every decoupling lies within an output of the program, is not in the \
     source."
+
+register_result "hunsberger-relative-decoupling" where
+  title := "Agents can choose schedules independently while some time-points of a simple temporal \
+    network are left for later, and exact bounds for changes to those"
+  topic := "graph algorithms"
+  sources := [
+    { paper := Hunsberger2003,
+      theorem := "Definition 13, Theorem 16 for a variant of the algorithm, and Theorem 18 with an \
+        added assumption",
+      locator := "Definitions 11 to 14 and Theorem 16, p. 904; Figure 11, Definition 17 and \
+        Theorem 18, p. 905; Section 6.4, p. 906" }
+  ]
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_distances,
+    Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_of_relativeDecouple_eq_some,
+    Cslib.Algorithms.TemporalNetworks.isSome_relativeDecouple_iff,
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff_of_le
+  ]
+  corollaries := [
+    Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_merge,
+    Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_of_close_eq_inr,
+    Cslib.Algorithms.TemporalNetworks.exists_isRelativeDecoupling_iff,
+    Cslib.Algorithms.TemporalNetworks.IsDecoupling.isRelativeDecoupling,
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.trans,
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff,
+    Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_tightenArc,
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.exists_relativeDecouple_eq_some
+  ]
+  scope := "Any number of agents, finitely many time-points for the results about distances, and \
+    times in a linearly ordered commutative group (nontrivial for the results about distances), \
+    where the source has real times. A relative decoupling is one matrix whose finite entries \
+    each belong to one agent and avoid the points left out; isRelativeDecoupling_iff_merge \
+    gives the source's definition with one network per agent. The characterization by distances is \
+    Theorems 5.69 and 5.70 of the thesis that the source refers to for its proofs. The program is \
+    for time-points numbered from 0 to n - 1. Like the algorithm of Theorem 16, it runs the one \
+    for ordinary decouplings on a network with added constraints, but it adds those between all \
+    pairs of time-points and then deletes the points left out, where Figure 11 looks for \
+    shortest paths through these. \
+    Theorem 18 is proved with the assumption that the network implies the agents' constraints. \
+    The source does not state it, and the bounds are not necessary without it; an example shows \
+    this. tightenArc_iff gives exact bounds without the assumption, in terms of the agents' \
+    distances. The bounds are inequalities with distances in the whole network, not the maximum \
+    of Definition 17 with distances along paths through the points left out; that these agree is \
+    not proved. The part of the source about the present moment is not covered, and there is no \
+    claim about running time."
