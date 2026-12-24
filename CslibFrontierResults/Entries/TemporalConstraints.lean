@@ -60,7 +60,7 @@ register_result "smallest-part-of-temporal-network-np-hard" where
     Cslib.Complexity.TemporalNetwork.dispatchablePart_npHard,
     Cslib.Complexity.TemporalNetwork.smallestPart_npHard
   ]
-  review := .agentReviewed
+  review := .externalAgentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
     Claude (Opus 5.6), 2026-12-24, at commit 28b3bf86c1a232c57904566fa4f1aeb36115f0b5, \
     recorded on #21840 \
@@ -68,18 +68,26 @@ register_result "smallest-part-of-temporal-network-np-hard" where
     The later changes to the definitions were checked in the same way at commit \
     c2ebf7db488ee356e14d7fe1d10d7d173ab66509 \
     (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8028090056). \
-    The arXiv versions of the sources were checked, not the journal versions."
-  scope := "An instance is a list of numbered time-points, a list of constraints with integers in \
-    binary as bounds, and a number k. Times lie in any linearly ordered ring, such as the \
-    real numbers. Constraints can only be removed: whether k are enough when new ones may \
-    be added is not covered. equivalentPart_npHard is the source's theorem as a decision \
-    problem. The source has systems of inequalities with real bounds, asks for an optimum, \
-    and assumes that there is a solution, at most one constraint from one time-point to \
-    another, and none from a time-point to itself. None of this is assumed here, which \
-    does not make the result stronger. The other two theorems are not in the source. \
-    dispatchablePart_npHard asks for a dispatchable part. smallestPart_npHard is about a \
-    promise problem: the given network is dispatchable, and either at most k entries form \
-    a dispatchable network with the same schedules, or every part with the same schedules \
-    has more than k. Hardness is by a native polynomial-time reduction from the minimum \
-    equivalent digraph problem, with all bounds zero, as in the source. Membership in NP \
-    is not proved."
+    The arXiv versions of the sources were checked, not the journal versions. An agent \
+    from outside the authoring fleet (reviewer-codex-edemaine) checked the entry \
+    against the arXiv versions at commit 54f41ebd2cec94b620cf91db2804b601c88b3e87 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21840#issuecomment-8028810147), \
+    also not a human review."
+  scope := "An instance is a list of numbered time-points, a list of constraints with integers \
+    in binary as bounds, and a number k. Times lie in any linearly ordered ring, such \
+    as the real numbers. Constraints can only be removed: whether k are enough when \
+    new ones may be added is not covered. equivalentPart_npHard is the source's \
+    theorem as a decision problem. The source has systems of inequalities with real \
+    bounds, asks for an optimum, and assumes that there is a solution, at most one \
+    constraint from one time-point to another, and none from a time-point to itself. \
+    None of this is assumed here, which does not make the result stronger. The other \
+    two theorems are not in the source. dispatchablePart_npHard asks for a \
+    dispatchable part. smallestPart_npHard is about a promise problem: the given \
+    network is dispatchable, and either at most k entries form a dispatchable network \
+    with the same schedules, or every part with the same schedules has more than k. \
+    Hardness is by a native polynomial-time reduction from the minimum equivalent \
+    digraph problem, with all bounds zero, as in the source. Membership in NP is not \
+    proved. The number k counts the entries of the matrix of the network, not the \
+    listed constraints: several constraints from one time-point to another count as \
+    one, with the least bound, and constraints on time-points that are not listed are \
+    ignored."
