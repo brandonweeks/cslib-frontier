@@ -13,6 +13,7 @@ import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Coincidence
 import CslibFrontier.Crypto.Protocols.PerfectSecrecy.Hill
 import CslibFrontier.Crypto.Primitives.PRG.LFSR
 import CslibFrontier.Foundations.Algebra.Polynomial.LinearRecurringRegister
+import CslibFrontier.Probability.Collision
 
 /-!
 # Classical ciphers: the affine and Hill ciphers, the coincidences of the Vigenère, and the LFSR
@@ -616,8 +617,8 @@ register_result "collision-probability-extremes" where
   reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
     agent started from the author's session, on 2026-12-23 UTC, against Bauer, 3rd edition, \
     §16.1.3, p. 304 (agent review, not human review): PASS."
-  scope := "For a PMF on a finite type the sum of the squared masses is 1 exactly when the PMF \
-    is a point mass, and, on a nonempty type of n elements, 1/n exactly when it is the uniform \
-    distribution. Bauer states both for the expected Kappa of two texts from one source: the \
+  scope := "For a PMF on any type, finite or not, the sum of the squared masses is 1 exactly \
+    when the PMF is a point mass, and, on a nonempty finite type of n elements, 1/n exactly when \
+    it is the uniform distribution. Bauer states both for the expected Kappa of two texts from one source: the \
     left bound 1/N is attained for the equal distribution and only for it, the right bound 1 for \
     every deterministic distribution and for no other."
