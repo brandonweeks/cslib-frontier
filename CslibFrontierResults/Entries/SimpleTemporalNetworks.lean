@@ -320,6 +320,15 @@ register_result "hunsberger-relative-decoupling" where
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_tightenArc,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.exists_relativeDecouple_eq_some
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 576ee92d0e490649a717c24fb28c20e16f733537, \
+    recorded on #21742 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021058617). \
+    It read Section 6 of the source and Section 5.5 of the thesis with its proofs, \
+    compared them with the statements and the program, and agreed that the necessity \
+    half of Theorem 18 needs the added assumption. It did not review the proofs line by \
+    line."
   scope := "Any number of agents, finitely many time-points for the results about distances, and \
     times in a linearly ordered commutative group (nontrivial for the results about distances), \
     where the source has real times. A relative decoupling is one matrix whose finite entries \
