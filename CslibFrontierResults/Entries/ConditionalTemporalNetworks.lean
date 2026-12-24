@@ -117,7 +117,13 @@ register_result "cairo-et-al-cstn-strict-horizon" where
   theorems := [
     Cslib.Algorithms.TemporalNetworks.LabeledCSTN.isDynamicallyConsistentWithin_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit ed1d36e07f6dc1b1f469436290b4926acd2c6d81, \
+    recorded on #21627 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21627#issuecomment-8014397092). \
+    It compared the statements and definitions with the published paper and did not \
+    build the code."
   scope := "Networks with n time-points, with labels on constraints and time-points, and \
     strategies that only use what has been observed at a strictly earlier time (Definitions 2 \
     and 8-14). No constraint has a bound below -M, where M is at least 0. The source proves the \
