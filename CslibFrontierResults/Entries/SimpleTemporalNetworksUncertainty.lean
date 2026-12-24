@@ -224,6 +224,14 @@ register_result "morris-stnu-cubic-time" where
     Cslib.Algorithms.WordRAM.TemporalNetworks.decidesInTime_isCausallyControllable,
     Cslib.Algorithms.WordRAM.TemporalNetworks.inputAdmissible_encode
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit dab296900749de8146dade6c252db17bbe036946, \
+    recorded on #21711 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21711#issuecomment-8019742379). \
+    It read Morris (2014), Sections 2-4 with Figure 1 and the remarks on sparse networks \
+    in Section 6, and compared the statements, their definitions and the program with \
+    them. It did not build the code or check the Lean proofs."
   scope := "A fixed word-RAM program that halts within 200 (n + 1)^3 instructions for n numbered \
     time-points, at every word width that fits a bound linear in n^2 and in the largest \
     absolute value of a bound of the network. The theorem is for instantaneous reaction, real \
