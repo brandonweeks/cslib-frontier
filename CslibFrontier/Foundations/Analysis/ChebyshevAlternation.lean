@@ -430,8 +430,8 @@ private theorem exists_forall_maxError_le (hF : IsCompact F) (hW : ContinuousOn 
   have := hP ⟨_, ⟨Q, mem_degreeLE.mpr hQ⟩, rfl⟩
   simpa only [eq] using this
 
-/-- **The best approximation exists and is unique.** Exactly one polynomial of degree at most `r`
-has a weighted error that alternates at `r + 2` points of `F`. -/
+/-- **Exactly one polynomial has an alternating error.** It has degree at most `r`, and by
+`alternates_iff_forall_maxError_lt` it is the unique best approximation. So one exists. -/
 theorem existsUnique_alternates (hF : IsCompact F) (card : (r + 2 : ℕ) ≤ F.encard)
     (hW : ContinuousOn W F) (pos : ∀ x ∈ F, 0 < W x) (hD : ContinuousOn D F) :
     ∃! P : ℝ[X], P.degree ≤ r ∧ Alternates F W D P (r + 1) := by
