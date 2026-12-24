@@ -37,7 +37,8 @@ register_result "minimax-filter" where
     statements at 0e98fe3beff23c6a90737457733f42efd5e8a27d on 2026-12-24 against Oppenheim and \
     Schafer, Discrete-Time Signal Processing, 3rd ed., printed pp. 554-560. Accepted deviations: \
     all real filters are compared, general continuous D and W, at least L + 2 points in F, the \
-    added existence, and frequency in cycles per sample."
+    added existence, and frequency in cycles per sample. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21855#issuecomment-8028585303"
   scope := "F is a compact set of frequencies between 0 and 1/2, in cycles per sample, with at \
     least L + 2 points. The desired real response D and the positive weight W are continuous on \
     F. A filter is a real sequence h that is 0 outside the times from -L to L. The two theorems \
