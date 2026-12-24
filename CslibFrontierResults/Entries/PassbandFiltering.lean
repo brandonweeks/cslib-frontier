@@ -21,14 +21,15 @@ register_result "passband-filtering" where
     { paper := Lapidoth2017,
       theorem := "Proposition 7.7.11 (Baseband Representation of x_PB * h); Exercise 9.14 \
         (Complex Sampling and Filtering)",
-      locator := "Ch. 7, §7.7.3, p. 140; Ch. 9, §9.4, p. 175" }
+      locator := "Ch. 7, §7.7.3, p. 140; Ch. 9, §9.4, p. 175 (Cambridge edition); pp. 141 and \
+        176 of the author's PDF at ETH Zurich" }
   ]
   theorems := [
     Cslib.SamplingTheorem.baseband_fourier_mul,
     Cslib.SamplingTheorem.hasSum_basebandFilter_mul_baseband,
     Cslib.SamplingTheorem.hasSum_filter_mul_sinc
   ]
-  review := .agentReviewed
+  review := .externalAgentReviewed
   reviewNote := "Independent non-author agent fable-reviewer-82 (Claude Fable 5.2, authoring \
     fleet, not human review) checked the statements at \
     354fa77eb1b35573f99d3e499c87aee2ff5a6dae, unchanged at \
@@ -38,7 +39,12 @@ register_result "passband-filtering" where
     sampling). Accepted deviations: the spectral description of a passband signal, any sampling \
     period with W <= 1/T, any real carrier frequency, unconditional sums, and the conclusions \
     of the proposition that are not stated. Evidence: \
-    https://github.com/cslib-community/cslib-frontier/pull/21802#issuecomment-8025254549"
+    https://github.com/cslib-community/cslib-frontier/pull/21802#issuecomment-8025254549. \
+    Outside the authoring fleet, coordinator-codex-edemaine (not human review) checked the \
+    statements at dfbbd7b461e0b6ca368668e1c9e45c8ed46875d1 on 2026-12-24 against the author's \
+    PDF at ETH Zurich, printed p. 133 (Definition 7.6.14), p. 141 (Proposition 7.7.11) and p. \
+    176 (Exercise 9.14), and found that they correspond. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21802#issuecomment-8025544956"
   scope := "The input x is the inverse Fourier transform of a square-integrable spectrum that \
     vanishes at almost every frequency f with | |f| - f0 | > W/2. The filter has the impulse \
     response h; if h is not integrable, the first two theorems only say 0 = 0. The first theorem \
