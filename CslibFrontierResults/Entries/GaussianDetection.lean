@@ -20,13 +20,16 @@ register_result "gaussian-detection-error-probability" where
   topic := "information theory"
   sources := [
     { paper := Lapidoth2017,
-      theorem := "(20.98): the probability of error for two equally likely vectors; Proposition \
-        21.6.1 (i), (ii): the optimal guessing rule for vectors in Gaussian noise; \
-        (21.58)-(21.67): the union bound and a lower bound on the optimal probability of error",
-      locator := "Ch. 20, §20.14, (20.98), p. 430; Ch. 21, §21.6.2, Proposition 21.6.1, \
-        pp. 460-461, and §21.6.3-21.6.4, (21.58)-(21.67), pp. 462-464" }
+      theorem := "(20.98): the probability of error for two equally likely vectors; Theorems \
+        21.3.1 and 21.3.3: the optimality of the most likely message; Proposition 21.6.1 (i), \
+        (ii): the optimal guessing rule for vectors in Gaussian noise; (21.58)-(21.67): the \
+        union bound and a lower bound on the optimal probability of error",
+      locator := "Ch. 20, §20.14, (20.98), p. 430; Ch. 21, §21.3, Theorem 21.3.1, pp. 444-445, \
+        and Theorem 21.3.3, p. 446; §21.6.2, Proposition 21.6.1, pp. 460-461; \
+        §21.6.3-21.6.4, (21.58)-(21.67), pp. 462-464" }
   ]
   theorems := [
+    Cslib.Probability.isBayesEstimator_of_mul_le,
     Cslib.Probability.isBayesEstimator_gaussianObservation,
     Cslib.Probability.isBayesEstimator_of_norm_sub_le,
     Cslib.Probability.gaussianObservation_error_bounds,
@@ -36,12 +39,14 @@ register_result "gaussian-detection-error-probability" where
   ]
   review := .agentReviewed
   reviewNote := "Independent non-author agent fable-reviewer-93 (Claude Fable 5.2, authoring \
-    fleet, not human review) checked the six statements at \
-    27232a9c2ad23649cc6ed19031ee2dd7b7b8a170 on 2026-12-24 against the second edition \
-    (Cambridge University Press), pp. 428-430 and 458-464, read as extracted text, with \
-    pp. 461-463 also viewed as page images. Accepted deviations: deterministic tie-breaking, \
-    priors that need not sum to one, noise of standard deviation zero for nearest-neighbor \
-    decoders."
+    fleet, not human review) checked the statements for Gaussian noise at \
+    27232a9c2ad23649cc6ed19031ee2dd7b7b8a170 on 2026-12-24, and the general theorem, with the \
+    others unchanged, at 08420b0c10ddaf3cd6d0b540372704560198c7b4, against the second edition \
+    (Cambridge University Press), pp. 428-430, 443-446 and 458-464, with the setup lines on \
+    pp. 424 and 441, read as extracted text, with pp. 461-463 also viewed as page images. \
+    Accepted deviations: deterministic tie-breaking, priors that need not sum to one, any \
+    nonzero σ for the optimal decoder and any σ for nearest-neighbor decoders, and conditional \
+    bounds without positive priors or a measurable decoder."
   scope := "For finitely many messages with positive prior probabilities, which need not sum to \
     one, and vectors in a finite-dimensional real inner product space, in Gaussian noise of \
     standard deviation |σ| in every direction, where σ ≠ 0 for the optimal decoder, σ is any \
@@ -58,4 +63,6 @@ register_result "gaussian-detection-error-probability" where
     are written with the normal distribution function Φ(-x) = Q(x). For two equally likely \
     vectors, distinct or not, the smallest error probability is exactly (20.98). The conditional \
     bounds do not assume positive priors or a measurable decoder; a message of prior probability \
-    zero then has the score term log 0 = 0."
+    zero then has the score term log 0 = 0. The \
+    general theorem holds for any observation with densities, with respect to any measure on any \
+    measurable space, and for any prior measure."
