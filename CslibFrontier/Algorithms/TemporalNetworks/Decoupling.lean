@@ -337,7 +337,8 @@ private theorem boundToRef_spec {e₁ e₂ : WithTop G} {w x d : G} (h₁ : (x :
 
 variable [DecidableEq V]
 
-/-- `E` with the entries from `i` to `z` and from `z` to `j` lowered to at most `a` and `b`. -/
+/-- `E` with the entries from `i` to `z` and from `z` to `j` lowered to at most `a` and `b`. If `i`
+and `j` are both `z`, this is one entry, and both bounds apply to it. -/
 @[expose] def lowerRef (z : V) (E : V → V → WithTop G) (i j : V) (a b : G) : V → V → WithTop G :=
   tightenArc (tightenArc E i z a) z j b
 
@@ -725,5 +726,10 @@ private example [Subsingleton G] : ∃ D C : Fin 3 → Fin 3 → WithTop G,
   · exact isFeasiblePotential_distanceGraph_iff.mpr (by simp)
   · exact fun _ _ => (Subsingleton.elim _ _).le
   · simp [close, closeWith, funext_iff, relax]
+
+/-- For `i = j = z`, `lowerRef` applies both bounds to the one entry. -/
+private example : lowerRef () (fun _ _ => (⊤ : WithTop ℤ)) () () 1 0 () () = 0 ∧
+    lowerRef () (fun _ _ => (⊤ : WithTop ℤ)) () () 0 1 () () = 0 := by
+  decide
 
 end Cslib.Algorithms.TemporalNetworks

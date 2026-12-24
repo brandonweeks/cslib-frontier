@@ -437,7 +437,8 @@ private def ownerOutside (owner : V → ι) (W : Set V) [DecidablePred (· ∈ W
   if v ∈ W then none else some (owner v)
 
 /-- **Greedy relative decoupling**: close `D`, drop the entries at `W`, find an ordinary decoupling
-with `decouple`, and drop what it says about `W`. The result is `none` when `D` does not close.
+with `decouple`, and drop what it says about `W`. The result is `none` when `D` does not close, or
+when `W` contains the reference time-point `z`, which the source does not allow.
 `pick i j` is the preferred new distance from `i` to `z`.
 
 [Hunsberger2003], Theorem 16 and Figure 11, pp. 904-905, also runs the algorithm for ordinary
@@ -445,6 +446,7 @@ decouplings, on `D` with some of the entries of its closed matrix added. -/
 def relativeDecouple (z : Fin n) (owner : Fin n → ι) (W : Set (Fin n))
     [DecidablePred (· ∈ W)] (pick : Fin n → Fin n → G) (D : Fin n → Fin n → WithTop G) :
     Option (Fin n → Fin n → WithTop G) :=
+  if z ∈ W then none else
   match close D (List.finRange n) with
   | .inl _ => none
   | .inr E => (decouple z (ownerOutside owner W) pick (dropPoints W E)).map (dropPoints W)
@@ -456,9 +458,10 @@ private theorem isLocalPair_ownerOutside {i j : Fin n} (hi : i ∉ W) (hj : j �
 
 /-- **The program is sound** ([Hunsberger2003], Theorem 16, p. 904): its output is a relative
 decoupling, whatever the choices `pick`. -/
-theorem isRelativeDecoupling_of_relativeDecouple_eq_some (hz : z ∉ W)
+theorem isRelativeDecoupling_of_relativeDecouple_eq_some
     (h : relativeDecouple z owner W pick D = some C) : IsRelativeDecoupling z owner W D C := by
-  rw [relativeDecouple] at h
+  have hz : z ∉ W := fun hz => by simp [relativeDecouple, hz] at h
+  rw [relativeDecouple, ite_eq_right hz] at h
   cases hE : close D (List.finRange n) with
   | inl k => simp [hE] at h
   | inr E =>
@@ -474,12 +477,14 @@ theorem isRelativeDecoupling_of_relativeDecouple_eq_some (hz : z ∉ W)
         (S := Wᶜ) (t := t) fun i hi j hj _ => isFeasiblePotential_dropPoints_iff.mp ht i hi j hj
       exact ⟨u, hu, hut.trans hts⟩
 
-/-- **The program is complete**: it has an output exactly when the network has a schedule, and so
-(`exists_isRelativeDecoupling_iff`) if `z ∉ W` exactly when it has a relative decoupling. -/
+/-- **The program is complete**: if `z ∉ W`, it has an output exactly when the network has a
+schedule, and so (`exists_isRelativeDecoupling_iff`) when it has a relative decoupling. -/
 theorem isSome_relativeDecouple_iff :
     (relativeDecouple z owner W pick D).isSome ↔
-      ∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s := by
-  rw [relativeDecouple]
+      z ∉ W ∧ ∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s := by
+  by_cases hz : z ∈ W
+  · simp [relativeDecouple, hz]
+  rw [relativeDecouple, ite_eq_right hz, and_iff_right hz]
   cases hE : close D (List.finRange n) with
   | inl k => simp [exists_isFeasiblePotential_iff_close_eq_inr List.mem_finRange, hE]
   | inr E =>
@@ -492,7 +497,7 @@ theorem isSome_relativeDecouple_iff :
 
 /-- **Every relative decoupling is within an output**: for each one there are choices for which the
 output allows all its schedules. This is not in the source. -/
-theorem IsRelativeDecoupling.exists_relativeDecouple_eq_some
+theorem IsRelativeDecoupling.exists_relativeDecouple_eq_some (hz : z ∉ W)
     (h : IsRelativeDecoupling z owner W D C) :
     ∃ pick C₁, relativeDecouple z owner W pick D = some C₁ ∧
       ∀ s, (distanceGraph C).IsFeasiblePotential (fun _ => True) s →
@@ -506,7 +511,7 @@ theorem IsRelativeDecoupling.exists_relativeDecouple_eq_some
       obtain ⟨hi, hj, hl⟩ := h.isLocalPair i j hij
       exact (isLocalPair_ownerOutside hi hj).mpr hl, h₁.consistent, h₁.isFeasiblePotential⟩
   obtain ⟨pick, C₁, hC₁, hle⟩ := h₂.exists_decouple_eq_some
-  exact ⟨pick, dropPoints W C₁, by simp [relativeDecouple, hE, hC₁], fun s hs =>
+  exact ⟨pick, dropPoints W C₁, by simp [relativeDecouple, hz, hE, hC₁], fun s hs =>
     isFeasiblePotential_dropPoints_iff.mpr fun i _ j _ =>
       isFeasiblePotential_distanceGraph_iff.mp (hle s hs) i j⟩
 
@@ -533,7 +538,16 @@ private theorem relativeDecouple_through :
   decide +kernel
 
 private example : IsRelativeDecoupling 0 throughOwner {3} through throughDecoupled :=
-  isRelativeDecoupling_of_relativeDecouple_eq_some (by decide) relativeDecouple_through
+  isRelativeDecoupling_of_relativeDecouple_eq_some relativeDecouple_through
+
+/-! The reference time-point cannot be left out. If two agents own `1` and `2`, and `t 2 ≤ t 1`,
+then no constraint within one agent's part can enforce this without `0`. -/
+
+private def noReference : Fin 3 → Fin 3 → WithTop ℤ := ![![⊤, ⊤, ⊤], ![⊤, ⊤, 0], ![⊤, ⊤, ⊤]]
+
+private example : relativeDecouple 0 id {0} (fun _ _ => 0) noReference = none ∧
+    (relativeDecouple 0 id ∅ (fun _ _ => 0) noReference).isSome := by
+  decide +kernel
 
 /-! An ordinary decoupling with these choices, where a third agent owns `3`, fixes `t 3` at `2`. -/
 

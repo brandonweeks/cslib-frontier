@@ -302,7 +302,10 @@ register_result "hunsberger-relative-decoupling" where
       theorem := "Definition 13, Theorem 16 for a variant of the algorithm, and Theorem 18 with an \
         added assumption",
       locator := "Definitions 11 to 14 and Theorem 16, p. 904; Figure 11, Definition 17 and \
-        Theorem 18, p. 905; Section 6.4, p. 906" }
+        Theorem 18, p. 905; Section 6.4, p. 906" },
+    { paper := Hunsberger2002Thesis,
+      theorem := "Theorems 5.69 and 5.70",
+      locator := "Section 5.5.2, pp. 135-136" }
   ]
   theorems := [
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_distances,
@@ -320,8 +323,13 @@ register_result "hunsberger-relative-decoupling" where
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_tightenArc,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.exists_relativeDecouple_eq_some
   ]
-  review := .agentReviewed
-  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+  review := .externalAgentReviewed
+  reviewNote := "Source check by Codex, a non-author agent outside the authoring fleet, not a \
+    human review, 2026-12-23, at commit 1a6abca7b65c3273084fc31a3614f007271f42ee, recorded on \
+    #21742 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021229506). It \
+    read the paper and Sections 5.5.1 to 5.5.5 of the thesis. An earlier source check by a \
+    non-author agent of the authoring fleet: \
     Claude (Opus 5.6), 2026-12-23, at commit 576ee92d0e490649a717c24fb28c20e16f733537, \
     recorded on #21742 \
     (https://github.com/cslib-community/cslib-frontier/pull/21742#issuecomment-8021058617). \
