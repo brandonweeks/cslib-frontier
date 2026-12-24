@@ -16,6 +16,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.DispatchableForm
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.ExtremeDurations
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.InstantaneousReaction
 import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.MinimalDispatchability
+import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.Checker
 
 /-! # Dynamic controllability of simple temporal networks with uncertainty -/
 
@@ -204,6 +205,41 @@ register_result "morris-stnu-back-propagation" where
     morris-stnu-back-propagation-zero-durations for that case. The graph has no ordinary edges for \
     the bounds of a contingent link. The proof that a network accepted by the program has no such \
     loop is not that of Morris: it reads a certificate off the distances."
+
+register_result "morris-stnu-cubic-time" where
+  title := "Dynamic controllability of simple temporal networks with uncertainty is decided in \
+    cubic time on the word RAM (after Morris 2014)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := Morris2014,
+      theorem := "The O(N^3) running time of the algorithm of Figure 1, for integer bounds",
+      locator := "Section 4, the paragraph on complexity after Figure 1, with Theorem 3 for \
+        correctness; Section 2 for the definition and the bounds; Section 3 for the normal form" }
+  ]
+  theorems := [
+    Cslib.Algorithms.WordRAM.TemporalNetworks.decidesInTime_isDynamicallyControllable_real
+  ]
+  corollaries := [
+    Cslib.Algorithms.WordRAM.TemporalNetworks.decidesInTime_isDynamicallyControllable,
+    Cslib.Algorithms.WordRAM.TemporalNetworks.decidesInTime_isCausallyControllable,
+    Cslib.Algorithms.WordRAM.TemporalNetworks.inputAdmissible_encode
+  ]
+  scope := "A fixed word-RAM program that halts within 200 (n + 1)^3 instructions for n numbered \
+    time-points, at every word width that fits a bound linear in n^2 and in the largest \
+    absolute value of a bound of the network. The theorem is for instantaneous reaction, real \
+    times and durations, least durations from zero on and positive greatest ones. Morris also \
+    requires the least duration to be less than the greatest, while here they may be equal. \
+    The bounds of the network are integers of one word each, while Morris has real bounds and \
+    no machine model. The corollaries are for integer times: dynamic controllability for \
+    positive least durations, and causal strategies, which order the events within an instant \
+    and which Morris does not have, from zero on. The program differs from Figure 1 as \
+    described in morris-stnu-back-propagation: links are not brought into normal form, a \
+    time-point has one search for each upper-case edge into it and one for its negative \
+    ordinary edges, searches start from negative edges only, every time-point is searched \
+    from, and the graph has no ordinary edges for the bounds of a contingent link. In \
+    addition, a search that reaches an unfinished time-point is dropped and later run again, \
+    instead of waiting for a recursive call, and the nearest time-point is found by a scan and \
+    not with a Fibonacci heap. The remarks of Morris on sparse networks are not covered."
 
 register_result "morris-stnu-zero-durations" where
   title := "The theorem on instantaneous reaction holds for contingent links that can \
