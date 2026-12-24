@@ -60,7 +60,9 @@ register_result "gaussian-detection-error-probability" where
     differ is that of Lemma 20.14.1 for the pair compared. Further accepted deviation: countably \
     many messages in the lower bound for one message. After that the bounds for one message were \
     changed to ask only that the decoder never picks a message with a smaller score than one \
-    given message."
+    given message, and fable-reviewer-93 checked this at \
+    f5bc4ba534210817ac7f56c6b2b1618fabe5e603 on 2026-12-24. See \
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8046017456"
   scope := "For finitely many messages with positive finite prior weights, and vectors in a \
     finite-dimensional real inner product space, in Gaussian noise of standard deviation |σ| in \
     every direction, where σ ≠ 0 for the optimal decoder, σ is any real number for \
