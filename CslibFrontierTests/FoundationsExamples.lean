@@ -9,8 +9,8 @@ import CslibFrontier.Foundations.Data.Code.HintDecoding
 import CslibFrontier.Foundations.Data.Code.LowDegreeExtension
 import CslibFrontier.Foundations.Data.Rat.Approximation
 import CslibFrontier.Foundations.GroupTheory.Perm.Fin
-import CslibFrontier.Foundations.GroupTheory.Perm.Involution
 import CslibFrontier.Foundations.GroupTheory.Perm.FiveCycle
+import CslibFrontier.Foundations.GroupTheory.Perm.Involution
 import CslibFrontier.Foundations.GroupTheory.Perm.Last
 import CslibFrontier.Foundations.LinearAlgebra.Interpolation
 import CslibFrontier.Foundations.LinearAlgebra.KernelVector
@@ -178,6 +178,16 @@ example : #{σ : Perm (Fin 3) | ∀ u ∈ ({0, 2} : Finset (Fin 3)), σ u ≤ σ
   rw [show #({0, 2} : Finset (Fin 3)) = 2 by decide, Fintype.card_fin,
     show (3 : ℕ).factorial = 6 by rfl] at h
   convert Nat.eq_of_mul_eq_mul_left (by norm_num : 0 < 2) (h.trans (by norm_num : 6 = 2 * 3))
+
+/-- Three fixed-point-free involutions of four letters, `(2 · 2 − 1)!! = 3`. -/
+example : ({g | g.cycleType = Multiset.replicate 2 2} : Finset (Perm (Fin 4))).card = 3 := by
+  rw [card_cycleType_replicate_two (k := 2) (by simp)]
+  rfl
+
+/-- Rejewski: the product of the fixed-point-free involutions `(0 1)(2 3)` and `(0 2)(1 3)` of
+four letters has its two cycles of length two as a pair. -/
+example : Even ((swap (0 : Fin 4) 1 * swap 2 3 * (swap 0 2 * swap 1 3)).cycleType.count 2) :=
+  even_count_cycleType (by decide) (by decide) (by decide) (by decide) 2
 
 end Perm
 
@@ -437,21 +447,5 @@ end ApproximateCounting
 -- Negative lower bound `(a, b) = (-1, 1)` in `ℚ` requires only `0 < b` (`p = 0, q = 1`).
 example : ∃ p q : ℕ, 0 < q ∧ (-1 : ℚ) < (p : ℚ) / q ∧ (p : ℚ) / q < 1 :=
   exists_nat_div_nat_btwn (a := (-1 : ℚ)) (b := (1 : ℚ)) (by norm_num) (by norm_num)
-
-section Involution
-
-open Equiv Cslib.ForMathlib.Equiv.Perm
-
-/-- Three fixed-point-free involutions of four letters, `(2 · 2 − 1)!! = 3`. -/
-example : ({g | g.cycleType = Multiset.replicate 2 2} : Finset (Perm (Fin 4))).card = 3 := by
-  rw [card_cycleType_replicate_two (k := 2) (by simp)]
-  rfl
-
-/-- Rejewski: with two reflectors of 26 letters, a cycle of length 13 has a partner. -/
-example (σ τ : Perm (Fin 26)) (hσ : σ * σ = 1) (hτ : τ * τ = 1) (hσ₀ : ∀ x, σ x ≠ x)
-    (hτ₀ : ∀ x, τ x ≠ x) : Even ((σ * τ).cycleType.count 13) :=
-  even_count_cycleType hσ hτ hσ₀ hτ₀ 13
-
-end Involution
 
 end CslibFrontierTests.FoundationsExamples
