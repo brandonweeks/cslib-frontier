@@ -33,7 +33,16 @@ register_result "sampling-theorem" where
   corollaries := [
     Cslib.SamplingTheorem.integral_norm_sub_sum_sq
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-73 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the statements at \
+    b23654d52bdabf05ae95835d20835cff6eefd504 on 2026-12-23 against Lapidoth, A Foundation in \
+    Digital Communication, 2nd ed., printed pp. 152, 155-156 and 164 (Section 8.4 and Exercise \
+    8.12), pp. 80-84 (Definition 6.4.1 and Proposition 6.4.5) and p. 61 (the definition of sinc). \
+    Accepted deviations: unconditional sums, the band condition at almost every frequency and \
+    with 1/(2T), the sign of the summation index, a square-integrable spectrum in the pointwise \
+    theorem, and signals described by (8.18)-(8.20), whose equivalence with Definition 6.4.1 is \
+    not proved. The corollary was reviewed as an original statement, without a source."
   scope := "The signal x is the inverse Fourier transform of a square-integrable complex \
     spectrum that vanishes at almost every frequency above 1/(2T), where T > 0 is the sampling \
     period; this is the source's description (8.18)-(8.20) of a signal of finite energy \
