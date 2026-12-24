@@ -51,7 +51,13 @@ register_result "gaussian-detection-error-probability" where
     against the copy hosted by the author \
     (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), whose \
     printed pages are three higher in these sections: \
-    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546. PENDING"
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546. After \
+    the conditional bounds were split and their distinctness hypotheses weakened, \
+    fable-reviewer-93 rechecked le_gaussianObservation_error, gaussianObservation_error_le and \
+    le_bayesRisk_gaussianObservation at 7d74b739155cc7651fade5840cce3af0fe6c7ae3 on 2026-12-24, \
+    relying on its earlier reading of pp. 428-429 and 461-464: each hypothesis that two vectors \
+    differ is that of Lemma 20.14.1 for the pair compared. Further accepted deviation: countably \
+    many messages in the lower bound for one message."
   scope := "For finitely many messages with positive finite prior weights, and vectors in a \
     finite-dimensional real inner product space, in Gaussian noise of standard deviation |σ| in \
     every direction, where σ ≠ 0 for the optimal decoder, σ is any real number for \
