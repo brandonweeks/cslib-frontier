@@ -53,7 +53,7 @@ theorem gaussianObservation_apply (s : M → E) (σ : ℝ) (m : M) :
     gaussianObservation s σ m = (stdGaussian E).map fun z => s m + σ • z := by
   rfl
 
-instance [BorelSpace E] (s : M → E) (σ : ℝ) : IsMarkovKernel (gaussianObservation s σ) :=
+instance (s : M → E) (σ : ℝ) : IsMarkovKernel (gaussianObservation s σ) :=
   ⟨fun m => by
     rw [gaussianObservation_apply]
     infer_instance⟩
