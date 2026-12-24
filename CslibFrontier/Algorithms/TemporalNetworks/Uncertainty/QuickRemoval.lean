@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.EntryRemoval
 import CslibFrontier.Foundations.Algebra.Order.WithTop
-import Mathlib.Data.Fin.VecNotation
 
 /-!
 # A quicker test for removing entries from networks with uncertain durations

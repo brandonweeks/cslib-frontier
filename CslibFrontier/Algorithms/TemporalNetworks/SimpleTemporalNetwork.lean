@@ -282,23 +282,18 @@ theorem schedule_eq_zero_or_exists [Fintype V] (D : V → V → WithTop G) (j : 
 
 /-! ### What a round keeps -/
 
-/-- Every finite entry is the weight of some walk of `D₀`'s distance graph. -/
-private def Sound (D₀ D : V → V → WithTop G) : Prop :=
-  ∀ i j (w : G), D i j = w → ∃ arcs, (distanceGraph D₀).IsWalk (fun _ => True) i j arcs ∧
-    (distanceGraph D₀).walkWeight arcs = w
-
 /-- The triangle inequality through `k`. -/
 private def Through (D : V → V → WithTop G) (k : V) : Prop :=
   ∀ i j, D i j ≤ D i k + D k j
 
 omit [LinearOrder G] in
-private theorem sound_self (D : V → V → WithTop G) : Sound D D := by
+private theorem isRealizedByWalks_self (D : V → V → WithTop G) : IsRealizedByWalks D D := by
   intro i j w h
   refine ⟨[⟨(i, j), by simp [h]⟩], ⟨rfl, trivial, rfl⟩, ?_⟩
   simp [distanceGraph, ArcGraph.walkWeight, h]
 
-private theorem sound_relax {D₀ D : V → V → WithTop G} (h : Sound D₀ D) (k : V) :
-    Sound D₀ (relax D k) := by
+private theorem isRealizedByWalks_relax {D₀ D : V → V → WithTop G} (h : IsRealizedByWalks D₀ D)
+    (k : V) : IsRealizedByWalks D₀ (relax D k) := by
   intro i j w hw
   rcases min_choice (D i j) (D i k + D k j) with e | e
   · exact h i j w (by rw [← e]; exact hw)
@@ -347,11 +342,12 @@ private theorem through_relax_of {D : V → V → WithTop G} {k k' : V} (hk : 0 
 
 private theorem close_spec (D₀ : V → V → WithTop G) :
     ∀ (ks : List V) (D : V → V → WithTop G) (done : List V),
-      Sound D₀ D → (∀ i j, D i j ≤ D₀ i j) → (∀ k ∈ done, Through D k) →
+      IsRealizedByWalks D₀ D → (∀ i j, D i j ≤ D₀ i j) → (∀ k ∈ done, Through D k) →
         match close D ks with
         | .inl k => ∃ arcs, (distanceGraph D₀).IsWalk (fun _ => True) k k arcs ∧
             (distanceGraph D₀).walkWeight arcs < 0
-        | .inr D' => (∀ i j, D' i j ≤ D₀ i j) ∧ (∀ k ∈ done ++ ks, Through D' k) ∧ Sound D₀ D'
+        | .inr D' => (∀ i j, D' i j ≤ D₀ i j) ∧ (∀ k ∈ done ++ ks, Through D' k) ∧
+            IsRealizedByWalks D₀ D'
   | [], D, done, hs, hle, hdone => by simpa [close, closeWith] using ⟨hle, hdone, hs⟩
   | k :: ks, D, done, hs, hle, hdone => by
     by_cases hneg : D k k < 0
@@ -362,7 +358,8 @@ private theorem close_spec (D₀ : V → V → WithTop G) :
       rw [← hw] at hneg
       exact_mod_cast hneg
     · have hk : 0 ≤ D k k := not_lt.mp hneg
-      have := close_spec D₀ ks (relax D k) (done ++ [k]) (sound_relax hs k)
+      have := close_spec D₀ ks (relax D k) (done ++ [k])
+        (isRealizedByWalks_relax hs k)
         (fun i j => (min_le_left _ _).trans (hle i j)) (by
           intro k' hk'
           rcases List.mem_append.mp hk' with hk' | hk'
@@ -380,14 +377,14 @@ theorem exists_isWalk_walkWeight_neg_of_close_eq_inl {D : V → V → WithTop G}
     (h : close D ks = .inl k) :
     ∃ arcs, (distanceGraph D).IsWalk (fun _ => True) k k arcs ∧
       (distanceGraph D).walkWeight arcs < 0 := by
-  have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
+  have := close_spec D ks D [] (isRealizedByWalks_self D) (fun _ _ => le_rfl) (by simp)
   rw [h] at this
   exact this
 
 /-- **A closed matrix** satisfies the triangle inequality through every pivot. -/
 theorem le_add_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
     (h : close D ks = .inr D') {k : V} (hk : k ∈ ks) (i j : V) : D' i j ≤ D' i k + D' k j := by
-  have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
+  have := close_spec D ks D [] (isRealizedByWalks_self D) (fun _ _ => le_rfl) (by simp)
   rw [h] at this
   exact this.2.1 k (by simpa using hk) i j
 
@@ -407,14 +404,14 @@ theorem exists_isWalk_walkWeight_eq_of_close_eq_inr {D D' : V → V → WithTop 
     (h : close D ks = .inr D') {i j : V} {w : G} (hw : D' i j = w) :
     ∃ arcs, (distanceGraph D).IsWalk (fun _ => True) i j arcs ∧
       (distanceGraph D).walkWeight arcs = w := by
-  have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
+  have := close_spec D ks D [] (isRealizedByWalks_self D) (fun _ _ => le_rfl) (by simp)
   rw [h] at this
   exact this.2.2 i j w hw
 
 /-- **A closed matrix** lies below the original. -/
 theorem le_of_close_eq_inr {D D' : V → V → WithTop G} {ks : List V}
     (h : close D ks = .inr D') (i j : V) : D' i j ≤ D i j := by
-  have := close_spec D ks D [] (sound_self D) (fun _ _ => le_rfl) (by simp)
+  have := close_spec D ks D [] (isRealizedByWalks_self D) (fun _ _ => le_rfl) (by simp)
   rw [h] at this
   exact this.1 i j
 

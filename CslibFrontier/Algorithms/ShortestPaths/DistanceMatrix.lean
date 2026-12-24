@@ -27,6 +27,8 @@ in `CslibFrontier.Algorithms.ShortestPaths.Semiring`.
 * `Cslib.Algorithms.ShortestPaths.distanceGraph`: the arc graph of a matrix.
 * `Cslib.Algorithms.ShortestPaths.IsDistanceMatrix`: `0` on the diagonal, and the triangle
   inequality.
+* `Cslib.Algorithms.ShortestPaths.IsRealizedByWalks`: every finite entry of `d` is the weight of a
+  walk in the graph of `D`.
 * `Cslib.Algorithms.ShortestPaths.IsShortestDistanceMatrix`: `d` holds the shortest distances of
   `D`.
 * `Cslib.Algorithms.ShortestPaths.zeroDiag`: a matrix with its diagonal set to `0`.
@@ -106,12 +108,16 @@ structure IsDistanceMatrix (d : V → V → WithTop G) : Prop where
   self : ∀ i, d i i = 0
   tri : ∀ i j k, d i j ≤ d i k + d k j
 
+/-- Every finite entry of `d` is the weight of some walk in the graph of `D`. -/
+@[expose] def IsRealizedByWalks (D d : V → V → WithTop G) : Prop :=
+  ∀ i j (w : G), d i j = w → ∃ p, (distanceGraph D).IsWalk (fun _ => True) i j p ∧
+    (distanceGraph D).walkWeight p = w
+
 /-- `d` holds the shortest distances of `D`, with `0` on the diagonal: it is a distance matrix, and
 its finite entries are the weights of shortest walks. -/
 structure IsShortestDistanceMatrix (D d : V → V → WithTop G) : Prop extends IsDistanceMatrix d where
   le : ∀ i j, d i j ≤ D i j
-  walk : ∀ i j (w : G), d i j = w → ∃ p, (distanceGraph D).IsWalk (fun _ => True) i j p ∧
-    (distanceGraph D).walkWeight p = w
+  walk : IsRealizedByWalks D d
 
 /-- Distances read backwards are distances. -/
 theorem IsDistanceMatrix.flip (hd : IsDistanceMatrix d) : IsDistanceMatrix fun i j => d j i :=
