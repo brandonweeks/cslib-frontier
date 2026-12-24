@@ -34,17 +34,18 @@ register_result "binary-berlekamp-massey" where
     Cslib.Code.BerlekampMasseyBCHForney.binaryBerlekampMasseyRun_eq_locator
   ]
   review := .agentReviewed
-  reviewNote := "Independent non-author agent fable-reviewer-69 (Claude Fable 5.2, authoring \
+  reviewNote := "Independent non-author agent fable-reviewer-70 (Claude Fable 5.2, authoring \
     fleet, not human review) checked the three statements at \
-    472384a435566949362efb302544a95a6f1e5e47 on 2026-12-23. Since then only the hypothesis on \
-    the syndromes in the corollary has changed: it no longer includes the last one. Read, as \
-    page images: Berlekamp, Algebraic Coding Theory, McGraw-Hill 1968, p. 184 (Algorithm 7.4) \
-    and pp. 192-194 (Lemma 7.61, Theorems 7.62 and 7.63, Algorithm 7.64); Blahut, Algebraic \
-    Codes for Data Transmission, CUP 2003, pp. 191-193 (Theorem 7.3.1 and its proof, Table 7.1, \
-    the combined iteration). Library step m, counted from zero, is Berlekamp's step m and \
-    Blahut's iteration m + 1. fable-reviewer-68 (same model, separate context) made the same \
-    check on an earlier version. Not checked: a formal equivalence with Algorithm 7.64 or with \
-    Blahut's combined iteration as printed."
+    c1a873f5a6c2b91aef5f4a95b9dbac322b5c65d5 on 2026-12-23, and that they are unchanged at \
+    4247d057462ddb65ba694880a113232aec4d257a. Read, as page images: Berlekamp, Algebraic Coding \
+    Theory, McGraw-Hill 1968, p. 184 (Algorithm 7.4) and pp. 192-194 (Lemma 7.61, Theorems 7.62 \
+    and 7.63, Algorithm 7.64); Blahut, Algebraic Codes for Data Transmission, CUP 2003, pp. \
+    185-186 (Algorithm 7.2.1) and pp. 191-193 (Theorem 7.3.1 and its proof, Table 7.1, the \
+    combined iteration). Library step m, counted from zero, is Berlekamp's step m and Blahut's \
+    iteration m + 1. fable-reviewer-68 and fable-reviewer-69 (same model, separate contexts) \
+    made the same check on earlier versions. Not checked: a formal equivalence with Algorithm \
+    7.64 or with Blahut's combined iteration as printed. See \
+    https://github.com/cslib-community/cslib-frontier/pull/21666#issuecomment-8017041281"
   scope := "For a sequence S_1, S_2, ... over a field of characteristic 2 with S_2j = S_j^2 for \
     the terms read, every step of the Berlekamp-Massey algorithm whose newest term is some S_2j \
     has discrepancy zero, so k steps of the algorithm that skips them give the state of the \
