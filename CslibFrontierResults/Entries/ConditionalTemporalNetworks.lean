@@ -206,7 +206,9 @@ register_result "cairo-rizzi-cstn-pspace-hard" where
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
     Claude (Opus 5.6). It read Sections I-III of the arXiv version, confirmed the remark \
-    on Lemma 3, and did not build the code."
+    on Lemma 3, and did not build the code. The check was made by another such agent on \
+    2026-12-24 at commit 3f0c46acca5f45719a0c919bd17525cac7271d1a, recorded on #22121 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22121#issuecomment-8047064701)."
   scope := "Hardness only. That the problem with discrete bounds is in PSPACE (Theorem 2 of the \
     source) is not proved here. The first theorem is for the definition of the source, \
     in which an observation can only be used later. The corollary is for the definition \
