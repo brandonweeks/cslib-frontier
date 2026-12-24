@@ -8,8 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.TemporalNetworks.Decoupling
-import Mathlib.Algebra.Order.Group.Int
-import Mathlib.Data.Fin.VecNotation
+-- The order on `ℤ` in the examples is found by instance search only.
+import Mathlib.Algebra.Order.Group.Int -- shake: keep
 import Mathlib.Tactic.FinCases
 
 /-!

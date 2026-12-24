@@ -11,8 +11,8 @@ public import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
 public import CslibFrontier.Algorithms.TemporalNetworks.Store
 public import Mathlib.Data.List.FinRange
 public import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Algebra.Order.Group.Int
-import Mathlib.Data.Fin.VecNotation
+-- The order on `ℤ` in the examples is found by instance search only.
+import Mathlib.Algebra.Order.Group.Int -- shake: keep
 import Mathlib.Tactic.Abel
 
 /-!
