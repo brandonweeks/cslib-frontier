@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Probability.BayesDecision
+public import CslibFrontier.Foundations.Probability.Gaussian.Observation
 public import CslibFrontier.Init
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -38,7 +39,6 @@ These terms depend on the prior too, and have the form above if the two messages
 
 ## Main definitions
 
-* `Cslib.Probability.gaussianObservation`: the observation of a vector in Gaussian noise.
 * `Cslib.Probability.gaussianScore`: the score of a message for an observation.
 
 ## Main results
@@ -178,20 +178,6 @@ section Vector
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {s : M → E} {σ : ℝ} {π : Measure M}
-
-/-- The observation of the vector `s m` in Gaussian noise. The noise has independent components of
-standard deviation `|σ|` in every orthonormal basis. -/
-@[expose] noncomputable def gaussianObservation [Countable M] (s : M → E) (σ : ℝ) : Kernel M E :=
-  Kernel.ofFunOfCountable fun m => (stdGaussian E).map fun z => s m + σ • z
-
-omit [BorelSpace E] in
-private theorem gaussianObservation_apply [Countable M] (s : M → E) (σ : ℝ) (m : M) :
-    gaussianObservation s σ m = (stdGaussian E).map fun z => s m + σ • z := rfl
-
-instance [Countable M] : IsMarkovKernel (gaussianObservation s σ) :=
-  ⟨fun m => by
-    rw [gaussianObservation_apply]
-    infer_instance⟩
 
 /-- The score of the message `m` for the observation `y`: the logarithm of its prior probability,
 minus the squared distance between `y` and `s m` over twice the variance of the noise. A message
@@ -425,6 +411,35 @@ theorem bayesRisk_gaussianObservation_bool {s : Bool → E} {π : Measure Bool}
   · rw [Fintype.sum_bool]
     simp only [Bool.not_true, Bool.not_false, hπ, sub_self, e, norm_sub_rev (s false)]
     ring
+
+/-- The bounds are attained and not trivial. For the equally likely real signals `0` and `2` in
+noise of standard deviation one, both bounds for a sent `0` and the smallest error probability are
+`Φ (-1)`, which is strictly between `0` and `1 / 2`. -/
+private example :
+    ∃ (s : Bool → ℝ) (π : Measure Bool) (g : ℝ → Bool), s false = 0 ∧ s true = 2 ∧
+      (∀ b, π.real {b} = 1 / 2) ∧
+      (∀ y k, gaussianScore π s 1 k y ≤ gaussianScore π s 1 (g y) y) ∧
+      (gaussianObservation s 1 false).real {y | g y ≠ false} = Φ (-1) ∧
+      (bayesRisk errorLoss (gaussianObservation s 1) π).toReal = Φ (-1) ∧
+      0 < Φ (-1) ∧ Φ (-1) < 1 / 2 := by
+  let s : Bool → ℝ := fun b => if b then 2 else 0
+  let π : Measure Bool := (2⁻¹ : ℝ≥0∞) • Measure.count
+  have hπ (b : Bool) : π.real {b} = 1 / 2 := by simp [π, measureReal_def]
+  have hex (y : ℝ) := Finite.exists_max fun b => gaussianScore π s 1 b y
+  choose g hg using hex
+  have hs : s true ≠ s false := by simp [s]
+  have h₁ := le_gaussianObservation_error one_pos (fun y => hg y true) hs
+  have h₂ := gaussianObservation_error_le one_pos (m := false) (fun y => hg y false)
+    (by simpa using hs)
+  have h₃ := bayesRisk_gaussianObservation_bool (s := s) hπ one_pos
+  have hd : ‖s true - s false‖ = 2 := by simp [s]
+  rw [show (Finset.univ.erase false : Finset Bool) = {true} from rfl, Finset.sum_singleton] at h₂
+  rw [hd, hπ, hπ, sub_self, zero_div, show (0 - 2 / 1 / 2 : ℝ) = -1 by norm_num] at h₁ h₂
+  rw [hd, show (-(2 / (2 * 1)) : ℝ) = -1 by norm_num] at h₃
+  have hlt := strictMono_cdf_gaussianReal 0 one_ne_zero (neg_one_lt_zero (R := ℝ))
+  rw [cdf_gaussianReal_zero_zero one_ne_zero] at hlt
+  exact ⟨s, π, g, rfl, rfl, hπ, hg, le_antisymm h₂ h₁, h₃,
+    cdf_pos (gaussianReal_absolutelyContinuous' 0 one_ne_zero) _, by simpa using hlt⟩
 
 end Vector
 
