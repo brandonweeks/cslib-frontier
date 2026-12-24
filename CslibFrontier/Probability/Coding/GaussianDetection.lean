@@ -14,7 +14,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Foundations.Probability.Gaussian.CDF
 import CslibFrontier.Foundations.Probability.Gaussian.Multivariate
 import CslibFrontier.Foundations.Probability.Gaussian.Standard
-import Mathlib.Probability.Decision.Risk.Basic
 import Mathlib.Probability.HasLaw
 
 /-!
@@ -33,8 +32,9 @@ probabilities, which can be larger than one.
 The bounds use the standard normal distribution function `Φ`. The source uses the Gaussian tail
 probability `Q x = 1 - Φ x`, which is `Φ (-x)`. For two messages that are equally likely and whose
 vectors are at distance `d` in noise of standard deviation `σ`, the error probability is
-`Φ (-d / (2 σ))`. For more messages, each pair gives a lower bound of this form, and the sum over
-the pairs is an upper bound.
+`Φ (-d / (2 σ))`. For more messages, every other message gives a lower bound for the error
+probability of the message that was sent, and the sum over the other messages is an upper bound.
+These terms depend on the prior too, and have the form above if the two messages are equally likely.
 
 ## Main definitions
 
@@ -46,6 +46,9 @@ the pairs is an upper bound.
 * `Cslib.Probability.isBayesEstimator_gaussianObservation`,
   `Cslib.Probability.isBayesEstimator_of_norm_sub_le`: the best decoders in Gaussian noise, for any
   prior probabilities and for equally likely messages.
+* `Cslib.Probability.le_gaussianObservation_error`,
+  `Cslib.Probability.gaussianObservation_error_le`: a lower bound and the union bound for the error
+  probability of one message.
 * `Cslib.Probability.bayesRisk_gaussianObservation_le`,
   `Cslib.Probability.le_bayesRisk_gaussianObservation`: the union bound and a lower bound for the
   smallest error probability.
@@ -130,37 +133,42 @@ private theorem gaussianReal_real_Ici {δ : ℝ} (hδ : 0 < δ) (a : ℝ) :
   exact ⟨h, by rw [← h]; exact measureReal_congr Ioi_ae_eq_Ici⟩
 
 omit [MeasurableSpace M] [MeasurableSingletonClass M] in
-/-- **Error bounds for a decoder that compares scores.** Let the message be `m`, and let the decoder
-pick a message with the largest score `Z`. For every other message `k` let the difference
-`Z k - Z m` have the normal law of mean `a k - (δ k)² / 2` and variance `(δ k)²`. Then every other
-message gives a lower bound for the error probability, and their sum is an upper bound. -/
-private theorem measureReal_error_bounds [Fintype M] [DecidableEq M] {P : Measure Ω}
-    [IsProbabilityMeasure P]
-    {Z : M → Ω → ℝ} {g : Ω → M} (hg : ∀ ω k, Z k ω ≤ Z (g ω) ω) {m : M} {a δ : M → ℝ}
-    (hδ : ∀ k ≠ m, 0 < δ k)
+/-- **A lower bound for a decoder that compares scores.** Let the message be `m`, and let the
+decoder pick a message with the largest score `Z`. For another message `k` let the difference
+`Z k - Z m` have the normal law of mean `a - δ² / 2` and variance `δ²`. This gives a lower bound for
+the error probability. -/
+private theorem le_measureReal_error {P : Measure Ω} [IsProbabilityMeasure P] {Z : M → Ω → ℝ}
+    {g : Ω → M} (hg : ∀ ω k, Z k ω ≤ Z (g ω) ω) {k m : M} {a δ : ℝ} (hδ : 0 < δ)
+    (hZ : HasLaw (fun ω => Z k ω - Z m ω) (gaussianReal (a - δ ^ 2 / 2) (δ ^ 2).toNNReal) P) :
+    Φ (a / δ - δ / 2) ≤ P.real {ω | g ω ≠ m} := by
+  rw [← (gaussianReal_real_Ici hδ a).2, ← hZ.map_eq,
+    map_measureReal_apply_of_aemeasurable hZ.aemeasurable measurableSet_Ioi]
+  refine measureReal_mono fun ω hω h => ?_
+  have := hg ω k
+  rw [h] at this
+  exact absurd (mem_Ioi.1 hω) (by simpa using this)
+
+omit [MeasurableSpace M] [MeasurableSingletonClass M] in
+/-- **The union bound for a decoder that compares scores.** If the differences `Z k - Z m` have
+normal laws as in `le_measureReal_error` for every other message `k`, then the sum of the terms is
+an upper bound for the error probability. -/
+private theorem measureReal_error_le [Fintype M] [DecidableEq M] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Z : M → Ω → ℝ} {g : Ω → M} (hg : ∀ ω k, Z k ω ≤ Z (g ω) ω) {m : M}
+    {a δ : M → ℝ} (hδ : ∀ k ≠ m, 0 < δ k)
     (hZ : ∀ k ≠ m, HasLaw (fun ω => Z k ω - Z m ω)
       (gaussianReal (a k - δ k ^ 2 / 2) (δ k ^ 2).toNNReal) P) :
-    (∀ k ≠ m, Φ (a k / δ k - δ k / 2) ≤ P.real {ω | g ω ≠ m}) ∧
-      P.real {ω | g ω ≠ m} ≤ ∑ k ∈ Finset.univ.erase m, Φ (a k / δ k - δ k / 2) := by
-  constructor
-  · intro k hk
-    rw [← (gaussianReal_real_Ici (hδ k hk) (a k)).2, ← (hZ k hk).map_eq,
-      map_measureReal_apply_of_aemeasurable (hZ k hk).aemeasurable measurableSet_Ioi]
-    refine measureReal_mono fun ω hω h => ?_
-    have := hg ω k
-    rw [h] at this
-    exact absurd (mem_Ioi.1 hω) (by simpa using this)
-  · have hsub : {ω | g ω ≠ m} ⊆ ⋃ k ∈ Finset.univ.erase m, {ω | 0 ≤ Z k ω - Z m ω} := by
-      intro ω hω
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_iUnion, exists_prop]
-      exact ⟨g ω, hω, sub_nonneg.2 (hg ω m)⟩
-    refine (measureReal_mono hsub (measure_ne_top _ _)).trans
-      ((measureReal_biUnion_finset_le _ _).trans_eq ?_)
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk := Finset.ne_of_mem_erase hk
-    rw [← (gaussianReal_real_Ici (hδ k hk) (a k)).1, ← (hZ k hk).map_eq,
-      map_measureReal_apply_of_aemeasurable (hZ k hk).aemeasurable measurableSet_Ici]
-    rfl
+    P.real {ω | g ω ≠ m} ≤ ∑ k ∈ Finset.univ.erase m, Φ (a k / δ k - δ k / 2) := by
+  have hsub : {ω | g ω ≠ m} ⊆ ⋃ k ∈ Finset.univ.erase m, {ω | 0 ≤ Z k ω - Z m ω} := by
+    intro ω hω
+    simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_iUnion, exists_prop]
+    exact ⟨g ω, hω, sub_nonneg.2 (hg ω m)⟩
+  refine (measureReal_mono hsub (measure_ne_top _ _)).trans
+    ((measureReal_biUnion_finset_le _ _).trans_eq ?_)
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk := Finset.ne_of_mem_erase hk
+  rw [← (gaussianReal_real_Ici (hδ k hk) (a k)).1, ← (hZ k hk).map_eq,
+    map_measureReal_apply_of_aemeasurable (hZ k hk).aemeasurable measurableSet_Ici]
+  rfl
 
 /-! ### Vectors in Gaussian noise -/
 
@@ -196,28 +204,19 @@ private theorem gaussianObservation_eq_withDensity [Finite M] (hσ : 0 < σ) (m 
       ENNReal.ofReal (Real.exp (-(‖y - s m‖ ^ 2 / (2 * σ ^ 2))) *
         ((σ * √(2 * Real.pi)) ^ Module.finrank ℝ E)⁻¹) := by
   have hc : 0 < σ * √(2 * Real.pi) := by positivity
-  have h₀ : (stdGaussian E).map (fun z => σ • z) = volume.withDensity fun x =>
-      ENNReal.ofReal (Real.exp (-(‖x‖ ^ 2 / (2 * σ ^ 2))) *
-        ((σ * √(2 * Real.pi)) ^ Module.finrank ℝ E)⁻¹) := by
-    have h := ProbabilityTheory.gaussianWeight_withDensity_eq_map_stdGaussian (E := E) _ hc
-    rw [mul_div_cancel_right₀ _ (by positivity)] at h
-    rw [← h]
-    congr 1 with x
-    rw [gaussianWeight, mul_pow, Real.sq_sqrt (by positivity), div_eq_mul_inv (Real.exp _)]
-    congr 3
-    field_simp
-  have h₁ : (fun z => s m + σ • z) = (fun x => s m + x) ∘ fun z : E => σ • z := rfl
-  rw [gaussianObservation_apply, h₁, ← Measure.map_map (by fun_prop) (by fun_prop), h₀]
-  ext A hA
-  have hA' : MeasurableSet ((fun x => s m + x) ⁻¹' A) := measurable_const_add _ hA
-  rw [Measure.map_apply (by fun_prop) hA, withDensity_apply _ hA', withDensity_apply _ hA,
-    ← lintegral_indicator hA', ← lintegral_indicator hA]
-  refine Eq.trans (lintegral_congr fun x => ?_) (lintegral_add_left_eq_self _ (s m))
-  by_cases hx : s m + x ∈ A
-  · rw [indicator_of_mem hx, indicator_of_mem (show x ∈ _ ⁻¹' A from hx), add_sub_cancel_left]
-  · rw [indicator_of_notMem hx, indicator_of_notMem (show x ∉ _ ⁻¹' A from hx)]
+  have h := ProbabilityTheory.gaussianWeight_withDensity_eq_map_stdGaussian (E := E) _ hc
+  rw [mul_div_cancel_right₀ _ (by positivity)] at h
+  have h₁ : (fun z => s m + σ • z) = (fun x => x + s m) ∘ fun z : E => σ • z := by
+    ext z
+    exact add_comm _ _
+  rw [gaussianObservation_apply, h₁, ← Measure.map_map (by fun_prop) (by fun_prop), ← h,
+    ProbabilityTheory.map_add_gaussianWeight_withDensity]
+  congr 1 with y
+  rw [gaussianWeight, mul_pow, Real.sq_sqrt (by positivity), div_eq_mul_inv (Real.exp _)]
+  congr 3
+  field_simp
 
-private theorem hasLaw_score_sub [Finite M] (hσ : 0 < σ) {k m : M} :
+private theorem hasLaw_score_sub [Countable M] (hσ : 0 < σ) {k m : M} :
     HasLaw (fun y => gaussianScore π s σ k y - gaussianScore π s σ m y)
       (gaussianReal (Real.log (π.real {k}) - Real.log (π.real {m}) - (‖s k - s m‖ / σ) ^ 2 / 2)
         ((‖s k - s m‖ / σ) ^ 2).toNNReal) (gaussianObservation s σ m) := by
@@ -317,22 +316,31 @@ theorem isBayesEstimator_of_norm_sub_le [Finite M] (hπ : ∀ m k, π {m} = π {
     gcongr
     exact h y m
 
-/-- **Error bounds in Gaussian noise.** For the decoder that picks a message with the largest score,
-let `δ` be the distance between the vectors of two messages over the standard deviation of the
-noise. If `m` was sent, then `Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the error
-probability for every other message `k`, and the sum over `k` is an upper bound. The decoder need
-not be measurable; the probability is then an outer measure. A message whose prior weight is zero or
-infinite has the logarithm `0` in the scores and in the bounds, because `Measure.real` is then zero
-and `Real.log 0 = 0`. -/
-theorem gaussianObservation_error_bounds [Fintype M] [DecidableEq M]
-    (hσ : 0 < σ) {g : E → M} (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y)
-    {m : M} (hs : ∀ k ≠ m, s k ≠ s m) :
-    (∀ k ≠ m, Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
-        ‖s k - s m‖ / σ / 2) ≤ (gaussianObservation s σ m).real {y | g y ≠ m}) ∧
-      (gaussianObservation s σ m).real {y | g y ≠ m} ≤ ∑ k ∈ Finset.univ.erase m,
-        Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
-          ‖s k - s m‖ / σ / 2) :=
-  measureReal_error_bounds (Z := gaussianScore π s σ) h
+/-- **A lower bound in Gaussian noise.** For the decoder that picks a message with the largest
+score, let `δ` be the distance between the vectors of two messages over the standard deviation of
+the noise. If `m` was sent, then `Φ ((log π k - log π m) / δ - δ / 2)` is a lower bound for the
+error probability, for every message `k` with another vector. The decoder need not be measurable;
+the probability is then an outer measure. A message whose prior weight is zero or infinite has the
+logarithm `0` in the scores and in the bound, because `Measure.real` is then zero and
+`Real.log 0 = 0`. -/
+theorem le_gaussianObservation_error [Countable M] (hσ : 0 < σ) {g : E → M}
+    (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y) {k m : M}
+    (hs : s k ≠ s m) :
+    Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
+      ‖s k - s m‖ / σ / 2) ≤ (gaussianObservation s σ m).real {y | g y ≠ m} :=
+  le_measureReal_error (Z := gaussianScore π s σ) h
+    (div_pos (norm_pos_iff.2 (sub_ne_zero.2 hs)) hσ) (hasLaw_score_sub hσ)
+
+/-- **The union bound in Gaussian noise.** If `m` was sent, then the sum over the other messages of
+the terms in `le_gaussianObservation_error` is an upper bound for the error probability. The same
+conventions apply. -/
+theorem gaussianObservation_error_le [Fintype M] [DecidableEq M] (hσ : 0 < σ) {g : E → M}
+    (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y) {m : M}
+    (hs : ∀ k ≠ m, s k ≠ s m) :
+    (gaussianObservation s σ m).real {y | g y ≠ m} ≤ ∑ k ∈ Finset.univ.erase m,
+      Φ ((Real.log (π.real {k}) - Real.log (π.real {m})) / (‖s k - s m‖ / σ) -
+        ‖s k - s m‖ / σ / 2) :=
+  measureReal_error_le (Z := gaussianScore π s σ) h
     (fun k hk => div_pos (norm_pos_iff.2 (sub_ne_zero.2 (hs k hk))) hσ)
     fun _ _ => hasLaw_score_sub hσ
 
@@ -363,14 +371,14 @@ theorem bayesRisk_gaussianObservation_le [Fintype M] [DecidableEq M]
   obtain ⟨g, -, h, he⟩ := exists_bayesRisk_eq (s := s) hπ hσ
   rw [he]
   gcongr with m
-  exact (gaussianObservation_error_bounds hσ h fun _ hk => hs.ne hk).2
+  exact gaussianObservation_error_le hσ h fun _ hk => hs.ne hk
 
 /-- **A lower bound for the smallest error probability** in Gaussian noise. It compares every
-message `m` with one other message `r m`. The best choice is the one with the largest term. For
-prior weights that do not sum to one, both sides are weighted sums of error probabilities. -/
+message `m` with one message `r m` that has another vector. The best choice is the one with the
+largest term. For prior weights that do not sum to one, both sides are weighted sums of error
+probabilities. -/
 theorem le_bayesRisk_gaussianObservation [Fintype M]
-    (hπ : ∀ m, 0 < π.real {m}) (hs : Function.Injective s) (hσ : 0 < σ) {r : M → M}
-    (hr : ∀ m, r m ≠ m) :
+    (hπ : ∀ m, 0 < π.real {m}) (hσ : 0 < σ) {r : M → M} (hs : ∀ m, s (r m) ≠ s m) :
     ∑ m, π.real {m} * Φ ((Real.log (π.real {r m}) - Real.log (π.real {m})) /
         (‖s (r m) - s m‖ / σ) - ‖s (r m) - s m‖ / σ / 2) ≤
       (bayesRisk errorLoss (gaussianObservation s σ) π).toReal := by
@@ -380,7 +388,7 @@ theorem le_bayesRisk_gaussianObservation [Fintype M]
   obtain ⟨g, -, h, he⟩ := exists_bayesRisk_eq (s := s) hπ hσ
   rw [he]
   gcongr with m
-  exact (gaussianObservation_error_bounds hσ h fun _ hk => hs.ne hk).1 _ (hr m)
+  exact le_gaussianObservation_error hσ h (hs m)
 
 /-- **Two equally likely messages.** The smallest error probability is `Φ (-d / (2 σ))`, where `d`
 is the distance between the two vectors. -/
@@ -404,7 +412,8 @@ theorem bayesRisk_gaussianObservation_bool {s : Bool → E} {π : Measure Bool}
   have e (x : ℝ) : 0 / (x / σ) - x / σ / 2 = -(x / (2 * σ)) := by
     rw [zero_div, zero_sub, div_div, mul_comm σ]
   refine le_antisymm ((bayesRisk_gaussianObservation_le hπ' hs' hσ).trans_eq ?_)
-    (le_of_eq_of_le ?_ (le_bayesRisk_gaussianObservation hπ' hs' hσ (r := not) (by decide)))
+    (le_of_eq_of_le ?_
+      (le_bayesRisk_gaussianObservation hπ' hσ (r := not) fun b => hs'.ne (by simp)))
   · rw [Fintype.sum_bool, show (Finset.univ.erase true : Finset Bool) = {false} from rfl,
       show (Finset.univ.erase false : Finset Bool) = {true} from rfl]
     simp only [Finset.sum_singleton, hπ, sub_self, e, norm_sub_rev (s false)]

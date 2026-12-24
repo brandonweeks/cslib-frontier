@@ -31,7 +31,8 @@ register_result "gaussian-detection-error-probability" where
   theorems := [
     Cslib.Probability.isBayesEstimator_gaussianObservation,
     Cslib.Probability.isBayesEstimator_of_norm_sub_le,
-    Cslib.Probability.gaussianObservation_error_bounds,
+    Cslib.Probability.le_gaussianObservation_error,
+    Cslib.Probability.gaussianObservation_error_le,
     Cslib.Probability.bayesRisk_gaussianObservation_le,
     Cslib.Probability.le_bayesRisk_gaussianObservation,
     Cslib.Probability.bayesRisk_gaussianObservation_bool
@@ -50,9 +51,7 @@ register_result "gaussian-detection-error-probability" where
     against the copy hosted by the author \
     (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), whose \
     printed pages are three higher in these sections: \
-    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546 After \
-    both checks the conditional bounds were changed to ask only that the vector of the sent \
-    message differs from the others."
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546. PENDING"
   scope := "For finitely many messages with positive finite prior weights, and vectors in a \
     finite-dimensional real inner product space, in Gaussian noise of standard deviation |σ| in \
     every direction, where σ ≠ 0 for the optimal decoder, σ is any real number for \
@@ -69,7 +68,9 @@ register_result "gaussian-detection-error-probability" where
     priors, (21.60), (21.61), (21.66) and (21.67), are the case where the logarithms cancel, and \
     are not stated separately. The terms are written with the normal distribution function Φ(-x) \
     = Q(x). For two equally likely vectors, distinct or not, the smallest unconditional error \
-    probability is exactly that of (20.98); its two conditional equalities are not stated. The \
-    conditional bounds ask only that the vector of the sent message differs from the others. \
-    They do not assume positive finite prior weights or a measurable decoder; a message whose \
-    weight is zero or infinite then has the score term log 0 = 0."
+    probability is exactly that of (20.98); its two conditional equalities are not stated. Each \
+    lower bound asks only that the two vectors it compares are different, and for one sent \
+    message it also holds for countably many messages. The upper bound for one message asks only \
+    that its vector differs from the others. The conditional bounds do not assume positive \
+    finite prior weights or a measurable decoder; a message whose weight is zero or infinite \
+    then has the score term log 0 = 0."
