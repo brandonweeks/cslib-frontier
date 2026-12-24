@@ -36,13 +36,14 @@ register_result "most-likely-message-optimality" where
     against the copy hosted by the author \
     (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), whose \
     printed pages are three higher in this section: \
-    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546"
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546. After \
+    both checks the densities were only asked to be measurable almost everywhere."
   scope := "For finitely many messages, any prior measure, and an observation that has a density \
     for every message, with respect to one measure on any measurable space. A decoder that picks \
     a message with the largest product of prior weight and density at almost every observation \
-    has the smallest average risk among all decoders, randomized or not. The densities need not \
-    integrate to one. If they do and the prior is a probability measure, this risk is the error \
-    probability; for another prior it is a weighted sum of error probabilities, which can be \
-    larger than one. The decoder is deterministic and breaks ties by any measurable choice, as \
-    in Theorem 21.3.1; the rule of Theorem 21.3.3, which breaks ties uniformly at random, is not \
-    itself covered."
+    has the smallest average risk among all decoders, randomized or not. The densities need only \
+    be measurable almost everywhere, and need not integrate to one. If they do, this risk is the \
+    sum of the error probabilities of the messages, weighted by the prior; for a probability \
+    prior this is the error probability, and for another prior it can be larger than one. The \
+    decoder is deterministic and breaks ties by any measurable choice, as in Theorem 21.3.1; the \
+    rule of Theorem 21.3.3, which breaks ties uniformly at random, is not itself covered."

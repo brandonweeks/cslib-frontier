@@ -306,7 +306,8 @@ theorem isBayesEstimator_of_norm_sub_le [Finite M] (hπ : ∀ m k, π {m} = π {
   rcases eq_or_ne σ 0 with rfl | hσ
   · refine isBayesEstimator_of_mul_le (ν := Measure.count)
       (f := fun m => ({s m} : Set E).indicator 1)
-      (fun m => measurable_one.indicator (measurableSet_singleton _)) (fun m => ?_) hg
+      (fun m => (measurable_one.indicator (measurableSet_singleton _)).aemeasurable)
+      (fun m => ?_) hg
       (.of_forall fun y m => ?_)
     · rw [gaussianObservation_apply, withDensity_indicator_one (measurableSet_singleton _),
         Measure.restrict_singleton]

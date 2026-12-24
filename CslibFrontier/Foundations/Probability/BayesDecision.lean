@@ -19,10 +19,11 @@ One of finitely many messages is sent, and a decoder guesses it from an observat
 observation has a density for every message, then a decoder that picks a message with the largest
 product of prior weight and density is optimal.
 
-The error probability is an average risk in the sense of Mathlib, for the loss `errorLoss` that is
-one for a wrong guess. The prior may be any measure, and the densities need not integrate to one. If
-the prior is not a probability measure, then the average risk is a weighted sum of error
-probabilities, which can be larger than one.
+The average risk in the sense of Mathlib, for the loss `errorLoss` that is one for a wrong guess, is
+the sum over the messages of the mass of the wrong guesses, weighted by the prior. If the laws of
+the observation and the guesses of the decoder are probability measures, then these masses are error
+probabilities. If the prior is a probability measure too, then the average risk is the error
+probability. In general it can be larger than one.
 
 ## Main definitions
 
@@ -56,12 +57,12 @@ namespace Cslib.Probability
 
 variable {M 𝓧 : Type*} [MeasurableSpace M] [MeasurableSingletonClass M] {m𝓧 : MeasurableSpace 𝓧}
 
-/-- The loss of a guess: one if it is wrong. If the prior and the laws of the observation are
-probability measures, then the average risk is the error probability. -/
-@[expose] noncomputable def errorLoss (m : M) : M → ℝ≥0∞ := ({m}ᶜ : Set M).indicator 1
+/-- The loss of a guess: one if it is wrong. If the prior, the laws of the observation and the
+guesses of the decoder are probability measures, then the average risk is the error probability. -/
+noncomputable def errorLoss (m : M) : M → ℝ≥0∞ := ({m}ᶜ : Set M).indicator 1
 
-/-- The average risk for `errorLoss` is the sum over the messages of the error probabilities,
-weighted by the prior. -/
+/-- The average risk for `errorLoss` is the sum over the messages of the mass of the wrong guesses,
+weighted by the prior. For Markov kernels `P` and `κ` these masses are error probabilities. -/
 theorem avgRisk_errorLoss [Fintype M] (P : Kernel M 𝓧) (κ : Kernel 𝓧 M) (π : Measure M) :
     avgRisk errorLoss P κ π = ∑ m, (∫⁻ y, κ y {m}ᶜ ∂P m) * π {m} := by
   rw [avgRisk_fintype]
@@ -107,7 +108,7 @@ prior weight and density has the smallest average risk, also among randomized de
 and the laws `P m` are probability measures, this is the smallest error probability. The decoder is
 deterministic; ties are broken by any measurable choice. -/
 theorem isBayesEstimator_of_mul_le [Finite M] {P : Kernel M 𝓧} {π : Measure M}
-    {ν : Measure 𝓧} {f : M → 𝓧 → ℝ≥0∞} (hf : ∀ m, Measurable (f m))
+    {ν : Measure 𝓧} {f : M → 𝓧 → ℝ≥0∞} (hf : ∀ m, AEMeasurable (f m) ν)
     (hP : ∀ m, P m = ν.withDensity (f m)) {g : 𝓧 → M} (hg : Measurable g)
     (h : ∀ᵐ y ∂ν, ∀ m, π {m} * f m y ≤ π {g y} * f (g y) y) :
     IsBayesEstimator errorLoss P (Kernel.deterministic g hg) π := by
@@ -118,11 +119,11 @@ theorem isBayesEstimator_of_mul_le [Finite M] {P : Kernel M 𝓧} {π : Measure 
       ∫⁻ y, ∑ m, π {m} * f m y * κ y {m}ᶜ ∂ν := by
     have hκ (m : M) : Measurable fun y => κ y {m}ᶜ :=
       κ.measurable_coe (measurableSet_singleton m).compl
-    rw [avgRisk_errorLoss, lintegral_finsetSum (f := fun m y => π {m} * f m y * κ y {m}ᶜ) _
-      fun m _ => ((hf m).const_mul _).mul (hκ m)]
+    rw [avgRisk_errorLoss, lintegral_finsetSum' (f := fun m y => π {m} * f m y * κ y {m}ᶜ) _
+      fun m _ => ((hf m).const_mul _).mul (hκ m).aemeasurable]
     refine Finset.sum_congr rfl fun m _ => ?_
-    rw [hP, lintegral_withDensity_eq_lintegral_mul _ (hf m) (hκ m), mul_comm,
-      ← lintegral_const_mul _ ((hf m).mul (hκ m))]
+    rw [hP, lintegral_withDensity_eq_lintegral_mul₀ (hf m) (hκ m).aemeasurable, mul_comm,
+      ← lintegral_const_mul'' _ ((hf m).mul (hκ m).aemeasurable)]
     simp only [Pi.mul_apply, mul_assoc]
   rw [key, key]
   refine lintegral_mono_ae ?_
