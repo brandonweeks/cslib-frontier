@@ -29,6 +29,13 @@ register_result "hunsberger-posenato-cstnu-reduction" where
     Cslib.Algorithms.TemporalNetworks.CSTNU.isControllable_iff_scale,
     Cslib.Algorithms.TemporalNetworks.CSTNU.isControllable_iff
   ]
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-23, at commit 423dc680063e45f27c455f69ec05b3ad77766c5a, \
+    recorded on #21686 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21686#issuecomment-8018282894). \
+    Not checked: that dynamic controllability is the same without the condition on the \
+    order of the observations."
   scope := "Networks with finitely many time-points, propositions and contingent links, labels \
     on constraints only (streamlined, Definition 4 of the source), and positive least durations. \
     The source states that its conversion preserves dynamic controllability, and refers to Cairo \
