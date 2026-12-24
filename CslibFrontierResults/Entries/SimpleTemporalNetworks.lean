@@ -320,28 +320,32 @@ register_result "hunsberger-less-greedy-decoupling" where
     Cslib.Algorithms.TemporalNetworks.length_le_of_lessGreedyStep,
     Cslib.Algorithms.TemporalNetworks.ncard_shortfallPairs_le
   ]
-  review := .agentReviewed
-  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-23, at commit 0600096a378417d6d0da61baf3df07cfbff1d734, \
-    recorded on #21806 \
-    (https://github.com/cslib-community/cslib-frontier/pull/21806#issuecomment-8025459788). \
-    It compared the definitions, statements and scope with the paper and with Section \
-    5.2.4 of the thesis. It did not review the proofs line by line."
+  review := .externalAgentReviewed
+  reviewNote := "Source check by Codex, a non-author agent outside the authoring fleet, not a \
+    human review, 2026-12-23, at commit 0fca980bd53a22952033d921fbaa263fb136fc28, recorded on \
+    #21806 (https://github.com/cslib-community/cslib-frontier/pull/21806#issuecomment-8025656241). \
+    It read both sources and asked for the descriptions of the bounds to speak of the total number \
+    of passes, which they now do. An earlier source check by a non-author agent of the authoring \
+    fleet, not a human review: Claude (Opus 5.6), 2026-12-23, at commit \
+    0600096a378417d6d0da61baf3df07cfbff1d734, recorded on #21806 \
+    (https://github.com/cslib-community/cslib-frontier/pull/21806#issuecomment-8025459788). It \
+    compared the definitions, statements and scope with the paper and with Section 5.2.4 of the \
+    thesis. It did not review the proofs line by line."
   scope := "Any number of agents, where the source treats two, and finitely many time-points. \
-    Times lie in a linearly ordered commutative group, or in an ordered field for the less \
-    greedy strategy (Archimedean for its completeness), where the source has real times. The \
-    algorithm is a relation between distance matrices, so the choice of the edge and of how to \
-    divide each reduction stays free; without a strategy a run need not end. Edges that are \
-    not tight may be processed too, which the source does not do; the bounds still hold. The \
-    factor of Theorem 22 has a ceiling, as in the thesis but not in the conference paper; the \
-    bound on the passes of a single edge fails without it. The ceiling is that of a natural \
-    number, so the factor is at least 1, where the printed one can be 0 or less for a \
-    threshold greater than all shortfalls. The results for the less greedy strategy need \
-    finite shortfalls of tight edges at the start, as in the source. The bound uses any upper \
-    bound for them, and counts the edges that have one at the start. ncard_shortfallPairs_le \
+    Times lie in a linearly ordered commutative group, or in an ordered field for the less greedy \
+    strategy (Archimedean for its completeness), where the source has real times. The algorithm is \
+    a relation between distance matrices, so the choice of the edge and of how to divide each \
+    reduction stays free; without a strategy a run need not end. Edges that are not tight may be \
+    processed too, which the source does not do; the bounds still hold. The factor of Theorem 22 \
+    has a ceiling, as in the thesis but not in the conference paper; the source's proof bounds the \
+    passes of each edge, and that step fails without it. The ceiling is that of a natural number, \
+    so the factor is at least 1, where the printed one can be 0 or less for a threshold greater \
+    than all shortfalls. The results for the less greedy strategy need finite shortfalls of tight \
+    edges at the start, as in the source. The bound uses any upper bound for them, and multiplies \
+    the factor by the number of edges with a shortfall at the start. ncard_shortfallPairs_le \
     bounds their number for two agents, without the reference time-point, which the source \
-    includes. The bounds count passes; there is no claim about running time. The rules for \
-    choosing an edge and the measure of rigidity are not covered."
+    includes. The bounds count all passes of a run; there is no claim about running time. The \
+    rules for choosing an edge and the measure of rigidity are not covered."
 
 register_result "hunsberger-relative-decoupling" where
   title := "Agents can choose schedules independently while some time-points of a simple temporal \

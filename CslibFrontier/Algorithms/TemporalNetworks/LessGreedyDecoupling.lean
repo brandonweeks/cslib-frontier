@@ -27,17 +27,17 @@ how much of the shortfall is removed and how that is divided between the two ent
 * **A pass is always possible**, for every edge and every division (`exists_isSplitStep`).
 * **The result is a decoupling** when no tight edge has a shortfall, whatever the passes were
   (`isDecoupling_of_isSplit`). An edge is tight if it equals the current distance.
-* **The greedy strategy** removes the whole shortfall in each pass. It makes at most one pass for
-  each edge with a shortfall (`length_le_of_greedyStep`), and every run can be continued to a
-  decoupling (`exists_isSplit_of_greedyStep`).
+* **The greedy strategy** removes the whole shortfall in each pass. In total it makes at most as
+  many passes as there are edges with a shortfall at the start (`length_le_of_greedyStep`), and
+  every run can be continued to a decoupling (`exists_isSplit_of_greedyStep`).
 * **The less greedy strategy** lowers a shortfall `ζ` by `r * ζ` if `ζ` is greater than `ε`, and
-  removes it otherwise. If tight edges start with shortfalls of at most `Z`, it makes at
-  most `⌈log (Z / ε) / log (1 / (1 - r))⌉ + 1` passes for each edge that has one
-  (`length_le_of_lessGreedyStep_real`), and every run can be continued to a decoupling
-  (`exists_isSplit_of_lessGreedyStep`).
+  removes it otherwise. If tight edges start with shortfalls of at most `Z`, it makes in total at
+  most `⌈log (Z / ε) / log (1 / (1 - r))⌉ + 1` times as many passes as there are edges with a
+  shortfall at the start (`length_le_of_lessGreedyStep_real`), and every run can be continued to a
+  decoupling (`exists_isSplit_of_lessGreedyStep`).
 
-The bounds count passes. They are not claims about running time. Without a strategy, a run need not
-end.
+The bounds count all passes of a run. They are not claims about running time. Without a strategy, a
+run need not end.
 
 ## Differences from the source
 
@@ -51,9 +51,10 @@ end.
   field, where the source has real times. The bound without logarithms is
   `length_le_of_lessGreedyStep`.
 * The conference paper writes the factor in plain brackets, the thesis [Hunsberger2002Thesis] with a
-  ceiling. For the bound on the passes of one edge the ceiling is needed: in the example at the end,
-  the factor without it is less than `2`, but the edge takes two passes. Whether the source's total
-  can fail for `ε ≤ Z` is not settled here, because its count of the edges is generous.
+  ceiling. The source proves its bound on the total by bounding the passes of each edge, and that
+  step needs the ceiling: in the run at the end, the factor without it is less than `2`, but one
+  edge is processed twice. Whether the source's total can fail for `ε ≤ Z` is not settled here,
+  because its count of the edges is generous.
 * If `Z` is small enough compared with `ε`, the printed factor is `0` or less, although a pass
   may be needed. The ceiling here is that of a natural number, so the factor is at least `1`.
 * `Z` is any upper bound for the shortfalls of tight edges, not the greatest of them.
@@ -311,8 +312,8 @@ private theorem GreedyStep.ncard_lt [Finite V] (h : GreedyStep z owner ks D E E'
   rw [hw, WithTop.coe_add]
   exact add_le_add ((hF _ _).trans hl₁) ((hF _ _).trans hl₂)
 
-/-- **The greedy strategy** ([Hunsberger2002], Theorem 21) makes at most one pass for each edge that
-has a shortfall at the start. -/
+/-- **The greedy strategy** ([Hunsberger2002], Theorem 21): a run has at most as many passes as
+there are edges with a shortfall at the start. -/
 theorem length_le_of_greedyStep [Finite V] {m : ℕ} {f : ℕ → V → V → WithTop G}
     (hf : ∀ t < m, GreedyStep z owner ks D (f t) (f (t + 1))) :
     m ≤ (shortfallPairs z owner D (f 0)).ncard := by
@@ -423,7 +424,6 @@ private theorem Budget.step [Fintype V] (hε : 0 ≤ ε) (hr : r ≤ 1) {b : V �
         rw [ite_eq_right (by simpa using hle.trans (by simpa using hc'))] at hxy
         linarith
       · obtain rfl : c = d + 1 := by simpa using h
-        have hp := pow_nonneg (sub_nonneg.mpr hr) d
         split_ifs at hxy with hεζ
         · calc (x + y - w) * (1 - r) ^ d = ζ * (1 - r) ^ (d + 1) := by rw [hxy]; ring
             _ ≤ ζ' * (1 - r) ^ (d + 1) :=
@@ -440,7 +440,7 @@ private theorem Budget.step [Fintype V] (hε : 0 ≤ ε) (hr : r ≤ 1) {b : V �
     lia
 
 omit [DecidableEq V] [IsStrictOrderedRing K] in
-/-- At the start, `k + 1` passes for each edge with a shortfall are enough. -/
+/-- A budget for the start: `k + 1` for each edge with a shortfall. -/
 private theorem exists_budget [Fintype V] {k : ℕ}
     (hZ : ∀ i j, ¬ IsLocalPair z owner i j → E i z + E z j ≤ D i j + Z)
     (hk : Z * (1 - r) ^ k ≤ ε) : ∃ b, Budget z owner D ε r E b ∧
@@ -481,9 +481,10 @@ private theorem LessGreedyStep.greedyStep (hr : 1 ≤ r) (h : LessGreedyStep z o
   exact ⟨i, j, a, b, hs, by rw [hw, h₂],
     by rw [hw, hE]; exact_mod_cast lt_add_of_pos_right w hζ⟩
 
-/-- **The less greedy strategy** makes at most `k + 1` passes for each edge that has a shortfall at
-the start, if those of tight edges are at most `Z` and `k` reductions by the fraction `r` bring `Z`
-down to `ε`. This is [Hunsberger2002], Theorem 22, without logarithms. -/
+/-- **The less greedy strategy**: a run has at most `k + 1` times as many passes as there are edges
+with a shortfall at the start, if the shortfalls of tight edges are at most `Z` and `k` reductions
+by the fraction `r` bring `Z` down to `ε`. This is [Hunsberger2002], Theorem 22, without logarithms.
+-/
 theorem length_le_of_lessGreedyStep {k m : ℕ}
     (hk : Z * (1 - r) ^ k ≤ ε) (hks : ∀ v, v ∈ ks) {f : ℕ → V → V → WithTop K}
     (h₀ : close D ks = .inr (f 0))
@@ -595,9 +596,10 @@ theorem exists_isSplit_of_lessGreedyStep [Archimedean K] (hε : 0 < ε) (hr₀ :
     obtain ⟨F, hF, hFS⟩ := ih _ (by lia) (h.tail hs) b' hb' rfl
     exact ⟨F, .head hs hF, hFS⟩
 
-/-- **The number of passes of the less greedy strategy** ([Hunsberger2002], Theorem 22): at most
-`⌈log (Z / ε) / log (1 / (1 - r))⌉ + 1` for each edge that has a shortfall at the start. For two
-agents, `ncard_shortfallPairs_le` bounds the number of those edges. -/
+/-- **The number of passes of the less greedy strategy** ([Hunsberger2002], Theorem 22): a run has
+at most `⌈log (Z / ε) / log (1 / (1 - r))⌉ + 1` times as many passes as there are edges with a
+shortfall at the start. For two agents, `ncard_shortfallPairs_le` bounds the number of those edges.
+-/
 theorem length_le_of_lessGreedyStep_real {D : V → V → WithTop ℝ} {ε r Z : ℝ} {m : ℕ}
     (hε : 0 < ε) (hr₀ : 0 < r) (hr : r < 1) (hks : ∀ v, v ∈ ks)
     {f : ℕ → V → V → WithTop ℝ} (h₀ : close D ks = .inr (f 0))
@@ -622,8 +624,8 @@ end Field
 
 Agent `false` owns time-point `1` and agent `true` owns `2`. The edge from `1` to `2` has the entry
 `0`, and the distances through `0` add up to `4`. With `ε = 3` and `r = 1 / 2`, the first pass
-lowers the shortfall from `4` to `2` and the second removes it. So two passes are needed, although
-`log (4 / 3) / log 2 + 1 < 2`. -/
+lowers the shortfall from `4` to `2` and the second removes it. This run processes the
+edge twice, although `log (4 / 3) / log 2 + 1 < 2`. -/
 
 private def net (a : ℚ) : Fin 3 → Fin 3 → WithTop ℚ := ![![0, ⊤, a], ![a, 0, 0], ![⊤, ⊤, 0]]
 
@@ -634,7 +636,6 @@ private theorem close_net {a : ℚ} (ha : 0 ≤ a) : close (net a) [0, 1, 2] = .
 private theorem net_step {a b : ℚ} (hb₀ : 0 ≤ b) (hba : b < a)
     (h : b + b = a + a - if (3 : ℚ) < a + a then 1 / 2 * (a + a) else a + a) :
     LessGreedyStep 0 ![false, false, true] [0, 1, 2] (net 2) 3 (1 / 2) (net a) (net b) := by
-  have hmin : min a b = b := min_eq_right hba.le
   refine ⟨1, 2, b, b, ⟨by decide, by simpa [net] using hba.le, by simpa [net] using hba.le, ?_, ?_⟩,
     0, a + a, rfl, by linarith, by simp [net], by simpa using h⟩
   · simpa [net] using (by exact_mod_cast add_nonneg hb₀ hb₀ : (0 : WithTop ℚ) ≤ b + b)
