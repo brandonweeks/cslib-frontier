@@ -31,7 +31,16 @@ register_result "passband-sampling" where
   corollaries := [
     Cslib.SamplingTheorem.baseband_eq_convolution
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-80 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the statements at \
+    e6af9ab99b8bd4df926962df46f4d0ef8841cba7, unchanged at \
+    d6229b8f2e6210410945915964df6e1a7c24c723, on 2026-12-24 against Lapidoth, A Foundation in \
+    Digital Communication, 2nd ed., printed p. 172 (Theorem 9.3.1), pp. 140-141 (Theorem \
+    7.7.12), pp. 137-139 (sections 7.7.2 and 7.7.3), p. 119 (Definition 7.6.1), p. 106 \
+    (Definition 7.2.1) and p. 135 (Proposition 7.7.2). Accepted deviations: the spectral \
+    description of a passband signal, any sampling period with W <= 1/T, any real carrier \
+    frequency, unconditional sums, and a corollary that does not need a real signal."
   scope := "The real signal x is the inverse Fourier transform of a square-integrable spectrum \
     that vanishes at almost every frequency f with | |f| - f0 | > W/2, where f0 is the carrier \
     frequency. Its baseband representation is the part of x at positive frequencies, with \
