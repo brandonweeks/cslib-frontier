@@ -40,7 +40,8 @@ register_result "digital-filtering-of-sampled-signals" where
     and 173-175. Accepted deviations: frequency in cycles, the samples instead of the rebuilt \
     output, no band limit in the first statement, and only continuous integrable impulse \
     responses in the second. The corollaries on tuning were reviewed as original statements, \
-    without a source."
+    without a source. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21703#issuecomment-8019162999"
   scope := "The signal is the inverse Fourier transform of an integrable spectrum X, T is the \
     sampling period, frequencies are in cycles per unit time, and H is the discrete-time Fourier \
     transform of a summable impulse response. Filtering the samples gives the samples of the \
