@@ -20,10 +20,10 @@ register_result "gaussian-detection-error-probability" where
   topic := "information theory"
   sources := [
     { paper := Lapidoth2017,
-      theorem := "(20.98): the probability of error for two equally likely vectors; Theorems \
-        21.3.1 and 21.3.3: the optimality of the most likely message; Proposition 21.6.1 (i), \
-        (ii): the optimal guessing rule for vectors in Gaussian noise; (21.58)-(21.67): the \
-        union bound and a lower bound on the optimal probability of error",
+      theorem := "(20.98): the optimal unconditional probability of error for two equally likely \
+        vectors; Theorems 21.3.1 and 21.3.3: the optimality of the most likely message; \
+        Proposition 21.6.1 (i), (ii): the optimal guessing rule for vectors in Gaussian noise; \
+        (21.58)-(21.67): the union bound and a lower bound on the optimal probability of error",
       locator := "Ch. 20, §20.14, (20.98), p. 430; Ch. 21, §21.3, Theorem 21.3.1, pp. 444-445, \
         and Theorem 21.3.3, p. 446; §21.6.2, Proposition 21.6.1, pp. 460-461; \
         §21.6.3-21.6.4, (21.58)-(21.67), pp. 462-464" }
@@ -42,12 +42,18 @@ register_result "gaussian-detection-error-probability" where
     fleet, not human review) checked the statements for Gaussian noise at \
     27232a9c2ad23649cc6ed19031ee2dd7b7b8a170 on 2026-12-24, and the general theorem, with the \
     others unchanged, at 08420b0c10ddaf3cd6d0b540372704560198c7b4, against the second edition \
-    (Cambridge University Press), pp. 428-430, 443-446 and 458-464, with the setup lines on \
-    pp. 424 and 441, read as extracted text, with pp. 461-463 also viewed as page images. \
-    Accepted deviations: deterministic tie-breaking, priors that need not sum to one, any \
-    nonzero σ for the optimal decoder and any σ for nearest-neighbor decoders, and conditional \
-    bounds without positive priors or a measurable decoder. See \
-    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044512950"
+    (Cambridge University Press), pp. 428-430, 443-446 and 458-464, with the setup lines on pp. \
+    424 and 441, read as extracted text, with pp. 461-463 also viewed as page images. Accepted \
+    deviations: deterministic tie-breaking, priors that need not sum to one, any nonzero σ for \
+    the optimal decoder and any σ for nearest-neighbor decoders, and conditional bounds without \
+    positive priors or a measurable decoder. See \
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044512950. The \
+    page numbers are those of the published edition. An agent outside the authoring fleet, \
+    codex-sweep-gaussian-22079, also checked the seven statements, at \
+    1e6447364466fe998c74ea41f5556606002d0061, against the copy hosted by the author \
+    (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), whose \
+    printed pages are three higher in these sections: \
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546"
   scope := "For finitely many messages with positive prior probabilities, which need not sum to \
     one, and vectors in a finite-dimensional real inner product space, in Gaussian noise of \
     standard deviation |σ| in every direction, where σ ≠ 0 for the optimal decoder, σ is any \
@@ -62,8 +68,8 @@ register_result "gaussian-detection-error-probability" where
     maxima of (21.64) and (21.65). The forms for equal priors, (21.60), (21.61), (21.66) and \
     (21.67), are the case where the logarithms cancel, and are not stated separately. The terms \
     are written with the normal distribution function Φ(-x) = Q(x). For two equally likely \
-    vectors, distinct or not, the smallest error probability is exactly (20.98). The conditional \
-    bounds do not assume positive priors or a measurable decoder; a message of prior probability \
-    zero then has the score term log 0 = 0. The \
-    general theorem holds for any observation with densities, with respect to any measure on any \
-    measurable space, and for any prior measure."
+    vectors, distinct or not, the smallest unconditional error probability is exactly that of \
+    (20.98); its two conditional equalities are not stated. The conditional bounds do not assume \
+    positive priors or a measurable decoder; a message of prior probability zero then has the \
+    score term log 0 = 0. The general theorem holds for any observation with densities, with \
+    respect to any measure on any measurable space, and for any prior measure."
