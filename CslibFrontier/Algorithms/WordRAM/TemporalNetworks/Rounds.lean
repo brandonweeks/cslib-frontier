@@ -11,6 +11,7 @@ public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.Search
 public import CslibFrontier.Computability.WordRAM.SymbolicExec.WP
 import CslibFrontier.Computability.WordRAM.SymbolicExec.Havoc
 import CslibFrontier.Computability.WordRAM.SymbolicExec.StructFrame
+import CslibFrontier.Foundations.Data.Finset.Update
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
@@ -413,54 +414,28 @@ private theorem pot_root {A C : ℕ} (h : r < I.n) :
 
 private theorem pot_move {A C : ℕ} {x : Fin I.n} {q : ℕ} (hq : nxt x = q) (hqm : q ≤ I.m) :
     pot I A C st (Function.update nxt x (q + 1)) r + startCost I A C x q = pot I A C st nxt r := by
-  have key : (∑ v, ∑ q ∈ Finset.Ico (Function.update nxt x (q + 1) v) (I.m + 1),
-      startCost I A C v q) + startCost I A C x q =
-      ∑ v, ∑ q ∈ Finset.Ico (nxt v) (I.m + 1), startCost I A C v q := by
-    have e : ∑ v ∈ Finset.univ.erase x, ∑ q ∈ Finset.Ico (Function.update nxt x (q + 1) v) (I.m +
-      1),
-        startCost I A C v q =
-        ∑ v ∈ Finset.univ.erase x, ∑ q ∈ Finset.Ico (nxt v) (I.m + 1), startCost I A C v q :=
-      Finset.sum_congr rfl fun v hv => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hv)]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x), e, Function.update_self,
-      ← Finset.add_sum_erase _ (fun v => ∑ q ∈ Finset.Ico (nxt v) (I.m + 1), _) (Finset.mem_univ x),
-      hq, Finset.sum_eq_sum_Ico_succ_bot (by omega : q < I.m + 1)]
-    omega
+  have key := Finset.sum_apply_update_add_of_mem (Finset.mem_univ x)
+    (fun v p => ∑ q ∈ Finset.Ico p (I.m + 1), startCost I A C v q) nxt (q + 1)
+  rw [hq, Finset.sum_eq_sum_Ico_succ_bot (by omega : q < I.m + 1)] at key
   unfold pot
-  omega
-
-/-- How a count changes with one value. -/
-private theorem card_filter_update (st : Fin n → ℕ) (u : Fin n) (c : ℕ) (p : ℕ → Prop)
-    [DecidablePred p] :
-    (Finset.univ.filter fun v => p (Function.update st u c v)).card + (if p (st u) then 1 else 0) =
-      (Finset.univ.filter fun v => p (st v)).card + if p c then 1 else 0 := by
-  have e : ∑ v ∈ Finset.univ.erase u, (if p (Function.update st u c v) then 1 else 0) =
-      ∑ v ∈ Finset.univ.erase u, if p (st v) then 1 else 0 :=
-    Finset.sum_congr rfl fun v hv => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hv)]
-  rw [Finset.card_filter, Finset.card_filter, ← Finset.add_sum_erase _ _ (Finset.mem_univ u), e,
-    ← Finset.add_sum_erase _ (fun v => if p (st v) then 1 else 0) (Finset.mem_univ u),
-    Function.update_self]
   omega
 
 private theorem pot_push {A C : ℕ} {u : Fin I.n} (hu : st u = 0) :
     pot I A C (Function.update st u 1) nxt r + A = pot I A C st nxt r := by
-  have e₁ : (Finset.univ.filter fun v => Function.update st u 1 v = 0).card + 1 =
-      (Finset.univ.filter fun v => st v = 0).card := by
-    simpa [hu] using card_filter_update st u 1 (· = 0)
-  have e₂ : (Finset.univ.filter fun v => Function.update st u 1 v ≠ 2).card =
-      (Finset.univ.filter fun v => st v ≠ 2).card := by
-    simpa [hu] using card_filter_update st u 1 (· ≠ 2)
+  have e₁ := Finset.card_filter_apply_update_of_neg_of_pos (Finset.mem_univ u) (fun _ c => c = 0)
+    st 1 one_ne_zero hu
+  have e₂ := congrArg Finset.card (Finset.filter_apply_update_of_iff Finset.univ
+    (fun _ c => c ≠ 2) st (i := u) 1 (by simp [hu]))
   unfold pot
   rw [← e₁, e₂, Nat.mul_succ]
   omega
 
 private theorem pot_pop {A C : ℕ} {u : Fin I.n} (hu : st u = 1) :
     pot I A C (Function.update st u 2) nxt r + C = pot I A C st nxt r := by
-  have e₁ : (Finset.univ.filter fun v => Function.update st u 2 v ≠ 2).card + 1 =
-      (Finset.univ.filter fun v => st v ≠ 2).card := by
-    simpa [hu] using card_filter_update st u 2 (· ≠ 2)
-  have e₂ : (Finset.univ.filter fun v => Function.update st u 2 v = 0).card =
-      (Finset.univ.filter fun v => st v = 0).card := by
-    simpa [hu] using card_filter_update st u 2 (· = 0)
+  have e₁ := Finset.card_filter_apply_update_of_neg_of_pos (Finset.mem_univ u) (fun _ c => c ≠ 2)
+    st 2 (by simp) (by simp [hu])
+  have e₂ := congrArg Finset.card (Finset.filter_apply_update_of_iff Finset.univ
+    (fun _ c => c = 0) st (i := u) 2 (by simp [hu]))
   unfold pot
   rw [← e₁, e₂, Nat.mul_succ]
   omega

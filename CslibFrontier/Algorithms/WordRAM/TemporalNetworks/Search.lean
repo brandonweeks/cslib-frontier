@@ -11,6 +11,7 @@ public import CslibFrontier.Algorithms.TemporalNetworks.Uncertainty.ResumableSea
 public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.Routines
 import CslibFrontier.Computability.WordRAM.SymbolicExec.Havoc
 import CslibFrontier.Computability.WordRAM.SymbolicExec.StructFrame
+import CslibFrontier.Foundations.Data.Finset.Update
 import CslibFrontier.Foundations.Data.List.RowMajor
 
 /-!
@@ -236,15 +237,9 @@ private theorem unseen_le (mem : ℕ → ℕ) : unseen n m mem ≤ n :=
 private theorem unseen_update {S : Fin n → Bool} {u : Fin n} {m₁ m₂ : ℕ → ℕ} (h₁ : SeenAt n m S m₁)
     (h₂ : SeenAt n m (Function.update S u true) m₂) (hu : S u = false) :
     unseen n m m₂ + 1 = unseen n m m₁ := by
-  have e : (Finset.univ.filter fun v : Fin n => m₂ (aSeen n m + v) = 0) =
-      (Finset.univ.filter fun v : Fin n => m₁ (aSeen n m + v) = 0).erase u := by
-    ext v
-    by_cases hv : v = u
-    · subst hv; simp [h₂ v]
-    · simp [h₂ v, h₁ v, hv]
-  unfold unseen
-  rw [e, Finset.card_erase_add_one]
-  simp [h₁ u, hu]
+  simp only [unseen, h₁ _, h₂ _]
+  exact Finset.card_filter_apply_update_of_neg_of_pos (Finset.mem_univ u)
+    (fun _ b => b.toNat = 0) S true (by simp) (by simp [hu])
 
 /-- A search takes quadratically many instructions. It ends without negative distances left, or at a
 time-point that is not finished. -/
