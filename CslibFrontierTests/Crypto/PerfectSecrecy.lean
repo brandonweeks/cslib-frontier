@@ -530,10 +530,21 @@ example : collisionProbability (uniformOfFintype (ZMod 2)) = 1 / 2 := by
     Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   norm_num
 
-/-- A distribution with collision probability `1` is a point mass (the forward direction of
-`collisionProbability_eq_one_iff`), on a type that may be infinite. -/
-example (p : PMF ℕ) (h : collisionProbability p = 1) : ∃ a, p = _root_.PMF.pure a :=
-  (collisionProbability_eq_one_iff p).1 h
+/-- A point mass on two points is not uniform: its collision probability is `1`, while the
+uniform distribution's is `1/2`. -/
+example : _root_.PMF.pure (0 : ZMod 2) ≠ uniformOfFintype (ZMod 2) := by
+  intro h
+  have h1 := (collisionProbability_eq_one_iff (_root_.PMF.pure (0 : ZMod 2))).2 ⟨0, rfl⟩
+  rw [(collisionProbability_eq_inv_card_iff _).2 h, ZMod.card] at h1
+  norm_num at h1
+
+/-- Of the `2! · 2! = 4` keys of two alphabets on two letters, the two that send `0` in the
+first column and `0` in the second to the same letter. -/
+example : (Finset.univ.filter fun k : Fin 2 → Equiv.Perm (Fin 2) => k 0 0 = k 1 0).card = 2 := by
+  have h := card_mul_card_apply_eq_apply (p := 2) (c := 0) (c' := 1) (by decide) (0 : Fin 2) 0
+  simp only [Fintype.card_fin, Fintype.card_pi, Fintype.card_perm, Finset.prod_const,
+    Finset.card_univ, Nat.factorial_two] at h
+  omega
 
 /-- A uniform distribution on two points is not a point mass: its collision probability is not
 `1`. -/
