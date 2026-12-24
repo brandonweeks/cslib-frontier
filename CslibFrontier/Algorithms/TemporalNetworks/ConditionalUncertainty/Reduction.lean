@@ -56,7 +56,8 @@ The conversion is that of Section 5 (Algorithm 1) of
   observations, and strategies that react to the end of a link only at a later time. The proof here
   is not from the source.
 * Definitions differ as described in `ConditionalUncertainty.Basic`.
-* Algorithm 2 of the source, which works on the network itself, and running times are not covered.
+* Algorithm 2 of the source, which works on the network itself, is in
+  `ConditionalUncertainty.PropagationChecker`. Running times are not covered.
 
 For networks without observations and without a horizon, that only the least and the greatest
 durations matter is `STNU.isDynamicallyControllableOn_extremes_iff`. The proof there goes through
