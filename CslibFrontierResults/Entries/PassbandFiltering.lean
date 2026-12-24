@@ -28,7 +28,16 @@ register_result "passband-filtering" where
     Cslib.SamplingTheorem.hasSum_basebandFilter_mul_baseband,
     Cslib.SamplingTheorem.hasSum_filter_mul_sinc
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-82 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the statements at \
+    354fa77eb1b35573f99d3e499c87aee2ff5a6dae, unchanged at \
+    4b2a9cedc573452baa5e40ac5d83373c7c4f3047, on 2026-12-24 against Lapidoth, A Foundation in \
+    Digital Communication, 2nd ed., printed p. 140 (Proposition 7.7.11), p. 132 (Definition \
+    7.6.14), p. 175 (Exercise 9.14), pp. 138-141 (section 7.7.3) and pp. 170-171 (complex \
+    sampling). Accepted deviations: the spectral description of a passband signal, any sampling \
+    period with W <= 1/T, any real carrier frequency, unconditional sums, and the conclusions \
+    of the proposition that are not stated."
   scope := "The input x is the inverse Fourier transform of a square-integrable spectrum that \
     vanishes at almost every frequency f with | |f| - f0 | > W/2. The filter has the impulse \
     response h; if h is not integrable, the first two theorems only say 0 = 0. The first theorem \

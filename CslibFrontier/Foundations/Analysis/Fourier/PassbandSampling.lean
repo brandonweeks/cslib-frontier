@@ -384,7 +384,7 @@ is `0` if `h` is not integrable. -/
   baseband f₀ ({f | |(|f| - f₀)| ≤ W / 2}.indicator (𝓕 h))
 
 /-- The spectrum of the baseband representation of a filter: the frequency response within `W / 2`
-of `f₀`, moved down by `f₀`. If `f₀ < W / 2`, the band around `0` would also contain negative
+of `f₀`, moved down by `f₀`. If `f₀ < W / 2`, the band around `f₀` also contains negative
 frequencies, which the baseband representation leaves out. -/
 theorem basebandFilter_eq_fourierInv (hW : W / 2 ≤ f₀) (h : ℝ → ℂ) :
     basebandFilter f₀ W h =
