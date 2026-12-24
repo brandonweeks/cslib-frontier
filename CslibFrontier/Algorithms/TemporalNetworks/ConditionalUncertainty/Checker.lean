@@ -9,7 +9,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.TemporalNetworks.Conditional.Checker
-public import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Reduction
+public import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Basic
+import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Reduction
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.AddGroupWithTop
 import Mathlib.Algebra.Order.Group.Basic
@@ -110,7 +111,7 @@ private theorem WellFormed.scale {N : CSTNU V P K ℤ} (hN : N.WellFormed) {g : 
   lower_le_upper k := zsmul_le_zsmul_left hg.le (hN.lower_le_upper k)
 
 /-- The conversion does not depend on the unit of time. -/
-private theorem toConditional_scale [DecidableEq V] [DecidableEq P] [DecidableEq K] [Fintype P]
+private theorem toConditional_scale [DecidableEq V] [DecidableEq K] [Fintype P]
     [Fintype K] {N : CSTNU V P K ℤ} {g : G} (hg : 0 < g) :
     (N.scale g).toConditional = N.toConditional.scale g := by
   have hm : Monotone (WithTop.map fun z : ℤ => z • g) :=

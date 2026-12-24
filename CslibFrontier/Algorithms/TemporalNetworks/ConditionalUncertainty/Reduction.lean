@@ -512,8 +512,6 @@ private theorem Good.controllable [Finite V] {h : G} (hg : N.Good h Ω κ)
     unfold rank
     refine congrArg Finset.card (Finset.ext fun p => ?_)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, hxe]
-    have ag := fun hlt => hg.toCausal.agree hpos hω hω' (fun p h₁ _ => hp p h₁) hk
-      (x := N.obs p) hlt
     have iffs : ∀ z, κ s ω z < κ s ω (N.obs q) ↔ κ s' ω' z < κ s ω (N.obs q) := fun z =>
       ⟨fun hz => (hg.toCausal.agree hpos hω hω' (fun p h₁ _ => hp p h₁) hk (.inl hz)).trans_lt hz,
        fun hz => (hg.toCausal.agree hpos hω hω' (fun p h₁ _ => hp p h₁) hk (.inr hz)) ▸ hz⟩
@@ -641,8 +639,9 @@ theorem isDynamicallyControllableOn_extremes_iff [Finite V] {h : G} (hN : N.Well
   · rintro ⟨σ, hv, hd⟩
     have hs : N.extremes ⊆ {ω | N.links.IsSituation ω} := fun ω hω k => by
       rcases hω k with e | e <;> simp [e, hN.lower_le_upper k]
-    exact ((good_key hN.obs_injective hN.obs_ne_tgt hv hd).mono hs).controllable hN.obs_injective
-      hN.obs_ne_tgt (extremes_pos hN)
+    exact ⟨σ, ⟨fun ω hω => hv.viable ω (hs hω), fun ω hω => hv.follows ω (hs hω)⟩,
+      fun ω hω => hd.injective ω (hs hω), fun ω hω => hd.coherent ω (hs hω),
+      fun s₁ s₂ ω₁ h₁ ω₂ h₂ => hd.dynamic s₁ s₂ ω₁ (hs h₁) ω₂ (hs h₂)⟩
 
 /-! ### Conversion to a conditional network -/
 
@@ -664,20 +663,21 @@ private theorem ofCSTN_iff {M : CSTN V P G} {h : G} :
       fun _ _ => hd.coherent, fun s₁ s₂ _ _ _ _ x _ hx _ => hd.dynamic s₁ s₂ x hx⟩
 
 section Convert
-variable [DecidableEq K] [DecidableEq P]
+variable [DecidableEq K]
 
 /-- The label that only says that the new proposition of `k` is `b`. -/
-@[expose] def onlyLabel (k : K) (b : Bool) : P ⊕ K → Option Bool :=
-  Function.update (fun _ => none) (.inr k) (some b)
+@[expose] def onlyLabel (k : K) (b : Bool) : P ⊕ K → Option Bool
+  | .inl _ => none
+  | .inr k' => if k' = k then some b else none
 
 private theorem sat_only {s : P ⊕ K → Bool} {k : K} {b : Bool} {l : P ⊕ K → Option Bool}
     (hl : ∀ p, l p = onlyLabel k b p) : CSTN.Sat s l ↔ s (.inr k) = b := by
   constructor
   · intro h; exact h _ _ (by simp [hl, onlyLabel])
-  · intro h p c hc
-    rw [hl, onlyLabel, Function.update_apply] at hc
-    split_ifs at hc with e
-    · rw [e, h]; simpa using hc
+  · rintro h (p | j) c hc
+    · simp [hl, onlyLabel] at hc
+    · obtain ⟨rfl, rfl⟩ : j = k ∧ b = c := by simpa [hl, onlyLabel] using hc
+      exact h
 
 variable [DecidableEq V] [Fintype P] [Fintype K]
 
@@ -805,7 +805,7 @@ private theorem up_lt {u v : G ×ₗ ℕ∞} (h : u < v) : up u < up v := by
 private def dur (N : CSTNU V P K G) (s : P ⊕ K → Bool) (k : K) : G :=
   if s (.inr k) then N.lower k else N.upper k
 
-omit [DecidableEq V] [DecidableEq K] [DecidableEq P] [Fintype P] [Fintype K] [AddCommGroup G]
+omit [DecidableEq V] [DecidableEq K] [Fintype P] [Fintype K] [AddCommGroup G]
   [LinearOrder G] [IsOrderedAddMonoid G] in
 private theorem dur_mem (s : P ⊕ K → Bool) : N.dur s ∈ N.extremes := fun k => by
   unfold dur; split_ifs <;> simp
@@ -905,7 +905,7 @@ private theorem good_toKey [Finite V] {h : G} (hN : N.WellFormed) (hg : N.Good h
     refine (meets_iff (τ := fun x => (ofLex (N.toKey κ s x)).1) hN.lower_le_upper).mpr
       ⟨fun i j l hl => ?_, fun k => ?_⟩
     · simpa only [t_inl] using hg.meets _ _ (dur_mem s) i j l hl
-    · simp only [t_inl, t_inr, t_tgt]; simp [dur]
+    · simp [t_inl, t_inr, t_tgt, dur]
   · rintro s _ _ (p | k)
     · change (ofLex (N.toKey κ s (.inl (N.obs p)))).2 < ⊤
       simp only [toKey, hot', ite_false, up, ofLex_toLex]
@@ -931,12 +931,13 @@ private theorem good_ofKey [Finite V] {h : G} (hN : N.WellFormed)
     {κ : (P ⊕ K → Bool) → V ⊕ K → G ×ₗ ℕ∞}
     (hg : (ofCSTN N.toConditional).Good h Set.univ fun s _ => κ s) :
     N.Good h N.extremes (N.ofKey κ) := by
-  have : Finite K := Finite.of_injective _ hN.tgt_injective
   have hot' : ∀ p, ¬ N.links.IsContingent (N.obs p) := fun p ⟨k, hk⟩ => hN.obs_ne_tgt p k hk.symm
   let ext : (P → Bool) → (K → G) → P ⊕ K → Bool := fun s ω =>
     Sum.elim s fun k => decide (ω k = N.lower k)
   have t : ∀ s ω v, (ofLex (N.ofKey κ s ω v)).1 = (ofLex (κ (ext s ω) (.inl v))).1 :=
-    fun s ω v => by unfold ofKey; split_ifs <;> rfl
+    fun s ω v => by
+      unfold ofKey
+      split_ifs <;> rfl
   have m := fun s => (meets_iff (τ := fun x => (ofLex (κ s x)).1) hN.lower_le_upper).mp
     (hg.meets s Empty.elim trivial)
   have d : ∀ s, ∀ ω ∈ N.extremes, ∀ k,
@@ -968,7 +969,7 @@ private theorem good_ofKey [Finite V] {h : G} (hN : N.WellFormed)
       refine hg.agree_at (fun _ _ k => k.elim) (ω := Empty.elim) (ω' := Empty.elim) trivial trivial
         (fun ⟨k, _⟩ => k.elim) ?_ fun k => k.elim
       rintro (p | k) h₁ h₂
-      · exact hp p (by rw [ko]; exact h₁)
+      · exact hp p (ko .. ▸ h₁)
       · change decide _ = decide _
         by_cases e : ω k = N.lower k
         · rw [hk k (ended s ω hω k _ e h₁)]

@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Checker
+import CslibFrontier.Algorithms.TemporalNetworks.ConditionalUncertainty.Reduction
 
 /-! # Dynamic controllability of conditional simple temporal networks with uncertainty -/
 
