@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontierResults.Registry
+import CslibFrontier.Probability.Coding.GaussianDetection
+
+/-!
+# Detecting signals in Gaussian noise
+-/
+
+register_result "gaussian-detection-error-probability" where
+  title := "Detecting signals in Gaussian noise: the optimal decoder and bounds on its error \
+    probability"
+  topic := "information theory"
+  sources := [
+    { paper := Lapidoth2017,
+      theorem := "(20.98): the probability of error for two equally likely vectors; Proposition \
+        21.6.1 (i), (ii): the optimal guessing rule for vectors in Gaussian noise; \
+        (21.58)-(21.67): the union bound and a lower bound on the optimal probability of error",
+      locator := "Ch. 20, §20.14, (20.98), p. 430; Ch. 21, §21.6.2, Proposition 21.6.1, \
+        pp. 460-461, and §21.6.3-21.6.4, (21.58)-(21.67), pp. 462-464" }
+  ]
+  theorems := [
+    Cslib.Probability.isBayesEstimator_gaussianObservation,
+    Cslib.Probability.isBayesEstimator_of_norm_sub_le,
+    Cslib.Probability.gaussianObservation_error_bounds,
+    Cslib.Probability.bayesRisk_gaussianObservation_le,
+    Cslib.Probability.le_bayesRisk_gaussianObservation,
+    Cslib.Probability.bayesRisk_gaussianObservation_bool
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-93 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the six statements at \
+    27232a9c2ad23649cc6ed19031ee2dd7b7b8a170 on 2026-12-24 against the second edition \
+    (Cambridge University Press), pp. 428-430 and 458-464, read as extracted text, with \
+    pp. 461-463 also viewed as page images. Accepted deviations: deterministic tie-breaking, \
+    priors that need not sum to one, noise of standard deviation zero for nearest-neighbor \
+    decoders."
+  scope := "For finitely many messages with positive prior probabilities, which need not sum to \
+    one, and vectors in a finite-dimensional real inner product space, in Gaussian noise of \
+    standard deviation |σ| in every direction, where σ ≠ 0 for the optimal decoder, σ is any \
+    real number for nearest-neighbor decoders, and σ > 0 for the bounds. A decoder that \
+    maximizes the logarithm of the prior minus the squared distance over 2σ² has the smallest \
+    error probability among all decoders, randomized or not; for equal priors, so does every \
+    nearest-neighbor decoder. The source breaks ties uniformly at random; here the decoder is \
+    deterministic and breaks ties by any measurable choice, so the randomized rule of the source \
+    is not itself covered. For distinct vectors, the conditional and the average error \
+    probabilities are at most the sums of the pairwise terms of (21.58) and (21.59), and at \
+    least the terms of (21.63) for any choice of one other message per message, which gives the \
+    maxima of (21.64) and (21.65). The forms for equal priors, (21.60), (21.61), (21.66) and \
+    (21.67), are the case where the logarithms cancel, and are not stated separately. The terms \
+    are written with the normal distribution function Φ(-x) = Q(x). For two equally likely \
+    vectors, distinct or not, the smallest error probability is exactly (20.98). The conditional \
+    bounds do not assume positive priors or a measurable decoder; a message of prior probability \
+    zero then has the score term log 0 = 0."
