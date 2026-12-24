@@ -341,9 +341,9 @@ theorem le_gaussianObservation_error [Countable M] (hσ : 0 < σ) {g : E → M}
   le_measureReal_error (Z := gaussianScore π s σ) h
     (div_pos (norm_pos_iff.2 (sub_ne_zero.2 hs)) hσ) (hasLaw_score_sub hσ)
 
-/-- **The union bound in Gaussian noise.** If `m` was sent, then the sum over the other messages of
-the terms in `le_gaussianObservation_error` is an upper bound for the error probability. The same
-conventions apply. -/
+/-- **The union bound in Gaussian noise.** If `m` was sent and its vector differs from those of the
+other messages, then the sum over the other messages of the terms in `le_gaussianObservation_error`
+is an upper bound for the error probability. The same conventions apply. -/
 theorem gaussianObservation_error_le [Fintype M] [DecidableEq M] (hσ : 0 < σ) {g : E → M}
     (h : ∀ y k, gaussianScore π s σ k y ≤ gaussianScore π s σ (g y) y) {m : M}
     (hs : ∀ k ≠ m, s k ≠ s m) :
