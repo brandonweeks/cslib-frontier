@@ -8,16 +8,18 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Computability.Complexity.Problems.MinimumEquivalentDigraph
+import CslibFrontier.Computability.Complexity.Problems.SmallestTemporalNetwork.NPComplete
 
-/-! # NP-hardness of the minimum equivalent digraph problem -/
+/-! # NP-completeness of the minimum equivalent digraph problem -/
 
 register_result "minimum-equivalent-digraph-np-hard" where
   title := "The minimum equivalent digraph problem is NP-hard"
   topic := "NP-completeness"
   sources := [
     { paper := KhullerRaghavachariYoung1995,
-      theorem := "NP-hardness of the minimum equivalent graph problem (stated, not proved)",
-      locator := "Abstract and Section 1, arXiv version" }
+      theorem := "NP-hardness of the minimum equivalent graph problem, stated in general and \
+        proved in Theorem 7.2 for strongly connected graphs without cycles longer than 5",
+      locator := "Abstract, Section 1 and Section 7.1 (p. 10), arXiv version" }
   ]
   theorems := [Cslib.Complexity.minimumEquivalentDigraph_npHard]
   review := .externalAgentReviewed
@@ -39,6 +41,23 @@ register_result "minimum-equivalent-digraph-np-hard" where
     undeclared end are ignored. The source asks for a smallest set; this is the decision \
     problem. Hardness is by a native polynomial-time reduction from directed Hamiltonian \
     paths with any endpoints, which adds a vertex linked to all others in both directions. \
-    The source states the hardness and cites Garey and Johnson for strongly connected \
-    graphs; the proof here is not taken from it. Membership in NP and approximation, the \
-    subject of the source, are not covered."
+    The source cites Garey and Johnson for strongly connected graphs, and proves a \
+    stronger case by a reduction from satisfiability; the proof here is not taken from it. \
+    Approximation, the subject of the source, is not covered. Membership in NP is a \
+    separate entry."
+
+register_result "minimum-equivalent-digraph-np-complete" where
+  title := "The minimum equivalent digraph problem is NP-complete"
+  topic := "NP-completeness"
+  sources := [
+    { paper := KhullerRaghavachariYoung1995,
+      theorem := "NP-hardness of the minimum equivalent graph problem, stated in general and \
+        proved in Theorem 7.2 for strongly connected graphs without cycles longer than 5",
+      locator := "Abstract, Section 1 and Section 7.1 (p. 10), arXiv version" }
+  ]
+  theorems := [Cslib.Complexity.minimumEquivalentDigraph_npComplete]
+  review := .recorded
+  scope := "The problem is that of the entry on NP-hardness, which has the hardness part of the \
+    theorem. The source does not discuss membership in NP; that the problem is NP-complete \
+    is well known. Here it reduces to the problem of finding a small part of a simple \
+    temporal network with the same schedules, which is in NP."
