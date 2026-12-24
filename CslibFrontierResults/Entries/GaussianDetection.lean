@@ -31,7 +31,8 @@ register_result "gaussian-detection-error-probability" where
   theorems := [
     Cslib.Probability.isBayesEstimator_gaussianObservation,
     Cslib.Probability.isBayesEstimator_of_norm_sub_le,
-    Cslib.Probability.gaussianObservation_error_bounds,
+    Cslib.Probability.le_gaussianObservation_error,
+    Cslib.Probability.gaussianObservation_error_le,
     Cslib.Probability.bayesRisk_gaussianObservation_le,
     Cslib.Probability.le_bayesRisk_gaussianObservation,
     Cslib.Probability.bayesRisk_gaussianObservation_bool
@@ -50,9 +51,7 @@ register_result "gaussian-detection-error-probability" where
     against the copy hosted by the author \
     (https://www.afidc.ethz.ch/A_Foundation_in_Digital_Communication/docs/afidc2.pdf), whose \
     printed pages are three higher in these sections: \
-    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546 After \
-    both checks the conditional bounds were changed to ask only that the vector of the sent \
-    message differs from the others."
+    https://github.com/cslib-community/cslib-frontier/pull/22079#issuecomment-8044707546. PENDING"
   scope := "For finitely many messages with positive finite prior weights, and vectors in a \
     finite-dimensional real inner product space, in Gaussian noise of standard deviation |σ| in \
     every direction, where σ ≠ 0 for the optimal decoder, σ is any real number for \
@@ -69,10 +68,12 @@ register_result "gaussian-detection-error-probability" where
     priors, (21.60), (21.61), (21.66) and (21.67), are the case where the logarithms cancel, and \
     are not stated separately. The terms are written with the normal distribution function Φ(-x) \
     = Q(x). For two equally likely vectors, distinct or not, the smallest unconditional error \
-    probability is exactly that of (20.98); its two conditional equalities are not stated. The \
-    conditional bounds ask only that the vector of the sent message differs from the others. \
-    They do not assume positive finite prior weights or a measurable decoder; a message whose \
-    weight is zero or infinite then has the score term log 0 = 0."
+    probability is exactly that of (20.98); its two conditional equalities are not stated. Each \
+    lower bound asks only that the two vectors it compares are different, and for one sent \
+    message it also holds for countably many messages. The upper bound for one message asks only \
+    that its vector differs from the others. The conditional bounds do not assume positive \
+    finite prior weights or a measurable decoder; a message whose weight is zero or infinite \
+    then has the score term log 0 = 0."
 
 register_result "white-noise-detection-error-bounds" where
   title := "Error bounds for the correlation receiver in white Gaussian noise"
@@ -84,7 +85,10 @@ register_result "white-noise-detection-error-bounds" where
       locator := "Ch. 26, §26.6, (26.44), p. 633, and (26.48), p. 634, with the rule of §26.5, \
         Theorem 26.5.3 (i), p. 631" }
   ]
-  theorems := [Cslib.IsWhiteNoise.correlationScore_error_bounds]
+  theorems := [
+    Cslib.IsWhiteNoise.le_correlationScore_error,
+    Cslib.IsWhiteNoise.correlationScore_error_le
+  ]
   review := .agentReviewed
   reviewNote := "Independent non-author agent fable-reviewer-97 (Claude Fable 5.2, authoring \
     fleet, not human review) checked the statement at f4c864a4e4644500112a4d53135eb049fe6a5596 \
@@ -94,18 +98,20 @@ register_result "white-noise-detection-error-bounds" where
     need not be positive or sum to one, no separate assumption that the noise is stationary in \
     law, and signals that only have to differ from the sent one. The statement is unchanged at \
     8477286dc8870337ec5a7e7c979588f3574a86e0. See \
-    https://github.com/cslib-community/cslib-frontier/pull/22085#issuecomment-8044788882"
-  scope := "For finitely many integrable signals bandlimited to W, in white Gaussian noise \
-    whose density is N0/2 at the frequencies up to W. Stationarity in law is not assumed \
-    separately. The receiver picks any message with the largest score of Theorem 26.5.3 (i): the \
-    logarithm of the prior, plus 2/N0 times the correlation with the signal minus half its \
-    energy. If the signal of the sent message differs from the others, then the probability of a \
-    wrong guess is at most the sum in (26.44), and at least every term of it, which gives the \
-    maximum in (26.48). The terms are written with the normal distribution function Φ(-x) = \
-    Q(x). The source breaks ties uniformly at random; here the receiver is a deterministic \
-    function of the waveform that breaks ties by any choice, so the randomized rule of the \
-    source is not itself covered. The receiver need not be measurable. The prior weights need \
-    not be positive, finite or sum to one; a message whose weight is zero or infinite then has \
-    the score term log 0 = 0. That this receiver is optimal among all receivers of the waveform, \
-    which is the claim of Theorem 26.5.3, is not included, and neither are the bounds on the \
-    smallest error probability, (26.45) and (26.49)."
+    https://github.com/cslib-community/cslib-frontier/pull/22085#issuecomment-8044788882. \
+    PENDING"
+  scope := "For finitely many integrable signals bandlimited to W, in white Gaussian noise whose \
+    density is N0/2 at the frequencies up to W. Stationarity in law is not assumed separately. \
+    The receiver picks any message with the largest score of Theorem 26.5.3 (i): the logarithm \
+    of the prior, plus 2/N0 times the correlation with the signal minus half its energy. If the \
+    signal of the sent message differs from the others, then the probability of a wrong guess is \
+    at most the sum in (26.44). It is at least the term of every message whose signal differs \
+    from that of the sent one, which gives the maximum in (26.48); this holds for any set of \
+    messages. The terms are written with the normal distribution function Φ(-x) = Q(x). The \
+    source breaks ties uniformly at random; here the receiver is a deterministic function of the \
+    waveform that breaks ties by any choice, so the randomized rule of the source is not itself \
+    covered. The receiver need not be measurable. The prior weights need not be positive, finite \
+    or sum to one; a message whose weight is zero or infinite then has the score term log 0 = 0. \
+    That this receiver is optimal among all receivers of the waveform, which is the claim of \
+    Theorem 26.5.3, is not included, and neither are the bounds on the smallest error \
+    probability, (26.45) and (26.49)."
