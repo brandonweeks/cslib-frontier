@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Algorithms.ShortestPaths.DistanceMatrix
 public import CslibFrontier.Algorithms.ShortestPaths.Potential
 public import CslibFrontier.Algorithms.ShortestPaths.TightenArc
 public import CslibFrontier.Algorithms.ShortestPaths.Semiring
@@ -48,7 +49,6 @@ established survive.
 
 ## Main definitions
 
-* `Cslib.Algorithms.TemporalNetworks.distanceGraph`: the distance graph of a distance matrix.
 * `Cslib.Algorithms.TemporalNetworks.relax`: one Floyd–Warshall round through a time-point; the
   semiring round `fwStep` over `MinTropical (WithTop G)` (`relax_eq_fwStep`).
 * `Cslib.Algorithms.TemporalNetworks.close`: path consistency, stopping at a negative diagonal
@@ -84,80 +84,7 @@ open Cslib.Algorithms.ShortestPaths
 
 variable {V G : Type*} [AddCommMonoid G] [LinearOrder G]
 
-/-! ### Distance matrices and their graphs -/
-
-/-- The distance graph of a distance matrix: an arc `i → j` of weight `w` for each finite entry
-`D i j = w`, read as the constraint `t j ≤ t i + w`. -/
-@[expose] def distanceGraph (D : V → V → WithTop G) :
-    ArcGraph V {e : V × V // D e.1 e.2 ≠ ⊤} G where
-  src e := e.val.1
-  dst e := e.val.2
-  weight e := (D e.val.1 e.val.2).untop e.property
-
-omit [LinearOrder G] [AddCommMonoid G] in
-/-- The weight of an arc is the entry of the matrix. -/
-theorem coe_distanceGraph_weight (D : V → V → WithTop G) (e : {e : V × V // D e.1 e.2 ≠ ⊤}) :
-    ((distanceGraph D).weight e : WithTop G) = D e.val.1 e.val.2 :=
-  WithTop.coe_untop _ _
-
-/-- A matrix closed under the triangle inequality has no negative diagonal entry. -/
-theorem zero_le_diag [IsOrderedCancelAddMonoid G] {D : V → V → WithTop G}
-    (hD : ∀ i j k, D i j ≤ D i k + D k j) (i : V) : 0 ≤ D i i := by
-  have h := hD i i i
-  cases hi : D i i with
-  | top => exact le_top
-  | coe w =>
-    rw [hi] at h
-    norm_cast at h ⊢
-    exact (le_add_iff_nonneg_left w).mp h
-
-/-- The triangle inequality survives setting the diagonal to `0`. -/
-theorem triangle_zero_diag [IsOrderedCancelAddMonoid G] [DecidableEq V] {D : V → V → WithTop G}
-    (tri : ∀ i j k, D i j ≤ D i k + D k j) (i j k : V) :
-    (if i = j then 0 else D i j) ≤
-      (if i = k then 0 else D i k) + (if k = j then 0 else D k j) := by
-  by_cases hik : i = k
-  · simp [hik]
-  by_cases hkj : k = j
-  · simp [hkj]
-  simp only [hik, hkj, ite_false]
-  split_ifs with e
-  · exact e ▸ (zero_le_diag tri i).trans (tri i i k)
-  · exact tri i j k
-
-/-- Distances that satisfy the triangle inequality and lie below the entries of `D` lie below the
-weights of its walks. -/
-theorem le_walkWeight_of_triangle [IsOrderedAddMonoid G] {D d : V → V → WithTop G}
-    (self : ∀ i, d i i = 0) (le : ∀ i j, d i j ≤ D i j) (tri : ∀ i j k, d i j ≤ d i k + d k j)
-    {y : V} : ∀ {x : V} {p}, (distanceGraph D).IsWalk (fun _ => True) x y p →
-      d x y ≤ ((distanceGraph D).walkWeight p : G)
-  | _, [], h => by
-    obtain rfl : _ = y := h
-    simp [self]
-  | _, a :: p, ⟨h, _, hp⟩ => by
-    subst h
-    rw [ArcGraph.walkWeight_cons, WithTop.coe_add, coe_distanceGraph_weight]
-    exact (tri _ _ _).trans (add_le_add (le _ _) (le_walkWeight_of_triangle self le tri hp))
-
-/-- A schedule of a network is a feasible potential of its distance graph: times that meet every
-entry. -/
-theorem isFeasiblePotential_distanceGraph_iff {D : V → V → WithTop G} {s : V → G} :
-    (distanceGraph D).IsFeasiblePotential (fun _ => True) s ↔
-      ∀ i j, (s j : WithTop G) ≤ s i + D i j := by
-  constructor
-  · intro hs i j
-    cases hD : D i j with
-    | top => simp
-    | coe w =>
-      have := hs ⟨(i, j), by simp [hD]⟩ trivial
-      simp only [distanceGraph, hD, WithTop.untop_coe] at this
-      exact_mod_cast this
-  · intro hs e _
-    obtain ⟨⟨i, j⟩, he⟩ := e
-    obtain ⟨w, hw⟩ := WithTop.ne_top_iff_exists.mp he
-    have := hs i j
-    simp only [distanceGraph, ← hw, WithTop.untop_coe] at this ⊢
-    exact_mod_cast this
+/-! ### Schedules -/
 
 /-- Moving all times by `c` keeps a schedule. -/
 theorem isFeasiblePotential_add_const_iff [IsOrderedCancelAddMonoid G] {D : V → V → WithTop G}
