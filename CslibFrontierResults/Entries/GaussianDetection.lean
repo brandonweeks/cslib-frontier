@@ -91,19 +91,20 @@ register_result "white-noise-detection-error-bounds" where
     on 2026-12-24 against the second edition (Cambridge University Press), pp. 620-621, 631-634 \
     and 603-604 as page images, and pp. 88-89, 462-463 and 630 as extracted text. Accepted \
     deviations: deterministic tie-breaking, a receiver that need not be measurable, priors that \
-    need not be positive or sum to one, noise that need not be stationary in law, and signals \
-    that only have to differ from the sent one."
-  scope := "For finitely many integrable signals bandlimited to W, in white Gaussian noise \
-    whose density is N0/2 at the frequencies up to W. The noise need not be stationary in law, \
-    only have a power spectral density. The receiver picks any message with the largest score of \
-    Theorem 26.5.3 (i): the logarithm of the prior, plus 2/N0 times the correlation with the \
-    signal minus half its energy. If the signal of the sent message differs from the others, \
-    then the probability of a wrong guess is at most the sum in (26.44), and at least every term \
-    of it, which gives the maximum in (26.48). The terms are written with the normal \
-    distribution function Φ(-x) = Q(x). The source breaks ties uniformly at random; here the \
-    receiver is a deterministic function of the waveform that breaks ties by any choice, so the \
-    randomized rule of the source is not itself covered. The receiver need not be measurable. \
-    The priors need not be positive or sum to one; a message of prior probability zero then has \
-    the score term log 0 = 0. That this receiver is optimal among all receivers of the waveform, \
-    which is the claim of Theorem 26.5.3, is not included, and neither are the bounds on the \
-    smallest error probability, (26.45) and (26.49)."
+    need not be positive or sum to one, no separate assumption that the noise is stationary in \
+    law, and signals that only have to differ from the sent one. The statement is unchanged at \
+    8477286dc8870337ec5a7e7c979588f3574a86e0. See \
+    https://github.com/cslib-community/cslib-frontier/pull/22085#issuecomment-8044788882"
+  scope := "For finitely many integrable signals bandlimited to W, in white Gaussian noise whose \
+    density is N0/2 at the frequencies up to W. Stationarity in law is not assumed separately. \
+    The receiver picks any message with the largest score of Theorem 26.5.3 (i): the logarithm \
+    of the prior, plus 2/N0 times the correlation with the signal minus half its energy. If the \
+    signal of the sent message differs from the others, then the probability of a wrong guess is \
+    at most the sum in (26.44), and at least every term of it, which gives the maximum in \
+    (26.48). The terms are written with the normal distribution function Φ(-x) = Q(x). The \
+    source breaks ties uniformly at random; here the receiver is a deterministic function of the \
+    waveform that breaks ties by any choice, so the randomized rule of the source is not itself \
+    covered. The receiver need not be measurable. The priors need not be positive or sum to one; \
+    a message of prior probability zero then has the score term log 0 = 0. That this receiver is \
+    optimal among all receivers of the waveform, which is the claim of Theorem 26.5.3, is not \
+    included, and neither are the bounds on the smallest error probability, (26.45) and (26.49)."
