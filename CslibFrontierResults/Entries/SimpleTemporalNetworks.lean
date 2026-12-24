@@ -15,6 +15,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.RelativeDecoupling
 import CslibFrontier.Algorithms.TemporalNetworks.SimpleTemporalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.SimultaneousTimePoints
+import CslibFrontier.Algorithms.TemporalNetworks.StartTimePoint
 
 /-! # Simple temporal networks: consistency, the minimal network, dispatchability and decoupling -/
 
@@ -150,7 +151,9 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
     Cslib.Algorithms.TemporalNetworks.eq_removeDominated_of_isDispatchable
   ]
   corollaries := [
-    Cslib.Algorithms.TemporalNetworks.ncard_removeDominated_le
+    Cslib.Algorithms.TemporalNetworks.ncard_removeDominated_le,
+    Cslib.Algorithms.TemporalNetworks.isDispatchable_startingAt_iff,
+    Cslib.Algorithms.TemporalNetworks.isDispatchable_iff_isDispatchableFrom
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
@@ -168,9 +171,13 @@ register_result "muscettola-morris-tsamardinos-minimal-dispatchability" where
     can then give a network that is not equivalent, and the module has examples. Only the \
     lower bound allows fixed distances. It needs a nontrivial G. That the schedules stay the \
     same also holds in linearly ordered cancellative commutative monoids. Dispatchability is \
-    that of Morris (2016), not the controller of the source, and domination is the triangle \
-    rule of Theorem 3, not Definition 1; that they agree is not proved. Theorems 2 and 4 are \
-    not stated separately. The proof uses vee-paths. No running-time claim."
+    that of Morris (2016), not the controller of the source, which begins with a start \
+    time-point. The last two corollaries show that they agree on a network with an entry for \
+    every other time-point which says that it does not come before the start. It is not enough \
+    that this follows from other entries. The fewest edges can differ in any case: an example has \
+    a network where the controller needs fewer. Domination is the triangle rule of Theorem 3, not \
+    Definition 1; that these agree is not proved. Theorems 2 and 4 are not stated separately. \
+    The proof uses vee-paths. No running-time claim."
 
 register_result "tsamardinos-muscettola-morris-minimal-form" where
   title := "A minimum dispatchable network for plans with fixed distances (after Tsamardinos, \
@@ -266,12 +273,13 @@ register_result "hunsberger-temporal-decoupling" where
   ]
   theorems := [
     Cslib.Algorithms.TemporalNetworks.exists_isDecoupling_iff,
-    Cslib.Algorithms.TemporalNetworks.isDecoupling_iff_of_close_eq_inr,
+    Cslib.Algorithms.TemporalNetworks.isDecoupling_iff_of_isShortestDistanceMatrix,
     Cslib.Algorithms.TemporalNetworks.isDecoupling_of_decouple_eq_some,
     Cslib.Algorithms.TemporalNetworks.isSome_decouple_iff
   ]
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.isDecoupling_iff_merge,
+    Cslib.Algorithms.TemporalNetworks.isDecoupling_iff_of_close_eq_inr,
     Cslib.Algorithms.TemporalNetworks.isDecoupling_close_iff,
     Cslib.Algorithms.TemporalNetworks.IsDecoupling.exists_decouple_eq_some
   ]
@@ -283,12 +291,13 @@ register_result "hunsberger-temporal-decoupling" where
     It read the definitions, results and algorithm of the source and compared them with \
     the statements and the program. It did not review the proofs line by line."
   scope := "Any number of agents, where the source treats two, and times in a linearly ordered \
-    commutative group (nontrivial for Theorem 10), where the source has real times. A \
+    commutative group, where the source has real times. Theorems 10 and 11 are for a nontrivial \
+    group and finitely many time-points. A \
     decoupling is one matrix whose finite entries each belong to one agent; \
     isDecoupling_iff_merge gives the source's definition with one network per agent. \
-    Theorems 10 and 11 are stated with the distances of the combined matrix and the entries \
-    of the network, where the source uses the distance matrices of each agent's network and \
-    of the whole one; that the combined distances agree with each agent's is not proved. The \
+    Theorems 10 and 11 are stated with the distance matrices of each agent's network and of the \
+    whole one, as in the source, and as a corollary with the distances of the combined matrix \
+    and the entries of the network. The \
     program is for time-points numbered from 0 to n - 1. It is a variant of the algorithm of \
     Figure 2 with the greedy strategy of Theorem 21 and a free choice of how to divide each \
     reduction. It also processes edges that are not tight, which the source skips by Lemma \
@@ -370,7 +379,7 @@ register_result "hunsberger-relative-decoupling" where
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_distances,
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_of_relativeDecouple_eq_some,
     Cslib.Algorithms.TemporalNetworks.isSome_relativeDecouple_iff,
-    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff_of_le
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff_lambdaBounds
   ]
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_iff_merge,
@@ -378,6 +387,7 @@ register_result "hunsberger-relative-decoupling" where
     Cslib.Algorithms.TemporalNetworks.exists_isRelativeDecoupling_iff,
     Cslib.Algorithms.TemporalNetworks.IsDecoupling.isRelativeDecoupling,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.trans,
+    Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff_of_le,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.tightenArc_iff,
     Cslib.Algorithms.TemporalNetworks.isRelativeDecoupling_tightenArc,
     Cslib.Algorithms.TemporalNetworks.IsRelativeDecoupling.exists_relativeDecouple_eq_some
@@ -400,7 +410,8 @@ register_result "hunsberger-relative-decoupling" where
     times in a linearly ordered commutative group (nontrivial for the results about distances), \
     where the source has real times. A relative decoupling is one matrix whose finite entries \
     each belong to one agent and avoid the points left out; isRelativeDecoupling_iff_merge \
-    gives the source's definition with one network per agent. The characterization by distances is \
+    gives the source's definition with one network per agent. The characterization by distances \
+    uses the distances of the combined matrix, where the source has one per agent. It is \
     Theorems 5.69 and 5.70 of the thesis that the source refers to for its proofs. The program is \
     for time-points numbered from 0 to n - 1, and has no output if the reference time-point is \
     left out, which the source does not allow. Like the algorithm of Theorem 16, it runs the one \
@@ -410,7 +421,7 @@ register_result "hunsberger-relative-decoupling" where
     Theorem 18 is proved with the assumption that the network implies the agents' constraints. \
     The source does not state it, and the bounds are not necessary without it; an example shows \
     this. tightenArc_iff gives exact bounds without the assumption, in terms of the agents' \
-    distances. The bounds are inequalities with distances in the whole network, not the maximum \
-    of Definition 17 with distances along paths through the points left out; that these agree is \
-    not proved. The part of the source about the present moment is not covered, and there is no \
-    claim about running time."
+    distances. The bounds use the distances of Definition 17, along paths inside the points left \
+    out, but they are inequalities and not a maximum. tightenArc_iff_of_le has the same bounds \
+    with distances in the whole network. The part of the source about the present moment is not \
+    covered, and there is no claim about running time."
