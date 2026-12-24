@@ -8,11 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Computability.Complexity.Problems.Graph.Digraph
-public import Mathlib.Data.Set.Card
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure
+public import CslibFrontier.Foundations.Combinatorics.Digraph.EquivalentSubgraph
 import CslibFrontier.Computability.Complexity.Problems.Hamiltonian.AnyEndpoints
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
 import CslibFrontier.Tactic.PolyTime
-import CslibFrontier.Foundations.Data.List.ConsecutivePairs
 
 /-!
 # The minimum equivalent digraph
@@ -47,7 +47,8 @@ here about membership in `NP`, or about approximation.
 
 ## Main definitions
 
-* `Cslib.Complexity.IsEquivalentSubgraph`: some of the arcs, with the same reachability.
+* `Cslib.Complexity.MinimumEquivalentDigraphInstance`: a graph and a number of arcs, with the
+  encoding `Cslib.Complexity.encMinimumEquivalentDigraph`.
 * `Cslib.Complexity.minimumEquivalentDigraph`: the decision problem.
 
 ## Main results
@@ -64,99 +65,30 @@ public section
 
 namespace Cslib.Complexity
 
-open Turing.MultiTapeTM Relation
+open Turing.MultiTapeTM Relation ForMathlib.Digraph
 
-section Subgraph
+/-- An instance `(graph, bound)` of the minimum equivalent digraph problem. -/
+structure MinimumEquivalentDigraphInstance where
+  /-- The graph whose reachability is to be kept. -/
+  graph : Graph
+  /-- The number of arcs that has to be enough. -/
+  bound : ℕ
+  deriving DecidableEq, Repr
 
-variable {V : Type*}
+/-- The graph, and the number in binary. -/
+enc_structure encMinimumEquivalentDigraph : MinimumEquivalentDigraphInstance where
+  graph : encGraph,
+  bound : encNat
 
-/-- `B` consists of some of the arcs of `A`, and the same vertices can be reached from each
-other. -/
-structure IsEquivalentSubgraph (B A : V → V → Prop) : Prop where
-  /-- Arcs are not added. -/
-  le : ∀ u v, B u v → A u v
-  /-- The reachability is the same. -/
-  reflTransGen_iff : ∀ u v, ReflTransGen B u v ↔ ReflTransGen A u v
+attribute [fun_prop] encMinimumEquivalentDigraph_graph_polyTime
+  encMinimumEquivalentDigraph_bound_polyTime encMinimumEquivalentDigraph_mk_polyTime
 
-/-- A cycle through all vertices has the same reachability as any graph with its arcs. -/
-private theorem exists_isEquivalentSubgraph_of_cycle {A : V → V → Prop} {z : V} {l : List V}
-    (hl : ∀ v, v ∈ z :: l) (hA : (z :: l ++ [z]).IsChain A) :
-    ∃ B, IsEquivalentSubgraph B A ∧ {e : V × V | B e.1 e.2}.ncard ≤ l.length + 1 := by
-  classical
-  let B : V → V → Prop := fun u v => (u, v) ∈ (z :: l ++ [z]).consecutivePairs
-  have hBA : ∀ u v, B u v → A u v := fun u v h =>
-    List.isChain_iff_forall_mem_consecutivePairs.mp hA (u, v) h
-  have hc : (z :: l ++ [z]).Pairwise (ReflTransGen B) :=
-    ((List.isChain_iff_forall_mem_consecutivePairs (r := B)).mpr fun _ h => h).imp
-      (fun _ _ => .single) |>.pairwise
-  have hz : ∀ v, ReflTransGen B z v ∧ ReflTransGen B v z := fun v => by
-    obtain ⟨h₁, -, h₂⟩ := List.pairwise_append.mp hc
-    refine ⟨?_, h₂ v (hl v) z (by simp)⟩
-    rcases List.mem_cons.mp (hl v) with rfl | hv
-    exacts [.refl, List.rel_of_pairwise_cons h₁ hv]
-  refine ⟨B, ⟨hBA, fun u v => ⟨ReflTransGen.mono hBA u v, fun _ => (hz u).2.trans (hz v).1⟩⟩, ?_⟩
-  have : {e : V × V | B e.1 e.2} = ((z :: l ++ [z]).consecutivePairs.toFinset : Set (V × V)) := by
-    ext e
-    simp [B]
-  rw [this, Set.ncard_coe_finset]
-  refine (List.toFinset_card_le _).trans ?_
-  rw [List.length_consecutivePairs]
-  simp
-
-/-- If all vertices reach each other by at most as many arcs as there are vertices, then these form
-a cycle. -/
-private theorem exists_cycle [Fintype V] [Nontrivial V] {B : V → V → Prop} (z : V)
-    (hB : ∀ u v, ReflTransGen B u v) (hn : {e : V × V | B e.1 e.2}.ncard ≤ Fintype.card V) :
-    ∃ l : List V, (z :: l).Nodup ∧ (∀ v, v ∈ z :: l) ∧ (z :: l).IsChain B := by
-  -- every vertex has an arc to another one, and there are no more arcs
-  have hout : ∀ u, ∃ v, B u v := fun u => by
-    obtain ⟨v, hv⟩ := exists_ne u
-    obtain h | ⟨w, hw, -⟩ := (hB u v).cases_head
-    exacts [absurd h.symm hv, ⟨w, hw⟩]
-  choose f hf using hout
-  have hBf : ∀ u v, B u v → v = f u := fun u v h => by
-    have hcard : (Set.range fun u => (u, f u)).ncard = Fintype.card V := by
-      rw [Set.ncard_range_of_injective fun _ _ h => (Prod.ext_iff.mp h).1, Nat.card_eq_fintype_card]
-    obtain ⟨w, hw⟩ := (Set.eq_of_subset_of_ncard_le (Set.range_subset_iff.mpr hf)
-      (hn.trans hcard.ge) (Set.toFinite _)).ge (show (u, v) ∈ {e : V × V | B e.1 e.2} from h)
-    grind
-  have hreach : ∀ v, ∃ n, f^[n] (f z) = v := fun v => by
-    induction hB (f z) v with
-    | refl => exact ⟨0, rfl⟩
-    | tail _ h ih =>
-      obtain ⟨n, rfl⟩ := ih
-      exact ⟨n + 1, by rw [hBf _ _ h, Function.iterate_succ_apply']⟩
-  have hper : z ∈ Function.periodicPts f := by
-    obtain ⟨n, hn⟩ := hreach z
-    refine ⟨n + 1, n.succ_pos, ?_⟩
-    rwa [Function.IsPeriodicPt, Function.IsFixedPt, Function.iterate_succ_apply]
-  have hchain : (Function.periodicOrbit f z).Chain B :=
-      (Function.periodicOrbit_chain B).mpr fun n _ => by
-    rw [Function.iterate_succ_apply']
-    exact hf _
-  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero
-    (Function.minimalPeriod_pos_of_mem_periodicPts hper).ne'
-  have horb : Function.periodicOrbit f z =
-      ((z :: (List.range m).map fun n => f^[n + 1] z : List V) : Cycle V) := by
-    rw [Function.periodicOrbit_def, hm, List.range_succ_eq_map]
-    simp [Function.comp_def]
-  refine ⟨(List.range m).map fun n => f^[n + 1] z, ?_, fun v => ?_, ?_⟩
-  · exact Cycle.nodup_coe_iff.mp (horb ▸ Function.nodup_periodicOrbit)
-  · obtain ⟨n, hn⟩ := hreach v
-    have : v ∈ Function.periodicOrbit f z := (Function.mem_periodicOrbit_iff hper).mpr
-      ⟨n + 1, by rwa [Function.iterate_succ_apply]⟩
-    rw [horb] at this
-    exact Cycle.mem_coe_iff.mp this
-  · rw [horb, Cycle.chain_coe_cons] at hchain
-    exact (List.isChain_append.mp (show (z :: _ ++ [z]).IsChain B from hchain)).1
-
-end Subgraph
-
-/-- **The minimum equivalent digraph problem.** Do at most `k` of the arcs of a graph have the same
-reachability as all of them? Repeated arcs count once, and arcs with an end that is not a declared
-vertex are ignored. -/
-@[expose] def minimumEquivalentDigraph : Set (Graph × ℕ) :=
-  {x | ∃ B, IsEquivalentSubgraph B x.1.toDigraph.Adj ∧ {e : _ × _ | B e.1 e.2}.ncard ≤ x.2}
+/-- **The minimum equivalent digraph problem.** Do at most `bound` of the arcs of a graph have the
+same reachability as all of them? Repeated arcs count once, and arcs with an end that is not a
+declared vertex are ignored. -/
+@[expose] def minimumEquivalentDigraph : Set MinimumEquivalentDigraphInstance :=
+  {I | ∃ B, IsEquivalentSubgraph B I.graph.toDigraph.Adj ∧
+    {e : _ × _ | B e.1 e.2}.ncard ≤ I.bound}
 
 /-! ### The reduction -/
 
@@ -181,7 +113,7 @@ private theorem card_addHub (G : Graph) :
 
 /-- A Hamiltonian path gives a small equivalent subgraph. -/
 private theorem mem_of_mem_dirHamPathAny {G : Graph} (h : G ∈ DirHamPathAny) :
-    (addHub G, G.distinctVertices.length + 1) ∈ minimumEquivalentDigraph := by
+    ⟨addHub G, G.distinctVertices.length + 1⟩ ∈ minimumEquivalentDigraph := by
   obtain ⟨p, hnd, hp, hne, hch⟩ := h
   have hmem : ∀ v ∈ p.map (fun v => v + 1), v ∈ (addHub G).vertices := fun v hv => by
     simp only [List.mem_map, hp] at hv
@@ -220,7 +152,7 @@ private theorem mem_of_mem_dirHamPathAny {G : Graph} (h : G ∈ DirHamPathAny) :
 
 /-- A small equivalent subgraph gives a Hamiltonian path. -/
 private theorem mem_dirHamPathAny_of_mem {G : Graph} (hG : G.vertices ≠ [])
-    (h : (addHub G, G.distinctVertices.length + 1) ∈ minimumEquivalentDigraph) :
+    (h : ⟨addHub G, G.distinctVertices.length + 1⟩ ∈ minimumEquivalentDigraph) :
     G ∈ DirHamPathAny := by
   obtain ⟨B, hB, hn⟩ := h
   obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hG
@@ -236,7 +168,7 @@ private theorem mem_dirHamPathAny_of_mem {G : Graph} (hG : G.vertices ≠ [])
     · exact ⟨.refl, .refl⟩
     · exact ⟨.single (mem_edges_addHub.mpr (.inl ⟨rfl, h⟩)),
         .single (mem_edges_addHub.mpr (.inr (.inl ⟨rfl, h⟩)))⟩
-  obtain ⟨l, hnd, hl, hch⟩ := exists_cycle z
+  obtain ⟨l, hnd, hl, hch⟩ := exists_cycle_of_ncard_le z
     (fun i j => (hB.reflTransGen_iff i j).mpr ((hz i).2.trans (hz j).1))
     (hn.trans (card_addHub G).ge)
   have hzl : z ∉ l := (List.nodup_cons.mp hnd).1
@@ -258,7 +190,7 @@ private theorem mem_dirHamPathAny_of_mem {G : Graph} (hG : G.vertices ≠ [])
       exact ⟨_, hmem v hv, Nat.add_sub_cancel ..⟩
   · exact List.ne_nil_of_mem (List.mem_map_of_mem (hmem a ha))
   · rw [List.isChain_map]
-    refine List.IsChain.imp_of_mem_imp (fun i j hi hj h => ?_) hch.tail
+    refine List.IsChain.imp_of_mem_imp (fun i j hi hj h => ?_) (List.isChain_append.mp hch).1.tail
     obtain ⟨u, -, hu⟩ := hsucc i hi
     obtain ⟨v, -, hv⟩ := hsucc j hj
     obtain ⟨h, -⟩ | ⟨h, -⟩ | ⟨e, he, h₁, h₂⟩ := mem_edges_addHub.mp (hB.le i j h)
@@ -284,11 +216,11 @@ private theorem nonempty_spec (G : Graph) :
   · exact ⟨fun h' => h (by simp [h']), Iff.rfl⟩
 
 /-- The reduction: the graph with the new vertex, and its number of vertices. -/
-private def reduce (G : Graph) : Graph × ℕ :=
-  (addHub (nonempty G), (nonempty G).distinctVertices.length + 1)
+private def reduce (G : Graph) : MinimumEquivalentDigraphInstance :=
+  ⟨addHub (nonempty G), (nonempty G).distinctVertices.length + 1⟩
 
 private theorem computableInPolyTime_reduce :
-    ComputableInPolyTime reduce encGraph (encProd encGraph encNat) := by
+    ComputableInPolyTime reduce encGraph encMinimumEquivalentDigraph := by
   have h : ComputableInPolyTime nonempty encGraph encGraph := by
     unfold nonempty
     fun_prop
@@ -300,7 +232,7 @@ private theorem computableInPolyTime_reduce :
 
 /-- **The minimum equivalent digraph problem is `NP`-hard.** -/
 theorem minimumEquivalentDigraph_npHard :
-    NPHard (encProd encGraph encNat) minimumEquivalentDigraph :=
+    NPHard encMinimumEquivalentDigraph minimumEquivalentDigraph :=
   DirHamPathAny_npHard.trans ⟨reduce, computableInPolyTime_reduce, fun G =>
     (nonempty_spec G).2.symm.trans
       ⟨mem_of_mem_dirHamPathAny, mem_dirHamPathAny_of_mem (nonempty_spec G).1⟩⟩
@@ -308,7 +240,7 @@ theorem minimumEquivalentDigraph_npHard :
 /-! ### Examples -/
 
 /-- In a triangle with a transitive arc, two arcs are enough. -/
-private example : (⟨[0, 1, 2], [(0, 1), (1, 2), (0, 2)]⟩, 2) ∈ minimumEquivalentDigraph := by
+private example : ⟨⟨[0, 1, 2], [(0, 1), (1, 2), (0, 2)]⟩, 2⟩ ∈ minimumEquivalentDigraph := by
   let G : Graph := ⟨[0, 1, 2], [(0, 1), (1, 2), (0, 2)]⟩
   let v (i : ℕ) (h : i ∈ G.vertices) : {v // v ∈ G.vertices} := ⟨i, h⟩
   let S : Finset ({v // v ∈ G.vertices} × {v // v ∈ G.vertices}) :=

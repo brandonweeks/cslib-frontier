@@ -69,8 +69,11 @@ constraints.
 
 ## Main definitions
 
-* `Cslib.Complexity.TemporalNetwork`: a list of time-points and a list of constraints, with the
-  encoding `TemporalNetwork.enc` and the matrix `TemporalNetwork.matrix`.
+* `Cslib.Complexity.TemporalNetwork`: a list of time-points and a list of constraints
+  (`TemporalConstraint`), with the encoding `TemporalNetwork.enc` and the matrix
+  `TemporalNetwork.matrix`.
+* `Cslib.Complexity.TemporalNetwork.PartInstance`: a network and a number of constraints, with the
+  encoding `TemporalNetwork.encPart`.
 * `Cslib.Complexity.TemporalNetwork.IsEquivalentPart`: some of the entries, with the same schedules.
 * `Cslib.Complexity.TemporalNetwork.numEntries`: the number of entries.
 * `Cslib.Complexity.TemporalNetwork.smallestPart`: the promise problem.
@@ -90,15 +93,31 @@ public section
 
 namespace Cslib.Complexity
 
-open Turing.MultiTapeTM Relation
+open Turing.MultiTapeTM Relation ForMathlib.Digraph
 open Algorithms.TemporalNetworks
+
+/-- A constraint of a simple temporal network. -/
+structure TemporalConstraint where
+  /-- The time-point from which the time is measured. -/
+  source : ℕ
+  /-- The time-point to which the time is measured. -/
+  target : ℕ
+  /-- `target` comes at most this much after `source`. -/
+  bound : ℤ
+  deriving DecidableEq, Repr
+
+/-- Two numbers, and the bound in signed binary. -/
+enc_structure encTemporalConstraint : TemporalConstraint where
+  source : encNat, target : encNat, bound : encIntBin
+
+attribute [local fun_prop] encTemporalConstraint_mk_polyTime
 
 /-- A simple temporal network with integers as bounds. -/
 structure TemporalNetwork where
   /-- The time-points, possibly with repetitions. -/
   points : List ℕ
-  /-- The constraints: `((i, j), w)` says that `j` comes at most `w` after `i`. -/
-  constraints : List ((ℕ × ℕ) × ℤ)
+  /-- The constraints. -/
+  constraints : List TemporalConstraint
   deriving DecidableEq, Repr
 
 namespace TemporalNetwork
@@ -106,15 +125,31 @@ namespace TemporalNetwork
 /-- Lists of numbers and bounds in binary. -/
 enc_structure enc : TemporalNetwork where
   points : (encList encNat),
-  constraints : (encList (encProd (encProd encNat encNat) encIntBin))
+  constraints : (encList encTemporalConstraint)
 
 attribute [local fun_prop] enc_mk_polyTime
+
+/-- An instance `(network, bound)` of the problems below. -/
+structure PartInstance where
+  /-- The network. -/
+  network : TemporalNetwork
+  /-- The number of constraints that has to be enough. -/
+  bound : ℕ
+  deriving DecidableEq, Repr
+
+/-- The network, and the number in binary. -/
+enc_structure encPart : PartInstance where
+  network : enc,
+  bound : encNat
+
+attribute [local fun_prop] encPart_mk_polyTime
 
 /-- The matrix of a network: the least bound for two time-points, or `⊤` if there is none.
 Constraints on numbers that are not time-points are ignored. -/
 @[expose] def matrix (K : Type*) [IntCast K] [LinearOrder K] (N : TemporalNetwork)
     (i j : {v // v ∈ N.points}) : WithTop K :=
-  ((N.constraints.filter fun c => c.1 = (i.val, j.val)).map fun c => (c.2 : K)).minimum
+  ((N.constraints.filter fun c => c.source = i.val ∧ c.target = j.val).map
+    fun c => (c.bound : K)).minimum
 
 section Part
 
@@ -227,14 +262,14 @@ end Part
 arc. -/
 private def ofGraph (G : Graph) : TemporalNetwork where
   points := G.vertices
-  constraints := G.edges.map fun e => (e, 0)
+  constraints := G.edges.map fun e => ⟨e.1, e.2, 0⟩
 
 variable {K : Type*} [Ring K] [LinearOrder K]
 
 private theorem matrix_ofGraph (G : Graph) : (ofGraph G).matrix K = zeros G.toDigraph.Adj := by
   funext i j
-  have h0 : ∀ w ∈ ((ofGraph G).constraints.filter fun c => c.1 = (i.val, j.val)).map
-      fun c => (c.2 : K), w = 0 := by
+  have h0 : ∀ w ∈ ((ofGraph G).constraints.filter fun c => c.source = i.val ∧ c.target = j.val).map
+      fun c => (c.bound : K), w = 0 := by
     simp [ofGraph]
   unfold matrix zeros
   split_ifs with h
@@ -243,14 +278,15 @@ private theorem matrix_ofGraph (G : Graph) : (ofGraph G).matrix K = zeros G.toDi
     simpa [ofGraph] using show (i.val, j.val) ∈ G.edges from h
   · rw [List.minimum_eq_top, List.map_eq_nil_iff, List.filter_eq_nil_iff]
     simp only [ofGraph, List.mem_map, forall_exists_index, and_imp, decide_eq_true_eq]
-    rintro _ e he rfl hij
-    exact h (show (i.val, j.val) ∈ G.edges from hij ▸ he)
+    rintro _ e he rfl ⟨hi, hj⟩
+    exact h (show (i.val, j.val) ∈ G.edges from hi ▸ hj ▸ he)
 
 /-- The reduction: the network, and the same number. -/
-private def reduce (x : Graph × ℕ) : TemporalNetwork × ℕ := (ofGraph x.1, x.2)
+private def reduce (I : MinimumEquivalentDigraphInstance) : PartInstance :=
+  ⟨ofGraph I.graph, I.bound⟩
 
 private theorem computableInPolyTime_reduce :
-    ComputableInPolyTime reduce (encProd encGraph encNat) (encProd enc encNat) := by
+    ComputableInPolyTime reduce encMinimumEquivalentDigraph encPart := by
   have h : ComputableInPolyTime ofGraph encGraph enc := by
     unfold ofGraph
     exact enc_mk_polyTime (by fun_prop) (by fun_prop)
@@ -262,23 +298,24 @@ variable [IsStrictOrderedRing K]
 variable (K)
 
 /-- **Finding a smallest part of a dispatchable network.** Given a dispatchable network and a number
-`k`, the answer has to be *yes* if at most `k` of its constraints form a dispatchable network with
-the same schedules, and *no* if every part with the same schedules, dispatchable or not, has more
-than `k`. -/
-@[expose] def smallestPart : PromiseProblem (TemporalNetwork × ℕ) where
-  yes := {x | IsDispatchable (x.1.matrix K) ∧
-    ∃ E, IsEquivalentPart E (x.1.matrix K) ∧ IsDispatchable E ∧ numEntries E ≤ x.2}
-  no := {x | IsDispatchable (x.1.matrix K) ∧
-    ∀ E, IsEquivalentPart E (x.1.matrix K) → x.2 < numEntries E}
+`bound`, the answer has to be *yes* if at most `bound` of its constraints form a dispatchable
+network with the same schedules, and *no* if every part with the same schedules, dispatchable or
+not, has more. -/
+@[expose] def smallestPart : PromiseProblem PartInstance where
+  yes := {I | IsDispatchable (I.network.matrix K) ∧
+    ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ IsDispatchable E ∧ numEntries E ≤ I.bound}
+  no := {I | IsDispatchable (I.network.matrix K) ∧
+    ∀ E, IsEquivalentPart E (I.network.matrix K) → I.bound < numEntries E}
   disjoint := Set.disjoint_left.mpr fun _ ⟨_, E, hE, _, h⟩ h' => (h'.2 E hE).not_ge h
 
 /-- **Finding a smallest part of a dispatchable network is `NP`-hard**, even if in every other case
 more constraints are needed also without dispatchability. -/
-theorem smallestPart_npHard : PromiseProblem.NPHard (encProd enc encNat) (smallestPart K) := by
+theorem smallestPart_npHard : PromiseProblem.NPHard encPart (smallestPart K) := by
   refine PromiseProblem.NPHard.trans
     (PromiseProblem.npHard_ofSet_iff.mpr minimumEquivalentDigraph_npHard)
     ⟨reduce, computableInPolyTime_reduce, fun x hx => ?_, fun x hx => ?_⟩ <;>
-  have hm : (reduce x).1.matrix K = zeros x.1.toDigraph.Adj := matrix_ofGraph x.1
+  have hm : (reduce x).network.matrix K = zeros x.graph.toDigraph.Adj :=
+    matrix_ofGraph x.graph
   · obtain ⟨B, hB, hn⟩ := hx
     exact ⟨hm ▸ isDispatchable_zeros _, zeros B, hm ▸ isEquivalentPart_zeros_iff.mpr ⟨B, hB, rfl⟩,
       isDispatchable_zeros B, (numEntries_zeros B).trans_le hn⟩
@@ -288,28 +325,28 @@ theorem smallestPart_npHard : PromiseProblem.NPHard (encProd enc encNat) (smalle
 
 /-- **It is `NP`-hard to decide whether at most `k` constraints of a network form a dispatchable
 network with the same schedules.** -/
-theorem dispatchablePart_npHard : NPHard (encProd enc encNat)
-    {x : TemporalNetwork × ℕ | ∃ E, IsEquivalentPart E (x.1.matrix K) ∧ IsDispatchable E ∧
-      numEntries E ≤ x.2} :=
+theorem dispatchablePart_npHard : NPHard encPart
+    {I : PartInstance | ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ IsDispatchable E ∧
+      numEntries E ≤ I.bound} :=
   (smallestPart_npHard K).npHard_of_subset (fun _ h => h.2)
     (Set.disjoint_left.mpr fun _ ⟨E, hE, _, h⟩ h' => (h'.2 E hE).not_ge h)
 
 /-- **It is `NP`-hard to decide whether at most `k` constraints of a network have the same
 schedules.** -/
-theorem equivalentPart_npHard : NPHard (encProd enc encNat)
-    {x : TemporalNetwork × ℕ | ∃ E, IsEquivalentPart E (x.1.matrix K) ∧ numEntries E ≤ x.2} :=
+theorem equivalentPart_npHard : NPHard encPart
+    {I : PartInstance | ∃ E, IsEquivalentPart E (I.network.matrix K) ∧ numEntries E ≤ I.bound} :=
   (smallestPart_npHard K).npHard_of_subset (fun _ ⟨_, E, hE, _, h⟩ => ⟨E, hE, h⟩)
     (Set.disjoint_left.mpr fun _ ⟨E, hE, h⟩ h' => (h'.2 E hE).not_ge h)
 
 /-! ### Examples -/
 
 /-- Of two constraints for the same time-points, the matrix has the smaller bound. -/
-private example : (⟨[0, 1], [((0, 1), 5), ((0, 1), 2)]⟩ : TemporalNetwork).matrix ℤ
+private example : (⟨[0, 1], [⟨0, 1, 5⟩, ⟨0, 1, 2⟩]⟩ : TemporalNetwork).matrix ℤ
     ⟨0, by simp⟩ ⟨1, by simp⟩ = 2 := by
   decide
 
 /-- `1` is not after `0`. -/
-private def pair : TemporalNetwork := ⟨[0, 1], [((0, 1), 0)]⟩
+private def pair : TemporalNetwork := ⟨[0, 1], [⟨0, 1, 0⟩]⟩
 
 private theorem matrix_pair : pair.matrix ℤ = zeros fun i j => i.val = 0 ∧ j.val = 1 := by
   funext ⟨i, hi⟩ ⟨j, hj⟩
@@ -317,7 +354,7 @@ private theorem matrix_pair : pair.matrix ℤ = zeros fun i j => i.val = 0 ∧ j
   rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> simp [matrix, pair, zeros]
 
 /-- One constraint is enough for `pair`, as it has no more. -/
-private example : (pair, 1) ∈ (smallestPart ℤ).yes := by
+private example : ⟨pair, 1⟩ ∈ (smallestPart ℤ).yes := by
   have hd : IsDispatchable (pair.matrix ℤ) := matrix_pair ▸ isDispatchable_zeros _
   refine ⟨hd, _, ⟨fun _ _ => .inl rfl, fun _ => Iff.rfl⟩, hd, ?_⟩
   refine (Set.ncard_le_one (Set.toFinite _)).mpr fun e he e' he' => ?_
@@ -325,7 +362,7 @@ private example : (pair, 1) ∈ (smallestPart ℤ).yes := by
   exact Prod.ext (Subtype.ext (he.1.trans he'.1.symm)) (Subtype.ext (he.2.trans he'.2.symm))
 
 /-- Its constraint cannot be removed. -/
-private example : (pair, 0) ∈ (smallestPart ℤ).no := by
+private example : ⟨pair, 0⟩ ∈ (smallestPart ℤ).no := by
   refine ⟨matrix_pair ▸ isDispatchable_zeros _, fun E hE => Nat.pos_of_ne_zero fun h => ?_⟩
   have h' : ∀ i j, E i j = ⊤ := fun i j => by
     have := (Set.ncard_eq_zero (Set.toFinite _)).mp h
