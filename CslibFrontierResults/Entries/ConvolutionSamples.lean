@@ -38,7 +38,8 @@ register_result "convolution-samples" where
     Note 8.4.4), p. 81 (Definition 6.4.1) and p. 84 (Proposition 6.4.5). Accepted deviations: the \
     spectral description of a bandlimited signal, two bandwidths, any sampling period and time, \
     and unconditional sums. The corollaries were reviewed as original statements, without a \
-    source."
+    source. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/21767#issuecomment-8022962751"
   scope := "The signals x and y are the inverse Fourier transforms of square-integrable complex \
     spectra that vanish at almost every frequency above W and W' in absolute value, and T is the \
     sampling period. If W + W' <= 1/T, then at every time t the convolution of x and y is the sum \
