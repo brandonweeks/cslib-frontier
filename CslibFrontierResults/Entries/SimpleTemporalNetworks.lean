@@ -79,13 +79,17 @@ register_result "dechter-meiri-pearl-stp-minimal-network" where
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Fable 5.2), 2026-12-22, at commit 4f2a1fac65c13ce585ba99040e50597c166419e0, recorded \
-    on #20960 \
-    (https://github.com/cslib-community/cslib-frontier/pull/20960#issuecomment-7969137413). It \
-    read the definitions of Section 2, Section 3 (pp. 64-72) and Appendix A (pp. 92-93) in the \
-    R-113-L copy of Artificial Intelligence 49 (1991) 61-95, with pp. 67, 69-71, 92 and 93 as \
-    page images, and compared them with the registered theorems and corollaries. It did not \
-    build the code or check that closed entries equal shortest path lengths."
+    Claude (Fable 5.2), 2026-12-22, at commit 4f2a1fac65c13ce585ba99040e50597c166419e0, \
+    recorded on #20960 \
+    (https://github.com/cslib-community/cslib-frontier/pull/20960#issuecomment-7969137413). \
+    It read the definitions of Section 2, Section 3 (pp. 64-72) and Appendix A (pp. \
+    92-93) in the R-113-L copy of Artificial Intelligence 49 (1991) 61-95, with pp. 67, \
+    69-71, 92 and 93 as page images, and compared them with the registered theorems and \
+    corollaries. It did not build the code or check that closed entries equal shortest \
+    path lengths. The sentence in the scope that off-diagonal entries are shortest path \
+    lengths was added later and checked by a non-author agent of the authoring fleet at \
+    commit c27d32e0a44996dd75a00f46d0f1f82c84d1445e, recorded on #22067 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22067#issuecomment-8043727866)."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G (the \
     source uses the reals). The closed matrix is what path consistency returns from pivots that \
     include every time-point, in place of the source's shortest path lengths; its off-diagonal \

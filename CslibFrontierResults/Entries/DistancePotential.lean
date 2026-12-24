@@ -24,7 +24,13 @@ register_result "shortest-distance-potential-duality" where
   corollaries := [
     Cslib.Algorithms.ShortestPaths.exists_isShortestDistanceMatrix_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit c27d32e0a44996dd75a00f46d0f1f82c84d1445e, \
+    recorded on #22067 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22067#issuecomment-8043727866). \
+    It read Schrijver, pp. 107-108, as page images, and compared the definitions and \
+    both statements with the source. It did not review the proofs."
   scope := "A finite weighted graph is a matrix over WithTop G, for a linearly ordered \
     commutative group G (the source uses the reals), without parallel arcs. With the integers as \
     G, the potentials are integral. Potentials meet all arcs of the graph; in the source they \
