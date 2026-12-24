@@ -29,7 +29,16 @@ register_result "convolution-samples" where
     Cslib.SamplingTheorem.hasSum_sample_mul_conj_of_add_le,
     Cslib.SamplingTheorem.exists_not_hasSum_sample_mul_conj
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-reviewer-78 (Claude Fable 5.2, authoring \
+    fleet, not human review) checked the statement at \
+    3af6694c4e44978a4f9d5ccc8494d11ea3ad0ba9, unchanged at \
+    5e1f26e0137ddd15240b0ab5b1ce1da7d8d66d8c, on 2026-12-24 against Lapidoth, A Foundation in \
+    Digital Communication, 2nd ed., printed p. 156 (Theorem 8.5.1), p. 155 (Theorem 8.4.3 and \
+    Note 8.4.4), p. 81 (Definition 6.4.1) and p. 84 (Proposition 6.4.5). Accepted deviations: the \
+    spectral description of a bandlimited signal, two bandwidths, any sampling period and time, \
+    and unconditional sums. The corollaries were reviewed as original statements, without a \
+    source."
   scope := "The signals x and y are the inverse Fourier transforms of square-integrable complex \
     spectra that vanish at almost every frequency above W and W' in absolute value, and T is the \
     sampling period. If W + W' <= 1/T, then at every time t the convolution of x and y is the sum \
