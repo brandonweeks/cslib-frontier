@@ -241,20 +241,28 @@ private theorem exec_solver (hw : Fits w I.wordBound) :
   have hmn := I.m_le_n
   have big : ∀ a, a ≤ I.wordBound → Fits w a := fun a h => hw.of_le h
   have hA : Fits w (aLink I.n I.m + I.n) := big _ (by
-    simp only [aLink, aStack, aNext, aStat, aSeen, aDist, Instance.wordBound]; omega)
+    simp only [aLink, aStack, aNext, aStat, aSeen, aDist, Instance.wordBound]
+    omega)
+  have b₁ : Fits w 2 := big _ (by
+    unfold Instance.wordBound
+    omega)
+  have b₂ : Fits w (2 * I.maxAbs + 1 + 1) := big _ (by
+    unfold Instance.wordBound
+    omega)
   refine WP.exists_execWithin ?_
   unfold solver
   wram_call (exec_setupCode I hw) with y₁ ⟨hz₁, hm₁, ha₁, hr₁, ht₁⟩
   wram_call (exec_linkCode I hw y₁ hz₁ hm₁) framed with v₂ m₂ ⟨hN, hy⟩
   have hinit : RoundInv I (2 * I.maxAbs + 1) (Data.havoc linkCode y₁ v₂ m₂) :=
-    roundInv_init I (by wram_simp; exact hN) (fun a ha => by wram_simp [hy a ha, hm₁])
-      (by wram_simp [ha₁]) (by wram_simp [hr₁]) (by wram_simp [ht₁])
+    roundInv_init I (by simpa only [Data.havoc_mem] using hN)
+      (fun a ha => by wram_simp [hy a ha, hm₁]) (by wram_simp [ha₁])
+      (by wram_simp [hr₁]) (by wram_simp [ht₁])
   wram_loop_potential (RoundInv I (2 * I.maxAbs + 1)) potential (roundPot I)
   · intro v m' hI hlt
-    exact wp_roundCode hA (big _ (by unfold Instance.wordBound; omega)) (by omega)
-      (big _ (by unfold Instance.wordBound; omega)) I.encode_lower_le
+    rw [hz₁.h_n] at hlt
+    exact wp_roundCode hA b₁ (by omega) b₂ I.encode_lower_le
       (fun k => Nat.succ_le_succ (I.encode_upper_le k)) _ (by struct_frame hz₁) hI
-      (by wram_simp; rwa [hz₁.h_n] at hlt)
+      (by wram_simp [hlt])
   · intro v m' hI hlt
     refine ⟨?_, ?_⟩
     · have hφ : roundPot I (Data.havoc linkCode y₁ v₂ m₂) ≤
@@ -264,20 +272,19 @@ private theorem exec_solver (hw : Fits w I.wordBound) :
         · exact Nat.zero_le _
         · exact pot_le I _ _ _ _ _
       have e₁ : fullCost I.n * (3 * I.n) + 30 * (I.n * (I.n + 3)) =
-          156 * I.n ^ 3 + 546 * I.n ^ 2 + 468 * I.n := by unfold fullCost; ring
+          156 * I.n ^ 3 + 546 * I.n ^ 2 + 468 * I.n := by
+        unfold fullCost
+        ring
       have e₂ : 200 * (I.n + 1) ^ 3 = 200 * I.n ^ 3 + 600 * I.n ^ 2 + 600 * I.n + 200 := by ring
       omega
     · have hlt' : ¬ v Reg.root < I.n := by rwa [hz₁.h_n] at hlt
-      rcases hI with ⟨ha, O, st, nxt, stk, h⟩ | ⟨ha, -, h⟩ | ⟨ha, -, h⟩
+      rcases hI with ⟨ha, O, st, nxt, stk, h⟩ | ⟨ha, -, h⟩ | ⟨ha, -, h⟩ <;> wram_simp at ha
       · obtain ⟨fin, D, rank, hP, -⟩ := h.prog
-        refine .inl ⟨by wram_simp at ha; exact ha, hP.not_hasSRNLoop I.wellFormed.lower_nonneg fun
-            x => ?_⟩
-        refine h.root x ?_
-        have := x.isLt
+        refine .inl ⟨ha, hP.not_hasSRNLoop I.wellFormed.lower_nonneg fun x => h.root x ?_⟩
         wram_simp
         omega
-      · exact .inr ⟨by wram_simp at ha; exact ha, h⟩
-      · exact .inl ⟨by wram_simp at ha; exact ha, h⟩
+      · exact .inr ⟨ha, h⟩
+      · exact .inl ⟨ha, h⟩
 
 /-- At every word width that fits `wordBound`, the program halts within `200 (n + 1)³` instructions
 and answers whether the network is causally controllable. -/

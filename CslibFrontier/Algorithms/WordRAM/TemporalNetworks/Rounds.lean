@@ -60,13 +60,43 @@ structure RoundState (I : Instance) (B : ℕ) (mem : ℕ → ℕ) (r t : ℕ)
 variable {mem : ℕ → ℕ} {I : Instance} {r t : ℕ} {O : Fin I.n → Fin I.n → WithTop ℤ}
   {st nxt : Fin I.n → ℕ} {stk : ℕ → Fin I.n}
 
+/-- Writing one of the entries from the address `b` on updates the function that they hold. -/
+private theorem entry_update {f : Fin n → ℕ} {b : ℕ} (h : ∀ v : Fin n, mem (b + v) = f v)
+    (u : Fin n) (c : ℕ) (v : Fin n) :
+    Function.update mem (b + u) c (b + v) = Function.update f u c v := by
+  have hi : Function.Injective fun v : Fin n => b + v.val := fun _ _ e =>
+    Fin.ext (Nat.add_left_cancel e)
+  rw [← funext h]
+  exact Function.update_apply_of_injective mem hi u c v
+
+private theorem update_le {f : Fin n → ℕ} {b c : ℕ} (h : ∀ v, f v ≤ b) (hc : c ≤ b)
+    (u v : Fin n) : Function.update f u c v ≤ b := by
+  by_cases hv : v = u
+  · rwa [hv, Function.update_self]
+  · rw [Function.update_of_ne hv]
+    exact h v
+
+/-- The states, pointers and stack lie apart from the network. -/
+private theorem NetAt.update (h : NetAt I mem) {a : ℕ} (h₁ : aStat I.n I.m ≤ a)
+    (h₂ : a < aLink I.n I.m) (c : ℕ) : NetAt I (Function.update mem a c) :=
+  h.congr fun b _ hb => Function.update_of_ne (by
+    simp only [aStat, aSeen] at h₁
+    omega) ..
+
+/-- The states, pointers and stack lie apart from the ordinary edges. -/
+private theorem ReqAt.update {O : Fin n → Fin n → WithTop ℤ} (h : ReqAt n O mem) {a : ℕ}
+    (h₁ : aStat n m ≤ a) (c : ℕ) : ReqAt n O (Function.update mem a c) :=
+  h.congr fun b hb => Function.update_of_ne (by
+    simp only [aStat, aSeen, aDist] at h₁
+    omega) ..
+
 private theorem RoundState.height_le (h : RoundState I B mem r t O st nxt stk) : t ≤ I.n := by
   have := Fintype.card_le_of_injective (fun i : Fin t => stk i) fun i j e =>
     Fin.ext (h.inj i j i.isLt j.isLt e)
   simpa using this
 
 /-- The state does not depend on the memory that a search uses. -/
-theorem RoundState.congr (h : RoundState I B mem r t O st nxt stk) {mem' : ℕ → ℕ}
+private theorem RoundState.congr (h : RoundState I B mem r t O st nxt stk) {mem' : ℕ → ℕ}
     (he : ∀ a, a < aDist I.n I.m ∨ aStat I.n I.m ≤ a → mem' a = mem a) :
     RoundState I B mem' r t O st nxt stk where
   net := h.net.congr fun a _ ha => he a (ha.imp id fun h => by
@@ -100,64 +130,67 @@ private theorem done_update {st : Fin n → ℕ} {u : Fin n} (hu : st u ≠ 2) :
     (fun v => Function.update st u 1 v = 2) = fun v => st v = 2 := by
   funext v
   by_cases hv : v = u
-  · subst hv; simp [hu]
+  · subst hv
+    simp [hu]
   · simp [hv]
 
+/-- A time-point that is not finished is not one that the outer loop has passed. -/
+private theorem RoundState.root_update (h : RoundState I B mem r t O st nxt stk) {u : Fin I.n}
+    (hu : st u ≠ 2) (c : ℕ) (v : Fin I.n) (hv : v.val < r) : Function.update st u c v = 2 := by
+  have := h.root v hv
+  rwa [Function.update_of_ne (by rintro rfl; exact hu this)]
+
+private theorem startWord_le (s : Option (Fin m)) : startWord s ≤ m := by
+  cases s with
+  | none => exact le_rfl
+  | some k => exact k.isLt.le
+
 /-- A new time-point may be pushed, if it has a negative edge to the top of the stack. -/
-theorem RoundState.push (h : RoundState I B mem r t O st nxt stk) {u : Fin I.n} (hu : st u = 0)
-    (hc : ∀ i, i + 1 = t → I.net.NegEdge .instantaneous u (stk i)) :
+private theorem RoundState.push (h : RoundState I B mem r t O st nxt stk) {u : Fin I.n}
+    (hu : st u = 0) (hc : ∀ i, i + 1 = t → I.net.NegEdge .instantaneous u (stk i)) :
     RoundState I B (Function.update (Function.update mem (aStat I.n I.m + u) 1)
       (aStack I.n I.m + t) u) r (t + 1) O (Function.update st u 1) nxt
       (Function.update stk t u) := by
   have hun := u.isLt
   have hnew : ∀ i < t, stk i ≠ u := fun i hi e => by
-    have := (h.way u).mpr ⟨i, hi, e⟩; omega
+    have := (h.way u).mpr ⟨i, hi, e⟩
+    omega
   have ht : t < I.n := by
-    have := Fintype.card_lt_of_injective_of_notMem (fun i : Fin t => stk i) (fun i j e =>
-      Fin.ext (h.inj i j i.isLt j.isLt e)) (b := u) (by
-        rintro ⟨i, hi⟩; exact hnew i i.isLt hi)
+    have := Fintype.card_lt_of_injective_of_notMem (fun i : Fin t => stk i)
+      (fun i j e => Fin.ext (h.inj i j i.isLt j.isLt e)) (b := u)
+      fun ⟨i, hi⟩ => hnew i i.isLt hi
     simpa using this
-  have hm : ∀ a, a ≠ aStat I.n I.m + u → a ≠ aStack I.n I.m + t →
-      Function.update (Function.update mem (aStat I.n I.m + u) 1) (aStack I.n I.m + t) u a = mem a
-          :=
-    fun a h₁ h₂ => by rw [Function.update_of_ne h₂, Function.update_of_ne h₁]
+  have h₁ : aStat I.n I.m ≤ aStat I.n I.m + u := Nat.le_add_right _ _
+  have h₂ : aStat I.n I.m ≤ aStack I.n I.m + t := by
+    simp only [aStack, aNext]
+    omega
   constructor
-  · refine h.net.congr fun a h₁ h₂ => hm a ?_ ?_
-    · rcases h₂ with h₂ | h₂
-      · simp only [aStat, aSeen]; omega
-      · simp only [aLink, aStack, aNext] at h₂; omega
-    · rcases h₂ with h₂ | h₂
-      · simp only [aStack, aNext, aStat, aSeen]; omega
-      · simp only [aLink] at h₂; omega
-  · exact h.req.congr fun a ha => hm a (by simp only [aStat, aSeen, aDist]; omega)
-      (by simp only [aStack, aNext, aStat, aSeen, aDist]; omega)
+  · refine (h.net.update h₁ ?_ 1).update h₂ ?_ u
+    · simp only [aLink, aStack, aNext]
+      omega
+    · simp only [aLink]
+      omega
+  · exact (h.req.update h₁ 1).update h₂ u
   · exact h.bound
   · intro v
-    have hvn := v.isLt
-    by_cases hv : v = u
-    · subst hv
-      rw [Function.update_of_ne (by simp only [aStack, aNext]; omega), Function.update_self,
-        Function.update_self]
-    · have := Fin.val_ne_of_ne hv
-      rw [hm _ (by omega) (by simp only [aStack, aNext]; omega), Function.update_of_ne hv]
-      exact h.stat v
+    rw [Function.update_of_ne (by simp only [aStack, aNext]; omega)]
+    exact entry_update h.stat u 1 v
   · intro v
-    have hvn := v.isLt
-    rw [hm _ (by simp only [aNext]; omega) (by simp only [aStack]; omega)]
+    rw [Function.update_of_ne (by simp only [aStack]; omega),
+      Function.update_of_ne (by simp only [aNext]; omega)]
     exact h.next v
   · intro i hi
     by_cases hit : i = t
-    · subst hit; rw [Function.update_self, Function.update_self]
-    · rw [hm _ (by simp only [aStack, aNext]; omega) (by omega), Function.update_of_ne hit]
+    · rw [hit, Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne (by omega), Function.update_of_ne hit,
+        Function.update_of_ne (by simp only [aStack, aNext]; omega)]
       exact h.stack i (by omega)
   · intro i j hi hj e
     by_cases hit : i = t <;> by_cases hjt : j = t
     · omega
-    · subst hit
-      rw [Function.update_self, Function.update_of_ne hjt] at e
+    · rw [hit, Function.update_self, Function.update_of_ne hjt] at e
       exact absurd e.symm (hnew j (by omega))
-    · subst hjt
-      rw [Function.update_self, Function.update_of_ne hit] at e
+    · rw [hjt, Function.update_self, Function.update_of_ne hit] at e
       exact absurd e (hnew i (by omega))
     · rw [Function.update_of_ne hit, Function.update_of_ne hjt] at e
       exact h.inj i j (by omega) (by omega) e
@@ -167,28 +200,26 @@ theorem RoundState.push (h : RoundState I B mem r t O st nxt stk) {u : Fin I.n} 
       simp only [Function.update_self, true_iff]
       exact ⟨t, by omega, Function.update_self ..⟩
     · rw [Function.update_of_ne hv, h.way]
-      constructor
-      · rintro ⟨i, hi, e⟩; exact ⟨i, by omega, by rwa [Function.update_of_ne (by omega)]⟩
-      · rintro ⟨i, hi, e⟩
-        by_cases hit : i = t
-        · subst hit; rw [Function.update_self] at e; exact absurd e.symm hv
-        · rw [Function.update_of_ne hit] at e; exact ⟨i, by omega, e⟩
-  · intro v
-    by_cases hv : v = u
-    · subst hv; simp
-    · rw [Function.update_of_ne hv]; exact h.stat_le v
+      refine ⟨fun ⟨i, hi, e⟩ => ⟨i, by omega, by rwa [Function.update_of_ne (by omega)]⟩, ?_⟩
+      rintro ⟨i, hi, e⟩
+      by_cases hit : i = t
+      · rw [hit, Function.update_self] at e
+        exact absurd e.symm hv
+      · rw [Function.update_of_ne hit] at e
+        exact ⟨i, by omega, e⟩
+  · exact update_le h.stat_le (by omega) u
   · exact h.next_le
   · intro i hi
     rw [Function.update_of_ne (a := i) (by omega)]
     by_cases hit : i + 1 = t
-    · rw [hit, Function.update_self]; exact hc i hit
-    · rw [Function.update_of_ne hit]; exact h.chain i (by omega)
+    · rw [hit, Function.update_self]
+      exact hc i hit
+    · rw [Function.update_of_ne hit]
+      exact h.chain i (by omega)
   · exact h.root_le
-  · intro v hv
-    have := h.root v hv
-    rw [Function.update_of_ne (by rintro rfl; omega)]; exact this
+  · exact h.root_update (by omega) 1
   · obtain ⟨fin, D, rank, hP, hf⟩ := h.prog
-    exact ⟨fin, D, rank, by rw [done_update (by omega)]; exact hP, hf⟩
+    exact ⟨fin, D, rank, by rwa [done_update (by omega)], hf⟩
 
 /-- The top of the stack is finished when no start is left. -/
 private theorem RoundState.pop (h : RoundState I B mem r (t + 1) O st nxt stk)
@@ -197,23 +228,19 @@ private theorem RoundState.pop (h : RoundState I B mem r (t + 1) O st nxt stk)
       (Function.update st (stk t) 2) nxt stk := by
   have hun := (stk t).isLt
   have h1 : st (stk t) = 1 := (h.way _).mpr ⟨t, by omega, rfl⟩
-  have hm : ∀ a, a ≠ aStat I.n I.m + stk t →
-      Function.update mem (aStat I.n I.m + stk t) 2 a = mem a := fun a h₁ => Function.update_of_ne
-          h₁ ..
   constructor
-  · refine h.net.congr fun a h₁ h₂ => hm a ?_
-    rcases h₂ with h₂ | h₂
-    · simp only [aStat, aSeen]; omega
-    · simp only [aLink, aStack, aNext] at h₂; omega
-  · exact h.req.congr fun a ha => hm a (by simp only [aStat, aSeen, aDist]; omega)
+  · refine h.net.update (Nat.le_add_right _ _) ?_ 2
+    simp only [aLink, aStack, aNext]
+    omega
+  · exact h.req.update (Nat.le_add_right _ _) 2
   · exact h.bound
+  · exact entry_update h.stat (stk t) 2
   · intro v
-    by_cases hv : v = stk t
-    · rw [hv, Function.update_self, Function.update_self]
-    · have := Fin.val_ne_of_ne hv
-      rw [hm _ (by omega), Function.update_of_ne hv]; exact h.stat v
-  · intro v; rw [hm _ (by simp only [aNext]; omega)]; exact h.next v
-  · intro i hi; rw [hm _ (by simp only [aStack, aNext]; omega)]; exact h.stack i (by omega)
+    rw [Function.update_of_ne (by simp only [aNext]; omega)]
+    exact h.next v
+  · intro i hi
+    rw [Function.update_of_ne (by simp only [aStack, aNext]; omega)]
+    exact h.stack i (by omega)
   · exact fun i j hi hj => h.inj i j (by omega) (by omega)
   · intro v
     by_cases hv : v = stk t
@@ -223,30 +250,23 @@ private theorem RoundState.pop (h : RoundState I B mem r (t + 1) O st nxt stk)
       have := h.inj i t (by omega) (by omega) e
       omega
     · rw [Function.update_of_ne hv, h.way]
-      constructor
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨i, lt_of_le_of_ne (by omega) (by rintro rfl; exact hv rfl), rfl⟩
-      · rintro ⟨i, hi, e⟩; exact ⟨i, by omega, e⟩
-  · intro v
-    by_cases hv : v = stk t
-    · rw [hv, Function.update_self]
-    · rw [Function.update_of_ne hv]; exact h.stat_le v
+      refine ⟨?_, fun ⟨i, hi, e⟩ => ⟨i, by omega, e⟩⟩
+      rintro ⟨i, hi, rfl⟩
+      exact ⟨i, lt_of_le_of_ne (by omega) (by rintro rfl; exact hv rfl), rfl⟩
+  · exact update_le h.stat_le le_rfl (stk t)
   · exact h.next_le
   · exact fun i hi => h.chain i (by omega)
   · exact h.root_le
-  · intro v hv
-    have := h.root v hv
-    rw [Function.update_of_ne (by rintro rfl; omega)]; exact this
+  · exact h.root_update (by omega) 2
   · obtain ⟨fin, D, rank, hP, hf⟩ := h.prog
     have := hP.finish (x := stk t) (by omega) fun s hs => hf _ s (by
       rw [hx]
-      cases s with
-      | none => simp [startWord]
-      | some k => have := k.isLt; simp only [startWord, Option.elim]; omega) hs
+      exact Nat.lt_succ_of_le (startWord_le s)) hs
     have e : (fun v => Function.update st (stk t) 2 v = 2) = fun v => st v = 2 ∨ v = stk t := by
       funext v
       by_cases hv : v = stk t
-      · subst hv; simp
+      · rw [hv]
+        simp
       · simp [hv]
     rw [← e] at this
     exact ⟨fin, D, _, this, hf⟩
@@ -264,39 +284,39 @@ private theorem RoundState.move (h : RoundState I B mem r t O st nxt stk) {x : F
     RoundState I B (Function.update mem' (aNext I.n I.m + x) (q + 1)) r t O' st
       (Function.update nxt x (q + 1)) stk := by
   have hx := x.isLt
-  have hm : ∀ a, I.n * I.n + 3 ≤ a → a < aDist I.n I.m ∨ aStat I.n I.m ≤ a →
-      a ≠ aNext I.n I.m + x → Function.update mem' (aNext I.n I.m + x) (q + 1) a = mem a :=
-    fun a h₁ h₂ h₃ => by rw [Function.update_of_ne h₃, hmem a h₁ h₂]
-  have big : I.n * I.n + 3 ≤ aStat I.n I.m := by simp only [aStat, aSeen, aDist]; omega
+  have big : I.n * I.n + 3 ≤ aStat I.n I.m := by
+    simp only [aStat, aSeen, aDist]
+    omega
+  have h₁ : aStat I.n I.m ≤ aNext I.n I.m + x := by
+    simp only [aNext]
+    omega
   constructor
-  · refine h.net.congr fun a h₁ h₂ => hm a h₁ (h₂.imp id fun h => ?_) ?_
-    · simp only [aLink, aStack, aNext] at h; omega
-    · rcases h₂ with h₂ | h₂
-      · simp only [aNext, aStat, aSeen]; omega
-      · simp only [aLink, aStack] at h₂; omega
-  · exact hreq.congr fun a ha => Function.update_of_ne (by simp only [aNext]; omega) ..
+  · refine (h.net.congr fun a h₁ h₂ => hmem a h₁ (h₂.imp id fun h => ?_)).update h₁ ?_ _
+    · simp only [aLink, aStack, aNext] at h
+      omega
+    · simp only [aLink, aStack]
+      omega
+  · exact hreq.update h₁ _
   · exact hb
   · intro v
-    have := v.isLt
-    rw [hm _ (by omega) (.inr (by omega)) (by simp only [aNext]; omega)]; exact h.stat v
-  · intro v
-    by_cases hv : v = x
-    · rw [hv, Function.update_self, Function.update_self]
-    · have := Fin.val_ne_of_ne hv
-      rw [hm _ (by simp only [aNext]; omega) (.inr (by simp only [aNext]; omega)) (by omega),
-        Function.update_of_ne hv]
-      exact h.next v
+    rw [Function.update_of_ne (by simp only [aNext]; omega), hmem _ (by omega) (.inr (by omega))]
+    exact h.stat v
+  · refine entry_update (fun v => ?_) x _
+    have : aStat I.n I.m ≤ aNext I.n I.m + v := by
+      simp only [aNext]
+      omega
+    rw [hmem _ (by omega) (.inr this)]
+    exact h.next v
   · intro i hi
-    rw [hm _ (by simp only [aStack, aNext]; omega) (.inr (by simp only [aStack, aNext]; omega))
-      (by simp only [aStack]; omega)]
+    have : aStat I.n I.m ≤ aStack I.n I.m + i := by
+      simp only [aStack, aNext]
+      omega
+    rw [Function.update_of_ne (by simp only [aStack]; omega), hmem _ (by omega) (.inr this)]
     exact h.stack i hi
   · exact h.inj
   · exact h.way
   · exact h.stat_le
-  · intro v
-    by_cases hv : v = x
-    · rw [hv, Function.update_self]; omega
-    · rw [Function.update_of_ne hv]; exact h.next_le v
+  · exact update_le h.next_le (by omega) x
   · exact h.chain
   · exact h.root_le
   · exact h.root
@@ -336,17 +356,14 @@ private theorem encodeDist_saveReq_le {O : Fin n → Fin n → WithTop ℤ} {E :
   · exact hO _ _
 
 /-- The pointer may move over a start whose search is complete. -/
-theorem RoundState.complete (h : RoundState I B mem r t O st nxt stk) {x : Fin I.n}
+private theorem RoundState.complete (h : RoundState I B mem r t O st nxt stk) {x : Fin I.n}
     {s : Option (Fin I.m)} (hq : nxt x = startWord s) (hs : ∀ k, s = some k → I.net.act k = x)
     (hx : st x ≠ 2) {m₁ m₂ : ℕ → ℕ} {E : Fin I.n → WithTop ℤ} {S : Fin I.n → Bool}
     (hS : SearchState I B O st x s mem m₁ E S) (hover : ∀ v, S v = false → 0 ≤ E v)
     (hreq : ReqAt I.n (saveReq O E x) m₂) (hm : ∀ a, I.n * I.n + 3 ≤ a → m₂ a = m₁ a) :
     RoundState I B (Function.update m₂ (aNext I.n I.m + x) (startWord s + 1)) r t
       (saveReq O E x) st (Function.update nxt x (startWord s + 1)) stk := by
-  have hsm : startWord s ≤ I.m := by
-    cases s with
-    | none => exact le_rfl
-    | some k => exact k.isLt.le
+  have hsm := startWord_le s
   refine h.move hsm hreq (fun a h₁ h₂ => by rw [hm a h₁, hS.frame a h₂])
     (encodeDist_saveReq_le h.bound hS.bound x) ?_
   obtain ⟨fin, D, rank, hP, hf⟩ := h.prog
@@ -362,7 +379,7 @@ theorem RoundState.complete (h : RoundState I B mem r t O st nxt stk) {x : Fin I
   · rw [Function.update_of_ne hyx] at hs'; exact .inl (hf y s' hs' hy)
 
 /-- A negative edge from a time-point under way to the top of the stack closes a negative loop. -/
-theorem RoundState.loop (h : RoundState I B mem r (t + 1) O st nxt stk) {u : Fin I.n}
+private theorem RoundState.loop (h : RoundState I B mem r (t + 1) O st nxt stk) {u : Fin I.n}
     (hu : st u = 1) (he : I.net.NegEdge .instantaneous u (stk t)) :
     I.net.HasSRNLoop .instantaneous := by
   obtain ⟨j, hj, rfl⟩ := (h.way u).mp hu
@@ -411,44 +428,41 @@ private theorem pot_move {A C : ℕ} {x : Fin I.n} {q : ℕ} (hq : nxt x = q) (h
   unfold pot
   omega
 
+/-- How a count changes with one value. -/
+private theorem card_filter_update (st : Fin n → ℕ) (u : Fin n) (c : ℕ) (p : ℕ → Prop)
+    [DecidablePred p] :
+    (Finset.univ.filter fun v => p (Function.update st u c v)).card + (if p (st u) then 1 else 0) =
+      (Finset.univ.filter fun v => p (st v)).card + if p c then 1 else 0 := by
+  have e : ∑ v ∈ Finset.univ.erase u, (if p (Function.update st u c v) then 1 else 0) =
+      ∑ v ∈ Finset.univ.erase u, if p (st v) then 1 else 0 :=
+    Finset.sum_congr rfl fun v hv => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hv)]
+  rw [Finset.card_filter, Finset.card_filter, ← Finset.add_sum_erase _ _ (Finset.mem_univ u), e,
+    ← Finset.add_sum_erase _ (fun v => if p (st v) then 1 else 0) (Finset.mem_univ u),
+    Function.update_self]
+  omega
+
 private theorem pot_push {A C : ℕ} {u : Fin I.n} (hu : st u = 0) :
     pot I A C (Function.update st u 1) nxt r + A = pot I A C st nxt r := by
-  have e₁ : (Finset.univ.filter fun v => Function.update st u 1 v = 0) =
-      (Finset.univ.filter fun v => st v = 0).erase u := by
-    ext v
-    by_cases hv : v = u
-    · subst hv; simp
-    · simp [hv]
-  have e₂ : (Finset.univ.filter fun v => Function.update st u 1 v ≠ 2) =
-      Finset.univ.filter fun v => st v ≠ 2 := by
-    ext v
-    by_cases hv : v = u
-    · subst hv; simp [hu]
-    · simp [hv]
-  have e₃ := Finset.card_erase_add_one (s := Finset.univ.filter fun v => st v = 0) (a := u)
-    (by simp [hu])
+  have e₁ : (Finset.univ.filter fun v => Function.update st u 1 v = 0).card + 1 =
+      (Finset.univ.filter fun v => st v = 0).card := by
+    simpa [hu] using card_filter_update st u 1 (· = 0)
+  have e₂ : (Finset.univ.filter fun v => Function.update st u 1 v ≠ 2).card =
+      (Finset.univ.filter fun v => st v ≠ 2).card := by
+    simpa [hu] using card_filter_update st u 1 (· ≠ 2)
   unfold pot
-  rw [e₁, e₂, ← e₃, Nat.mul_succ]
+  rw [← e₁, e₂, Nat.mul_succ]
   omega
 
 private theorem pot_pop {A C : ℕ} {u : Fin I.n} (hu : st u = 1) :
     pot I A C (Function.update st u 2) nxt r + C = pot I A C st nxt r := by
-  have e₁ : (Finset.univ.filter fun v => Function.update st u 2 v ≠ 2) =
-      (Finset.univ.filter fun v => st v ≠ 2).erase u := by
-    ext v
-    by_cases hv : v = u
-    · subst hv; simp
-    · simp [hv]
-  have e₂ : (Finset.univ.filter fun v => Function.update st u 2 v = 0) =
-      Finset.univ.filter fun v => st v = 0 := by
-    ext v
-    by_cases hv : v = u
-    · subst hv; simp [hu]
-    · simp [hv]
-  have e₃ := Finset.card_erase_add_one (s := Finset.univ.filter fun v => st v ≠ 2) (a := u)
-    (by simp [hu])
+  have e₁ : (Finset.univ.filter fun v => Function.update st u 2 v ≠ 2).card + 1 =
+      (Finset.univ.filter fun v => st v ≠ 2).card := by
+    simpa [hu] using card_filter_update st u 2 (· ≠ 2)
+  have e₂ : (Finset.univ.filter fun v => Function.update st u 2 v = 0).card =
+      (Finset.univ.filter fun v => st v = 0).card := by
+    simpa [hu] using card_filter_update st u 2 (· = 0)
   unfold pot
-  rw [e₁, e₂, ← e₃, Nat.mul_succ]
+  rw [← e₁, e₂, Nat.mul_succ]
   omega
 
 /-- What a round with a search may cost. -/
@@ -503,10 +517,7 @@ private theorem exec_visitCode (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fits w 
     ∃ y, ExecWithin w visitCode z y ((I.n + 1) * (52 * I.n + 66) + 54 * I.n + 40) ∧
       RoundInv I B y ∧ roundPot I y + fullCost I.n ≤ pot I (fullCost I.n) 30 st nxt r := by
   have hsx : st x = 1 := (h.way x).mpr ⟨t, by omega, hx⟩
-  have hsm : startWord s ≤ I.m := by
-    cases s with
-    | none => exact le_rfl
-    | some k => exact k.isLt.le
+  have hsm := startWord_le s
   have hmn := I.m_le_n
   have htn := h.height_le
   have hxn := x.isLt
@@ -594,6 +605,20 @@ private theorem wp_roundCode_start (hA : Fits w (aLink I.n I.m + I.n)) (z : Data
     rw [hφ, ← this]
     omega
 
+/-- What a round reads for the time-point `x` on top of the stack, and the words that it needs. -/
+private theorem RoundState.top (h : RoundState I B mem r (t + 1) O st nxt stk)
+    (hA : Fits w (aLink I.n I.m + I.n)) {x : Fin I.n} (hx : stk t = x) :
+    mem (aStack I.n I.m + (t + 1) - 1) = x ∧ mem (aNext I.n I.m + x) = nxt x ∧
+      Fits w (aStack I.n I.m + (t + 1)) ∧ Fits w (aNext I.n I.m + x) ∧
+      Fits w (aStat I.n I.m + x) ∧ Fits w (nxt x + 1) ∧ Fits w (I.n * I.n + 3 + nxt x) := by
+  have htn := h.height_le
+  have hxn := x.isLt
+  have hq := h.next_le x
+  refine ⟨hx ▸ h.stack t (by omega), h.next x, hA.of_le ?_, hA.of_le ?_, hA.of_le ?_, hA.of_le ?_,
+    hA.of_le ?_⟩ <;>
+  · simp only [aLink, aStack, aNext, aStat, aSeen, aDist]
+    omega
+
 /-- The round that searches from the next start of the time-point on top of the stack. -/
 private theorem wp_roundCode_visit (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fits w 2)
     (h1 : 1 ≤ B) (hB : Fits w (B + 1)) (hLB : ∀ k, encode (I.net.lower k) ≤ B)
@@ -603,27 +628,8 @@ private theorem wp_roundCode_visit (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fit
     (hs : startWord s = nxt x) (hsk : ∀ k, s = some k → I.net.act k = x) :
     WP w roundCode z fun y T => RoundInv I B y ∧ T + 2 + roundPot I y ≤ roundPot I z := by
   have hφ := roundPot_eq ha h rfl
-  have hmn := I.m_le_n
-  have big : ∀ a, a ≤ aLink I.n I.m + I.n → Fits w a := fun a ha => hA.of_le ha
-  unfold roundCode
-  have htn := h.height_le
-  have hxn := x.isLt
-  have r₁ : z.mem (aStack I.n I.m + (t + 1) - 1) = x := by
-    rw [← hx]; exact h.stack t (by omega)
-  have r₂ := h.next x
-  have hq1 := h.next_le x
-  have hA1 : Fits w (aStack I.n I.m + (t + 1)) := big _ (by simp only [aLink]; omega)
-  have hA2 : Fits w (aNext I.n I.m + x) := big _ (by simp only [aLink, aStack]; omega)
-  have hA3 : Fits w (aStat I.n I.m + x) := big _ (by simp only [aLink, aStack, aNext]; omega)
-  have hA4 : Fits w (nxt x + 1) := big _ (by
-    simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
-  have hA5 : Fits w (I.n * I.n + 3 + nxt x) := big _ (by
-    simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
-  have hst : nxt x ≤ I.m := by
-    rw [← hs]
-    cases s with
-    | none => exact le_rfl
-    | some k => exact k.isLt.le
+  obtain ⟨r₁, r₂, hA1, hA2, hA3, hA4, hA5⟩ := h.top hA hx
+  have hst := startWord_le s
   have hlt' : ¬ I.m < nxt x := by omega
   have fin' : ∀ z' : Data (27 + 9), z'.mem = z.mem → Regs I.n I.m z' → z'.regs Reg.ans = 1 →
       z'.regs Reg.root = z.regs Reg.root → z'.regs Reg.top = t + 1 → z'.regs Reg.x = x →
@@ -633,18 +639,15 @@ private theorem wp_roundCode_visit (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fit
     have := exec_visitCode hA h2 h1 hB hLB hUB z' hz' (r := z.regs Reg.root) (t := t) (x := x)
       (s := s) (by rw [hm]; exact h) ha' hr' ht' hx hx' hs.symm hsk hp'
     rwa [hφ]
-  cases s with
-  | none =>
-    have hqm' : nxt x = I.m := hs.symm
-    rw [hqm'] at r₂ hlt' hA5
+  unfold roundCode
+  unfold fullCost at fin'
+  rcases s with _ | k
+  on_goal 1 =>
+    have hqm : nxt x = I.m := hs.symm
+    rw [hqm] at r₂ hlt' hA5
     wram_exec * [ht', hz.h_zero, hz.h_one, hz.h_act, hz.h_stack, hz.h_next, hz.h_m, r₁, r₂,
       hlt']
-    wram_call (fin' _ (by wram_simp) (by struct_frame hz) (by wram_simp [ha]) (by wram_simp)
-      (by wram_simp [ht']) (by wram_simp) (by wram_simp; rfl)) with y ⟨hy, hφy⟩
-    refine ⟨hy, ?_⟩
-    unfold fullCost at hφy
-    omega
-  | some k =>
+  on_goal 2 =>
     have hqk : nxt x = k := hs.symm
     have r₃ := h.net.act k
     rw [hsk k rfl] at r₃
@@ -652,11 +655,10 @@ private theorem wp_roundCode_visit (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fit
     rw [hqk] at r₂ hlt' hA5
     wram_exec * [ht', hz.h_zero, hz.h_one, hz.h_act, hz.h_stack, hz.h_next, hz.h_m, r₁, r₂,
       hlt', r₃, hkm]
+  all_goals
     wram_call (fin' _ (by wram_simp) (by struct_frame hz) (by wram_simp [ha]) (by wram_simp)
       (by wram_simp [ht']) (by wram_simp) (by wram_simp; rfl)) with y ⟨hy, hφy⟩
-    refine ⟨hy, ?_⟩
-    unfold fullCost at hφy
-    omega
+    exact ⟨hy, by omega⟩
 
 /-- The round when the stack is not empty. -/
 private theorem wp_roundCode_top (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fits w 2)
@@ -669,22 +671,11 @@ private theorem wp_roundCode_top (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fits 
   · obtain ⟨s, hs, hsk⟩ := hst'
     exact wp_roundCode_visit hA h2 h1 hB hLB hUB z hz h ha ht' rfl hs hsk
   have hφ := roundPot_eq ha h rfl
-  have hmn := I.m_le_n
-  have big : ∀ a, a ≤ aLink I.n I.m + I.n → Fits w a := fun a ha => hA.of_le ha
-  unfold roundCode
-  have htn := h.height_le
   obtain ⟨x, hx⟩ : ∃ x, stk t = x := ⟨_, rfl⟩
-  have hxn := x.isLt
   have hsx : st x = 1 := (h.way x).mpr ⟨t, by omega, hx⟩
-  have r₁ : z.mem (aStack I.n I.m + (t + 1) - 1) = x := by
-    rw [← hx]; exact h.stack t (by omega)
-  have r₂ := h.next x
   have hq1 := h.next_le x
-  have hA1 : Fits w (aStack I.n I.m + (t + 1)) := big _ (by simp only [aLink]; omega)
-  have hA2 : Fits w (aNext I.n I.m + x) := big _ (by simp only [aLink, aStack]; omega)
-  have hA3 : Fits w (aStat I.n I.m + x) := big _ (by simp only [aLink, aStack, aNext]; omega)
-  have hA4 : Fits w (nxt x + 1) := big _ (by
-    simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
+  obtain ⟨r₁, r₂, hA1, hA2, hA3, hA4, hA5⟩ := h.top hA hx
+  unfold roundCode
   rw [hx] at hst'
   by_cases hq : nxt x = I.m + 1
   · wram_exec * [ht', hz.h_zero, hz.h_one, hz.h_two, hz.h_stat, hz.h_stack, hz.h_next, hz.h_m,
@@ -698,8 +689,6 @@ private theorem wp_roundCode_top (hA : Fits w (aLink I.n I.m + I.n)) (h2 : Fits 
   · have hqm : nxt x ≤ I.m := by omega
     have hmv := pot_move (st := st) (r := z.regs Reg.root) (A := fullCost I.n) (C := 30)
       (x := x) rfl hqm
-    have hA5 : Fits w (I.n * I.n + 3 + nxt x) := big _ (by
-      simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
     have hlt' : ¬ I.m < nxt x := by omega
     obtain ⟨k, hk⟩ : ∃ k : Fin I.m, nxt x = k := by
       rcases Nat.lt_or_eq_of_le hqm with h' | h'

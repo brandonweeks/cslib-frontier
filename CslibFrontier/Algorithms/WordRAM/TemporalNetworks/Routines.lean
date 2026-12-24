@@ -148,6 +148,27 @@ variable {n m w B : ℕ}
 @[expose] def SeenAt (n m : ℕ) (S : Fin n → Bool) (mem : ℕ → ℕ) : Prop :=
   ∀ v : Fin n, mem (aSeen n m + v) = (S v).toNat
 
+/-- What the registers `best` and `u` say about the first `k` time-points. -/
+private def Nearest (E : Fin n → WithTop ℤ) (S : Fin n → Bool) (k b i : ℕ) : Prop :=
+  (b = 1 ∧ ∀ v : Fin n, v.val < k → S v = false → 0 ≤ E v) ∨
+    ∃ u : Fin n, i = u ∧ b = encodeDist (E u) ∧ S u = false ∧ E u < 0 ∧
+      ∀ v : Fin n, v.val < k → S v = false → E u ≤ E v
+
+private theorem scan_succ {E : Fin n → WithTop ℤ} {S : Fin n → Bool} {x : Fin n} {a : WithTop ℤ}
+    (h : ∀ v : Fin n, v.val < x.val → S v = false → a ≤ E v) (hx : S x = false → a ≤ E x)
+    (v : Fin n) (hv : v.val < x.val + 1) (hs : S v = false) : a ≤ E v := by
+  rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | hv
+  · exact h v hv hs
+  · obtain rfl := Fin.ext hv
+    exact hx hs
+
+/-- A time-point that is marked or not at a negative distance is passed over. -/
+private theorem Nearest.skip {E : Fin n → WithTop ℤ} {S : Fin n → Bool} {x : Fin n} {b i : ℕ}
+    (h : Nearest E S x b i) (hx : S x = false → 0 ≤ E x) : Nearest E S (x + 1) b i := by
+  rcases h with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
+  · exact .inl ⟨hb, scan_succ h hx⟩
+  · exact .inr ⟨u, hu, hb, hsu, hn, scan_succ h fun hs => hn.le.trans (hx hs)⟩
+
 /-- `nearestCode` finds the nearest unmarked time-point at a negative distance, if there is one. -/
 theorem exec_nearestCode (hA : Fits w (aLink n m + n)) (z : Data (27 + 9)) (hz : Regs n m z)
     (h2 : Fits w 2) {E : Fin n → WithTop ℤ} {S : Fin n → Bool} (hE : DistAt n m E z.mem) (hS :
@@ -157,103 +178,83 @@ theorem exec_nearestCode (hA : Fits w (aLink n m + n)) (z : Data (27 + 9)) (hz :
         ∃ u : Fin n, y.regs Reg.u = u ∧ y.regs Reg.best = encodeDist (E u) ∧ S u = false ∧
           E u < 0 ∧ ∀ v, S v = false → E u ≤ E v) := by
   wram_exec * [nearestCode]
-  wram_loop_count (fun k y => y.mem = z.mem ∧
-      (y.regs Reg.best = 1 ∧ (∀ v : Fin n, v.val < k → S v = false → 0 ≤ E v) ∨
-        ∃ u : Fin n, y.regs Reg.u = u ∧ y.regs Reg.best = encodeDist (E u) ∧ S u = false ∧
-          E u < 0 ∧ ∀ v : Fin n, v.val < k → S v = false → E u ≤ E v)) limit n cost 12
+  wram_loop_count (fun k y => y.mem = z.mem ∧ Nearest E S k (y.regs Reg.best) (y.regs Reg.u))
+    limit n cost 12
+  · exact .inl ⟨by wram_simp, fun v hv => absurd hv (Nat.not_lt_zero _)⟩
   · intro k hk v m' hi ⟨hmem, hI⟩
     subst hmem
     obtain ⟨x, rfl⟩ : ∃ x : Fin n, x.val = k := ⟨⟨k, hk⟩, rfl⟩
     have hSx := hS x
     have hEx := hE x
-    have lt : ∀ v : Fin n, v.val < x.val + 1 → v = x ∨ v.val < x.val := fun v hv => by
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hv with h | h
-      · exact .inr h
-      · exact .inl (Fin.ext h)
     have hlt : x.val < n := x.isLt
-    have hA' : Fits w (aSeen n m + x) :=
-      hA.of_le (by
-        simp only [aLink, aStack, aNext, aStat]; omega)
-    have hD' : Fits w (aDist n m + x) := hA'.of_le (by simp only [aSeen]; omega)
+    have hA' : Fits w (aSeen n m + x) := hA.of_le (by
+      simp only [aLink, aStack, aNext, aStat]
+      omega)
+    have hD' : Fits w (aDist n m + x) := hA'.of_le (by
+      simp only [aSeen]
+      omega)
     cases hs : S x with
     | true =>
       rw [hs] at hSx
       wram_exec * [hz.h_seen, hz.h_zero, hz.h_one, hi, hSx]
       refine ⟨by wram_simp [hz.h_one, hi], by wram_simp, ?_⟩
-      rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
-      · refine .inl ⟨by wram_simp [hb], fun v hv hsv => ?_⟩
-        rcases lt v hv with rfl | hv
-        · simp [hs] at hsv
-        · exact h v hv hsv
-      · refine .inr ⟨u, by wram_simp [hu], by wram_simp [hb], hsu, hn, fun v hv hsv => ?_⟩
-        rcases lt v hv with rfl | hv
-        · simp [hs] at hsv
-        · exact h v hv hsv
+      wram_simp
+      exact hI.skip (by simp [hs])
     | false =>
       rw [hs] at hSx
       by_cases hneg : E x < 0
       · obtain ⟨hodd, hgt⟩ := encodeDist_neg_iff.mp hneg
         rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
         · wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hi, hSx, hEx, hodd, hb,
-          hgt]
-          refine ⟨by wram_simp [hz.h_one, hi], by wram_simp,
-            .inr ⟨x, by wram_simp [hi], by wram_simp [hEx], hs, hneg, fun v hv hsv => ?_⟩⟩
-          rcases lt v hv with rfl | hv
-          · exact le_rfl
-          · exact hneg.le.trans (h v hv hsv)
+            hgt]
+          exact ⟨by wram_simp [hz.h_one, hi], by wram_simp,
+            .inr ⟨x, by wram_simp [hi], by wram_simp [hEx], hs, hneg,
+              scan_succ (fun v hv hsv => hneg.le.trans (h v hv hsv)) fun _ => le_rfl⟩⟩
         · by_cases hc : E x < E u
           · have hc' := (lt_iff hn hneg).mpr hc
             wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hi, hSx, hEx, hodd,
               hb, hc']
-            refine ⟨by wram_simp [hz.h_one, hi], by wram_simp,
-              .inr ⟨x, by wram_simp [hi], by wram_simp [hEx], hs, hneg, fun v hv hsv => ?_⟩⟩
-            rcases lt v hv with rfl | hv
-            · exact le_rfl
-            · exact hc.le.trans (h v hv hsv)
+            exact ⟨by wram_simp [hz.h_one, hi], by wram_simp,
+              .inr ⟨x, by wram_simp [hi], by wram_simp [hEx], hs, hneg,
+                scan_succ (fun v hv hsv => hc.le.trans (h v hv hsv)) fun _ => le_rfl⟩⟩
           · have hc' := mt (lt_iff hn hneg).mp hc
             wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hi, hSx, hEx, hodd,
               hb, hc']
-            refine ⟨by wram_simp [hz.h_one, hi], by wram_simp,
-              .inr ⟨u, by wram_simp [hu], by wram_simp [hb], hsu, hn, fun v hv hsv => ?_⟩⟩
-            rcases lt v hv with rfl | hv
-            · exact not_lt.mp hc
-            · exact h v hv hsv
-      · have hodd : encodeDist (E x) % 2 = 1 → encodeDist (E x) = 1 := fun h => by
-          by_contra h1
-          exact hneg (encodeDist_neg_iff.mpr ⟨h, by omega⟩)
+            exact ⟨by wram_simp [hz.h_one, hi], by wram_simp,
+              .inr ⟨u, by wram_simp [hu], by wram_simp [hb], hsu, hn,
+                scan_succ h fun _ => not_lt.mp hc⟩⟩
+      · have hskip := hI.skip fun _ => not_lt.mp hneg
         rcases Nat.mod_two_eq_zero_or_one (encodeDist (E x)) with ho | ho
         · wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hi, hSx, hEx, ho]
           refine ⟨by wram_simp [hz.h_one, hi], by wram_simp, ?_⟩
-          rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
-          · refine .inl ⟨by wram_simp [hb], fun v hv hsv => ?_⟩
-            rcases lt v hv with rfl | hv
-            · exact not_lt.mp hneg
-            · exact h v hv hsv
-          · refine .inr ⟨u, by wram_simp [hu], by wram_simp [hb], hsu, hn, fun v hv hsv => ?_⟩
-            rcases lt v hv with rfl | hv
-            · exact hn.le.trans (not_lt.mp hneg)
-            · exact h v hv hsv
-        · have h1 := hodd ho
+          wram_simp
+          exact hskip
+        · have h1 : encodeDist (E x) = 1 := by
+            by_contra h1
+            exact hneg (encodeDist_neg_iff.mpr ⟨ho, by omega⟩)
           have hb1 : ¬ v Reg.best < 1 := by
-            rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
+            rcases hI with ⟨hb, -⟩ | ⟨u, -, hb, -, hn, -⟩
             · omega
-            · have := (encodeDist_neg_iff.mp hn).2; omega
+            · have := (encodeDist_neg_iff.mp hn).2
+              omega
           wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hi, hSx, hEx, h1, hb1]
           refine ⟨by wram_simp [hz.h_one, hi], by wram_simp, ?_⟩
-          rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
-          · refine .inl ⟨by wram_simp [hb], fun v hv hsv => ?_⟩
-            rcases lt v hv with rfl | hv
-            · exact not_lt.mp hneg
-            · exact h v hv hsv
-          · refine .inr ⟨u, by wram_simp [hu], by wram_simp [hb], hsu, hn, fun v hv hsv => ?_⟩
-            rcases lt v hv with rfl | hv
-            · exact hn.le.trans (not_lt.mp hneg)
-            · exact h v hv hsv
+          wram_simp
+          exact hskip
   · intro v m' hi ⟨hmem, hI⟩
-    refine ⟨by omega, hmem, ?_⟩
-    rcases hI with ⟨hb, h⟩ | ⟨u, hu, hb, hsu, hn, h⟩
-    · exact .inl ⟨hb, fun v => h v v.isLt⟩
-    · exact .inr ⟨u, hu, hb, hsu, hn, fun v => h v v.isLt⟩
+    refine ⟨by omega, hmem, hI.imp ?_ ?_⟩
+    · exact fun ⟨hb, h⟩ => ⟨hb, fun v => h v v.isLt⟩
+    · exact fun ⟨u, hu, hb, hsu, hn, h⟩ => ⟨u, hu, hb, hsu, hn, fun v => h v v.isLt⟩
+
+/-- The addresses for row `u` of the ordinary edges fit into a word. -/
+private theorem fits_row (hA : Fits w (aLink n m + n)) (u x : Fin n) :
+    Fits w (aDist n m + u) ∧ Fits w (u * n + x + 3) ∧ Fits w (u * n + x) ∧ Fits w (u * n) ∧
+      Fits w (u + 1) := by
+  have hux := List.mul_add_lt_sq u.isLt x.isLt
+  have hun := u.isLt
+  refine ⟨hA.of_le ?_, hA.of_le ?_, hA.of_le ?_, hA.of_le ?_, hA.of_le ?_⟩ <;>
+  · simp only [aLink, aStack, aNext, aStat, aSeen, aDist]
+    omega
 
 /-- The memory holds the ordinary edges `O`. -/
 @[expose] def ReqAt (n : ℕ) (O : Fin n → Fin n → WithTop ℤ) (mem : ℕ → ℕ) : Prop :=
@@ -286,20 +287,12 @@ theorem exec_extendCode (hA : Fits w (aLink n m + n)) (h2 : Fits w 2) (hB : Fits
     obtain ⟨x, rfl⟩ : ∃ x : Fin n, x.val = k := ⟨⟨k, hk⟩, rfl⟩
     have hlt : x.val < n := x.isLt
     have hult : u.val < n := u.isLt
-    have hxn : x.val * n + n ≤ n * n := by
-      have := Nat.mul_le_mul_right n hlt; rwa [Nat.succ_mul] at this
+    have hxu := List.mul_add_lt_sq x.isLt u.isLt
     have hr : m' (x * n + u + 3) = encodeDist (O x u) := by
       rw [← hO x u]; exact hmem _ (.inl (by simp only [aDist]; omega))
     have hEx := hI x
     simp only [lt_irrefl, ite_false] at hEx
-    have hA0 : Fits w (aDist n m + x) :=
-      hA.of_le (by simp only [aLink, aStack, aNext, aStat, aSeen]; omega)
-    have hA1 : Fits w (x * n + u + 3) := hA0.of_le (by simp only [aDist]; omega)
-    have hA2 : Fits w (x * n + u) := hA1.of_le (by omega)
-    have hA3 : Fits w (x * n) := hA1.of_le (by omega)
-    have hA4 : Fits w (x + 1) :=
-      hA.of_le (by
-        simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
+    obtain ⟨hA0, hA1, hA2, hA3, hA4⟩ := fits_row hA x u
     have other : ∀ v : Fin n, v ≠ x → (v.val < x.val + 1 ↔ v.val < x.val) := fun v hv => by
       have := Fin.val_ne_of_ne hv; omega
     rcases Nat.mod_two_eq_zero_or_one (encodeDist (O x u)) with ho | ho
@@ -463,13 +456,7 @@ theorem exec_saveCode (hA : Fits w (aLink n m + n)) (h2 : Fits w 2)
     have hlt : u.val < n := u.isLt
     have hlt' : x.val < n := x.isLt
     have hux := List.mul_add_lt_sq u.isLt x.isLt
-    have hA0 : Fits w (aDist n m + u) :=
-      hA.of_le (by simp only [aLink, aStack, aNext, aStat, aSeen]; omega)
-    have hA1 : Fits w (u * n + x + 3) := hA0.of_le (by simp only [aDist]; omega)
-    have hA2 : Fits w (u * n + x) := hA1.of_le (by omega)
-    have hA3 : Fits w (u * n) := hA1.of_le (by omega)
-    have hA4 : Fits w (u + 1) :=
-      hA.of_le (by simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
+    obtain ⟨hA0, hA1, hA2, hA3, hA4⟩ := fits_row hA u x
     have hEu : m' (aDist n m + u) = encodeDist (E u) := by
       rw [← hE u]; exact hmem _ (by simp only [aDist]; omega)
     have hOu := hI u x
@@ -656,49 +643,58 @@ theorem exec_seedCode (I : Instance) (hA : Fits w (aLink I.n I.m + I.n))
     have hlt : u.val < I.n := u.isLt
     have hlt' : x.val < I.n := x.isLt
     have hux := List.mul_add_lt_sq u.isLt x.isLt
-    have hS0 : Fits w (aSeen I.n I.m + u) :=
-      hA.of_le (by simp only [aLink, aStack, aNext, aStat]; omega)
-    have hA0 : Fits w (aDist I.n I.m + u) := hS0.of_le (by simp only [aSeen]; omega)
-    have hA1 : Fits w (u * I.n + x + 3) := hA0.of_le (by simp only [aDist]; omega)
-    have hA2 : Fits w (u * I.n + x) := hA1.of_le (by omega)
-    have hA3 : Fits w (u * I.n) := hA1.of_le (by omega)
-    have hA4 : Fits w (u + 1) :=
-      hA.of_le (by simp only [aLink, aStack, aNext, aStat, aSeen, aDist]; omega)
+    have hS0 : Fits w (aSeen I.n I.m + u) := hA.of_le (by
+      simp only [aLink, aStack, aNext, aStat]
+      omega)
+    obtain ⟨hA0, hA1, hA2, hA3, hA4⟩ := fits_row hA u x
     have hOu : m' (u * I.n + x + 3) = encodeDist (O u x) := by
-      rw [← hO u x]; exact hmem _ (.inl (by simp only [aDist]; omega))
+      rw [← hO u x]
+      exact hmem _ (.inl (by
+        simp only [aDist]
+        omega))
     obtain ⟨k, hs⟩ | hs : (∃ k, s = some k) ∨ s = none := by cases s <;> simp
     · have hpm : ¬ z.regs Reg.p = I.m := by
-        rw [hp, hs]; exact k.isLt.ne
+        rw [hp, hs]
+        exact k.isLt.ne
       wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_m, hi, hpm]
       refine ⟨by wram_simp,
-        seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
+          seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
       wram_simp [hs]
       rfl
-    · have hpm : z.regs Reg.p = I.m := by rw [hp, hs]; rfl
+    · have hpm : z.regs Reg.p = I.m := by
+        rw [hp, hs]
+        rfl
       rcases Nat.mod_two_eq_zero_or_one (encodeDist (O u x)) with ho | ho
-      · have hn : ¬ O u x < 0 := fun h => by have := (encodeDist_neg_iff.mp h).1; omega
+      · have hn : ¬ O u x < 0 := fun h => by
+          have := (encodeDist_neg_iff.mp h).1
+          omega
         wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hz.h_three, hz.h_n,
           hz.h_m, hi, hx, hpm, hOu, ho]
         refine ⟨by wram_simp,
-        seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
+          seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
         wram_simp [hs, hn]
         rfl
       · have hn : encodeDist (if O u x < 0 then O u x else ⊤) = encodeDist (O u x) := by
           split_ifs with h
           · rfl
           · by_contra h1
-            exact h (encodeDist_neg_iff.mpr ⟨ho, by rw [encodeDist_top] at h1; omega⟩)
+            rw [encodeDist_top] at h1
+            exact h (encodeDist_neg_iff.mpr ⟨ho, by omega⟩)
         wram_exec * [hz.h_seen, hz.h_dist, hz.h_zero, hz.h_one, hz.h_two, hz.h_three, hz.h_n,
           hz.h_m, hi, hx, hpm, hOu, ho]
         refine ⟨by wram_simp,
-        seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
+          seed_update (E := fun v => if s = none ∧ O v x < 0 then O v x else ⊤) hmem hI ?_⟩
         wram_simp [hs, hn]
   · intro v m' hi ⟨hmem, hI⟩
     wram_call (exec_seedUpperCode I hA hB _ (by struct_frame hz) (O := O) (x := x) (s := s)
-      (hN.congr fun a _ ha => by wram_simp [hmem a (ha.imp id fun h => by
-        simp only [aLink, aStack, aNext] at h; omega)])
+      (hN.congr fun a _ ha => by
+        wram_simp [hmem a (ha.imp id fun h => by
+          simp only [aLink, aStack, aNext] at h
+          omega)])
       hUB (by wram_simp [hp]) (fun v => by wram_simp [(hI v v.isLt).2])
-      (fun v => by wram_simp [(hI v v.isLt).1]; rfl)) with y ⟨h₁, h₂, h₃⟩
+      (fun v => by
+        wram_simp [(hI v v.isLt).1]
+        rfl)) with y ⟨h₁, h₂, h₃⟩
     refine ⟨by omega, fun a ha => ?_, h₂, h₃⟩
     have := h₁ a ha
     wram_simp at this
