@@ -352,8 +352,11 @@ and `j` are both `z`, this is one entry, and both bounds apply to it. -/
 
 /-- One step of `decouple`, on the matrix `E` stored in `S`, for the pair `p = (i, j)`: if `D i j`
 is finite and less than `E i z + E z j`, lower these two entries to values that add up to `D i j`,
-and close the matrix. The matrices that arise in `decouple` always close, so the case `.inl` does
-not occur there. -/
+and close the matrix.
+
+This is meant for the pairs that `decouple` uses (`crossPairs`): `i`, `j` and `z` are distinct then,
+and the matrices always close, so the case `.inl` does not occur. For `i = j = z` the two entries
+are one, which is lowered to the smaller of both values, so they need not add up to `D i j`. -/
 @[expose] def decoupleStep {n : ℕ} (z : Fin n) (D : Fin n → Fin n → WithTop G)
     (pick : Fin n → Fin n → G) (S : Vector (WithTop G) (n * n)) (p : Fin n × Fin n) :
     Vector (WithTop G) (n * n) :=
@@ -726,6 +729,13 @@ private example [Subsingleton G] : ∃ D C : Fin 3 → Fin 3 → WithTop G,
   · exact isFeasiblePotential_distanceGraph_iff.mpr (by simp)
   · exact fun _ _ => (Subsingleton.elim _ _).le
   · simp [close, closeWith, funext_iff, relax]
+
+/-- For `i = j = z`, a step with the values `2` and `0` lowers the one entry to `0`. It does not add
+up to `D i j = 2` with itself. `decouple` does not use this pair. -/
+private example : readMatrix (decoupleStep (0 : Fin 1) (fun _ _ => ((2 : ℤ) : WithTop ℤ))
+    (fun _ _ => 2) (storeMatrix fun _ _ => ((2 : ℤ) : WithTop ℤ)) (0, 0)) 0 0 = 0 ∧
+    crossPairs (0 : Fin 1) id = [] := by
+  decide +kernel
 
 /-- For `i = j = z`, `lowerRef` applies both bounds to the one entry. -/
 private example : lowerRef () (fun _ _ => (⊤ : WithTop ℤ)) () () 1 0 () () = 0 ∧

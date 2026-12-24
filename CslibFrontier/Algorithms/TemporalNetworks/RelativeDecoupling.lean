@@ -26,15 +26,19 @@ agents' choices or keeps within bounds that leave these choices open. This file 
   (`isRelativeDecoupling_iff_distances`);
 * dropping the entries at `W` from an ordinary decoupling gives a relative one, if no agent owns
   both a point of `W` and one outside it, other than `z` (`IsDecoupling.isRelativeDecoupling`);
-* the greedy program for decouplings, run on that matrix, finds a relative decoupling whenever there
-  is one, and can reach any or a looser one (`isRelativeDecoupling_of_relativeDecouple_eq_some`,
-  `isSome_relativeDecouple_iff`, `IsRelativeDecoupling.exists_relativeDecouple_eq_some`);
+* if `z ∉ W`, the greedy program for decouplings, run on that matrix, finds a relative decoupling
+  whenever there is one, and can reach any or a looser one
+  (`isRelativeDecoupling_of_relativeDecouple_eq_some`, `isSome_relativeDecouple_iff`,
+  `IsRelativeDecoupling.exists_relativeDecouple_eq_some`);
 * a relative decoupling can be decoupled again (`IsRelativeDecoupling.trans`);
 * which constraints can be added to the network such that a relative decoupling remains one
   (`IsRelativeDecoupling.tightenArc_iff`, `IsRelativeDecoupling.tightenArc_iff_of_le`).
 
 ## Differences from the source
 
+* In the source `z` is never left out. `IsRelativeDecoupling` and `isRelativeDecoupling_iff_merge`
+  model its relative partitions if `z ∉ W`. The definition also makes sense for `z ∈ W`, but the
+  program has no output then, even if there is a relative decoupling.
 * As in `IsDecoupling`, the agents' networks are one matrix `C`, times lie in any linearly ordered
   commutative group, and the reference time-point `z` may be put at any time.
   `isRelativeDecoupling_iff_merge` gives the source's form. The results about distances need a
@@ -76,6 +80,7 @@ variable {V ι κ G : Type*}
 /-- `C` is a **temporal decoupling of `D` relative to `W`** ([Hunsberger2003], Definition 13,
 p. 904): each of its entries belongs to one agent and avoids `W`, it has a schedule, and each of its
 schedules agrees outside `W` with a schedule of `D`. The owners of the points of `W` do not matter.
+In the source, `z ∉ W`.
 
 The source has a network for each agent; `isRelativeDecoupling_iff_merge` gives that form. -/
 structure IsRelativeDecoupling [AddCommMonoid G] [LinearOrder G] (z : V) (owner : V → ι)
@@ -168,7 +173,9 @@ theorem isRelativeDecoupling_iff_of_close_eq_inr [DecidablePred (· ∈ W)]
 /-- **Relative decouplings in terms of distances** (Theorems 5.69 and 5.70, pp. 135-136, of the
 thesis that [Hunsberger2003] refers to for its proofs): let `C'` and `D'` be the closed matrices of
 `C` and `D`. Then `C` is a relative decoupling of `D` exactly when, outside `W`, `C'` is at most
-`D'` on each pair that belongs to one agent, and `C' i z + C' z j ≤ D' i j` on each other pair.
+`D'` on each pair of distinct points that belongs to one agent, and `C' i z + C' z j ≤ D' i j` on
+each other pair. Entries from a point to itself are not compared: closing does not lower them to
+`0`, and they make no difference to the schedules.
 As in `isDecoupling_iff_of_close_eq_inr`, the source has a distance matrix for each agent. -/
 theorem isRelativeDecoupling_iff_distances [Nontrivial G] (hks : ∀ v, v ∈ ks)
     (h : close D ks = .inr D')
@@ -495,8 +502,9 @@ theorem isSome_relativeDecouple_iff :
       isFeasiblePotential_distanceGraph_iff.mp
         ((isFeasiblePotential_iff_of_close_eq_inr hE).mpr hs) i j⟩
 
-/-- **Every relative decoupling is within an output**: for each one there are choices for which the
-output allows all its schedules. This is not in the source. -/
+/-- **Every relative decoupling is within an output** if `z ∉ W`: for each one there are choices for
+which the output allows all its schedules. For `z ∈ W` there is no output, but there can be a
+relative decoupling, as an example shows. This is not in the source. -/
 theorem IsRelativeDecoupling.exists_relativeDecouple_eq_some (hz : z ∉ W)
     (h : IsRelativeDecoupling z owner W D C) :
     ∃ pick C₁, relativeDecouple z owner W pick D = some C₁ ∧
@@ -548,6 +556,13 @@ private def noReference : Fin 3 → Fin 3 → WithTop ℤ := ![![⊤, ⊤, ⊤],
 private example : relativeDecouple 0 id {0} (fun _ _ => 0) noReference = none ∧
     (relativeDecouple 0 id ∅ (fun _ _ => 0) noReference).isSome := by
   decide +kernel
+
+/-- With `z ∈ W` there can be a relative decoupling, but the program has no output. -/
+private example : IsRelativeDecoupling (0 : Fin 1) id {0}
+      (fun _ _ => (⊤ : WithTop ℤ)) (fun _ _ => ⊤) ∧
+    relativeDecouple (0 : Fin 1) id {0} (fun _ _ => (0 : ℤ)) (fun _ _ => ⊤) = none :=
+  ⟨⟨by simp, ⟨0, isFeasiblePotential_distanceGraph_iff.mpr (by simp)⟩,
+    fun s hs => ⟨s, hs, fun _ _ => rfl⟩⟩, by decide +kernel⟩
 
 /-! An ordinary decoupling with these choices, where a third agent owns `3`, fixes `t 3` at `2`. -/
 

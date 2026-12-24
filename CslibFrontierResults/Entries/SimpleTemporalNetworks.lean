@@ -343,7 +343,8 @@ register_result "hunsberger-relative-decoupling" where
     each belong to one agent and avoid the points left out; isRelativeDecoupling_iff_merge \
     gives the source's definition with one network per agent. The characterization by distances is \
     Theorems 5.69 and 5.70 of the thesis that the source refers to for its proofs. The program is \
-    for time-points numbered from 0 to n - 1. Like the algorithm of Theorem 16, it runs the one \
+    for time-points numbered from 0 to n - 1, and has no output if the reference time-point is \
+    left out, which the source does not allow. Like the algorithm of Theorem 16, it runs the one \
     for ordinary decouplings on a network with added constraints, but it adds those between all \
     pairs of time-points and then deletes the points left out, where Figure 11 looks for \
     shortest paths through these. \
