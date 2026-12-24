@@ -18,7 +18,7 @@ import Cslib.Probability.PMF
 import Mathlib.Tactic.NormNum
 
 /-!
-# Pseudorandom Generator Tests (CTR-DRBG, LFSR, Linear Congruential)
+# Pseudorandom Generator Tests (CTR-DRBG, LFSRs, LCGs, combination and filter generators)
 
 Consolidated executable and algebraic tests for CTR-DRBG, LFSRs, LCGs, and combination and filter
 generators.
@@ -284,6 +284,18 @@ Stinson and Paterson's example (§4.8.2, p. 129). -/
 example : Fintype.card (Monomials 4 2) = 10 := by
   rw [card_monomials]
   decide
+
+/-- The same count by enumerating the subsets of four cells directly. -/
+example : Fintype.card (Monomials 4 2) = 10 := by
+  decide
+
+/-- `correlation_attack` on the register `zₙ₊₂ = zₙ + zₙ₊₁` over three outputs: a wrong guess of the
+initial contents never reaches the largest possible expected agreement, `4^3 · 3 · 3`. -/
+example : 4 * ∑ x : Fin 3 → Fin 2 → ZMod 2,
+      (Finset.univ.filter fun i : Fin 3 =>
+        majority ((⟨2, ![1, 1]⟩ : LinearRecurrence (ZMod 2)).mkSol ![0, 1] i) (x i) =
+          (⟨2, ![1, 1]⟩ : LinearRecurrence (ZMod 2)).mkSol ![1, 1] i).card ≠ 4 ^ 3 * (3 * 3) :=
+  fun h => absurd ((correlation_attack _ _ _ (by decide)).1 h) (by decide)
 
 end CslibFrontierTests.Crypto.NonlinearGenerators
 

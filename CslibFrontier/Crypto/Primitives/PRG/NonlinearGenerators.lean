@@ -8,12 +8,14 @@ module
 -- upstream: candidate
 
 public import Cslib.Init
-public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.ZMod.Defs
-public import Mathlib.Logic.Equiv.Prod
+public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.Algebra.Algebra.Operations
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Logic.Equiv.Prod
 
 /-!
 # Combination and filter generators: the correlation and algebraic attacks
@@ -58,8 +60,9 @@ independent, not how many outputs make them so.
 
 ## Main results
 
-* `card_mul_sum_card_agree`, `four_mul_sum_card_majority`, `four_mul_sum_card_majority_eq_iff`,
-  `correlation_attack`: the correlation attack.
+* `card_majority_eq`: the majority function agrees with each input on three of its four values.
+* `card_mul_sum_card_agree`, `four_mul_sum_card_majority`, `four_mul_sum_card_majority_le`,
+  `four_mul_sum_card_majority_eq_iff`, `correlation_attack`: the correlation attack.
 * `comp_mem_degreeLE`, `mkSol_mem_degreeLE`, `filter_output_mem_degreeLE`: the outputs of a filter
   generator have the filter's degree.
 * `exists_eq_add_sum`, `eq_of_linearization`, `card_monomials`: linearization.
@@ -100,7 +103,7 @@ private theorem card_filter_apply_mul_card (i : Fin N) (P : β → Prop) [Decida
 
 /-- **The expected agreement of a guess.** A combining function `f` takes the targeted register's
 output `a i` and the other inputs `x i`. Summed over all values of the other inputs at every
-position (uniform, independent inputs, scaled by `|β|^N`), the number of positions where the output
+position (uniform, independent inputs), `|β|` times the total number of positions where the output
 agrees with a guess `g` is `|β|^N` times the sum over positions of the number of other inputs for
 which `f` outputs `g i`. -/
 theorem card_mul_sum_card_agree (f : α → β → γ) (a : Fin N → α) (g : Fin N → γ) :
@@ -266,7 +269,7 @@ theorem comp_mem_degreeLE {m' d : ℕ} {F : (Fin m' → ZMod 2) → ZMod 2} (hF 
   | add F G _ _ hF hG => exact add_mem hF hG
   | smul c F _ hF => exact Submodule.smul_mem _ c hF
 
-/-- Every term of a register's output is a linear form in its initial contents: Stinson and
+/-- Every term of a register's output has degree at most one in its initial contents: Stinson and
 Paterson's state after `n` clocks, `(z₀, …, z_{m−1}) Aⁿ` [Stinson and Paterson, §4.8.2,
 p. 128][StinsonPaterson2019]. -/
 theorem mkSol_mem_degreeLE (E : LinearRecurrence (ZMod 2)) (k : ℕ) :
