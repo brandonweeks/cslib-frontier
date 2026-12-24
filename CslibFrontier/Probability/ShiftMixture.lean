@@ -21,7 +21,6 @@ import CslibFrontier.Foundations.Probability.Gaussian.Observation
 import CslibFrontier.Foundations.Probability.Gaussian.PiLinear
 import CslibFrontier.Tactic.SumRing
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 
 /-!
