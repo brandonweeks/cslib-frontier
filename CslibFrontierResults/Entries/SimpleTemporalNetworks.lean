@@ -551,7 +551,8 @@ register_result "local-incremental-partial-path-consistency" where
   scope := "Correctness only: the time bounds of Theorem 5 are not formalized. The improved \
     algorithm returns the same as the basic algorithm of the entry \
     incremental-partial-path-consistency, for the same networks, so the results there carry over. \
-    The two agree for every list of vertices, also if some are missing. \
+    The two agree for every list of vertices, also if some are missing, but the correctness \
+    results need a list with all vertices. \
     The vertices visited in full are exactly the start of the tightened arc and the ends of the \
     changed entries; this part holds for every network. If the bound does not change, the start \
     is visited in full although no entry changes. Lemma 4 is not stated by itself. It says that \
