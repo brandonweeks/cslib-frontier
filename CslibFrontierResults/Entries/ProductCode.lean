@@ -19,11 +19,17 @@ register_result "product-code-parameters" where
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Problem 2.21, part 4; product code as defined in the Notes \
-        to Chapter 5", locator := "Ch. 2, Problems, p. 44; Ch. 5, Notes, p. 178" }
+        to Chapter 5", locator := "Ch. 2, Problems, p. 44; Ch. 5, Notes, pp. 178–179" }
   ]
   theorems := [Cslib.Code.finrank_productCode, Cslib.Code.minDist_productCode]
   review := .agentReviewed
-  reviewNote := "REVIEW_NOTE_P"
+  reviewNote := "Independent agent fable-reviewer-121 (Claude Fable 5.2, authoring fleet, separate \
+    context; not human review) checked Roth, Introduction to Coding Theory, Cambridge \
+    University Press 2006 (doi:10.1017/CBO9780511808968), Problem 2.21 part 4, p. 44, \
+    and the Notes to Chapter 5, pp. 178–179, at commit 6fa3334e6d: slice orientation, \
+    parameters and the listed deviations match. Later commits leave the statements \
+    unchanged. \
+    https://github.com/cslib-community/cslib-frontier/pull/22412#issuecomment-8064683675"
   scope := "For linear codes C₁ of length n₁ and C₂ of length n₂ over a field, the product \
     code C₁ ∗ C₂ (words indexed by pairs whose slices in one direction lie in C₁ and in \
     the other in C₂) has dimension k₁k₂ and minimum distance d₁d₂. Roth works over GF(q), \

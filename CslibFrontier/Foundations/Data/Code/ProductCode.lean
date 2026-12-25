@@ -46,7 +46,7 @@ variable {F ι₁ ι₂ : Type*} [Field F]
 
 /-- The **product code** `C₁ ∗ C₂` of codes `C₁` of length `ι₁` and `C₂` of length `ι₂`: the words
 `x` indexed by `ι₁ × ι₂` whose every slice `i₁ ↦ x (i₁, i₂)` lies in `C₁` and whose every slice
-`i₂ ↦ x (i₁, i₂)` lies in `C₂` [Roth2006], Notes to Chapter 5, p. 178. It is
+`i₂ ↦ x (i₁, i₂)` lies in `C₂` [Roth2006], Notes to Chapter 5, pp. 178–179. It is
 `Cslib.Code.LinearCodeIOPP.tensorCode` with the two indices joined into one. -/
 def productCode (C₁ : Submodule F (ι₁ → F)) (C₂ : Submodule F (ι₂ → F)) :
     Submodule F (ι₁ × ι₂ → F) :=
@@ -137,7 +137,8 @@ variable [Finite ι₂]
 /-- **Dimension of a product code** [Roth2006], Problem 2.21(4). The dimension of `C₁ ∗ C₂` is
 the product of the dimensions of `C₁` and `C₂`. Expanding the slices in `C₁` against a basis
 `b₁, …, b_k` of `C₁` writes each word uniquely as `∑ⱼ bⱼ(i₁) aⱼ(i₂)`, and the coefficient words
-`aⱼ` are linear combinations of the slices in `C₂`, so `C₁ ∗ C₂ ≅ C₂ᵏ`. -/
+`aⱼ` are linear combinations of the slices in `C₂`, so `C₁ ∗ C₂ ≅ C₂ᵏ`. Codes have finite length
+here; the finiteness assumptions are not otherwise needed. -/
 theorem finrank_productCode (C₁ : Submodule F (ι₁ → F)) (C₂ : Submodule F (ι₂ → F)) :
     Module.finrank F (productCode C₁ C₂) = Module.finrank F C₁ * Module.finrank F C₂ := by
   let b := Module.finBasis F C₁
