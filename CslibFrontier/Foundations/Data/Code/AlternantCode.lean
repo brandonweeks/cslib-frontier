@@ -68,9 +68,10 @@ theorem sub_le_finrank_alternantCode [FiniteDimensional F E] {ι : Type*} [Finty
     (α v : ι → E) :
     Fintype.card ι - (D - 1) * Module.finrank F E ≤ Module.finrank F (alternantCode F α v D) := by
   have h := card_le_finrank_parityCheckCode_add
-    (expandMatrix (Module.finBasis F E) (grsParityCheck α v (D - 1)))
-  rw [parityCheckCode_expandMatrix] at h
+    (ForMathlib.Matrix.basisExpand (Module.finBasis F E) (grsParityCheck α v (D - 1)))
+  rw [parityCheckCode_basisExpand] at h
   simp only [Fintype.card_fin, Fintype.card_prod] at h
+  rw [Nat.mul_comm (Module.finrank F E)] at h
   rw [alternantCode]
   omega
 
