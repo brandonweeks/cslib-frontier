@@ -34,6 +34,7 @@ distance in the whole network.
   distances, and they agree with `D` on the edges of `Γ`. In particular `D` has a schedule.
 * `isPartiallyPathConsistent_of_isDistanceMatrix`, `isPartiallyPathConsistent_iff`: this
   characterizes partial path consistency.
+* `IsPartiallyPathConsistent.eq_of_adj`: the entries on the edges are the shortest distances.
 * `IsPartiallyPathConsistent.exists_adj_eq_add`: along a perfect elimination order that ends in `a`,
   a shortest path to `a` can start with an arc to a later vertex.
 
@@ -235,6 +236,13 @@ theorem IsPartiallyPathConsistent.exists_isShortestDistanceMatrix [Finite V] (h�
   choose f hf using fun a => h.exists_isColumn a (T a) (hT a)
   have hd := isShortestDistanceMatrix_of_isColumn h hmem hf
   exact ⟨_, hd, fun i j hij => (hd.le i j).antisymm ((hf j).le i (hmem j i) hij)⟩
+
+/-- The entries on the edges are the shortest distances. -/
+theorem IsPartiallyPathConsistent.eq_of_adj [Finite V] (h : IsPartiallyPathConsistent Γ D)
+    (hΓ : IsChordal Γ) (hd : IsShortestDistanceMatrix D d) {i j : V} (hij : Γ.Adj i j) :
+    d i j = D i j := by
+  obtain ⟨d', hd', h'⟩ := h.exists_isShortestDistanceMatrix hΓ
+  exact hd.unique hd' ▸ h' i j hij
 
 /-- **The first arc of a shortest path.** Along a perfect elimination order of all vertices that
 ends in `a`, every vertex `v ≠ a` is at distance `⊤` from `a`, or it has a shortest path to `a`

@@ -171,6 +171,11 @@ theorem IsShortestDistanceMatrix.le_walkWeight [IsOrderedAddMonoid G]
     d x y ≤ ((distanceGraph D).walkWeight p : G) :=
   hd.toIsDistanceMatrix.le_walkWeight hd.le h
 
+/-- An arc that is not shorter than the distance between its ends gives no shortcut. -/
+theorem IsDistanceMatrix.le_add_add [IsOrderedAddMonoid G] (hd : IsDistanceMatrix d) {a b : V}
+    {c : WithTop G} (h : d a b ≤ c) (i j : V) : d i j ≤ d i a + c + d b j :=
+  (hd.tri i j b).trans (add_le_add_left ((hd.tri i b a).trans (add_le_add_right h _)) _)
+
 /-- Distances that lie below the entries of `D` lie below every matrix that its walks realize. -/
 theorem IsDistanceMatrix.le_of_isRealizedByWalks [IsOrderedAddMonoid G] {e : V → V → WithTop G}
     (hd : IsDistanceMatrix d) (le : ∀ i j, d i j ≤ D i j) (he : IsRealizedByWalks D e) (i j : V) :
