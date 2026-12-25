@@ -9,8 +9,9 @@ module
 
 public import CslibFrontier.Foundations.Data.Code.AlternantCode
 public import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonCode
-public import Mathlib.RingTheory.Trace.Basic
+public import Mathlib.RingTheory.Trace.Defs
 import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
+import Mathlib.RingTheory.Trace.Basic
 
 /-!
 # Trace codes and Delsarte's theorem
@@ -45,7 +46,8 @@ variable {F E ι : Type*} [Field F] [Field E] [Algebra F E] [Fintype ι]
 
 variable (F) in
 /-- The **trace code** `T(C) = {(Tr z_i)_i : z ∈ C}` over `F` of a code `C` over `E`
-[Roth2006], Problem 5.27, p. 175. It is linear over `F` (Problem 5.27(2)) by construction. -/
+[Roth2006], Problem 5.27, pp. 174–175. It is linear over `F` (Problem 5.27(2)) by construction.
+For an infinite or inseparable extension the trace is `0` and the trace code is `⊥`. -/
 noncomputable def traceCode (C : Submodule E (ι → E)) : Submodule F (ι → F) :=
   (C.restrictScalars F).map (LinearMap.compLeft (Algebra.trace F E) ι)
 
@@ -58,7 +60,7 @@ theorem mem_traceCode {C : Submodule E (ι → E)} {x : ι → F} :
 
 /-- The dot product of a trace word with a word over `F` is the trace of the dot product over
 `E`. -/
-theorem dotProduct_trace (x : ι → F) (z : ι → E) :
+private theorem dotProduct_trace (x : ι → F) (z : ι → E) :
     (fun i => Algebra.trace F E (z i)) ⬝ᵥ x =
       Algebra.trace F E (z ⬝ᵥ fun i => algebraMap F E (x i)) := by
   simp only [dotProduct, map_sum]

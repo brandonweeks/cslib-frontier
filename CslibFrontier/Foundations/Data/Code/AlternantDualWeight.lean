@@ -166,14 +166,23 @@ theorem weight_mem_orthogonal_alternantCode {D : ℕ} {c : E → ZMod p}
 
 /-- **Distance of the dual of an alternant code** [Roth2006], Theorem 5.4. Every nonzero word of
 the dual of the singly-extended normalized primitive alternant code has weight at least
-`(p - 1)/p · (|E| - (D - 1)√|E|)`. -/
-theorem le_hammingNorm_of_mem_orthogonal_alternantCode {D : ℕ} (hD : 1 ≤ D) {c : E → ZMod p}
+`(p - 1)/p · (|E| - (D - 1)√|E|)`. For `D = 0` the dual is zero, so there is nothing to prove. -/
+theorem le_hammingNorm_of_mem_orthogonal_alternantCode {D : ℕ} {c : E → ZMod p}
     (hc : c ∈ Cslib.BitString.orthogonal (alternantCode (ZMod p) (id : E → E) 1 D))
     (hc0 : c ≠ 0) :
     ((p - 1) / p : ℝ) * (Fintype.card E - (D - 1) * Real.sqrt (Fintype.card E)) ≤
       hammingNorm c := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
   have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
+  have hD : 1 ≤ D := by
+    refine Nat.one_le_iff_ne_zero.2 fun hD0 => hc0 ?_
+    obtain ⟨u, hu, rfl⟩ := (mem_orthogonal_alternantCode_id_one p E).1 hc
+    have hu0 : u = 0 := by
+      rw [hD0, Nat.zero_sub, Nat.cast_zero] at hu
+      by_contra h
+      exact absurd hu (not_lt.2 (zero_le_degree_iff.2 h))
+    funext β
+    simp [hu0]
   have hD' : (0 : ℝ) ≤ D - 1 := by
     have : (1 : ℝ) ≤ D := by exact_mod_cast hD
     linarith

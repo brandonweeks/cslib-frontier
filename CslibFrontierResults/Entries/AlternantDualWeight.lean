@@ -29,11 +29,13 @@ register_result "alternant-dual-weight-window" where
   scope := "Let E be a finite field containing ZMod p and C the alternant code over ZMod p with \
     locators all elements of E, multipliers 1 and designed distance D (Roth's \
     singly-extended normalized primitive alternant code). Every word c of C^⊥ is \
-    constant or satisfies |(p − 1)|E|/p − w(c)| ≤ (D − 1)(p − 1)√|E|/p, and every \
-    nonzero word has weight at least (p − 1)/p · (|E| − (D − 1)√|E|) when D ≥ 1. Roth \
-    writes |E| = p^m; constants are his multiples of the all-one vector. The proof uses \
-    the library's Carlitz–Uchiyama bound for the canonical trace character only at \
-    multiples a ∈ GF(p)*, so the issue in Roth's printed Theorem 5.3 does not arise."
+    constant or satisfies |(p − 1)|E|/p − w(c)| ≤ (D − 1)(p − 1)√|E|/p and every nonzero \
+    word has weight at least (p − 1)/p · (|E| − (D − 1)√|E|). Roth writes |E| = p^m; \
+    constants are his multiples of the all-one vector. The proof uses the library's \
+    Carlitz–Uchiyama bound for the canonical trace character only at multiples a ∈ \
+    GF(p)*. Roth's printed Theorem 5.3 puts the Artin–Schreier condition on u for every \
+    nontrivial character x ↦ ω^(T(μx)); it should be on μu. Theorem 5.4 uses only μ ∈ \
+    GF(p)*, where the two agree."
 
 register_result "alternant-dual-weight-window-narrow" where
   title := "Weights in the dual of a narrow-sense primitive alternant code"

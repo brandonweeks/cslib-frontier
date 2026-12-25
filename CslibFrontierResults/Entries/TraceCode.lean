@@ -19,7 +19,7 @@ register_result "delsarte-subfield-subcode-dual" where
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Problem 5.27, parts 3 and 4",
-      locator := "Ch. 5, Problems, p. 175" }
+      locator := "Ch. 5, Problems, pp. 174–175" }
   ]
   theorems := [Cslib.Code.orthogonal_subfieldSubcode]
   corollaries := [Cslib.Code.orthogonal_alternantCode]
