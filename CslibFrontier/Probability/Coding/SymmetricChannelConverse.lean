@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.Data.Code.GilbertVarshamov
 import CslibFrontier.Foundations.Analysis.Asymptotics.GrowthDominance
 import CslibFrontier.Foundations.Combinatorics.BinomialTail
 import CslibFrontier.Foundations.Data.Code.HammingBound
+import CslibFrontier.Foundations.Data.Finset.TopSelection
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
@@ -26,6 +27,9 @@ crossover probability `p` is at most `1 - 1 / q`, so that region captures at mos
 of a Hamming ball of the same size. A ball of radius `t` has at least `q ^ (n H_q(t / n)) / (n + 1)`
 words, and noise falls inside a ball of radius `θ n < p n` with probability at most
 `exp (-n D(θ ‖ p))` (`Cslib.Code.qaryNoise_hammingNorm_le_le_exp`).
+
+The alphabet is any finite additive group, so it may be noncommutative, whereas Roth takes an
+Abelian group (p. 110). The commutative case is Roth's.
 
 ## Main results
 
@@ -48,34 +52,12 @@ open Finset Real Filter Cslib.Probability
 
 variable {F : Type*} [Fintype F] [DecidableEq F] {p : ℝ}
 
-/-- A sum of nonnegative values over `s` is at most the sum over a set `t` at least as large, when
-every value on `t` is at least every value outside `t`. -/
-private theorem sum_le_sum_of_card_le {X : Type*} {s t : Finset X} {f : X → ℝ}
-    (hst : #s ≤ #t) (hf : ∀ x, 0 ≤ f x) (hout : ∀ x ∈ s, x ∉ t → ∀ y ∈ t, f x ≤ f y) :
-    ∑ x ∈ s, f x ≤ ∑ x ∈ t, f x := by
-  classical
-  rw [← sum_sdiff (inter_subset_left : s ∩ t ⊆ s), ← sum_sdiff (inter_subset_right : s ∩ t ⊆ t)]
-  refine add_le_add_left (α := ℝ) ?_ _
-  have hcard : #(s \ (s ∩ t)) ≤ #(t \ (s ∩ t)) := by
-    rw [card_sdiff_of_subset inter_subset_left, card_sdiff_of_subset inter_subset_right]
-    omega
-  rcases (s \ (s ∩ t)).eq_empty_or_nonempty with h | hne
-  · rw [h, sum_empty]
-    exact sum_nonneg fun x _ => hf x
-  obtain ⟨x₀, hx₀, hmax⟩ := exists_max_image _ f hne
-  have hx₀s := (mem_sdiff.1 hx₀).1
-  have hx₀t : x₀ ∉ t := fun h => (mem_sdiff.1 hx₀).2 (mem_inter.2 ⟨hx₀s, h⟩)
-  calc ∑ x ∈ s \ (s ∩ t), f x ≤ #(s \ (s ∩ t)) • f x₀ := sum_le_card_nsmul _ _ _ hmax
-    _ ≤ #(t \ (s ∩ t)) • f x₀ := nsmul_le_nsmul_left (hf x₀) hcard
-    _ ≤ ∑ x ∈ t \ (s ∩ t), f x :=
-        card_nsmul_le_sum _ _ _ fun y hy => hout x₀ hx₀s hx₀t y (mem_sdiff.1 hy).1
-
 variable [AddGroup F] [Nontrivial F]
 
 /-- **The finite converse.** If `q ^ n ≤ M · V_q(n, t)` and `p ≤ 1 - 1 / q`, then for any encoder
 of `M` messages and any decoder, some message is misdecoded with probability at least the
 probability that the noise has weight above `t`. This is the counting step of [Roth2006],
-Theorem 4.14 (pp. 113–114). -/
+Theorem 4.14 (pp. 113–114). The alphabet `F` may be a noncommutative group; Roth's is Abelian. -/
 theorem exists_one_sub_le_memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1)
     (hp1 : p ≤ 1 - 1 / (Fintype.card F : ℝ)) {n t : ℕ} {M : Type*} [Fintype M]
     (E : M → Fin n → F) (D : (Fin n → F) → M)
@@ -123,7 +105,7 @@ theorem exists_one_sub_le_memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1)
       have := mul_le_mul_of_nonneg_right hp1 (by linarith : (0 : ℝ) ≤ q)
       rwa [sub_mul, one_div, inv_mul_cancel₀ (by linarith), one_mul] at this
     nlinarith
-  have hrearr := sum_le_sum_of_card_le (f := fun e => (μ e).toReal) hSB
+  have hrearr := ForMathlib.Finset.sum_le_sum_of_card_le (f := fun e => (μ e).toReal) hSB
     (fun e => ENNReal.toReal_nonneg) fun e _ he y hy => by
       simp only [mem_filter, mem_univ, true_and, not_le] at he hy
       simp only [μ, qaryNoise_mass, Fintype.card_fin]
@@ -138,12 +120,14 @@ Theorem 4.14 (p. 113). Let `p ≤ 1 - 1 / q` and `1 - H_q(p) < R ≤ 1`, with ba
 `H_q = Real.qaryEntropy q / log q`, and let `θ = H_q⁻¹(1 - R)` on `[0, 1 - 1 / q]`. For every
 `ε > 0` and all large `n`, every encoder of at least `q ^ (R n)` messages into length `n` and every
 decoder misdecode some message with probability at least `1 - exp (-n (D(θ ‖ p) - ε))`, where
-`D = binaryKL` is in nats. This is Roth's `1 - q ^ (-n (D_q(θ ‖ p) - o(1)))`.
+`D = binaryKL` is in nats. This is Roth's `1 - q ^ (-n (D_q(θ ‖ p) - o(1)))`: the bound holds for
+every fixed `ε > 0` eventually, with a threshold uniform in the code.
 
 Roth also assumes `p > 0`; it follows from `1 - H_q(p) < R ≤ 1`. Roth's codes have exactly
 `q ^ (n R)` distinct codewords and his decoders may also declare failure. Here encoders may
 repeat codewords and decoders return a message, which loses nothing: a failure symbol is an
-error for every message. -/
+error for every message. The alphabet `F` may be a noncommutative group; Roth's is Abelian
+(p. 110). -/
 theorem eventually_one_sub_exp_le_memorylessError_qarySymmetric (hp : p ∈ Set.Icc 0 1)
     (hp1 : p ≤ 1 - 1 / (Fintype.card F : ℝ)) {R : ℝ}
     (hR : 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F) < R) (hR1 : R ≤ 1)

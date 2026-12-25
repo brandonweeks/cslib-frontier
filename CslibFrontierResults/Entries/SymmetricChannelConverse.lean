@@ -51,8 +51,11 @@ register_result "qary-symmetric-shannon-converse" where
   scope := "For p ≤ 1 − 1/q and 1 − H_q(p) < R ≤ 1 with θ = H_q⁻¹(1 − R): for every ε > 0 \
     and all large n, every encoder of at least q^(Rn) messages of length n and every decoder \
     misdecode some message with probability at least 1 − exp(−n(D(θ‖p) − ε)), D in nats. \
-    Roth's o(1) is the ε. Roth's codes have exactly q^(nR) distinct codewords and his \
-    decoders may declare failure; here encoders may repeat codewords and decoders return a \
-    message, and a failure symbol would be an error for every message. The finite form: if \
+    Roth's o(1) is the ε: the bound holds for every fixed ε > 0 eventually, with a length \
+    threshold uniform in the code. The alphabet is any finite additive group, possibly \
+    noncommutative, where Roth takes an Abelian group (p. 110). Roth's codes have exactly \
+    q^(nR) distinct codewords and his decoders may declare failure; here encoders may \
+    repeat codewords and decoders return a message, and a failure symbol would be an error \
+    for every message. The finite form: if \
     q^n ≤ M·V_q(n, t), some message errs with probability at least that of noise weight \
     above t (the counting step of Roth's proof)."
