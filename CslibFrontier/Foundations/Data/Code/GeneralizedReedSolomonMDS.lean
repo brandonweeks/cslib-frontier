@@ -28,6 +28,8 @@ on the same locators).
 
 * `Cslib.Code.parityCheckCode_grsParityCheck`: Roth's parity-check form (5.1) is an evaluation
   GRS code, with explicit multipliers.
+* `Cslib.Code.range_transpose_grsParityCheck`: the rows of `grsParityCheck α u r` span
+  `generalizedReedSolomon α u r`, [Roth2006], (5.3).
 * `Cslib.Code.finrank_minDist_parityCheckCode_grsParityCheck`: GRS codes are MDS, [Roth2006],
   Proposition 5.1.
 * `Cslib.Code.orthogonal_generalizedReedSolomon`: the dual of a GRS code, [Roth2006],
@@ -47,7 +49,8 @@ open Finset Polynomial
 variable {F ι : Type*} [Field F] {k : ℕ}
 
 /-- The row space of `grsParityCheck α u r`, the matrix with rows `(u i α_i ^ j)_i` for `j < r`,
-is `generalizedReedSolomon α u r`. -/
+is `generalizedReedSolomon α u r`: Roth's generator matrix `G_GRS` encodes as in (5.3)
+([Roth2006], §5.1.2, p. 150). -/
 theorem range_transpose_grsParityCheck (α u : ι → F) (r : ℕ) :
     LinearMap.range (grsParityCheck α u r).transpose.mulVecLin = generalizedReedSolomon α u r := by
   have h : (grsParityCheck α u r).transpose.mulVecLin =

@@ -43,7 +43,8 @@ variable {F ι : Type*} [Field F]
 /-- The *generalized Reed–Solomon code* with code locators `α`, column multipliers `v` and
 degree bound `k`: the words `i ↦ v i · p (α i)` for the polynomials `p` of degree less than `k`.
 This is the evaluation form. Roth's canonical parity-check form (5.1) is identified with it by
-`Cslib.Code.parityCheckCode_grsParityCheck`. -/
+`Cslib.Code.parityCheckCode_grsParityCheck`. Roth requires distinct locators and nonzero
+multipliers; the definition does not, and the theorems that need them assume them. -/
 @[expose] noncomputable def generalizedReedSolomon (α v : ι → F) (k : ℕ) :
     Submodule F (ι → F) :=
   (reedSolomon α k).map (LinearMap.pi fun i => v i • LinearMap.proj i)
