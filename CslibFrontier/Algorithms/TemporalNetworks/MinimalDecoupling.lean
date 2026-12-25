@@ -40,8 +40,9 @@ allows, then `g` as far as the new `f` allows, and gives each agent its own entr
   the others allow. Theorem 5.36 says that the result is minimal. That is not true in general: to
   loosen one constraint it can be necessary to add another that the decoupling only implied. The
   proof overlooks this on p. 113, where it says that the constraints other than the loosened one
-  entail those of the looser decoupling. The examples below have a decoupling that the algorithm
-  does not change and that is not minimal. Theorem 5.33 has necessary conditions of another kind.
+  entail those of the looser decoupling, apart from one between the same two time-points. The
+  examples below have a decoupling that the algorithm does not change and that is not minimal.
+  Theorem 5.33 has necessary conditions of another kind.
 * [BoerkoelDurfee2013] raises the entries to and from `z` as here, for one time-point after another
   (Algorithm 10), and sketches a proof that the result is minimal (Theorem 12). There a decoupling
   is minimal if no single constraint can be loosened. Apart from redundant constraints this is
@@ -95,7 +96,7 @@ structure IsMinimalDecoupling [AddCommMonoid G] [LinearOrder G] (z : V)
       (distanceGraph C).IsFeasiblePotential (fun _ => True) s
 
 variable [AddCommGroup G] [LinearOrder G] {z : V} {owner : V → ι}
-  {D C C₂ c d : V → V → WithTop G}
+  {D C c d : V → V → WithTop G}
 
 section
 
@@ -167,12 +168,10 @@ private theorem IsMaxTo.le_add {u v : V → WithTop G} (hu : IsMaxTo z owner d v
     | top => simp
     | coe w =>
       have key : ∀ {x y : WithTop G}, x + ((-w : G) : WithTop G) ≤ y ↔ x ≤ w + y := fun {x y} => by
-        cases y with
-        | top => simp
-        | coe y =>
-          cases x with
-          | top => simp only [top_add, top_le_iff, WithTop.coe_ne_top, ← WithTop.coe_add]
-          | coe x => norm_cast; rw [← sub_eq_add_neg, sub_le_iff_le_add']
+        rw [← add_le_add_iff_left_of_ne_top (WithTop.coe_ne_top (a := w)),
+          WithTop.LinearOrderedAddCommGroup.coe_neg,
+          LinearOrderedAddCommGroupWithTop.neg_add_cancel_right_of_ne_top WithTop.coe_ne_top,
+          add_comm y]
       refine key.mp ((hu k _).mpr ⟨key.mpr ?_, fun j hj => ?_⟩)
       · exact ((hu i _).mp le_rfl).1.trans ((hd.tri i z k).trans_eq (by rw [hw]))
       · rw [add_right_comm]
@@ -340,19 +339,17 @@ and [BoerkoelDurfee2013], Theorem 12 (p. 138), say this of other algorithms; see
 documentation. -/
 theorem IsDecoupling.isMinimalDecoupling_loosen :
     IsMinimalDecoupling z owner D (loosen z owner d c) := by
-  cases subsingleton_or_nontrivial G
-  · refine ⟨⟨fun i j hij => ?_, ⟨0, isFeasiblePotential_of_subsingleton _ _⟩,
-      fun s _ => isFeasiblePotential_of_subsingleton _ _⟩,
-      fun _ _ _ _ _ => isFeasiblePotential_of_subsingleton _ _⟩
+  have hl : ∀ i j, loosen z owner d c i j ≠ ⊤ → IsLocalPair z owner i j := fun i j hij => by
     by_contra hl
     simp only [IsLocalPair, not_or] at hl
     simp [loosen, hl] at hij
+  cases subsingleton_or_nontrivial G
+  · exact ⟨⟨hl, ⟨0, isFeasiblePotential_of_subsingleton _ _⟩,
+      fun s _ => isFeasiblePotential_of_subsingleton _ _⟩,
+      fun _ _ _ _ _ => isFeasiblePotential_of_subsingleton _ _⟩
   have hiff := fun s => isFeasiblePotential_loosen_iff hd hc h (s := s)
-  refine ⟨⟨fun i j hij => ?_, h.consistent.imp fun s => h.isFeasiblePotential_loosen hd hc,
+  refine ⟨⟨hl, h.consistent.imp fun s => h.isFeasiblePotential_loosen hd hc,
     fun s hs => hd.isFeasiblePotential_iff.mpr ?_⟩, fun C₂ h₂ hle s hs => ?_⟩
-  · by_contra hl
-    simp only [IsLocalPair, not_or] at hl
-    simp [loosen, hl] at hij
   · rw [hiff, isFeasiblePotential_distanceGraph_iff] at hs
     exact isFeasiblePotential_distanceGraph_iff.mpr fun i j =>
       (hs i j).trans (add_le_add_right (min_le_left _ _) _)
@@ -479,10 +476,16 @@ private example : ¬ IsDecoupling 0 netOwner net (split 3 4) := fun h => by
 /-! But `split 3 3` is not minimal. Its entries `3` from `0` to `2` and `6` from `2` to `3` imply
 `9` from `0` to `3`. With that entry added, the one from `0` to `2` can be `4`.
 
-Iterative Weakening does not change `split 3 3`, in either order. The entries `6`, `-2` and `-3` are
-those of the network. Without the entry from `1` to `0`, neither `7` nor `12` holds, and the bound
-for it is the minimum of `7 - 3` and `12 - 9`. Without the entry from `0` to `2`, only `12` fails,
-and the bound is `12 - 3 - 6`. Both bounds are `3`. This is not formalized. -/
+Iterative Weakening does not change `split 3 3`, in either order. It always keeps the distances of
+the network between time-points of one agent and `0` (Definition 5.31), here also `10` from `1` to
+`0`, `4` from `0` to `2` and `10` from `0` to `3`. So it only treats the two entries `3`.
+
+* Without the entry from `1` to `0`, that distance is `10`, and neither `7` nor `12` holds. The new
+  bound is the minimum of `7 - 3` and `12 - 9`, which is `3`.
+* Without the entry from `0` to `2`, the distances from `0` to `2` and `3` are `4` and `10`. Then
+  `7` holds, since `3 + 4 ≤ 7`, but `12` does not. The new bound is `12 - 3 - 6`, which is `3`.
+
+This is not formalized. -/
 
 private def looser : Fin 4 → Fin 4 → WithTop ℤ :=
   ![![0, ⊤, 4, 9], ![3, 0, ⊤, ⊤], ![⊤, ⊤, 0, 6],
