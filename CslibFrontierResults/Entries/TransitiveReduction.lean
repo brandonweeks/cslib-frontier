@@ -54,4 +54,6 @@ register_result "weighted-transitive-reduction" where
     also keeps the loops of an acyclic graph, and in general each loop at a point that \
     is alone in its class; its numbers are larger by the number of these loops. The \
     corollaries on feasible potentials are about the schedules of temporal networks, for \
-    a graph that has one and a nontrivial ordered group G. Running times are not covered."
+    a graph that has one and a nontrivial ordered group G. The last of them is Theorem 4 of \
+    Sou in its own terms, where two systems are equivalent if they have the same solutions. \
+    Running times are not covered."

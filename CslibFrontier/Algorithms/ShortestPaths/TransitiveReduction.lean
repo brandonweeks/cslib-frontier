@@ -35,9 +35,9 @@ between them is on a shortest path (`IsLink`).
   joined.
 
 For reachability, the first result says that the covering pairs of a finite partial order are the
-smallest set that generates it (`isLeast_covBy_reflTransGen_iff_le`). The second one counts the
-fewest pairs that generate a finite preorder (`isLeast_ncard_reflTransGen_iff_le`), and the third
-one describes the sets with the fewest pairs (`reflTransGen_iff_le_and_ncard_le_iff`).
+smallest set that generates it (`isLeast_covBy_reflTransGen_iff_le`). For a finite preorder,
+`isLeast_ncard_reflTransGen_iff_le` counts the fewest pairs that generate it, and
+`reflTransGen_iff_le_and_ncard_le_iff` describes the sets with the fewest pairs.
 
 ## Main definitions
 
@@ -57,9 +57,11 @@ one describes the sets with the fewest pairs (`reflTransGen_iff_le_and_ncard_le_
   loops are never needed. The numbers differ by the number of these loops.
 * [Sou2017] treats weighted graphs, as systems of inequalities. Theorem 1 there finds the smallest
   part of a given graph without closed walks of weight `0`, and Theorem 4 describes all smallest
-  graphs in the general case. `isGreatest_linkMatrix` also covers graphs with new arcs. In
-  Theorem 4 the class cycles and arcs between classes are given by representatives and a reduced
-  graph on the classes. Here linked classes are defined by the distances alone.
+  graphs in the general case. `isGreatest_linkMatrix` also covers graphs with new arcs. In Theorem 4
+  the arcs between classes are given by representatives and a reduced graph on the classes. Here
+  linked classes are defined by the distances alone. Systems are equivalent there if they have the
+  same solutions, which is the version in
+  `CslibFrontier.Algorithms.TemporalNetworks.SmallestNetwork`.
 * Nothing is said about running times. If arcs can only be removed, then the general case is a
   different problem.
 
@@ -331,9 +333,10 @@ and [Sou2017]:
 The cycles are given as a permutation, whose cycles are the classes. -/
 structure IsCyclicExpansion (hd : IsDistanceMatrix d) (B : V → V → WithTop G) : Prop where
   eq_of_ne_top : ∀ i j, B i j ≠ ⊤ → B i j = d i j
-  exists_perm : ∃ σ : Equiv.Perm V, (∀ i j, σ.SameCycle i j ↔ AtFixedDistance d i j) ∧
+  exists_sameCycle_iff : ∃ σ : Equiv.Perm V, (∀ i j, σ.SameCycle i j ↔ AtFixedDistance d i j) ∧
     ∀ i j, AtFixedDistance d i j → (B i j ≠ ⊤ ↔ i ≠ j ∧ σ i = j)
-  bijOn : Set.BijOn (fun e : V × V => (Quotient.mk (fixedSetoid hd) e.1, Quotient.mk _ e.2))
+  bijOn_classLinks : Set.BijOn
+    (fun e : V × V => (Quotient.mk (fixedSetoid hd) e.1, Quotient.mk _ e.2))
     {e | B e.1 e.2 ≠ ⊤ ∧ ¬ AtFixedDistance d e.1 e.2} (classLinks hd)
 
 private theorem exists_perm [Finite V] (hd : IsDistanceMatrix d) {f : V → V}
@@ -359,7 +362,7 @@ private theorem exists_perm [Finite V] (hd : IsDistanceMatrix d) {f : V → V}
 
 private theorem IsCyclicExpansion.isShortestDistanceMatrix [Finite V] {hd : IsDistanceMatrix d}
     (h : IsCyclicExpansion hd B) : IsShortestDistanceMatrix B d := by
-  obtain ⟨σ, hσ, hB⟩ := h.exists_perm
+  obtain ⟨σ, hσ, hB⟩ := h.exists_sameCycle_iff
   refine (isShortestDistanceMatrix_iff hd).mpr ⟨fun i j => ?_, fun i j =>
     isTight_of_ne_top hd (fun i j hij => ?_) fun i j hl => ?_⟩
   · by_cases hij : B i j = ⊤
@@ -377,7 +380,7 @@ private theorem IsCyclicExpansion.isShortestDistanceMatrix [Finite V] {hd : IsDi
       · rw [← hn]
         exact isTight_self hd _
       · exact .single (h.eq_of_ne_top _ _ ((hB _ _ h₂).mpr ⟨hn, rfl⟩)) h₂.ne_top
-  · obtain ⟨⟨u, v⟩, ⟨hu, -⟩, he⟩ := h.bijOn.surjOn ⟨i, j, hl, rfl⟩
+  · obtain ⟨⟨u, v⟩, ⟨hu, -⟩, he⟩ := h.bijOn_classLinks.surjOn ⟨i, j, hl, rfl⟩
     obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
     exact ⟨u, v, Quotient.exact h₁, AtFixedDistance.symm (Quotient.exact h₂),
       h.eq_of_ne_top _ _ hu⟩
@@ -385,8 +388,8 @@ private theorem IsCyclicExpansion.isShortestDistanceMatrix [Finite V] {hd : IsDi
 private theorem IsCyclicExpansion.ncard_le [Finite V] {hd : IsDistanceMatrix d}
     (h : IsCyclicExpansion hd B) : {e : V × V | B e.1 e.2 ≠ ⊤}.ncard ≤
       {i | ∃ j ≠ i, AtFixedDistance d i j}.ncard + (classLinks hd).ncard := by
-  obtain ⟨σ, -, hB⟩ := h.exists_perm
-  rw [← h.bijOn.image_eq, h.bijOn.injOn.ncard_image]
+  obtain ⟨σ, -, hB⟩ := h.exists_sameCycle_iff
+  rw [← h.bijOn_classLinks.image_eq, h.bijOn_classLinks.injOn.ncard_image]
   refine (Set.ncard_le_ncard (t := (fun i => (i, σ i)) '' {i | ∃ j ≠ i, AtFixedDistance d i j} ∪ _)
     (fun e he => ?_) (Set.toFinite _)).trans ((Set.ncard_union_le _ _).trans
       (add_le_add_left (Set.ncard_image_le (Set.toFinite _)) _))
@@ -395,38 +398,30 @@ private theorem IsCyclicExpansion.ncard_le [Finite V] {hd : IsDistanceMatrix d}
     exact .inl ⟨e.1, ⟨e.2, hn.symm, hf⟩, Prod.ext rfl hs⟩
   · exact .inr ⟨he, hf⟩
 
-/-- Each class can be joined to a cycle: `σ` moves within the classes, and passes through all points
-of a class. -/
-private theorem exists_succ [Finite V] (hd : IsDistanceMatrix d) : ∃ σ : V → V,
-    (∀ i, AtFixedDistance d i (σ i)) ∧ ∀ i j, AtFixedDistance d i j → ∃ n, σ^[n] i = j := by
+/-- Each class can be joined to a cycle. -/
+private theorem exists_sameCycle_iff [Finite V] (hd : IsDistanceMatrix d) : ∃ σ : Equiv.Perm V,
+    ∀ i j, σ.SameCycle i j ↔ AtFixedDistance d i j := by
   classical
-  have := Fintype.ofFinite V
-  let c : Quotient (fixedSetoid hd) → Finset V := fun q => {i | Quotient.mk _ i = q}
-  have hc : ∀ i j, j ∈ c (Quotient.mk _ i) ↔ AtFixedDistance d i j := fun i j => by
-    simp only [c, Finset.mem_filter_univ]
-    exact Quotient.eq.trans ⟨AtFixedDistance.symm, AtFixedDistance.symm⟩
-  choose f hf _ using fun q => Finset.exists_cycleOn (c q)
-  have hs : ∀ i, i ∈ c (Quotient.mk _ i) := fun i => (hc i i).mpr (hd.atFixedDistance_self i)
-  have hσ : ∀ i, AtFixedDistance d i (f (Quotient.mk _ i) i) := fun i =>
-    (hc i _).mp ((hf _).apply_mem_iff.mpr (hs i))
-  refine ⟨fun i => f (Quotient.mk _ i) i, hσ, fun i j hij => ?_⟩
-  obtain ⟨n, -, hn⟩ := (hf _).exists_pow_eq (hs i) ((hc i j).mpr hij)
-  have : ∀ n, (fun i => f (Quotient.mk _ i) i)^[n] i = (f (Quotient.mk _ i) ^ n) i ∧
-      Quotient.mk (fixedSetoid hd) ((f (Quotient.mk _ i) ^ n) i) = Quotient.mk _ i := fun n => by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := Quotient.sound (s := fixedSetoid hd) (hσ ((f (Quotient.mk _ i) ^ n) i))
-      rw [ih.2] at h
-      rw [Function.iterate_succ_apply', ih.1, pow_succ', Equiv.Perm.mul_apply, ih.2]
-      exact ⟨rfl, h.symm⟩
-  exact ⟨n, (this n).1.trans hn⟩
+  let q := Quotient.mk (fixedSetoid hd)
+  have hq : ∀ {i j}, q i = q j ↔ AtFixedDistance d i j := Quotient.eq
+  choose f hf using fun c => (Set.toFinite {i | q i = c}).countable.exists_cycleOn
+  have hm : ∀ i, q (f (q i) i) = q i := fun i => (hf (q i)).1.1.mapsTo (show q i = q i from rfl)
+  have hn : ∀ (n : ℕ) i, (fun i => f (q i) i)^[n] i = (f (q i) ^ n) i := fun n i => by
+    induction n generalizing i with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply, ih, hm, pow_succ, Equiv.Perm.mul_apply]
+  obtain ⟨σ, -, hσ⟩ := exists_perm hd (f := fun i => f (q i) i) (fun i => hq.mp (hm i).symm)
+    fun i j hij => by
+      obtain ⟨n, h⟩ := ((hf (q i)).1.2 (show q i = q i from rfl)
+        (show q j = q i from (hq.mpr hij).symm)).exists_nat_pow_eq
+      exact ⟨n, (hn n i).trans h⟩
+  exact ⟨σ, hσ⟩
 
 open Classical in
 private theorem exists_isCyclicExpansion [Finite V] (hd : IsDistanceMatrix d) :
     ∃ B, IsCyclicExpansion hd B := by
-  obtain ⟨f, hf, hf'⟩ := exists_succ hd
-  obtain ⟨σ, rfl, hσ⟩ := exists_perm hd hf hf'
+  obtain ⟨σ, hσ⟩ := exists_sameCycle_iff hd
+  have hf : ∀ i, AtFixedDistance d i (σ i) := fun i => (hσ i _).mp ⟨1, rfl⟩
   let q := Quotient.mk (fixedSetoid hd)
   have hq : ∀ {i j}, q i = q j ↔ AtFixedDistance d i j := Quotient.eq
   let P : V → V → Prop := fun i j =>
@@ -743,9 +738,9 @@ theorem reflTransGen_iff_le_and_ncard_le_iff [Finite V] {E : Set (V × V)} :
     rw [orderMatrix_eq_zero.mpr hle, pairMatrix, ite_eq_left hE]
   · simpa only [atFixedDistance_orderMatrix, pairMatrix_ne_top] using hσ
   · rw [← hs, ← classLinks_orderMatrix] at hb
-    exact ⟨fun e he => hinj.mem_set_image.mp (hb.mapsTo he),
-      fun e he e' he' hee => hb.injOn he he' (congrArg (Prod.map classEquiv classEquiv) hee),
-      fun l hl => let ⟨e, he, hel⟩ := hb.surjOn (Set.mem_image_of_mem _ hl); ⟨e, he, hinj hel⟩⟩
+    exact ((Equiv.prodCongr classEquiv classEquiv).bijOn_symm_image.comp hb).congr
+      fun e _ => (Equiv.prodCongr classEquiv classEquiv).symm_apply_apply
+        (Quotient.mk _ e.1, Quotient.mk _ e.2)
 
 end Preorder
 
