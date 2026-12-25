@@ -256,11 +256,14 @@ register_result "cairo-rizzi-cstn-pspace-complete" where
   ]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-24, at commit b7f64c45718f993e06655c03d0c045d8823dc3ea, \
-    recorded on #22161 \
-    (https://github.com/cslib-community/cslib-frontier/pull/22161#issuecomment-8048969878). \
-    It is for the corollaries about networks with labels on constraints only. The theorem for \
-    labels on time-points is newer."
+    Claude (Opus 5.6), 2026-12-24, at commit 1b643226cf06a7d2c4a96c3e6a96efad231ca50d, \
+    recorded on #22187 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22187#issuecomment-8050442610). \
+    It read the arXiv version of the source and the definitions and results of the TIME 2017 \
+    paper that are cited, and did not build the code. An earlier check for networks with \
+    labels on constraints only: Claude (Opus 5.6), 2026-12-24, at commit \
+    b7f64c45718f993e06655c03d0c045d8823dc3ea, recorded on #22161 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22161#issuecomment-8048969878)."
   scope := "The first theorem is for the definition of the source, in which an \
     observation can only be used later, and for times in any linearly ordered field, such as \
     the real numbers of the source. Bounds are integers in binary. The source allows integer \
