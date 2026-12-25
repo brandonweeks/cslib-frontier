@@ -547,7 +547,10 @@ register_result "local-incremental-partial-path-consistency" where
     recorded on #22302 \
     (https://github.com/cslib-community/cslib-frontier/pull/22302#issuecomment-8057038292). \
     It compared the statements and definitions with the published paper and tested the algorithm \
-    on random networks, but did not run a full build."
+    on random networks, but did not run a full build. The statement of tightenLocal_eq_tighten \
+    then changed, and was checked again in the same way at commit \
+    01e9f9db8ee418faa8296b54fd8844384dc7e8b2 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22302#issuecomment-8058170898)."
   scope := "Correctness only: the time bounds of Theorem 5 are not formalized. The improved \
     algorithm returns the same as the basic algorithm of the entry \
     incremental-partial-path-consistency, for the same networks, so the results there carry over. \
