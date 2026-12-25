@@ -11,6 +11,7 @@ public import CslibFrontier.Algorithms.TemporalNetworks.IncrementalPathConsisten
 public import CslibFrontier.Init
 
 import Mathlib.Combinatorics.SimpleGraph.Hasse
+import CslibFrontier.Foundations.Data.List.Append
 import Mathlib.Tactic.Abel
 
 /-!
@@ -38,7 +39,7 @@ full, and the search ends when there is none with at least two.
 
 * `IncrementalPathConsistency.tightenLocal_eq_tighten`: for a chordal graph `Γ`, a partially
   path-consistent `D` and an edge from `a` to `b`, the result is that of `tighten`. So all results
-  on `tighten` hold for it.
+  on `tighten` hold for it. This is true for every list of vertices.
 * `IncrementalPathConsistency.mem_localRun_iff`: a vertex is visited in full exactly if it is `a` or
   one of its entries changes. This holds for every network.
 * `IncrementalPathConsistency.nodup_localRun`: no vertex is visited in full twice.
@@ -52,6 +53,9 @@ within the affected vertices, and the network can be restricted to them (`exists
 full visits are then the visits of the basic algorithm on this restricted network, in the order of a
 maximum cardinality search. When an affected vertex is left, the last one in a completed order has
 two neighbors that were visited in full, so the search does not stop too early.
+
+This needs a list with all vertices. For other lists, both algorithms run in the subgraph of `a`,
+`b` and the listed vertices, and leave all other entries unchanged.
 
 ## Comparison with the source
 
@@ -83,7 +87,7 @@ that exactly the ends of changed entries are visited completely, besides `a`.
   Lemma 4, Theorem 5
 -/
 
-@[expose] public section
+public section
 
 namespace Cslib.Algorithms.TemporalNetworks
 
@@ -100,7 +104,7 @@ variable [AddCommMonoid G] [LinearOrder G]
 variable (Γ) in
 /-- Visit `v`. The pair has the state and the list of the vertices visited in full. If no entry
 between `v` and these vertices changes, the visit is dropped. -/
-def visit (c : G) (v : V) (p : State V G × List V) : State V G × List V :=
+@[expose] def visit (c : G) (v : V) (p : State V G × List V) : State V G × List V :=
   let s := tag Γ c p.2 v p.1
   if ∃ x ∈ p.2, s.weight x v ≠ p.1.weight x v ∨ s.weight v x ≠ p.1.weight v x then
     (s, v :: p.2)
@@ -109,7 +113,7 @@ def visit (c : G) (v : V) (p : State V G × List V) : State V G × List V :=
 variable (Γ) in
 /-- Visit the vertices `rem`, always one with the most neighbors visited in full, until none is left
 with at least two such neighbors. -/
-def localSearch (c : G) (p : State V G × List V) (rem : List V) : State V G × List V :=
+@[expose] def localSearch (c : G) (p : State V G × List V) (rem : List V) : State V G × List V :=
   match _h : rem.argmax (count Γ p.2) with
   | none => p
   | some v =>
@@ -123,14 +127,15 @@ decreasing_by
 variable (Γ) in
 /-- Start with a full visit of `a` and a visit of `b`, and search on. The list `vs` has all
 vertices. -/
-def localRun (vs : List V) (D : V → V → WithTop G) (a b : V) (c : G) : State V G × List V :=
+@[expose] def localRun (vs : List V) (D : V → V → WithTop G) (a b : V) (c : G) :
+    State V G × List V :=
   localSearch Γ c (visit Γ c b (propagate Γ D a b c [a], [a])) (vs.filter fun v => v ≠ a ∧ v ≠ b)
 
 variable (Γ) in
 /-- **Incremental partial path consistency, visiting only what changes**: tighten the bound of `D`
 from `a` to `b` to `c`, where `vs` lists all vertices, possibly more than once. The result is `none`
 if the network becomes inconsistent, and `D` if its bound is already below `c`. -/
-def tightenLocal (vs : List V) (D : V → V → WithTop G) (a b : V) (c : G) :
+@[expose] def tightenLocal (vs : List V) (D : V → V → WithTop G) (a b : V) (c : G) :
     Option (V → V → WithTop G) :=
   if c + D b a < 0 then none
   else if D a b < c then some D
@@ -391,14 +396,19 @@ private noncomputable def entriesOn (D : V → V → WithTop G) (S : V → Prop)
 
 omit [DecidableEq V] [DecidableRel Γ.Adj] in
 /-- The restricted graph is chordal. -/
-private theorem isChordal_onSet [Finite V] (hΓ : IsChordal Γ) (S : V → Prop) :
-    IsChordal (onSet Γ S) := by
-  classical
-  have := Fintype.ofFinite V
-  obtain ⟨h₁, -, h₃⟩ := isSearchOrder_search (G := Γ) [] Finset.univ.toList trivial (by simp)
-  obtain ⟨hnd, h⟩ := isPerfectEliminationOrder_iff_fin.mp (h₁.isPerfectEliminationOrder hΓ)
-  exact IsPerfectEliminationOrder.isChordal (isPerfectEliminationOrder_iff_fin.mpr
-    ⟨hnd, fun i j k hij hik hjk h₁ h₂ => ⟨h i j k hij hik hjk h₁.1 h₂.1, h₁.2.2, h₂.2.2⟩⟩) h₃
+private theorem isChordal_onSet (hΓ : IsChordal Γ) (S : V → Prop) : IsChordal (onSet Γ S) := by
+  intro v p hp hlen hc
+  have hS {u : V} (hu : u ∈ p.support) : S u := by
+    rcases SimpleGraph.Walk.mem_support_iff_exists_mem_edges.mp hu with rfl | ⟨e, he, hue⟩
+    · exact (p.adj_snd hp.not_nil).2.1
+    · obtain ⟨x, rfl⟩ := hue
+      exact (p.adj_of_mem_edges he).2.1
+  have hle : onSet Γ S ≤ Γ := fun _ _ h => h.1
+  refine hΓ (p.mapLe hle) (hp.mapLe hle) (by simpa using hlen)
+    (SimpleGraph.Walk.isChordless_iff_forall_mem_edges.mpr fun x y hx hy hxy => ?_)
+  rw [SimpleGraph.Walk.support_mapLe_eq_support] at hx hy
+  rw [SimpleGraph.Walk.edges_mapLe_eq_edges]
+  exact hc.mem_edges hx hy ⟨hxy, hS hx, hS hy⟩
 
 omit [DecidableRel Γ.Adj] in
 /-- The restricted network is partially path-consistent. -/
@@ -514,11 +524,11 @@ omit [DecidableEq V] in
 /-- Two suffixes of a list without duplicates that start with the same member are equal. -/
 private theorem eq_of_suffix {v : V} {U W L : List V} (hL : L.Nodup) (hU : v :: U <:+ L)
     (hW : v :: W <:+ L) : W = U := by
-  have key {U W : List V} (hW : (v :: W).Nodup) (h : v :: U <:+ v :: W) : W = U :=
-    (List.suffix_cons_iff.mp h).elim (fun h => (List.cons.inj h).2.symm)
-      fun h => ((List.nodup_cons.mp hW).1 (h.subset List.mem_cons_self)).elim
-  exact (List.suffix_or_suffix_of_suffix hU hW).elim (key (hL.sublist hW.sublist))
-    fun h => (key (hL.sublist hU.sublist) h).symm
+  obtain ⟨P, rfl⟩ := hU
+  obtain ⟨Q, hQ⟩ := hW
+  have hv {R X : List V} (h : (R ++ v :: X).Nodup) : v ∉ R := fun hR =>
+    List.disjoint_of_nodup_append h hR List.mem_cons_self
+  exact ((List.append_cons_inj_of_notMem_prefix (hv (hQ ▸ hL)) (hv hL)).mp hQ).2
 
 omit [DecidableRel Γ.Adj] in
 /-- Some shortest paths that improve an entry stay within the affected vertices. -/
@@ -619,20 +629,11 @@ private theorem IsLocalSearch.exists_two_le_count [Finite V] (h : Restriction Γ
   classical
   obtain ⟨P, T, hP, hT, hmem⟩ := hL.exists_order h
   have huP : u ∈ P := by simpa [← hP, huL] using hmem u
-  obtain ⟨P₁, v, P₂, rfl, hv, hP₂⟩ : ∃ P₁ v P₂, P = P₁ ++ v :: P₂ ∧ Affected Γ D d a b c v ∧
-      ∀ x ∈ P₂, ¬Affected Γ D d a b c x := by
-    clear hP huL
-    induction P generalizing u with
-    | nil => simp at huP
-    | cons p P ih =>
-      by_cases hP : ∃ x ∈ P, Affected Γ D d a b c x
-      · obtain ⟨x, hx, hxS⟩ := hP
-        obtain ⟨P₁, v, P₂, rfl, h⟩ := ih hxS hx
-        exact ⟨p :: P₁, v, P₂, rfl, h⟩
-      · push Not at hP
-        rcases List.mem_cons.mp huP with rfl | huP
-        · exact ⟨[], u, P, rfl, hu, hP⟩
-        · exact (hP u huP hu).elim
+  obtain ⟨P₂, v, P₁, hP', hv, hP₂⟩ := List.exists_eq_append_cons_of_exists_mem
+    ⟨u, List.mem_reverse.mpr huP, hu⟩
+  obtain rfl : P = P₁.reverse ++ v :: P₂.reverse := by simpa using congrArg List.reverse hP'
+  replace hP₂ : ∀ x ∈ P₂.reverse, ¬Affected Γ D d a b c x := by simpa using hP₂
+  generalize P₁.reverse = P₁, P₂.reverse = P₂ at *
   have hs : v :: (P₂ ++ L) <:+ T ++ [b, a] := ⟨P₁, by simpa using hP⟩
   have hvL : v ∉ P₂ ++ L := (List.nodup_cons.mp (hT.nodup.sublist hs.sublist)).1
   have haL : a ∈ L := hL.suffix.subset (by simp)
@@ -791,17 +792,10 @@ private theorem localRun_spec [Finite V] {vs : List V} (hΓ : IsChordal Γ)
   have hdD := fun i j => hD.eq_of_adj hΓ hd (i := i) (j := j)
   classical
   rcases le_or_gt (D a b) c with hcD | hlt
-  · have hno (v : V) : ¬Affected Γ D d a b c v := by
-      have key {i j : V} (h : Improves Γ D d a b c i j) : False := by
-        refine h.2.not_ge ?_
-        rw [← hdD i j h.1]
-        exact hd.le_add_add ((hdD a b hab).trans_le hcD) i j
-      rintro ⟨y, h | h⟩ <;> exact key h
-    have hw : (propagate Γ D a b c [a]).weight i j = D i j := by
-      simp [propagate, tag]
-    rw [localRun_of_le vs hcD, hw]
+  · rw [localRun_of_le vs hcD, show (propagate Γ D a b c [a]).weight i j = D i j by
+      simp [propagate, tag]]
     split_ifs with hij
-    · exact (min_eq_left (not_lt.mp fun h => hno i ⟨j, .inl ⟨hij, h⟩⟩)).symm
+    · rw [← hdD i j hij, min_eq_left (hd.le_add_add ((hdD a b hab).trans_le hcD) i j)]
     · rfl
   · obtain ⟨e, he⟩ := exists_restriction hΓ hD hd hc hab hlt
     have hgood : IsLocalSearch Γ D d a b c [b, a] :=
@@ -810,28 +804,22 @@ private theorem localRun_spec [Finite V] {vs : List V} (hΓ : IsChordal Γ)
     obtain ⟨L, hrun, hL, hSL⟩ := localSearch_spec he hd [b, a]
       (vs.filter fun v => v ≠ a ∧ v ≠ b) hgood (by simp +contextual) (by simp +contextual [hvs])
     rw [← visit_of_changes (hgood.changes he)] at hrun
-    rw [localRun, hrun]
-    by_cases himp : Improves Γ D d a b c i j
-    · rw [hL.weight he, ite_eq_left ⟨himp.1, hSL i ⟨j, .inl himp⟩, hSL j ⟨i, .inr himp⟩⟩,
-        he.sum_eq i j himp, ite_eq_left himp.1]
-    · rw [hL.weight he]
-      by_cases hij : Γ.Adj i j
+    rw [localRun, hrun, hL.weight he]
+    by_cases hij : Γ.Adj i j
+    · by_cases himp : Improves Γ D d a b c i j
+      · rw [ite_eq_left ⟨hij, hSL i ⟨j, .inl himp⟩, hSL j ⟨i, .inr himp⟩⟩, he.sum_eq i j himp,
+          ite_eq_left hij]
       · have hge := not_lt.mp fun h => himp ⟨hij, h⟩
-        rw [ite_eq_left hij, min_eq_left hge]
-        split_ifs
-        · exact min_eq_left (hge.trans
-            (add_le_add (add_le_add_left (he.le i a) _) (he.le b j)))
-        · rfl
-      · simp [hij]
+        rw [ite_eq_left hij, min_eq_left hge, min_eq_left (hge.trans
+          (add_le_add (add_le_add_left (he.le i a) _) (he.le b j))), ite_self]
+    · simp [hij]
 
 end Search
 
-variable [IsOrderedAddMonoid G] {vs : List V}
-
-/-- **The local algorithm is correct**: it has the result of the basic algorithm. -/
-theorem tightenLocal_eq_tighten (hΓ : IsChordal Γ) (hD : IsPartiallyPathConsistent Γ D)
-    (hab : Γ.Adj a b) (hvs : ∀ v, v ∈ vs) :
-    tightenLocal Γ vs D a b c = tighten Γ vs D a b c := by
+/-- The local algorithm is correct if the list has all vertices. -/
+private theorem tightenLocal_eq_tighten_of_forall_mem [IsOrderedAddMonoid G] {vs : List V}
+    (hΓ : IsChordal Γ) (hD : IsPartiallyPathConsistent Γ D) (hab : Γ.Adj a b)
+    (hvs : ∀ v, v ∈ vs) : tightenLocal Γ vs D a b c = tighten Γ vs D a b c := by
   have := Finite.of_finite_univ (vs.finite_toSet.subset fun v _ => hvs v)
   obtain ⟨d, hd, hdD⟩ := hD.exists_isShortestDistanceMatrix hΓ
   by_cases hc : c + D b a < 0
@@ -843,6 +831,172 @@ theorem tightenLocal_eq_tighten (hΓ : IsChordal Γ) (hD : IsPartiallyPathConsis
   congr 1
   funext i j
   exact localRun_spec hΓ hD hd (by simpa [hdD b a hab.symm] using hc) hab hvs i j
+
+/-! ### Lists that do not have all vertices
+
+Both algorithms visit only `a`, `b` and members of the list, so they do the same on the subgraph of
+these vertices, and leave all other entries unchanged. -/
+
+section Comap
+
+variable {W : Type*} [DecidableEq W] (f : W ↪ V)
+
+/-- Visits of vertices in the range of `f` do the same on the network that `f` pulls back. -/
+private theorem propagate_comap (a b : W) : ∀ L : List W,
+    (∀ i j, (propagate Γ D (f a) (f b) c (L.map f)).weight (f i) (f j) =
+      (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L).weight i j) ∧
+    (∀ i, (propagate Γ D (f a) (f b) c (L.map f)).toA (f i) =
+      (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L).toA i) ∧
+    ∀ i, (propagate Γ D (f a) (f b) c (L.map f)).fromB (f i) =
+      (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L).fromB i
+  | [] => by simp [propagate]
+  | v :: L => by
+    obtain ⟨h₁, h₂, h₃⟩ := propagate_comap a b L
+    refine ⟨fun i j => ?_, fun i => ?_, fun i => ?_⟩ <;>
+      simp [propagate, tag, h₁, h₂, h₃, List.mem_map_of_injective f.injective, -List.mem_map]
+
+/-- The matrix `D` with the entries of `w` between vertices in the range of `f`. -/
+private noncomputable def glue (D : V → V → WithTop G) (w : W → W → WithTop G) (i j : V) :
+    WithTop G :=
+  Function.extend (Prod.map f f) (fun p => w p.1 p.2) (fun p => D p.1 p.2) (i, j)
+
+/-- The entries after visits of vertices in the range of `f`. -/
+private theorem weight_map (a b : W) (L : List W) :
+    (propagate Γ D (f a) (f b) c (L.map f)).weight =
+      glue f D (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L).weight := by
+  funext i j
+  by_cases h : ∃ p, Prod.map f f p = (i, j)
+  · obtain ⟨p, hp⟩ := h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp
+    refine ((propagate_comap f a b L).1 _ _).trans (Eq.symm ?_)
+    exact (f.injective.prodMap f.injective).extend_apply _ _ p
+  · rw [glue, Function.extend_apply' _ _ _ h]
+    refine propagate_weight_of_notMem fun hij => h ?_
+    obtain ⟨⟨x, -, hx⟩, y, -, hy⟩ := hij.imp List.mem_map.mp List.mem_map.mp
+    exact ⟨(x, y), Prod.ext hx hy⟩
+
+omit [DecidableEq V] [DecidableEq W] in
+private theorem count_map (L : List W) (v : W) :
+    count Γ (L.map f) (f v) = count (Γ.comap f) L v := by
+  simp [count, List.countP_map, Function.comp_def]
+
+omit [DecidableEq V] [DecidableEq W] in
+private theorem argmax_map (L : List W) : ∀ rem : List W,
+    (rem.map f).argmax (count Γ (L.map f)) = (rem.argmax (count (Γ.comap f) L)).map f
+  | [] => rfl
+  | v :: rem => by
+    rw [List.map_cons, List.argmax_cons, argmax_map L rem, List.argmax_cons]
+    cases rem.argmax (count (Γ.comap f) L) with
+    | none => rfl
+    | some u => simp only [Option.map_some, count_map]; split_ifs <;> rfl
+
+/-- The search of `tighten` does the same on the pulled back graph. -/
+private theorem search_map (L rem : List W) :
+    search Γ (L.map f) (rem.map f) = (search (Γ.comap f) L rem).map f := by
+  rw [search, search, argmax_map]
+  cases h : rem.argmax (count (Γ.comap f) L) with
+  | none => rfl
+  | some v =>
+    simpa [List.filter_map, Function.comp_def] using
+      search_map (v :: L) (rem.filter fun u => u ≠ v)
+termination_by rem.length
+decreasing_by
+  exact List.length_filter_lt_length_iff_exists.mpr ⟨_, List.argmax_mem h, by simp⟩
+
+/-- The same visits change an entry in the pulled back network. -/
+private theorem changes_map_iff {a b v : W} {L : List W} :
+    Changes Γ D (f a) (f b) c (L.map f) (f v) ↔
+      Changes (Γ.comap f) (fun i j => D (f i) (f j)) a b c L v := by
+  have h := (propagate_comap (Γ := Γ) (D := D) (c := c) f a b (v :: L)).1
+  rw [List.map_cons] at h
+  simp only [Changes, List.mem_map, exists_exists_and_eq_and, h, (propagate_comap f a b L).1]
+
+/-- The local search does the same on the pulled back network. -/
+private theorem localSearch_map (a b : W) (L rem : List W) :
+    ∃ L', localSearch (Γ.comap f) c (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L, L)
+        rem = (propagate (Γ.comap f) (fun i j => D (f i) (f j)) a b c L', L') ∧
+      localSearch Γ c (propagate Γ D (f a) (f b) c (L.map f), L.map f) (rem.map f) =
+        (propagate Γ D (f a) (f b) c (L'.map f), L'.map f) := by
+  rw [localSearch, localSearch, argmax_map]
+  cases h : rem.argmax (count (Γ.comap f) L) with
+  | none => exact ⟨L, rfl, rfl⟩
+  | some v =>
+    have hrem : (rem.map f).filter (fun u => u ≠ f v) = (rem.filter fun u => u ≠ v).map f := by
+      simp [List.filter_map, Function.comp_def]
+    simp only [Option.map_some, count_map, hrem]
+    split_ifs
+    · exact ⟨L, rfl, rfl⟩
+    by_cases hv : Changes (Γ.comap f) (fun i j => D (f i) (f j)) a b c L v
+    · rw [visit_of_changes hv, visit_of_changes ((changes_map_iff f).mpr hv)]
+      exact localSearch_map a b (v :: L) _
+    · rw [visit_of_not_changes hv, visit_of_not_changes ((changes_map_iff f).not.mpr hv)]
+      exact localSearch_map a b L _
+termination_by rem.length
+decreasing_by
+  all_goals exact List.length_filter_lt_length_iff_exists.mpr ⟨_, List.argmax_mem h, by simp⟩
+
+private theorem filter_map (a b : W) (vs : List W) :
+    (vs.map f).filter (fun v => v ≠ f a ∧ v ≠ f b) =
+      (vs.filter fun v => v ≠ a ∧ v ≠ b).map f := by
+  simp [List.filter_map, Function.comp_def]
+
+/-- `tightenLocal` does the same on the pulled back network. -/
+private theorem tightenLocal_map (a b : W) (vs : List W) :
+    tightenLocal Γ (vs.map f) D (f a) (f b) c =
+      (tightenLocal (Γ.comap f) vs (fun i j => D (f i) (f j)) a b c).map (glue f D) := by
+  have hrun : (localRun Γ (vs.map f) D (f a) (f b) c).1.weight =
+      glue f D (localRun (Γ.comap f) vs (fun i j => D (f i) (f j)) a b c).1.weight := by
+    rw [localRun, localRun, filter_map]
+    by_cases hv : Changes (Γ.comap f) (fun i j => D (f i) (f j)) a b c [a] b
+    · rw [visit_of_changes hv, visit_of_changes (L := [f a]) ((changes_map_iff f).mpr hv)]
+      obtain ⟨L, h, h'⟩ := localSearch_map (Γ := Γ) (D := D) (c := c) f a b [b, a]
+        (vs.filter fun v => v ≠ a ∧ v ≠ b)
+      rw [h]
+      exact (congrArg (·.1.weight) h').trans (weight_map f a b L)
+    · rw [visit_of_not_changes hv,
+        visit_of_not_changes (L := [f a]) ((changes_map_iff f).not.mpr hv)]
+      obtain ⟨L, h, h'⟩ := localSearch_map (Γ := Γ) (D := D) (c := c) f a b [a]
+        (vs.filter fun v => v ≠ a ∧ v ≠ b)
+      rw [h]
+      exact (congrArg (·.1.weight) h').trans (weight_map f a b L)
+  rw [tightenLocal, tightenLocal, hrun]
+  split_ifs
+  exacts [rfl, congrArg some (weight_map (Γ := Γ) (c := c) f a b []), rfl]
+
+/-- `tighten` does the same on the pulled back network. -/
+private theorem tighten_map (a b : W) (vs : List W) :
+    tighten Γ (vs.map f) D (f a) (f b) c =
+      (tighten (Γ.comap f) vs (fun i j => D (f i) (f j)) a b c).map (glue f D) := by
+  rw [tighten, tighten, filter_map, show [f b, f a] = [b, a].map f from rfl, search_map, weight_map]
+  split_ifs
+  exacts [rfl, congrArg some (weight_map (Γ := Γ) (c := c) f a b []), rfl]
+
+end Comap
+
+variable [IsOrderedAddMonoid G]
+
+/-- **The local algorithm is correct**: it has the result of the basic algorithm. This holds for
+every list `vs`, although the result is partially path-consistent only if `vs` has all vertices. -/
+theorem tightenLocal_eq_tighten {vs : List V} (hΓ : IsChordal Γ)
+    (hD : IsPartiallyPathConsistent Γ D) (hab : Γ.Adj a b) :
+    tightenLocal Γ vs D a b c = tighten Γ vs D a b c := by
+  -- Both algorithms run in the subgraph of `a`, `b` and the vertices of the list.
+  let f : {v // v ∈ a :: b :: vs} ↪ V := .subtype _
+  let a' : {v // v ∈ a :: b :: vs} := ⟨a, by simp⟩
+  let b' : {v // v ∈ a :: b :: vs} := ⟨b, by simp⟩
+  have hvs : (a :: b :: vs).attach.map f = a :: b :: vs := List.attach_map_subtype_val _
+  have hD' : IsPartiallyPathConsistent (Γ.comap f) fun i j => D (f i) (f j) :=
+    ⟨fun i => hD.self _, fun i j hij => hD.eq_top _ _ (f.injective.ne hij),
+      fun i j => hD.nonneg _ _, fun i j k => hD.tri _ _ _⟩
+  have h := congrArg (Option.map (glue f D)) (tightenLocal_eq_tighten_of_forall_mem (c := c)
+    (hΓ.of_embedding (SimpleGraph.Embedding.comap f Γ)) hD' (a := a') (b := b') hab
+    (List.mem_attach _))
+  rw [← tightenLocal_map, ← tighten_map, hvs] at h
+  have hfilter : (a :: b :: vs).filter (fun v => v ≠ a ∧ v ≠ b) =
+      vs.filter fun v => v ≠ a ∧ v ≠ b := by
+    rw [List.filter_cons_of_neg (by simp), List.filter_cons_of_neg (by simp)]
+  change tightenLocal Γ (a :: b :: vs) D a b c = tighten Γ (a :: b :: vs) D a b c at h
+  rwa [tightenLocal, localRun, tighten, hfilter] at h
 
 /-! ### Examples -/
 
