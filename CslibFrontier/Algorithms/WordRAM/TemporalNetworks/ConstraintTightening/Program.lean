@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Algorithms.WordRAM.TemporalNetworks.EntryRemoval.Program
 public import CslibFrontier.Computability.WordRAM.Realization.While
+public import CslibFrontier.Foundations.Data.Nat.PairSwap
 import CslibFrontier.Tactic.Realize
 
 /-!
@@ -28,6 +29,7 @@ hold `0`, and the codes of the stored distances are changed so that `0` stands f
 @[expose] public section
 namespace Cslib.Algorithms.WordRAM.ConstraintTightening
 open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization
+open Cslib.ForMathlib.Nat (pairSwap)
 open EntryRemoval (cle cadd leP addP)
 
 /-- The number of vertices and the number of edges, which determine the addresses of all arrays. -/
@@ -76,14 +78,11 @@ word_enc_structure layWords : Lay where
 
 instance : WordEncoding Lay := ⟨2, layWords⟩
 
-/-- The arc in the other direction. -/
-def rev (j : ℕ) : ℕ := if j % 2 = 0 then j + 1 else j - 1
-
 /-- Exchanges the codes `0` of `0` and `1` of `⊤`. -/
 def swapTop (x : ℕ) : ℕ := if x = 0 then 1 else if x = 1 then 0 else x
 
-/-- `rev` as a call. -/
-def revP (j : ℕ) : Memory.Prog ℕ := pure (rev j)
+/-- The arc in the other direction. -/
+def revP (j : ℕ) : Memory.Prog ℕ := pure (pairSwap j)
 
 /-- `swapTop` as a call. -/
 def swapTopP (x : ℕ) : Memory.Prog ℕ := pure (swapTop x)
@@ -257,12 +256,12 @@ local macro "cert_close" : tactic => `(tactic| (
   try simp only [add3P, relaxP_eq, revP, swapTopP, leP, EntryRemoval.addP_eq, bind_assoc, pure_bind,
     client_simps] at *
   try unpack_hv
-  try (have := ‹Memory.WellFormed _ _›.frontier_fits; grind [Fits, rev])))
+  try (have := ‹Memory.WellFormed _ _›.frontier_fits; grind [Fits, pairSwap])))
 
 private theorem realizes_revP : Realizes .exact revP
     WordEncoding.encode WordEncoding.encode (fun w j _ => Fits w 4 ∧ Fits w (j + 1))
     (fun _ _ => 0) := by
-  unfold revP rev
+  unfold revP pairSwap
   realize with hv
   all_goals grind [Fits]
 
@@ -372,7 +371,7 @@ private theorem realizes_searchP : Realizes .exact searchP
 
 /-- The memory after the check for inconsistency. -/
 def checked (l : Lay) (s : Memory.State) : Memory.State :=
-  ⟨Function.update s.mem l.scratch (s.mem l.bound + s.mem (l.wt + rev (s.mem l.arc)) + 1),
+  ⟨Function.update s.mem l.scratch (s.mem l.bound + s.mem (l.wt + pairSwap (s.mem l.arc)) + 1),
     s.frontier + l.size⟩
 
 /-- The condition for `tightenProg`: if there is a search, it meets its condition. -/
@@ -381,8 +380,8 @@ def TightenSafe (w : ℕ) (q : ℕ × ℕ) (s : Memory.State) : Prop :=
   let c := s.mem l.bound
   let j := s.mem l.arc
   Fits w 4 ∧ Fits w (s.frontier + l.size) ∧
-    (cle 0 (cadd c (s.mem (l.wt + rev j))) = 1 → cle c ((checked l s).mem (l.wt + j)) = 1 →
-      SearchSafe w (l, c, (checked l s).mem (l.tail + j), (checked l s).mem (l.tail + rev j))
+    (cle 0 (cadd c (s.mem (l.wt + pairSwap j))) = 1 → cle c ((checked l s).mem (l.wt + j)) = 1 →
+      SearchSafe w (l, c, (checked l s).mem (l.tail + j), (checked l s).mem (l.tail + pairSwap j))
         (checked l s))
 
 theorem realizes_tightenProg : Realizes .exact tightenProg

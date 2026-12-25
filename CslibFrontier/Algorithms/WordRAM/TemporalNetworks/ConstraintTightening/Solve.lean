@@ -27,6 +27,7 @@ open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization
 open TemporalNetworks.IncrementalPathConsistency (localRun tightenLocal)
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe)
 open EntryRemoval (HT rd wr cl Bd bd_zero Room cle cadd_eq cle_eq)
+open Cslib.ForMathlib.Nat (pairSwap pairSwap_lt_two_mul)
 
 variable {n m w M : ℕ} {g : Arrays n m} {s : Memory.State}
 
@@ -49,7 +50,6 @@ private theorem startP_triple {D : Fin n → Fin n → WithTop ℤ} (h : Holds w
         Holds w g (St.start g c a b (St.init g D a b)).1 t := by
   have ha := a.isLt
   have hb := b.isLt
-  have hfr := h.fr
   have h1 : Fits w 1 := hw.fits.of_le (by omega)
   have h0 : swapTop (encodeDist 0) = 1 := rfl
   have k₁ := h.setToA a (v := 0) (h0 ▸ h1)
@@ -61,7 +61,7 @@ private theorem startP_triple {D : Fin n → Fin n → WithTop ℤ} (h : Holds w
     simp only [St.blank, St.init, St.mk.injEq, true_and, and_true]
     constructor <;> funext v <;> simp [Function.update_apply]
   unfold startP startCost
-  refine wr (by rw [hfr]; wram_omega) h1 <| wr (by rw [hfr]; wram_omega) h1 ?_
+  refine wr h.lt h1 <| wr h.lt h1 ?_
   dsimp only at k₂ ⊢
   rw [e] at k₂
   refine cl (visit_triple k₂ hw a 1 0 h₁) fun _ t ⟨hr, ht⟩ => ?_
@@ -113,7 +113,8 @@ private theorem output_some {σ : St n m} {t : Memory.State} (ht : Holds w g σ 
     outputList (Function.update (Function.update t.mem (Lay.bound ⟨n, m⟩) (2 * m + 1))
       (Lay.arc ⟨n, m⟩) 1) (Lay.bound ⟨n, m⟩) = outWords g (some D') := by
   refine outputList_eq_iff.mpr ⟨?_, ?_⟩
-  · rw [Function.update_of_ne (by wram_omega), Function.update_self]; simp [outWords]
+  · rw [Function.update_of_ne (by wram_omega), Function.update_self]
+    simp [outWords]
   · rintro ⟨i, hi⟩
     have hi' : i < 2 * m + 1 := by simpa [outWords] using hi
     change (Function.update (Function.update t.mem _ _) _ _ : ℕ → ℕ)
@@ -135,13 +136,10 @@ private theorem writeSome_triple {σ : St n m} {t : Memory.State} (ht : Holds w 
       Memory.write (Lay.arc ⟨n, m⟩) 1 >>= fun _ => pure (Lay.bound ⟨n, m⟩)) k fun r t =>
         outputList t.mem r = outWords g (some D') ∧
           Fits w (r + (outWords g (some D')).length) := by
-  have htf := ht.fits
-  have htr := ht.fr
-  refine wr (by rw [htr]; wram_omega) (htf.of_le (by rw [htr]; wram_omega)) <|
-    wr (by dsimp only; rw [htr]; wram_omega) (hw.of_le (by omega))
-      (.pure ⟨output_some ht hD', htf.of_le ?_⟩)
+  refine wr ht.lt ht.fits_le <| wr ht.lt (hw.of_le (by omega))
+      (.pure ⟨output_some ht hD', ht.fits_le ?_⟩)
   simp only [outWords, List.length_cons, List.length_map, List.length_finRange]
-  rw [htr]; wram_omega
+  wram_omega
 
 /-- **Correctness and cost of the program.** -/
 theorem tightenProg_triple {c : ℤ} {j : Fin (2 * m)} (h : Input w g D c j s) (hg : g.Rep Γ)
@@ -155,20 +153,18 @@ theorem tightenProg_triple {c : ℤ} {j : Fin (2 * m)} (h : Input w g D c j s) (
           Fits w (r + (outWords g (tightenLocal Γ vs D (g.tail j) (g.head j) c)).length) := by
   obtain ⟨hh, hb, ha⟩ := h
   have hj := j.isLt
-  have hbj := (back j).isLt
-  have hfr := hh.fr
-  dsimp only at hfr
+  have hbj := pairSwap_lt_two_mul j.isLt
   have hMle : M ≤ (2 * n + 1) * M := Nat.le_mul_of_pos_left _ (by omega)
   have hsum : Fits w (encodeDist (c : WithTop ℤ) + encodeDist (D (g.head j) (g.tail j)) + 1) :=
     hw.add (hc.mono hMle) ((hD _ _).mono hMle)
   have hwb := hh.weight (back j)
   simp only [St.blank, Arrays.tail_back, Arrays.head_back] at hwb
-  have hwb' : s.mem (Lay.wt ⟨n, m⟩ + rev j) = encodeDist (D (g.head j) (g.tail j)) := hwb
+  have hwb' : s.mem (Lay.wt ⟨n, m⟩ + pairSwap j) = encodeDist (D (g.head j) (g.tail j)) := hwb
   have h₁ := hh.setScratch hsum
   have hchk : checked ⟨n, m⟩ s = ⟨Function.update s.mem (Lay.scratch ⟨n, m⟩)
       (encodeDist (c : WithTop ℤ) + encodeDist (D (g.head j) (g.tail j)) + 1),
         s.frontier + Lay.size ⟨n, m⟩⟩ := by
-    unfold checked; rw [hb, ha, hwb']
+    rw [checked, hb, ha, hwb']
   have hta := h₁.tail j
   have htb := h₁.tail (back j)
   have hwj : _ = encodeDist (D (g.tail j) (g.head j)) := h₁.weight j
@@ -180,19 +176,19 @@ theorem tightenProg_triple {c : ℤ} {j : Fin (2 * m)} (h : Input w g D c j s) (
     rw [hta]
     have htb' : Function.update s.mem (Lay.scratch ⟨n, m⟩)
       (encodeDist (c : WithTop ℤ) + encodeDist (D (g.head j) (g.tail j)) + 1)
-        (Lay.tail ⟨n, m⟩ + rev j) = g.head j := htb
+        (Lay.tail ⟨n, m⟩ + pairSwap j) = g.head j := htb
     rw [htb']
     exact hsafe
   unfold tightenProg
   refine Memory.FramedTriple.mono (c := 23 + 45 * (if tightenLocal Γ vs D (g.tail j) (g.head j) c =
     none then 0 else g.degSum (localRun Γ vs D (g.tail j) (g.head j) c).2) + 1)
     (Memory.FramedTriple.allocDirty_bind hf ?_) (by omega) fun _ _ h => h
-  refine rd (by dsimp only; rw [hfr]; wram_omega) hb <|
-    rd (by dsimp only; rw [hfr]; wram_omega) ha ?_
+  refine rd hh.lt hb <|
+    rd hh.lt ha ?_
   simp only [revP, pure_bind]
-  refine rd (by dsimp only; rw [hfr]; change Lay.wt ⟨n, m⟩ + (back j : ℕ) < _; wram_omega) hwb' ?_
+  refine rd hh.lt hwb' ?_
   simp only [EntryRemoval.addP_eq, bind_assoc, pure_bind, EntryRemoval.leP, cadd_eq]
-  refine wr (by dsimp only; rw [hfr]; wram_omega) hsum ?_
+  refine wr hh.lt hsum ?_
   have hz : (0 : ℕ) = encodeDist (0 : WithTop ℤ) := rfl
   have hle (u v : WithTop ℤ) : cle (encodeDist u) (encodeDist v) = 1 ↔ u ≤ v := by
     rw [cle_eq]
@@ -200,9 +196,9 @@ theorem tightenProg_triple {c : ℤ} {j : Fin (2 * m)} (h : Input w g D c j s) (
       0 ≤ (c : WithTop ℤ) + D (g.head j) (g.tail j) := hz ▸ hle 0 _
   by_cases hcon : 0 ≤ (c : WithTop ℤ) + D (g.head j) (g.tail j)
   · rw [ite_eq_left (hcle.mpr hcon)]
-    refine rd (by dsimp only; rw [hfr]; wram_omega) hwj <|
-      rd (by dsimp only; rw [hfr]; wram_omega) hta <|
-      rd (by dsimp only; rw [hfr]; change Lay.tail ⟨n, m⟩ + (back j : ℕ) < _; wram_omega) htb ?_
+    refine rd hh.lt hwj <|
+      rd hh.lt hta <|
+      rd hh.lt htb ?_
     by_cases hlt : D (g.tail j) (g.head j) < c
     · have e : tightenLocal Γ vs D (g.tail j) (g.head j) c = some D := by
         rw [tightenLocal, ite_eq_right hcon.not_gt, ite_eq_left hlt]
@@ -217,16 +213,17 @@ theorem tightenProg_triple {c : ℤ} {j : Fin (2 * m)} (h : Input w g D c j s) (
   · have e : tightenLocal Γ vs D (g.tail j) (g.head j) c = none :=
       ite_eq_left (not_le.mp hcon)
     rw [ite_eq_right (hcle.not.mpr hcon), e]
-    refine wr (by dsimp only; rw [hfr]; wram_omega) (hw.fits.of_le (by omega)) <|
-      wr (by dsimp only; rw [hfr]; wram_omega) (hw.fits.of_le (by omega))
-        (.pure ⟨outputList_eq_iff.mpr ⟨?_, ?_⟩, hf.of_le ?_⟩)
+    refine wr hh.lt (hw.fits.of_le (by omega)) <|
+      wr hh.lt (hw.fits.of_le (by omega))
+        (.pure ⟨outputList_eq_iff.mpr ⟨?_, ?_⟩, hh.fits_le ?_⟩)
     · dsimp only
-      rw [Function.update_of_ne (by wram_omega), Function.update_self]; rfl
+      rw [Function.update_of_ne (by wram_omega), Function.update_self, outWords,
+        List.length_singleton]
     · rintro ⟨i, hi⟩
       obtain rfl : i = 0 := by simpa [outWords] using hi
       change (Function.update (Function.update _ _ _) _ _ : ℕ → ℕ) (Lay.bound ⟨n, m⟩ + 1 + 0) = 0
       simp
     · simp only [outWords, List.length_singleton]
-      rw [hfr]; wram_omega
+      wram_omega
 
 end Cslib.Algorithms.WordRAM.ConstraintTightening

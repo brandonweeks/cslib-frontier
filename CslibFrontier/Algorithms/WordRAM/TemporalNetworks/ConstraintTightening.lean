@@ -247,7 +247,8 @@ private theorem getElem_arcs (v : Fin I.n) (i : ℕ) (hi : i < (I.out v).length)
   have h : I.offset v + i < ((List.finRange I.n).flatMap I.out).length := by
     have := I.offset_succ v
     have := I.offset_le (v + 1)
-    rw [length_arcs]; omega
+    rw [length_arcs]
+    omega
   refine ⟨h, ?_⟩
   simp only [e]
   rw [List.getElem_append_right (by simp [offset])]
@@ -270,12 +271,17 @@ private theorem bd_bound : Bd I.maxAbs (I.bound : WithTop ℤ) := by
 private theorem code_le {v : WithTop ℤ} (h : Bd I.maxAbs v) : encodeDist v ≤ I.wordBound := by
   have h₁ := h.encode_le
   have h₂ : I.maxAbs ≤ (2 * I.n + 1) * I.maxAbs := Nat.le_mul_of_pos_left _ (by omega)
-  unfold wordBound; omega
+  unfold wordBound
+  omega
 
 /-- The input fits when `wordBound` does. -/
 theorem inputFits_encode {w : ℕ} (hw : Fits w I.wordBound) : InputFits w I.encode := by
-  have hn : I.n ≤ I.wordBound := by unfold wordBound; omega
-  have hm : 2 * I.m ≤ I.wordBound := by unfold wordBound; omega
+  have hn : I.n ≤ I.wordBound := by
+    unfold wordBound
+    omega
+  have hm : 2 * I.m ≤ I.wordBound := by
+    unfold wordBound
+    omega
   refine ⟨hw.of_le (by rw [length_encode, wordBound]; omega), fun x hx => hw.of_le ?_⟩
   simp only [encode, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_map,
     List.mem_range, List.mem_finRange, true_and] at hx
@@ -293,7 +299,10 @@ private theorem input {w : ℕ} (hw : Fits w I.wordBound) :
     Input w I.arrays I.net I.bound I.arc (Memory.State.init I.encode) := by
   have hlen := I.length_encode
   have hin := I.inputFits_encode hw
-  have hf : Fits w (I.encode.length + 1) := hw.of_le (by rw [hlen, wordBound]; omega)
+  have hfit : I.encode.length + 1 + Lay.size ⟨I.n, I.m⟩ ≤ I.wordBound := by
+    rw [hlen, wordBound]
+    wram_omega
+  have hf : Fits w (I.encode.length + 1) := hw.of_le (by omega)
   have hfr : (Memory.State.init I.encode).frontier = I.encode.length + 1 := rfl
   have harcs := I.length_arcs
   -- the parts of the input
@@ -317,7 +326,7 @@ private theorem input {w : ℕ} (hw : Fits w I.wordBound) :
   have hzero {a : ℕ} (ha : Lay.mark ⟨I.n, I.m⟩ ≤ a) :
       (Memory.State.init I.encode).mem a = 0 :=
     Data.init_mem_of_length_lt (r := 0) (by rw [hlen]; wram_omega)
-  have htop : swapTop (encodeDist ⊤) = 0 := by rw [encodeDist_top]; rfl
+  have htop : swapTop (encodeDist ⊤) = 0 := congrArg swapTop encodeDist_top
   have hcon (i : ℕ) (hi : i < 2) :
       (Memory.State.init I.encode).mem (Lay.bound ⟨I.n, I.m⟩ + i) = P₄[i] :=
     cell (P₀ ++ P₁ ++ P₂ ++ P₃) P₄ (P₅ ++ []) (by simp only [e, List.append_assoc]) hi (by
@@ -325,8 +334,11 @@ private theorem input {w : ℕ} (hw : Fits w I.wordBound) :
   refine ⟨?_, hcon 0 (by omega), hcon 1 (by omega)⟩
   exact
   { fit := (Memory.wellFormed_init hin hf).mem_fits
-    fits := hw.of_le (by dsimp only; rw [hfr, hlen, wordBound]; wram_omega)
-    fr := by dsimp only; rw [hfr, hlen]; wram_omega
+    fits := hw.of_le (hfit.trans (by omega))
+    fr := by
+      dsimp only
+      rw [hfr, hlen]
+      wram_omega
     start v := hoff v (by omega)
     stop v := (hoff (v + 1) (by omega)).trans (I.offset_succ v)
     out_lt v i hi := by
@@ -341,7 +353,8 @@ private theorem input {w : ℕ} (hw : Fits w I.wordBound) :
         (by simp only [e, List.append_assoc]) (i := I.offset v + i)
         (by rw [l₂, ← harcs]; exact h) (by
           simp only [List.length_append, l₀, l₁, arrays]; wram_omega)).trans ?_
-      simp only [P₂, List.getElem_map, e']; rfl
+      simp only [P₂, List.getElem_map, e']
+      rfl
     tail j := (cell (P₀ ++ P₁ ++ P₂) P₃ (P₄ ++ (P₅ ++ []))
       (by simp only [e, List.append_assoc]) (i := j)
       (by rw [l₃]; exact j.isLt) (by
@@ -387,7 +400,8 @@ private theorem degSum_eq {vs : List (Fin I.n)} (hvs : ∀ v, v ∈ vs) (h : I.o
     (I.tail (back I.arc)) I.bound
   have : I.touched = (localRun I.graph vs I.net (I.tail I.arc) (I.tail (back I.arc))
       I.bound).2.toFinset := by
-    ext v; simp [touched, hmem, hD]
+    ext v
+    simp [touched, hmem, hD]
   rw [this, List.sum_toFinset _ hnd, Arrays.degSum]
   exact congrArg List.sum (List.map_congr_left fun v _ => I.length_out v)
 

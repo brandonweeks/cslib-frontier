@@ -24,6 +24,7 @@ namespace Cslib.Algorithms.WordRAM.ConstraintTightening
 open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe encode_ne_one)
 open EntryRemoval (HT rd wr cl foldLoop Bd Room cle cadd cadd_eq cle_eq fit_add)
+open Cslib.ForMathlib.Nat (pairSwap_lt_two_mul)
 
 variable {n m : ℕ}
 
@@ -80,9 +81,13 @@ def St.round (g : Arrays n m) (c : WithTop ℤ) (p : St n m × ℕ) : St n m × 
 
 /-! ### Correctness and cost -/
 
-private theorem swapTop_swapTop (x : ℕ) : swapTop (swapTop x) = x := by unfold swapTop; grind
+private theorem swapTop_swapTop (x : ℕ) : swapTop (swapTop x) = x := by
+  unfold swapTop
+  grind
 
-private theorem swapTop_le (x : ℕ) : swapTop x ≤ x + 1 := by unfold swapTop; split_ifs <;> omega
+private theorem swapTop_le (x : ℕ) : swapTop x ≤ x + 1 := by
+  unfold swapTop
+  split_ifs <;> omega
 
 variable {w M : ℕ} {g : Arrays n m} {σ : St n m} {s : Memory.State}
 
@@ -90,7 +95,7 @@ private theorem Holds.add3 (h : Holds w g σ s) {x c y : WithTop ℤ} (hw : Room
     (hc : Bd M c) (hxc : Bd M (x + c)) (hy : Bd M y) :
     HT w s (add3P (Lay.scratch ⟨n, m⟩) (encodeDist x) (encodeDist c) (encodeDist y)) 2
       fun r t => r = encodeDist (x + c + y) ∧ Holds w g σ t := by
-  have hlt : Lay.scratch ⟨n, m⟩ < s.frontier := by rw [h.fr]; omega
+  have hlt : Lay.scratch ⟨n, m⟩ < s.frontier := h.lt
   unfold add3P
   simp only [EntryRemoval.addP_eq, bind_assoc, pure_bind, cadd_eq]
   exact wr hlt (hw.add hx hc) <| wr hlt (hw.add hxc hy)
@@ -102,16 +107,18 @@ private theorem lower_triple (h : Holds w g σ s) {x c y : WithTop ℤ} (hw : Ro
       fun r t => r = σ.changed j (x + c + y) ch ∧ Holds w g (σ.low j (x + c + y)) t := by
   have hj := j.isLt
   unfold lower
-  refine rd (by rw [h.fr]; wram_omega) (h.weight j) ?_
+  refine rd h.lt (h.weight j) ?_
   refine cl (h.add3 hw hx hc hxc hy) fun _ t ⟨hr, ht⟩ => ?_
   subst hr
   simp only [EntryRemoval.leP, pure_bind, cle_eq, St.changed, St.low]
   split_ifs with hle
   · refine .pure ⟨rfl, ?_⟩
-    rw [inf_eq_left.mpr hle, Function.update_eq_self]; exact ht
+    rw [inf_eq_left.mpr hle, Function.update_eq_self]
+    exact ht
   · have hv := fit_add (hw.add hxc hy)
-    refine wr (by rw [ht.fr]; wram_omega) hv (.pure ⟨rfl, ?_⟩)
-    rw [inf_eq_right.mpr (le_of_not_ge hle)]; exact ht.setWeight j hv
+    refine wr ht.lt hv (.pure ⟨rfl, ?_⟩)
+    rw [inf_eq_right.mpr (le_of_not_ge hle)]
+    exact ht.setWeight j hv
 
 /-- The bounds under which all numbers of a comparison fit. -/
 structure Small (M : ℕ) (c : WithTop ℤ) (σ : St n m) : Prop where
@@ -128,20 +135,22 @@ private theorem compare_triple (h : Holds w g σ s) {c : WithTop ℤ} (hw : Room
   have hv := v.isLt
   have hL := h.lst v
   unfold compareStep St.compare
-  refine rd (by rw [h.fr]; wram_omega) rfl ?_
+  refine rd h.lt rfl ?_
   dsimp only
   generalize hl : σ.lst v = L at hL
   cases L with
-  | nil => rw [ite_eq_left (show s.mem _ = 0 from hL)]; exact .pure ⟨rfl, h⟩
+  | nil =>
+    rw [ite_eq_left (show s.mem _ = 0 from hL)]
+    exact .pure ⟨rfl, h⟩
   | cons j L =>
     obtain ⟨he, hL⟩ := hL
     have hj := j.isLt
     rw [ite_eq_right (by omega), he, Nat.add_sub_cancel]
     have h₁ := h.setLst v (h.fit _) hL
     have hu := (g.tail j).isLt
-    refine rd (by rw [h.fr]; wram_omega) rfl <| wr (by rw [h.fr]; wram_omega) (h.fit _) <|
-      rd (by rw [h₁.fr]; wram_omega) (h₁.tail j) <| rd (by rw [h₁.fr]; wram_omega) (h₁.toA _) <|
-      rd (by rw [h₁.fr]; wram_omega) (h₁.fromB _) ?_
+    refine rd h.lt rfl <| wr h.lt (h.fit _) <|
+      rd h₁.lt (h₁.tail j) <| rd h₁.lt (h₁.toA _) <|
+      rd h₁.lt (h₁.fromB _) ?_
     simp only [swapTopP, revP, pure_bind, swapTop_swapTop]
     refine cl (lower_triple h₁ hw (hS.toA _) hS.bound (hS.sum _) (hS.fromB _) j ch)
       fun _ t ⟨hr, ht⟩ => ?_
@@ -167,11 +176,12 @@ private theorem relax_triple (h : Holds w g σ s) (hw : Room w M) {d x y : WithT
       fun r t => r = swapTop (encodeDist (d ⊓ (x + y))) ∧ Fits w r ∧ Holds w g σ t := by
   rw [relaxP_eq]
   have hxy := hw.add hx hy
-  refine wr (by rw [h.fr]; omega) hxy (.pure ?_)
+  refine wr h.lt hxy (.pure ?_)
   rw [swapTop_swapTop, cadd_eq]
   simp only [cle_eq]
   split_ifs with hle
-  · rw [inf_eq_left.mpr hle]; exact ⟨rfl, hd, h.setScratch hxy⟩
+  · rw [inf_eq_left.mpr hle]
+    exact ⟨rfl, hd, h.setScratch hxy⟩
   · rw [inf_eq_right.mpr (le_of_not_ge hle)]
     have := (hx.add hy).encode_le
     exact ⟨rfl, hw.fits.of_le ((swapTop_le _).trans (by omega)), h.setScratch hxy⟩
@@ -185,10 +195,8 @@ private theorem link_triple (h : Holds w g σ s) (j : Fin (2 * m)) (u : Fin n) (
         stk := Function.update σ.stk (σ.cnt u + 1) (j :: σ.stk (σ.cnt u + 1)) } t := by
   have hj := j.isLt
   have hu := u.isLt
-  have hf := h.fits
-  have hfr := h.fr
-  have hfj : Fits w (j + 1) := hf.of_le (by rw [hfr]; wram_omega)
-  have hfk : Fits w (σ.cnt u + 1) := hf.of_le (by rw [hfr]; wram_omega)
+  have hfj : Fits w (j + 1) := h.fits_le
+  have hfk : Fits w (σ.cnt u + 1) := h.fits_le
   unfold link
   have h₁ := h.setLstNext j (h.fit (Lay.lst ⟨n, m⟩ + u)) hl
   have hb := h₁.lst u
@@ -204,10 +212,10 @@ private theorem link_triple (h : Holds w g σ s) (j : Fin (2 * m)) (u : Fin n) (
   rw [Function.update_of_ne
     (show Lay.stk ⟨n, m⟩ + (k : ℕ) ≠ Lay.stkNext ⟨n, m⟩ + j by wram_omega)] at hb
   have h₅ := h₄.setStk k (L := j :: σ.stk k) hfj ⟨rfl, by simpa using hb⟩
-  refine rd (by rw [hfr]; wram_omega) rfl <| wr (by rw [hfr]; wram_omega) (h.fit _) <|
-    wr (by rw [hfr]; wram_omega) hfj <| rd (by rw [hfr]; wram_omega) (h₂.cnt u) <|
-    wr (by rw [hfr]; wram_omega) hfk <| rd (by rw [hfr]; wram_omega) rfl <|
-    wr (by rw [hfr]; wram_omega) (h₃.fit _) <| wr (by rw [hfr]; wram_omega) hfj ?_
+  refine rd h.lt rfl <| wr h.lt (h.fit _) <|
+    wr h.lt hfj <| rd h.lt (h₂.cnt u) <|
+    wr h.lt hfk <| rd h.lt rfl <|
+    wr h.lt (h₃.fit _) <| wr h.lt hfj ?_
   dsimp only
   split_ifs with ht
   · exact .pure ⟨(max_eq_right ht.le).symm, h₅⟩
@@ -223,32 +231,29 @@ private theorem pass_triple (h : Holds w g σ s) {x y : WithTop ℤ} (hw : Room 
   have hout := h.out v i hi
   generalize (g.out v)[i] = j at hP hout ⊢
   have hj := j.isLt
-  have hb := (back j).isLt
+  have hb := pairSwap_lt_two_mul j.isLt
   have hu := (g.head j).isLt
-  have hfr := h.fr
   unfold passStep St.pass
-  refine rd (by rw [hfr]; wram_omega) hout ?_
+  refine rd h.lt hout ?_
   simp only [revP, pure_bind]
-  refine rd (v := (g.head j : ℕ)) (by rw [hfr]; exact Nat.lt_succ_of_lt (by
-    change Lay.tail ⟨n, m⟩ + (back j : ℕ) < _; wram_omega)) (h.tail (back j)) ?_
-  refine rd (by rw [hfr]; wram_omega) (h.mark _) ?_
+  refine rd (v := (g.head j : ℕ)) h.lt (h.tail (back j)) ?_
+  refine rd h.lt (h.mark _) ?_
   cases hm : σ.mark (g.head j) with
   | true => exact .pure ⟨rfl, h⟩
   | false =>
     obtain ⟨hl, hs, hc, hleft, hright, hx, hy⟩ := hP hm
     rw [ite_eq_right (by simp)]
-    refine rd (by rw [hfr]; change Lay.wt ⟨n, m⟩ + (back j : ℕ) < _; wram_omega)
-      (h.weight (back j)) <| rd (by rw [hfr]; wram_omega) (h.toA _) ?_
+    refine rd h.lt (h.weight (back j)) <| rd h.lt (h.toA _) ?_
     refine cl (relax_triple h hw (h.toA (g.head j) ▸ h.fit _) hleft hx) fun _ t ⟨hr, hf, ht⟩ => ?_
     subst hr
-    refine wr (by rw [ht.fr]; wram_omega) hf ?_
+    refine wr ht.lt hf ?_
     have h₁ := ht.setToA (g.head j) hf
-    refine rd (by rw [h₁.fr]; wram_omega) (h₁.weight j) <|
-      rd (by rw [h₁.fr]; wram_omega) (h₁.fromB _) ?_
+    refine rd h₁.lt (h₁.weight j) <|
+      rd h₁.lt (h₁.fromB _) ?_
     refine cl (relax_triple h₁ hw (h₁.fromB (g.head j) ▸ h₁.fit _) hy hright)
       fun _ t ⟨hr, hf, ht⟩ => ?_
     subst hr
-    refine wr (by rw [ht.fr]; wram_omega) hf ?_
+    refine wr ht.lt hf ?_
     exact (link_triple (ht.setFromB (g.head j) hf) j _ top hl hs hc).mono (by omega)
       fun _ _ h => h
 
@@ -259,19 +264,24 @@ section Compare
 variable (g) (c : WithTop ℤ) (v : Fin n) (p : St n m × ℕ) (k : ℕ)
 
 @[simp] theorem compare_mark : (St.compare g c v p).1.mark = p.1.mark := by
-  unfold St.compare; split <;> rfl
+  unfold St.compare
+  split <;> rfl
 
 @[simp] theorem compare_cnt : (St.compare g c v p).1.cnt = p.1.cnt := by
-  unfold St.compare; split <;> rfl
+  unfold St.compare
+  split <;> rfl
 
 @[simp] theorem compare_toA : (St.compare g c v p).1.toA = p.1.toA := by
-  unfold St.compare; split <;> rfl
+  unfold St.compare
+  split <;> rfl
 
 @[simp] theorem compare_fromB : (St.compare g c v p).1.fromB = p.1.fromB := by
-  unfold St.compare; split <;> rfl
+  unfold St.compare
+  split <;> rfl
 
 @[simp] theorem compare_stk : (St.compare g c v p).1.stk = p.1.stk := by
-  unfold St.compare; split <;> rfl
+  unfold St.compare
+  split <;> rfl
 
 @[simp] theorem iter_mark : ((St.compare g c v)^[k] p).1.mark = p.1.mark := by
   induction k with | zero => rfl | succ k ih => rw [Function.iterate_succ_apply', compare_mark, ih]
@@ -302,16 +312,20 @@ theorem PassOk.pass {x y : WithTop ℤ} {i j : Fin (2 * m)} {top : ℕ} (h : Pas
   · exact h
   refine ⟨fun u => ?_, fun k => ?_, ?_, h.left, h.right, h.toA, h.fromB⟩
   · by_cases hu : u = g.head i
-    · subst hu; simp [hij, h.lst]
+    · subst hu
+      simp [hij, h.lst]
     · simpa [hu] using h.lst u
   · by_cases hk : k = σ.cnt (g.head i) + 1
-    · subst hk; simp [hij, h.stk]
+    · subst hk
+      simp [hij, h.stk]
     · simpa [hk] using h.stk k
   · simpa [hh] using h.cnt
 
 @[simp] private theorem pass_mark (x y : WithTop ℤ) (p : St n m × ℕ) (j : Fin (2 * m)) :
     (St.pass g x y p j).1.mark = p.1.mark := by
-  unfold St.pass; dsimp only; split_ifs <;> rfl
+  unfold St.pass
+  dsimp only
+  split_ifs <;> rfl
 
 /-- The heads of the arcs from a vertex differ. -/
 def Arrays.Simple (g : Arrays n m) (v : Fin n) : Prop := ((g.out v).map g.head).Nodup
@@ -374,12 +388,11 @@ theorem visit_triple (h : Holds w g σ s) {c : WithTop ℤ} (hw : Room w M) (v :
       fun r t => r = (St.visit g c v ch (σ, top)).2 ∧
         Holds w g (St.visit g c v ch (σ, top)).1 t := by
   have hv := v.isLt
-  have hfr := h.fr
   have h₁ := h.setMark v (v := true) (hw.fits.of_le (by simp))
   unfold visitP visitCost
-  refine wr (by rw [hfr]; wram_omega) (hw.fits.of_le (by omega)) <|
-    rd (by rw [hfr]; wram_omega) (h₁.cnt v) <| rd (by rw [hfr]; wram_omega) (h₁.toA v) <|
-    rd (by rw [hfr]; wram_omega) (h₁.fromB v) ?_
+  refine wr h.lt (hw.fits.of_le (by omega)) <|
+    rd h.lt (h₁.cnt v) <| rd h.lt (h₁.toA v) <|
+    rd h.lt (h₁.fromB v) ?_
   simp only [swapTopP, pure_bind, swapTop_swapTop]
   let σ₁ : St n m := { σ with mark := Function.update σ.mark v true }
   have hloop : HT w ⟨Function.update s.mem (Lay.mark ⟨n, m⟩ + v) 1, s.frontier⟩
@@ -400,13 +413,14 @@ theorem visit_triple (h : Holds w g σ s) {c : WithTop ℤ} (hw : Room w M) (v :
   unfold St.visit
   dsimp only
   split_ifs with hfull
-  · refine rd (by rw [ht.fr]; wram_omega) (ht.start v) <|
-      rd (by rw [ht.fr]; wram_omega) (ht.stop v) ?_
+  · refine rd ht.lt (ht.start v) <|
+      rd ht.lt (ht.stop v) ?_
     split_ifs with hlt
     · rw [Nat.add_sub_cancel_left]
       exact (passes_triple hw v hV.simple top ht (hV.pass hfull)).mono (by omega) fun _ _ h => h
     · have : g.out v = [] := List.eq_nil_of_length_eq_zero (by omega)
-      rw [this]; exact .pure ⟨rfl, ht⟩
+      rw [this]
+      exact .pure ⟨rfl, ht⟩
   · exact .pure ⟨rfl, ht⟩
 
 /-- The state after the first arc of the stack `k` was taken off. -/
@@ -426,7 +440,6 @@ private theorem round_triple (h : Holds w g σ s) {c : WithTop ℤ} (hw : Room w
       VisitOk M g c (g.head j) 0 (σ.pop top)) :
     HT w s (roundP ((⟨n, m⟩, encodeDist c), top)) (roundCost g c (σ, top))
       fun r t => r = (St.round g c (σ, top)).2 ∧ Holds w g (St.round g c (σ, top)).1 t := by
-  have hfr := h.fr
   let k : Fin (n + 1) := ⟨top, by omega⟩
   have hk : (k : ℕ) = top := rfl
   have hL := h.stk k
@@ -438,23 +451,22 @@ private theorem round_triple (h : Holds w g σ s) {c : WithTop ℤ} (hw : Room w
   cases L with
   | nil =>
     dsimp only
-    refine rd (by rw [hfr]; wram_omega) (show _ = 0 from hL) ?_
-    rw [ite_eq_left rfl]; exact .pure ⟨rfl, h⟩
+    refine rd h.lt (show _ = 0 from hL) ?_
+    exact .pure ⟨rfl, h⟩
   | cons j L =>
     obtain ⟨he, hL⟩ := hL
     have hj := j.isLt
-    have hb := (back j).isLt
+    have hb := pairSwap_lt_two_mul j.isLt
     have hu := (g.head j).isLt
     dsimp only
-    refine rd (by rw [hfr]; wram_omega) he ?_
+    refine rd h.lt he ?_
     rw [ite_eq_right (by omega)]
     simp only [Nat.add_sub_cancel]
     have h₁ := h.setStk k (h.fit _) hL
-    refine rd (by rw [hfr]; wram_omega) rfl <| wr (by rw [hfr]; wram_omega) (h.fit _) ?_
+    refine rd h.lt rfl <| wr h.lt (h.fit _) ?_
     simp only [revP, pure_bind]
-    refine rd (v := (g.head j : ℕ)) (by
-      rw [hfr]; change Lay.tail ⟨n, m⟩ + (back j : ℕ) < _; wram_omega) (h₁.tail (back j)) <|
-      rd (by rw [hfr]; wram_omega) (h₁.mark _) ?_
+    refine rd (v := (g.head j : ℕ)) h.lt (h₁.tail (back j)) <|
+      rd h.lt (h₁.mark _) ?_
     dsimp only
     cases hm : σ.mark (g.head j) with
     | true => exact .pure ⟨rfl, h₁⟩

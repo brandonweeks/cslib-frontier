@@ -23,18 +23,16 @@ namespace Cslib.Algorithms.WordRAM.ConstraintTightening
 open Cslib.DataStructure Cslib.WordRAM Cslib.WordRAM.Realization
 open Cslib.Algorithms.WordRAM.BellmanFord (encodeDist encodeDist_top encodeDist_coe)
 open EntryRemoval (HT rd cl foldLoop Bd Room cadd_eq cle_eq fit_add)
+open Cslib.ForMathlib.Nat
 
 variable {n m : ℕ}
 
 /-- The arc in the other direction. -/
-def back (j : Fin (2 * m)) : Fin (2 * m) :=
-  ⟨rev j, by have := j.isLt; unfold rev; split_ifs <;> omega⟩
+def back (j : Fin (2 * m)) : Fin (2 * m) := ⟨pairSwap j, pairSwap_lt_two_mul j.isLt⟩
 
-@[simp] theorem back_back (j : Fin (2 * m)) : back (back j) = j := by
-  apply Fin.ext; simp only [back, rev]; split_ifs <;> omega
+@[simp] theorem back_back (j : Fin (2 * m)) : back (back j) = j := Fin.ext (pairSwap_pairSwap _)
 
-theorem back_ne (j : Fin (2 * m)) : back j ≠ j := by
-  intro h; have := congrArg Fin.val h; simp only [back, rev] at this; split_ifs at this <;> omega
+theorem back_ne (j : Fin (2 * m)) : back j ≠ j := fun h => pairSwap_ne _ (congrArg Fin.val h)
 
 /-- A graph as arrays: the tails of the arcs, the arcs from every vertex, and where these start in
 the array of all arcs. -/
@@ -78,6 +76,30 @@ theorem Links.congr {k : ℕ} {f g : Fin k → ℕ} : ∀ {e : ℕ} {L : List (F
   | _, j :: _, h, hfg => ⟨h.1, hfg j List.mem_cons_self ▸
       h.2.congr fun i hi => hfg i (List.mem_cons_of_mem _ hi)⟩
 
+/-- Lists that start in the array at `A`, with links in the array at `B`: one list is replaced. -/
+private theorem Links.update_start {N k A B v : ℕ} {f : ℕ → ℕ} {l : Fin N → List (Fin k)}
+    (h : ∀ y : Fin N, Links (fun j : Fin k => f (B + j)) (f (A + y)) (l y)) (x : Fin N)
+    (hAB : ∀ j : Fin k, B + j ≠ A + x) {L : List (Fin k)}
+    (hL : Links (fun j : Fin k => f (B + j)) v L) (y : Fin N) :
+    Links (fun j : Fin k => Function.update f (A + x) v (B + j))
+      (Function.update f (A + x) v (A + y)) (if y = x then L else l y) := by
+  simp only [Function.update_of_ne (hAB _)]
+  split_ifs with hy
+  · simpa [hy] using hL
+  · rw [Function.update_of_ne fun e => hy (Fin.ext (Nat.add_left_cancel e))]
+    exact h y
+
+/-- Lists that start in the array at `A`, with links in the array at `B`: the link of an unused
+element is changed. -/
+private theorem Links.update_next {N k A B v : ℕ} {f : ℕ → ℕ} {l : Fin N → List (Fin k)}
+    (h : ∀ y : Fin N, Links (fun j : Fin k => f (B + j)) (f (A + y)) (l y)) (x : Fin k)
+    (hAB : ∀ y : Fin N, A + y ≠ B + x) (hx : ∀ y, x ∉ l y) (y : Fin N) :
+    Links (fun j : Fin k => Function.update f (B + x) v (B + j))
+      (Function.update f (B + x) v (A + y)) (l y) := by
+  rw [Function.update_of_ne (hAB y)]
+  refine (h y).congr fun j hj => Function.update_of_ne (fun e => hx y ?_) _ _
+  exact Fin.ext (Nat.add_left_cancel e) ▸ hj
+
 /-- `s` represents `g` and `σ`. All cells fit into words of `w` bits. -/
 structure Holds (w : ℕ) (g : Arrays n m) (σ : St n m) (s : Memory.State) : Prop where
   fit a : Fits w (s.mem a)
@@ -98,6 +120,15 @@ structure Holds (w : ℕ) (g : Arrays n m) (σ : St n m) (s : Memory.State) : Pr
     (s.mem (Lay.lst ⟨n, m⟩ + v)) (σ.lst v)
   stk (k : Fin (n + 1)) : Links (fun j : Fin (2 * m) => s.mem (Lay.stkNext ⟨n, m⟩ + j))
     (s.mem (Lay.stk ⟨n, m⟩ + k)) (σ.stk k)
+
+/-- The program only uses cells up to the scratch cell. -/
+theorem Holds.lt {w : ℕ} {g : Arrays n m} {σ : St n m} {s : Memory.State} (h : Holds w g σ s)
+    {a : ℕ} (ha : a ≤ Lay.scratch ⟨n, m⟩ := by wram_omega) : a < s.frontier :=
+  h.fr ▸ Nat.lt_succ_of_le ha
+
+theorem Holds.fits_le {w : ℕ} {g : Arrays n m} {σ : St n m} {s : Memory.State}
+    (h : Holds w g σ s) {a : ℕ} (ha : a ≤ Lay.scratch ⟨n, m⟩ := by wram_omega) : Fits w a :=
+  h.fits.of_le h.lt.le
 
 section Writes
 
@@ -135,7 +166,9 @@ local macro "change₁ " h:term:max x:ident : tactic => `(tactic|
 
 private theorem Holds.fit_update (h : Holds w g σ s) {v : ℕ} (hv : Fits w v) (a b : ℕ) :
     Fits w (Function.update s.mem a v b) := by
-  rw [Function.update_apply]; split_ifs; exacts [hv, h.fit b]
+  rw [Function.update_apply]
+  split_ifs
+  exacts [hv, h.fit b]
 
 theorem Holds.setWeight (h : Holds w g σ s) (x : Fin (2 * m)) {v : WithTop ℤ}
     (hv : Fits w (encodeDist v)) :
@@ -196,17 +229,8 @@ theorem Holds.setLst (h : Holds w g σ s) (x : Fin n) {v : ℕ} {L : List (Fin (
     ?cnt ?toA ?fromB ?lst ?stk
   case lst =>
     intro y
-    have := y.isLt
-    have hn : ∀ j : Fin (2 * m), Function.update s.mem (Lay.lst ⟨n, m⟩ + x) v
-        (Lay.lstNext ⟨n, m⟩ + j) = s.mem (Lay.lstNext ⟨n, m⟩ + j) := fun j => by
-      have := j.isLt; exact Function.update_of_ne (by wram_omega) _ _
-    dsimp only
-    simp only [hn]
-    by_cases hy : y = x
-    · subst hy; simpa using hL
-    · rw [Function.update_of_ne fun e => hy (Fin.ext (by omega)),
-        Function.update_of_ne fun e => hy (Fin.ext (by omega))]
-      exact h.lst y
+    simpa [Function.update_apply, Fin.ext_iff] using
+      Links.update_start h.lst x (fun j => by wram_omega) hL y
   all_goals frame h
 
 theorem Holds.setLstNext (h : Holds w g σ s) (x : Fin (2 * m)) {v : ℕ} (hv : Fits w v)
@@ -216,12 +240,7 @@ theorem Holds.setLstNext (h : Holds w g σ s) (x : Fin (2 * m)) {v : ℕ} (hv : 
   have hx := x.isLt
   refine Holds.mk (h.fit_update hv _) h.fits h.fr ?start ?stop ?out h.out_lt ?tail ?weight ?mark
     ?cnt ?toA ?fromB ?lst ?stk
-  case lst =>
-    intro y
-    have := y.isLt
-    refine Eq.mpr (congrArg (Links _ · _) (Function.update_of_ne (by wram_omega) _ _)) ?_
-    refine (h.lst y).congr fun j hj => ?_
-    exact Function.update_of_ne (fun e => hf _ ((Fin.ext (by omega) : j = x) ▸ hj)) _ _
+  case lst => exact Links.update_next h.lst x (fun y => by wram_omega) fun y => hf y
   all_goals frame h
 
 theorem Holds.setStk (h : Holds w g σ s) (x : Fin (n + 1)) {v : ℕ} {L : List (Fin (2 * m))}
@@ -233,17 +252,8 @@ theorem Holds.setStk (h : Holds w g σ s) (x : Fin (n + 1)) {v : ℕ} {L : List 
     ?cnt ?toA ?fromB ?lst ?stk
   case stk =>
     intro y
-    have := y.isLt
-    have hn : ∀ j : Fin (2 * m), Function.update s.mem (Lay.stk ⟨n, m⟩ + x) v
-        (Lay.stkNext ⟨n, m⟩ + j) = s.mem (Lay.stkNext ⟨n, m⟩ + j) := fun j => by
-      have := j.isLt; exact Function.update_of_ne (by wram_omega) _ _
-    dsimp only
-    simp only [hn]
-    by_cases hy : y = x
-    · subst hy; simpa using hL
-    · rw [Function.update_of_ne fun e => hy (Fin.ext (by omega)),
-        Function.update_of_ne fun e => hy (Fin.ext (by omega))]
-      exact h.stk y
+    simpa [Function.update_apply, Fin.ext_iff] using
+      Links.update_start h.stk x (fun j => by wram_omega) hL y
   all_goals frame h
 
 theorem Holds.setStkNext (h : Holds w g σ s) (x : Fin (2 * m)) {v : ℕ} (hv : Fits w v)
@@ -253,12 +263,7 @@ theorem Holds.setStkNext (h : Holds w g σ s) (x : Fin (2 * m)) {v : ℕ} (hv : 
   have hx := x.isLt
   refine Holds.mk (h.fit_update hv _) h.fits h.fr ?start ?stop ?out h.out_lt ?tail ?weight ?mark
     ?cnt ?toA ?fromB ?lst ?stk
-  case stk =>
-    intro y
-    have := y.isLt
-    refine Eq.mpr (congrArg (Links _ · _) (Function.update_of_ne (by wram_omega) _ _)) ?_
-    refine (h.stk y).congr fun j hj => ?_
-    exact Function.update_of_ne (fun e => hf _ ((Fin.ext (by omega) : j = x) ▸ hj)) _ _
+  case stk => exact Links.update_next h.stk x (fun y => by wram_omega) fun y => hf y
   all_goals frame h
 
 theorem Holds.setScratch (h : Holds w g σ s) {v : ℕ} (hv : Fits w v) :

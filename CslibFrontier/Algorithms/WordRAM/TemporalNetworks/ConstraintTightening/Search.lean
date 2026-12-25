@@ -38,7 +38,8 @@ private def St.val (g : Arrays n m) (c : WithTop ℤ) (σ : St n m) (j : Fin (2 
 
 private theorem changed_eq_one {σ : St n m} {j : Fin (2 * m)} {v : WithTop ℤ} {ch : ℕ} :
     σ.changed j v ch = 1 ↔ ch = 1 ∨ ¬σ.weight j ≤ v := by
-  unfold St.changed; split_ifs <;> simp [*]
+  unfold St.changed
+  split_ifs <;> simp [*]
 
 /-- What the comparison with the first arc on the list of `v` does. -/
 private theorem compare_cons (c : WithTop ℤ) {v : Fin n} {σ : St n m} {i : Fin (2 * m)}
@@ -51,9 +52,11 @@ private theorem compare_cons (c : WithTop ℤ) {v : Fin n} {σ : St n m} {i : Fi
   dsimp only
   refine ⟨fun j => ?_, ?_, ?_, by funext j; simp [St.val]⟩
   · by_cases h₁ : j = back i
-    · subst h₁; simp [St.compare, hK, St.low, St.val, hi, back_ne]
+    · subst h₁
+      simp [St.compare, hK, St.low, St.val, hi, back_ne]
     · by_cases h₂ : j = i
-      · subst h₂; simp [St.compare, hK, St.low, St.val, hi, h₁]
+      · subst h₂
+        simp [St.compare, hK, St.low, St.val, hi, h₁]
       · simp [St.compare, hK, St.low, h₁, h₂]
   · simp only [St.compare, hK, changed_eq_one]
     simp [St.low, St.val, hi, back_ne]
@@ -145,36 +148,40 @@ private theorem passed_one (x y : WithTop ℤ) (p : St n m × ℕ) (i : Fin (2 *
     refine ⟨rfl, rfl, fun u hu => ?_, fun j hj _ => ?_, fun k j => ?_, le_max_left _ _,
       fun j hj _ => ?_, fun h₁ h₂ => max_le h₁ (h₂ i (by simp) hm), ?_, ?_, ?_⟩
     · have : u ≠ g.head i := by
-        rintro rfl; simp [hm] at hu
+        rintro rfl
+        simp [hm] at hu
       simp [this]
-    · obtain rfl := List.mem_singleton.mp hj; simp
+    · simp [List.mem_singleton.mp hj]
     · by_cases hk : k = p.1.cnt (g.head i) + 1
       · subst hk
         simp only [Function.update_self, List.mem_cons, List.not_mem_nil, or_false]
-        exact ⟨fun h => h.elim (fun h => .inr (by subst h; exact ⟨rfl, hm, rfl⟩)) .inl,
+        exact ⟨fun h => h.elim (fun h => .inr ⟨h, h ▸ hm, h ▸ rfl⟩) .inl,
           fun h => h.elim .inr fun h => .inl h.1⟩
       · simp only [Function.update_of_ne hk, List.mem_singleton]
         refine ⟨.inl, ?_⟩
         rintro (h | ⟨rfl, -, h⟩)
         exacts [h, (hk h).elim]
-    · obtain rfl := List.mem_singleton.mp hj; exact le_max_right _ _
-    · have := hp _ hm; simp only [List.length_singleton]; omega
+    · exact List.mem_singleton.mp hj ▸ le_max_right _ _
+    · exact max_le (Nat.le_succ _) (Nat.succ_le_succ (hp _ hm))
     · simp only [St.stacked, List.length_singleton]
       calc _ ≤ ∑ k ∈ Finset.range (n + 1),
             ((p.1.stk k).length + if k = p.1.cnt (g.head i) + 1 then 1 else 0) := by
             refine Finset.sum_le_sum fun k _ => ?_
             by_cases hk : k = p.1.cnt (g.head i) + 1
-            · subst hk; simp
+            · subst hk
+              simp
             · simp [hk]
         _ ≤ _ := by
-            rw [Finset.sum_add_distrib, Finset.sum_ite_eq']; split_ifs <;> omega
+            rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
+            split_ifs <;> omega
     · simp only [St.listed, List.length_singleton]
       calc _ ≤ ∑ u, ((if p.1.mark u then 0 else p.1.cnt u) + if u = g.head i then 1 else 0) := by
             refine Finset.sum_le_sum fun u _ => ?_
             by_cases hu : u = g.head i
-            · subst hu; simp [hm]
+            · subst hu
+              simp [hm]
             · simp [hu]
-        _ ≤ _ := by rw [Finset.sum_add_distrib, Finset.sum_ite_eq']; simp
+        _ ≤ _ := by simp [Finset.sum_add_distrib]
 
 private theorem passed_foldl (x y : WithTop ℤ) : ∀ (O : List (Fin (2 * m))) (p : St n m × ℕ),
     (O.map g.head).Nodup → (∀ u, p.1.mark u = false → p.1.cnt u ≤ p.2) →
@@ -189,8 +196,11 @@ private theorem passed_foldl (x y : WithTop ℤ) : ∀ (O : List (Fin (2 * m))) 
       by_cases hiu : g.head i = u
       · subst hiu
         exact ((h₁.on i (by simp) hu).2.2.2).trans_le (h₁.le_top i (by simp) hu)
-      · rw [(h₁.off u (.inr (by simpa using hiu))).2.2.2]; exact (hp u hu).trans h₁.top_le
+      · exact (h₁.off u (.inr (by simpa using hiu))).2.2.2.trans_le ((hp u hu).trans h₁.top_le)
     rw [List.foldl_cons]
+    have hlen {a b : ℕ} (h : a ≤ b + [i].length) : a + O.length ≤ b + (i :: O).length := by
+      simp only [List.length_cons, List.length_nil] at *
+      omega
     have hcnt (j) (hj : j ∈ O) := h₁.off (g.head j) (.inr (by simpa using (hi j hj).symm))
     refine ⟨h₂.mark.trans h₁.mark, h₂.weight.trans h₁.weight, fun u hu => ?_, fun j hj hm => ?_,
       fun k j => ?_, h₁.top_le.trans h₂.top_le, fun j hj hm => ?_, fun hn hc => ?_, ?_, ?_, ?_⟩
@@ -216,14 +226,11 @@ private theorem passed_foldl (x y : WithTop ℤ) : ∀ (O : List (Fin (2 * m))) 
       · exact (h₁.le_top j (by simp) hm).trans h₂.top_le
       · simpa only [(hcnt j hj).2.2.2] using h₂.le_top j hj (by rwa [h₁.mark])
     · refine h₂.top_le_n (h₁.top_le_n hn fun j hj => hc j ?_) fun j hj hm => ?_
-      · obtain rfl := List.mem_singleton.mp hj; simp
-      · rw [(hcnt j hj).2.2.2]; exact hc j (List.mem_cons_of_mem _ hj) (by rwa [h₁.mark] at hm)
-    · have := h₁.top_add; have := h₂.top_add; simp only [List.length_cons, List.length_nil] at *
-      omega
-    · have := h₁.stacked; have := h₂.stacked; simp only [List.length_cons, List.length_nil] at *
-      omega
-    · have := h₁.listed; have := h₂.listed; simp only [List.length_cons, List.length_nil] at *
-      omega
+      · simp [List.mem_singleton.mp hj]
+      · exact (hcnt j hj).2.2.2.trans_lt (hc j (List.mem_cons_of_mem _ hj) (h₁.mark ▸ hm))
+    · exact h₂.top_add.trans (hlen h₁.top_add)
+    · exact h₂.stacked.trans (hlen h₁.stacked)
+    · exact h₂.listed.trans (hlen h₁.listed)
 
 /-! ### The relation to the algorithm -/
 
@@ -369,7 +376,8 @@ private theorem Rel.compared (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) (c : 
 private theorem update_eq_false {f : Fin n → Bool} {u v : Fin n} :
     Function.update f v true u = false ↔ u ≠ v ∧ f u = false := by
   by_cases h : u = v
-  · subst h; simp
+  · subst h
+    simp
   · simp [h]
 
 private theorem Rel.notMem (h : Rel g Γ D M E σ top p) {v : Fin n} (hv : σ.mark v = false) :
@@ -419,7 +427,8 @@ private theorem Rel.visitOk (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : �
     hw (back j) ▸ h.bd_tag hc hv _, hw j ▸ h.bd_tag hc hv _, hB.toA v, hB.fromB v⟩
   · rw [hl] at hu
     by_cases huv : u = v
-    · subst huv; simp at hu
+    · subst huv
+      simp at hu
     · rw [Function.update_of_ne huv] at hu
       exact hvL (ht ▸ (h.lst u j hu).2)
   · rw [compared_stk] at hk
@@ -444,25 +453,17 @@ private theorem Rel.drop (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
     compared_stk, update_eq_false, hl]
   · exact hw'
   · exact fun j hj => (hw' j).trans ((h.weight j).symm.trans (h.orig j hj))
-  · intro u hu
-    by_cases huv : u = v
-    · subst huv; simp
-    · simp [huv, h.mark u hu]
+  · exact fun u hu => by by_cases huv : u = v <;> simp [huv, h.mark u hu]
   · exact h.nodup
   · exact fun u hu => h.toA u (hu.imp_right And.right)
   · exact fun u hu => h.fromB u (hu.imp_right And.right)
-  · intro u
-    by_cases huv : u = v
-    · subst huv; simp
-    · simp [huv, h.lst_nodup u]
+  · exact fun u => by by_cases huv : u = v <;> simp [huv, h.lst_nodup u]
   · intro u j hj
-    by_cases huv : u = v
-    · subst huv; simp at hj
-    · exact h.lst u j (by simpa [huv] using hj)
-  · rintro j ⟨hj, hm⟩ ht
-    simpa [hj] using h.mem_lst j hm ht
-  · rintro u ⟨hu, hm⟩
-    simpa [hu] using h.length u hm
+    by_cases huv : u = v <;> simp only [huv, Function.update_self, ne_eq, not_false_eq_true,
+      Function.update_of_ne, List.not_mem_nil] at hj
+    exact h.lst u j hj
+  · exact fun j hj ht => by simpa [hj.1] using h.mem_lst j hj.2 ht
+  · exact fun u hu => by simpa [hu.1] using h.length u hu.2
   · exact fun u hu => h.cnt u hu.2
   · exact fun k j hj => ⟨(h.stk k j hj).1, (h.stk k j hj).2.1, fun hm => (h.stk k j hj).2.2 hm.2⟩
   · exact fun u hu _ hc => h.exists_stk u hu.2 (hE u hu.1) hc
@@ -470,8 +471,7 @@ private theorem Rel.drop (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
   · exact h.top_le
   · exact h.bd_toA
   · exact h.bd_fromB
-  · intro j
-    rw [hw', ← h.weight]; exact h.bd_weight j
+  · exact fun j => (hw' j).trans (h.weight j).symm ▸ h.bd_weight j
 
 /-- What a full visit of `v` does with a vertex `u`: it gets an arc from `v`, or it stays as it is
 because it is `v`, marked, or no neighbor of `v`. -/
@@ -509,8 +509,10 @@ private theorem Rel.full_vertex (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c
     simp only [compared_toA, compared_fromB, compared_cnt, hl, Function.update_of_ne huv, e₁, e₂,
       tag, hu, hvL, false_and, and_false, or_self, ite_false] at hon
     refine .inl ⟨j, hj, rfl, ⟨huv, hm, hadj⟩, ⟨?_, ?_⟩, hon⟩
-    · rw [← h₂, h.orig (back j) (by simp [hu])]; exact hD _ _
-    · rw [← h₁, h.orig j (by simp [hu])]; exact hD _ _
+    · rw [← h₂, h.orig (back j) (by simp [hu])]
+      exact hD _ _
+    · rw [← h₁, h.orig j (by simp [hu])]
+      exact hD _ _
   · exact .inr ⟨fun _ => hadj, hoff (.inr fun j hj e =>
       hadj ((hg.adj _ _).mpr ⟨j, (hg.mem_out v j).mp hj, e⟩).symm)⟩
 
@@ -534,7 +536,8 @@ private theorem Rel.full (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
   have htop (j) (hj : j ∈ g.out v) (hm : g.head j ≠ v ∧ σ.mark (g.head j) = false) :
       σ.cnt (g.head j) + 1 ≤ q.2 := by
     simpa using hP.le_top j hj (by rwa [compared_mark, update_eq_false])
-  have hlen : (v :: p.2).length * M = M + p.2.length * M := by rw [List.length_cons]; ring
+  have hlen : (v :: p.2).length * M = M + p.2.length * M := by
+    rw [List.length_cons, Nat.succ_mul, Nat.add_comm]
   refine ⟨fun j => (congrFun hP.weight j).trans (hw j),
     fun j hj => (congrFun hP.weight j).trans ((hw j).trans (h.tag_orig c j hj)), fun u hu => ?_,
     List.nodup_cons.mpr ⟨hvL, h.nodup⟩, fun u hu => ?_, fun u hu => ?_, fun u => ?_,
@@ -544,11 +547,11 @@ private theorem Rel.full (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
     obtain ⟨huv, hm⟩ := (hM u).mp (by simpa using hm)
     exact (List.mem_cons.mp hu).elim huv (h.notMem hm)
   · rcases hcase u with ⟨_, -, -, ⟨-, hm, hadj⟩, -, e, -⟩ | ⟨hna, e, -⟩
-    · rw [e, h.toA u (.inr hm), h.toA v (.inr hv)]; simp [tag, hadj, h.notMem hm]
+    · simp [e, h.toA u (.inr hm), h.toA v (.inr hv), tag, hadj, h.notMem hm]
     · rw [e, h.toA u (hold hu)]
       exact (ite_eq_right fun h' => hna ((hold hu).resolve_left h'.2) h'.1).symm
   · rcases hcase u with ⟨_, -, -, ⟨-, hm, hadj⟩, -, -, e, -⟩ | ⟨hna, -, e, -⟩
-    · rw [e, h.fromB u (.inr hm), h.fromB v (.inr hv)]; simp [tag, hadj, h.notMem hm]
+    · simp [e, h.fromB u (.inr hm), h.fromB v (.inr hv), tag, hadj, h.notMem hm]
     · rw [e, h.fromB u (hold hu)]
       exact (ite_eq_right fun h' => hna ((hold hu).resolve_left h'.2) h'.1).symm
   · rcases hcase u with ⟨i, hi, -, -, -, -, -, e, -⟩ | ⟨-, -, -, e, -⟩ <;> rw [e]
@@ -579,8 +582,8 @@ private theorem Rel.full (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
   · have hm := ((hM _).mp hu).2
     rw [count, List.countP_cons, ← count]
     rcases hcase u with ⟨i, -, -, ⟨-, -, hadj⟩, -, -, -, -, e⟩ | ⟨hna, -, -, -, e⟩
-    · rw [e, h.cnt u hm]; simp [hadj]
-    · rw [e, h.cnt u hm]; simp [hna hm]
+    · simp [e, h.cnt u hm, hadj]
+    · simp [e, h.cnt u hm, hna hm]
   · rcases (hstk k j).mp hj with hj | ⟨hjv, hm, rfl⟩
     · obtain ⟨h₁, h₂, h₃⟩ := h.stk k j hj
       refine ⟨List.mem_cons_of_mem _ h₁, h₂.trans hP.top_le, fun hm => ?_⟩
@@ -602,7 +605,7 @@ private theorem Rel.full (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
     · exact (h.cnt_le u hm.2).trans hP.top_le
   · refine hP.top_le_n h.top_le fun j _ hm => ?_
     rw [compared_mark, update_eq_false] at hm
-    rw [compared_cnt]; exact h.cnt_lt hm.2
+    exact (compared_cnt ..).symm ▸ h.cnt_lt hm.2
   · change Bd ((v :: p.2).length * M) _
     rw [hlen]
     rcases hcase u with ⟨_, -, -, -, ⟨b, -⟩, e, -⟩ | ⟨-, e, -⟩ <;> rw [e]
@@ -613,7 +616,7 @@ private theorem Rel.full (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
     rcases hcase u with ⟨_, -, -, -, ⟨-, b⟩, -, e, -⟩ | ⟨-, -, e, -⟩ <;> rw [e]
     · exact ((h.bd_fromB u).mono (by omega)).inf (((h.bd_fromB v).add b).mono (by omega))
     · exact (h.bd_fromB u).mono (by omega)
-  · rw [hP.weight, hw]; exact h.bd_tag hc hv j
+  · exact (congrFun hP.weight j).trans (hw j) ▸ h.bd_tag hc hv j
 
 /-! ### Cost of the visits -/
 
@@ -644,7 +647,9 @@ private theorem listed_compared (c : WithTop ℤ) {v : Fin n} (hv : σ.mark v = 
   have : ∑ u ∈ Finset.univ.erase v, (if Function.update σ.mark v true u then 0 else σ.cnt u) =
       ∑ u ∈ Finset.univ.erase v, if σ.mark u then 0 else σ.cnt u :=
     Finset.sum_congr rfl fun u hu => by simp [Finset.ne_of_mem_erase hu]
-  rw [this]; simp [hv]; omega
+  rw [this]
+  simp [hv]
+  omega
 
 /-- **A visit**: the new state, and what pays for it. -/
 private theorem Rel.visit (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ}
@@ -667,18 +672,17 @@ private theorem Rel.visit (h : Rel g Γ D M E σ top p) (hg : g.Rep Γ) {c : ℤ
     have hP := passed_foldl (g := g) (σ.toA v) (σ.fromB v) (g.out v)
       ((σ.compared g c v ch).1, top) (hg.simple v) fun u hu => by
         rw [compared_mark, update_eq_false] at hu
-        rw [compared_cnt]; exact h.cnt_le u hu.2
+        rw [compared_cnt]
+        exact h.cnt_le u hu.2
     have e : St.visit g c v ch (σ, top) = (g.out v).foldl (St.pass g (σ.toA v) (σ.fromB v))
         ((σ.compared g c v ch).1, top) := ite_eq_left (hfull.mpr hF)
+    have h₁ := hP.top_add
+    have h₂ := hP.stacked
+    have h₃ := hP.listed
+    dsimp only at h₁ h₂ h₃
     rw [e]
-    refine ⟨h.full hg hc hD hv hE ch hP, hP.mark.trans (by simp), ?_, ?_⟩
-    · have h₁ := hP.top_add; have h₂ := hP.stacked; have h₃ := hP.listed
-      simp only [St.pot, visitCost, hfull.mpr hF, ite_true, Arrays.degSum_cons]
-      dsimp only at h₁ h₂ h₃
-      omega
-    · have h₁ := hP.top_add; have h₂ := hP.stacked
-      simp only [Arrays.degSum_cons]
-      dsimp only at h₁ h₂
+    refine ⟨h.full hg hc hD hv hE ch hP, hP.mark.trans (by simp), ?_, ?_⟩ <;>
+      simp only [St.pot, visitCost, hfull.mpr hF, ite_true, Arrays.degSum_cons] <;>
       omega
   · refine ⟨_, fun h => (hF h).elim, fun _ => rfl, ?_⟩
     obtain rfl : ch = 0 := hch.resolve_right fun h => hF (.inl h)
@@ -730,7 +734,9 @@ private theorem stacked_pop {j : Fin (2 * m)} {L : List (Fin (2 * m))}
       (Function.update σ.stk top (σ.stk top).tail k).length =
       ∑ k ∈ (Finset.range (n + 1)).erase top, (σ.stk k).length :=
     Finset.sum_congr rfl fun k hk => by simp [Finset.ne_of_mem_erase hk]
-  rw [this]; simp [hs]; omega
+  rw [this]
+  simp [hs]
+  omega
 
 /-- Taking an arc off a stack. -/
 private theorem Rel.pop (h : Rel g Γ D M (fun _ => True) σ top p) {j : Fin (2 * m)}
@@ -787,15 +793,17 @@ theorem Rel.round (h : Rel g Γ D M (fun _ => True) σ top p) (hg : g.Rep Γ) {c
         cnt_le := fun u hu => ?_
         top_le := (Nat.sub_le _ _).trans h.top_le }, ?_, ?_, fun rem hr => ⟨rem, hr, rfl⟩⟩
     · obtain ⟨h₁, h₂, h₃⟩ := h.stk k j hj
-      have : k ≠ top := by rintro rfl; simp [hs] at hj
+      have : k ≠ top := fun e => by simp [e, hs] at hj
       exact ⟨h₁, by omega, h₃⟩
     · have h₁ := h.cnt_le u hu
       have : σ.cnt u ≠ top := fun e => by
         obtain ⟨j, hj, -⟩ := h.exists_stk u hu trivial (by omega)
         simp [e, hs] at hj
-      dsimp only; omega
-    · simp only [St.pot]; omega
-    · dsimp only; omega
+      exact Nat.le_sub_one_of_lt (h₁.lt_of_ne this)
+    · simp only [St.pot]
+      omega
+    · dsimp only
+      omega
   | cons j L =>
     have hstk := stacked_pop hs h.top_le
     have hlist : (σ.pop top).listed = σ.listed := rfl
@@ -805,38 +813,42 @@ theorem Rel.round (h : Rel g Γ D M (fun _ => True) σ top p) (hg : g.Rep Γ) {c
       have e' : roundCost g c (σ, top) = 5 := by simp [roundCost, hs, hm]
       rw [e, e']
       refine ⟨p, (h.pop hs).weaken fun u hu _ e => ?_, ?_, ?_, fun rem hr => ⟨rem, hr, rfl⟩⟩
-      · subst e; exact absurd hu (by simp [St.pop, hm])
-      · simp only [St.pot]; omega
-      · dsimp only; omega
+      · simp [e, St.pop, hm] at hu
+      · simp only [St.pot]
+        omega
+      · dsimp only
+        omega
     | false =>
       have e : St.round g c (σ, top) = St.visit g c (g.head j) 0 (σ.pop top, top) := by
         simp [St.round, hs, hm, St.pop]
       have e' : roundCost g c (σ, top) = 5 + visitCost g (g.head j) (σ.pop top)
-          (((σ.pop top).compared g c (g.head j) 0).2 = 1) := by simp [roundCost, hs, hm]; rfl
+          (((σ.pop top).compared g c (g.head j) 0).2 = 1) := by
+        simp only [roundCost, hs, hm, Bool.false_eq_true, ite_false]
+        rfl
       obtain ⟨p', hp₁, hp₂, hR, hmark, h₁, h₂⟩ := (h.pop hs).visit hg hc hD (v := g.head j) hm
         (fun _ h => h) (.inl rfl)
       rw [e, e']
-      refine ⟨p', hR, ?_, by omega, fun rem' hr => ⟨g.head j :: rem', ?_, ?_⟩⟩
-      · simp only [St.pot] at h₁ ⊢; omega
-      · have hmem (u) : u ∈ rem' ↔ u ≠ g.head j ∧ σ.mark u = false := by
-          rw [hr.2, hmark, update_eq_false]; rfl
-        refine ⟨List.nodup_cons.mpr ⟨fun h => ((hmem _).mp h).1 rfl, hr.1⟩, fun u => ?_⟩
+      refine ⟨p', hR, ?_, by omega, fun rem' hr => ?_⟩
+      · simp only [St.pot] at h₁ ⊢
+        omega
+      have hmem (u) : u ∈ rem' ↔ u ≠ g.head j ∧ σ.mark u = false := by
+        rw [hr.2, hmark, update_eq_false, St.pop]
+      refine ⟨g.head j :: rem', ?_, ?_⟩
+      · refine ⟨List.nodup_cons.mpr ⟨fun h => ((hmem _).mp h).1 rfl, hr.1⟩, fun u => ?_⟩
         rw [List.mem_cons, hmem]
         by_cases hu : u = g.head j
-        · subst hu; simp [hm]
+        · simp [hu, hm]
         · simp [hu]
-      · have hmem (u) : u ∈ rem' ↔ u ≠ g.head j ∧ σ.mark u = false := by
-          rw [hr.2, hmark, update_eq_false]; rfl
-        have htop : count Γ p.2 (g.head j) = top := by
+      · have htop : count Γ p.2 (g.head j) = top := by
           rw [← h.cnt _ hm]
           exact (h.cnt_le _ hm).antisymm ((h.stk top j (by simp [hs])).2.2 hm)
         rw [localSearch_cons c p (fun h => ((hmem _).mp h).1 rfl) (fun u hu => ?_) (by omega)]
         · congr 1
           by_cases hF : Full Γ c (g.head j) p
-          · rw [hp₁ (.inr hF)]; exact ite_eq_left hF
-          · rw [hp₂ (by simp [hF])]; exact ite_eq_right hF
+          · exact (ite_eq_left hF).trans (hp₁ (.inr hF)).symm
+          · exact (ite_eq_right hF).trans (hp₂ (by simp [hF])).symm
         · have hu := ((hmem u).mp hu).2
-          rw [htop, ← h.cnt u hu]; exact h.cnt_le u hu
+          exact htop ▸ h.cnt u hu ▸ h.cnt_le u hu
 
 /-- **All rounds**: the program ends in the result of the search, for some order of the unmarked
 vertices, and the full visits pay for its cost. -/
@@ -855,7 +867,8 @@ private theorem Rel.run (hg : g.Rep Γ) {c : ℤ} (hc : Bd M (c : WithTop ℤ))
     refine ⟨(List.finRange n).filter fun v => σ.mark v = false,
       ⟨(List.nodup_finRange n).filter _, by simp⟩, localSearch_stop c p fun u hu => ?_⟩
     have hu : σ.mark u = false := by simpa using hu
-    rw [← h.cnt u hu]; exact (h.cnt_le u hu).trans ht
+    rw [← h.cnt u hu]
+    exact (h.cnt_le u hu).trans ht
   intro N
   induction N with
   | zero =>
@@ -913,8 +926,14 @@ private theorem Rel.init (hD : ∀ i j, Bd M (D i j)) (a b : Fin n) (c : ℤ) :
   exists_stk _ _ _ h := by simp [St.init] at h
   cnt_le _ _ := le_rfl
   top_le := Nat.zero_le _
-  bd_toA u := by simp only [St.init]; split_ifs; exacts [bd_zero, bd_top]
-  bd_fromB u := by simp only [St.init]; split_ifs; exacts [bd_zero, bd_top]
+  bd_toA u := by
+    simp only [St.init]
+    split_ifs
+    exacts [bd_zero, bd_top]
+  bd_fromB u := by
+    simp only [St.init]
+    split_ifs
+    exacts [bd_zero, bd_top]
   bd_weight j := (hD _ _).mono (Nat.le_mul_of_pos_left _ (by omega))
 
 /-- The state after the visits of `a` and `b`. -/
@@ -947,7 +966,8 @@ theorem search_spec (hg : g.Rep Γ) {c : ℤ} (hc : Bd M (c : WithTop ℤ)) (hD 
     (.inr rfl)
   obtain rfl := e₁ (.inl rfl)
   have hb : (St.visit g c a 1 (St.init g D a b, 0)).1.mark b = false := by
-    rw [hm₁, update_eq_false]; exact ⟨hab.symm, rfl⟩
+    rw [hm₁, update_eq_false]
+    exact ⟨hab.symm, rfl⟩
   obtain ⟨p₂, e₂, e₂', h₂, hm₂, hc₂, hr₂⟩ := h₁.visit hg hc hD hb (fun _ _ => trivial) (.inl rfl)
   have hinit : (St.init g D a b).stacked = 0 ∧ (St.init g D a b).listed = 0 := by
     simp [St.stacked, St.listed, St.init]
@@ -978,8 +998,10 @@ theorem search_spec (hg : g.Rep Γ) {c : ℤ} (hc : Bd M (c : WithTop ℤ)) (hD 
     congr 1
     by_cases hF : Full Γ c b (tag Γ c [] a
         (TemporalNetworks.IncrementalPathConsistency.propagate Γ D a b c []), [a])
-    · rw [e₂ (.inr hF)]; exact ite_eq_left hF
-    · rw [e₂' (by simpa using hF)]; exact ite_eq_right hF
+    · rw [e₂ (.inr hF)]
+      exact ite_eq_left hF
+    · rw [e₂' (by simpa using hF)]
+      exact ite_eq_right hF
   rw [hrun]
   refine ⟨hR.weight, ?_⟩
   simp only [startCost]
