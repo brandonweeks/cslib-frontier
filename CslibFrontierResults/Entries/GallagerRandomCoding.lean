@@ -8,33 +8,11 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
-import CslibFrontier.Probability.ChernoffIdentDistrib
 import CslibFrontier.Probability.Coding.RandomCoding
 
 /-!
-# The Chernoff bound for i.i.d. sums and Gallager's random coding bound
+# Gallager's random coding bound
 -/
-
-register_result "chernoff-iid-sum-lower-tail" where
-  title := "Chernoff bound for the lower tail of a sum of i.i.d. random variables"
-  topic := "probability"
-  sources := [
-    { paper := Roth2006, theorem := "Proposition 4.20", locator := "Ch. 4, Notes, pp. 139–140" }
-  ]
-  theorems := [Cslib.Probability.measureReal_sum_le_le_rpow_mul_integral]
-  review := .agentReviewed
-  reviewNote := "Independent source check by fable-reviewer-110 (Claude Fable 5.2 agent, separate \
-    context) on 2026-12-25 (0 human reviews): Notes to Chapter 4, Proposition 4.20 on \
-    printed p. 139 and its proof on p. 140, read as page images and text. \
-    https://github.com/cslib-community/cslib-frontier/pull/22350#issuecomment-8060741469 \
-    Outside source check by codex-roth-source-22350 (Codex agent, not human review) at \
-    c5b495d30b: \
-    https://github.com/cslib-community/cslib-frontier/pull/22350#issuecomment-8061692715"
-  scope := "For real random variables X_i, i ∈ s (a finite index set), independent (as a family \
-    indexed by s) on a probability space with the common law of Y, and z ∈ (0, 1] with \
-    z^Y integrable: Prob{∑_{i ∈ s} X_i ≤ θ|s|} ≤ (z^(−θ) E[z^Y])^|s| for every real θ. \
-    Roth states the bound for X₁, …, Xₙ with the infimum α_θ over z ∈ (0, 1]; a bound \
-    for every z gives the infimum, and a z without integrability contributes ∞ to it."
 
 register_result "gallager-random-coding-bound" where
   title := "Gallager's random coding bound for maximum-likelihood decoding"
