@@ -31,6 +31,7 @@ convex function `t ↦ 2^(-t)` averages these bounds over the observation.
 
 ## Main results
 
+* `Cslib.Probability.PMF.errorProb_le_of_apply_le`: a pointwise comparison of two estimators.
 * `Cslib.Probability.PMF.errorProb_maxPosteriorGuess_le`: the estimator errs least among all
   deterministic estimators.
 * `Cslib.Probability.PMF.errorProb_maxPosteriorGuess_le_one_sub_rpow`: its error probability is at
@@ -61,17 +62,27 @@ theorem conditionalSnd_le_conditionalSnd_maxPosteriorGuess [Fintype α] [Nonempt
   (Finset.univ.exists_max_image (conditionalSnd joint y) Finset.univ_nonempty).choose_spec.2 x
     (Finset.mem_univ x)
 
+/-- Of two deterministic estimators, the one whose guesses have the larger joint probability with
+each observation errs with the smaller probability. -/
+theorem errorProb_le_of_apply_le [Finite β] (joint : PMF (β × α)) (d g : β → α)
+    (h : ∀ y, joint (y, g y) ≤ joint (y, d y)) :
+    (joint.toOuterMeasure {z | d z.1 ≠ z.2}).toReal ≤
+      (joint.toOuterMeasure {z | g z.1 ≠ z.2}).toReal := by
+  let := Fintype.ofFinite β
+  rw [errorProb_eq, errorProb_eq]
+  refine sub_le_sub_left (Finset.sum_le_sum fun y _ => ?_) 1
+  rw [← ENNReal.toReal_mul, ← ENNReal.toReal_mul, marginal_mul_conditionalSnd,
+    marginal_mul_conditionalSnd]
+  exact ENNReal.toReal_mono (PMF.apply_ne_top _ _) (h y)
+
 /-- The maximum a posteriori estimator errs least among all deterministic estimators. -/
 theorem errorProb_maxPosteriorGuess_le [Finite β] [Fintype α] [Nonempty α] (joint : PMF (β × α))
     (g : β → α) :
     (joint.toOuterMeasure {z | maxPosteriorGuess joint z.1 ≠ z.2}).toReal ≤
-      (joint.toOuterMeasure {z | g z.1 ≠ z.2}).toReal := by
-  let := Fintype.ofFinite β
-  rw [errorProb_eq, errorProb_eq]
-  refine sub_le_sub_left (Finset.sum_le_sum fun y _ => mul_le_mul_of_nonneg_left ?_
-    ENNReal.toReal_nonneg) 1
-  exact ENNReal.toReal_mono (PMF.apply_ne_top _ _)
-    (conditionalSnd_le_conditionalSnd_maxPosteriorGuess joint y (g y))
+      (joint.toOuterMeasure {z | g z.1 ≠ z.2}).toReal :=
+  errorProb_le_of_apply_le joint _ g fun y => by
+    rw [← marginal_mul_conditionalSnd joint, ← marginal_mul_conditionalSnd joint]
+    exact mul_le_mul_right (conditionalSnd_le_conditionalSnd_maxPosteriorGuess joint y (g y)) _
 
 /-- A most likely value of a law has probability at least `2^(-H)`. -/
 private theorem rpow_neg_entropy_le_conditionalSnd_maxPosteriorGuess [Fintype α] [Nonempty α]
