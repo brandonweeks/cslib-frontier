@@ -85,7 +85,7 @@ theorem sub_le_finrank_subfieldSubcode [Fintype ι] [FiniteDimensional F E]
 
 /-- The expansion of a matrix over `E` into a matrix over `F`: each entry is replaced by the
 column of its coordinates in the basis `b`, so that row `i` becomes the rows `(i, l)`. -/
-@[expose] noncomputable def expandMatrix {κ m : Type*} (b : Module.Basis m F E)
+noncomputable def expandMatrix {κ m : Type*} (b : Module.Basis m F E)
     (H : Matrix κ ι E) : Matrix (κ × m) ι F :=
   Matrix.of fun p j => b.repr (H p.1 j) p.2
 

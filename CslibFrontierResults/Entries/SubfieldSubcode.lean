@@ -25,12 +25,19 @@ register_result "subfield-subcode-parameters" where
     Cslib.Code.sub_le_finrank_subfieldSubcode]
   corollaries := [Cslib.Code.parityCheckCode_expandMatrix]
   review := .agentReviewed
-  reviewNote := "REVIEW_NOTE_A"
-  scope := "For a finite extension E / F of degree m and a linear code C over E of length N and \
+  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-116, non-author, \
+    separate context; not human review) at 6fa651b38f, against Roth 2006 (DOI \
+    10.1017/CBO9780511808968): pp. 174–175 (Problem 5.27, part 1), 157–158 (§5.5, \
+    (5.8)–(5.9), H_alt). Deviations: any field extension (finite degree only for the \
+    dimension bound), distance inequality in ℕ∞ without k > 0, (5.9) for any matrix. \
+    Statements unchanged since; later commits only edit docstrings and attributes. \
+    https://github.com/cslib-community/cslib-frontier/pull/22386#issuecomment-8063427494"
+  scope := "For a field extension E / F of degree m and a linear code C over E of length N and \
     dimension K, the subfield subcode C ∩ F^N has minimum distance at least that of C \
-    and dimension at least N − m(N − K). Roth states this over GF(q) ⊆ GF(q^m) and gives \
-    the distance bound when k > 0; here any finite extension, and the distance \
-    inequality also holds (as ⊤) for the zero code. The accompanying theorem is (5.9): \
-    expanding each entry of a parity-check matrix in a basis of E / F gives a \
-    parity-check matrix of the subfield subcode. Roth states it for a parity-check \
-    matrix of a GRS code; the Lean statement is for any matrix."
+    and, when m is finite, dimension at least N − m(N − K). Roth states this over GF(q) \
+    ⊆ GF(q^m) and gives the distance bound when k > 0; here the distance inequality \
+    needs no finiteness and also holds when the subfield subcode is zero (its distance \
+    is ⊤). The accompanying theorem is (5.9): expanding each entry of a parity-check \
+    matrix in a basis of E / F gives a parity-check matrix of the subfield subcode. Roth \
+    states it for a parity-check matrix of a GRS code; the Lean statement is for any \
+    matrix."
