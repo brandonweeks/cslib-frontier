@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.Coding.Concatenation
-public import CslibFrontier.Probability.Coding.RandomCoding
+import CslibFrontier.Probability.Coding.RandomCoding
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
 import CslibFrontier.Probability.Product.Estimator
@@ -34,11 +34,11 @@ maximizing over `ρ` and `P` gives his `4 q ^ (-n E_S(R))`.
 
 ## Main results
 
-* `Cslib.Code.exists_lt_card_filter_mul_le_sum`: expurgation. For a random encoder on `2m` messages,
-  some instance has more than `m` messages of cost at most `1 / m` times the expected total cost.
 * `Cslib.Code.sum_pi_toOuterMeasure_exists_le_le_gallager`: Gallager's bound for the event that
   another message is at least as likely.
 * `Cslib.Code.sum_sum_pi_mul_rpow_rpow`: Gallager's function of a memoryless channel factors.
+* `Cslib.Code.exists_injective_toOuterMeasure_exists_le_le_four_mul_gallager`: the same bound for
+  the event that another codeword is at least as likely.
 * `Cslib.Code.exists_injective_toOuterMeasure_le_four_mul_gallager`: Gallager's coding theorem,
   [Roth2006], Theorem 4.22, for any finite channel.
 * `Cslib.Code.exists_injective_memorylessError_le_four_mul_gallager`: the same for `n` uses of a
@@ -60,7 +60,7 @@ open Finset Real
 expected total cost `A = ∑_ε prob ε ∑_u f ε u`. Some encoder has more than `m` messages of cost at
 most `A / m`, stated as `f ε u · m ≤ A`, that is, at most twice the average cost per message.
 Otherwise every encoder would have total cost above `A`. -/
-theorem exists_lt_card_filter_mul_le_sum {E U : Type*} [Fintype E] [Fintype U]
+private theorem exists_lt_card_filter_mul_le_sum {E U : Type*} [Fintype E] [Fintype U]
     (prob : E → ℝ) (hprob0 : ∀ ε, 0 ≤ prob ε) (hprob1 : ∑ ε, prob ε = 1) (f : E → U → ℝ)
     (hf0 : ∀ ε u, 0 ≤ f ε u) {m : ℕ} (hm : 0 < m) (hU : Fintype.card U = 2 * m) :
     ∃ ε, m < #{u | f ε u * m ≤ ∑ ε', prob ε' * ∑ u', f ε' u'} := by
@@ -222,34 +222,24 @@ private theorem exists_injective_of_subset {X Y : Type*} {N M : ℕ} (W : X → 
     obtain ⟨v, hv, hle⟩ := hy
     exact ⟨(φ v : Fin N), fun h => hv (φ.injective (Subtype.ext h)), hle⟩
 
-/-- **Gallager's coding theorem** [Roth2006], Theorem 4.22 (p. 144). Let `W` be a channel from a
-finite input set `X` to a finite output set `Y`, `P` a distribution on `X`, `ρ ∈ [0, 1]` and
-`M ≤ |X|`. Some injective code `e` of `M` codewords has, for every maximum-likelihood decoder `D`
-(any tie-breaking) and every message `u`, error probability at most
-`4 (M - 1) ^ ρ ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)`.
-
-Roth states it for `n` uses of a memoryless channel at rate `R`
-(`Cslib.Code.exists_injective_memorylessError_le_four_mul_gallager`). His bound
-`4 q ^ (-n E_S(R))` is this one at the maximizing `ρ` and `P`, using `M - 1 < q ^ (nR)`. -/
-theorem exists_injective_toOuterMeasure_le_four_mul_gallager {X Y : Type*} [Fintype X]
+/-- **Gallager's coding theorem, competitor form.** Let `W` be a channel from a finite input set `X`
+to a finite output set `Y`, `P` a distribution on `X`, `ρ ∈ [0, 1]` and `M ≤ |X|`. Some injective
+code `e` of `M` codewords has, for every message `u`, probability at most
+`4 (M - 1) ^ ρ ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)` that another codeword is at least
+as likely as `e u` given the output. This event contains the error event of every
+maximum-likelihood decoder (`Cslib.Code.exists_injective_toOuterMeasure_le_four_mul_gallager`).
+The proof is Roth's for [Roth2006], Theorem 4.22 (p. 144). -/
+theorem exists_injective_toOuterMeasure_exists_le_le_four_mul_gallager {X Y : Type*} [Fintype X]
     [Fintype Y] (W : X → PMF Y) (P : PMF X) {M : ℕ} (hM : M ≤ Fintype.card X) {ρ : ℝ}
     (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
-    ∃ e : Fin M → X, Function.Injective e ∧ ∀ D : Y → Fin M,
-      (∀ y v, W (e v) y ≤ W (e (D y)) y) → ∀ u, ((W (e u)).toOuterMeasure {y | D y ≠ u}).toReal ≤
+    ∃ e : Fin M → X, Function.Injective e ∧ ∀ u,
+      ((W (e u)).toOuterMeasure {y | ∃ v ≠ u, W (e u) y ≤ W (e v) y}).toReal ≤
         4 * ((M : ℝ) - 1) ^ ρ *
           ∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))) ^ (1 + ρ) := by
   classical
   set G := ∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))) ^ (1 + ρ)
   have hG : 0 ≤ G := sum_nonneg fun y _ => rpow_nonneg (sum_nonneg fun x _ =>
     mul_nonneg ENNReal.toReal_nonneg (rpow_nonneg ENNReal.toReal_nonneg _)) _
-  -- A decoding error needs a competing codeword at least as likely.
-  suffices h : ∃ e : Fin M → X, Function.Injective e ∧ ∀ u,
-      ((W (e u)).toOuterMeasure {y | ∃ v ≠ u, W (e u) y ≤ W (e v) y}).toReal ≤
-        4 * ((M : ℝ) - 1) ^ ρ * G by
-    obtain ⟨e, he, hb⟩ := h
-    refine ⟨e, he, fun D hD u => le_trans ?_ (hb u)⟩
-    exact ENNReal.toReal_mono (Cslib.Probability.PMF.toOuterMeasure_ne_top _ _)
-      (MeasureTheory.measure_mono fun y hy => ⟨D y, hy, hD y u⟩)
   set emb : Fin M ↪ X := (Fin.castLEEmb hM).trans (Fintype.equivFin X).symm.toEmbedding
   -- With bound at least `1`, or at most one message, any injective code works.
   by_cases htriv : M ≤ 1 ∨ 1 ≤ 4 * ((M : ℝ) - 1) ^ ρ * G
@@ -283,6 +273,28 @@ theorem exists_injective_toOuterMeasure_le_four_mul_gallager {X Y : Type*} [Fint
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
     nlinarith
   exact exists_injective_of_subset W ε0 hU0c (by linarith) hfB
+
+/-- **Gallager's coding theorem** [Roth2006], Theorem 4.22 (p. 144). Let `W` be a channel from a
+finite input set `X` to a finite output set `Y`, `P` a distribution on `X`, `ρ ∈ [0, 1]` and
+`M ≤ |X|`. Some injective code `e` of `M` codewords has, for every maximum-likelihood decoder `D`
+(any tie-breaking) and every message `u`, error probability at most
+`4 (M - 1) ^ ρ ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)`.
+
+Roth states it for `n` uses of a memoryless channel at rate `R`
+(`Cslib.Code.exists_injective_memorylessError_le_four_mul_gallager`). His bound
+`4 q ^ (-n E_S(R))` is this one at the maximizing `ρ` and `P`, using `M - 1 < q ^ (nR)`. -/
+theorem exists_injective_toOuterMeasure_le_four_mul_gallager {X Y : Type*} [Fintype X]
+    [Fintype Y] (W : X → PMF Y) (P : PMF X) {M : ℕ} (hM : M ≤ Fintype.card X) {ρ : ℝ}
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
+    ∃ e : Fin M → X, Function.Injective e ∧ ∀ D : Y → Fin M,
+      (∀ y v, W (e v) y ≤ W (e (D y)) y) → ∀ u, ((W (e u)).toOuterMeasure {y | D y ≠ u}).toReal ≤
+        4 * ((M : ℝ) - 1) ^ ρ *
+          ∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))) ^ (1 + ρ) := by
+  obtain ⟨e, he, hb⟩ :=
+    exists_injective_toOuterMeasure_exists_le_le_four_mul_gallager W P hM hρ0 hρ1
+  refine ⟨e, he, fun D hD u => le_trans ?_ (hb u)⟩
+  exact ENNReal.toReal_mono (Cslib.Probability.PMF.toOuterMeasure_ne_top _ _)
+    (MeasureTheory.measure_mono fun y hy => ⟨D y, hy, hD y u⟩)
 
 /-- **Gallager's coding theorem for a memoryless channel** [Roth2006], Theorem 4.22 (p. 144).
 For `n` uses of a channel `W : F → PMF Φ`, an input law `P` on `F`, `ρ ∈ [0, 1]` and
