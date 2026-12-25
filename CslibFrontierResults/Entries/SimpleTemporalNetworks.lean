@@ -393,8 +393,13 @@ register_result "minimal-temporal-decoupling" where
   corollaries := [
     Cslib.Algorithms.TemporalNetworks.IsDecoupling.exists_isMinimalDecoupling
   ]
-  review := .recorded
-  reviewNote := "No source check has been recorded yet."
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-24, at commit 697231d972c428d21995b0e88af4782fee01f05c, \
+    recorded on #22209 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22209#issuecomment-8051503722). \
+    It read Section 5.2.6 of the thesis and the cited parts of the article, traced Iterative \
+    Weakening on the example, and did not run a full build."
   scope := "Any number of agents and finitely many time-points, with times in a linearly ordered \
     commutative group, nontrivial for the characterization. A decoupling is minimal if every \
     decoupling that allows all its schedules allows no others, as in the thesis. The algorithms \
