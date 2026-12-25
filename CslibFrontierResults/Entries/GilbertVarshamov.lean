@@ -49,7 +49,8 @@ register_result "linear-gilbert-varshamov-parity-check" where
   review := .agentReviewed
   reviewNote := "Independent source check by fable-reviewer-104 (Claude Fable 5.2 agent, \
     separate context) on 2026-12-24 (0 human reviews): Theorem 4.4 and its proof on printed \
-    pp. 97–98, V_q on p. 95, linear [n, k] codes on pp. 26–27."
+    pp. 97–98, V_q on p. 95, linear [n, k] codes on pp. 26–27. \
+    https://github.com/cslib-community/cslib-frontier/pull/22326#issuecomment-8059026153"
   scope := "Over any finite field, for k ≤ n: if V_q(n−1, d−2) < q^(n−k) then a linear \
     code of dimension exactly k has minimum distance at least d. Roth asks for an [n, k] \
     code with minimum distance at least d. Roth takes n, k, d positive; k ≤ n is implicit \
@@ -66,7 +67,8 @@ register_result "linear-codes-near-gilbert-varshamov" where
   reviewNote := "Independent source check by fable-reviewer-104 (Claude Fable 5.2 agent, \
     separate context) on 2026-12-24 (0 human reviews): Theorem 4.5 and its proof on printed \
     p. 98, the remark on p. 99, Problem 2.2 on p. 36, V_q on p. 95, generator matrices on \
-    pp. 26–27."
+    pp. 26–27. \
+    https://github.com/cslib-community/cslib-frontier/pull/22326#issuecomment-8059026503"
   scope := "Over any finite field and for all n, k, d: the number of linear [n, k] codes of \
     minimum distance below d, times (q−1)·qⁿ, is at most (q^k−1)·V_q(n, d−1) times the number \
     of linear [n, k] codes. This is Roth's fraction ρ with denominators cleared. Roth takes n, \
