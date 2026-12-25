@@ -353,7 +353,6 @@ theorem propagate_weight (hD : IsPartiallyPathConsistent Γ D) (hd : IsShortestD
     (hs : vis <:+ T ++ [b, a]) (i j : V) :
     (propagate Γ D a b c vis).weight i j =
       if Γ.Adj i j ∧ i ∈ vis ∧ j ∈ vis then min (D i j) (d i a + c + d b j) else D i j :=
-  have := Finite.of_finite_univ ((T ++ [b, a]).finite_toSet.subset fun v _ => hmem v)
   (invariant_propagate hD hd (fun _ _ => hD.eq_of_adj (hT.isChordal hmem) hd) hc hT hmem vis
     hs).weight_eq i j
 
@@ -362,7 +361,6 @@ theorem tighten_eq_some {vs : List V} (hΓ : IsChordal Γ) (hD : IsPartiallyPath
     (hd : IsShortestDistanceMatrix D d) (hc : 0 ≤ c + D b a) (hab : Γ.Adj a b)
     (hvs : ∀ v, v ∈ vs) : tighten Γ vs D a b c = some fun i j =>
       if Γ.Adj i j then min (D i j) (d i a + c + d b j) else D i j := by
-  have := Finite.of_finite_univ (vs.finite_toSet.subset fun v _ => hvs v)
   have hdD {i j : V} : Γ.Adj i j → d i j = D i j := hD.eq_of_adj hΓ hd
   rw [tighten, ite_eq_right hc.not_gt]
   split_ifs with hlt
