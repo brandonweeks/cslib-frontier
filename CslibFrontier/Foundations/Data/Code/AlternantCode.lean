@@ -54,7 +54,9 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 variable (F) in
 /-- The *alternant code* with code locators `α`, column multipliers `v` and designed minimum
 distance `D`: the subfield subcode `C_GRS ∩ F ^ ι` of the GRS code over `E` with Roth's canonical
-parity-check matrix (5.1) of `D - 1` rows. -/
+parity-check matrix (5.1) of `D - 1` rows. The definition imposes no condition on
+`α` or `v`; the theorems that need distinct locators or nonzero multipliers assume them. For
+`D = 0` and `D = 1` the matrix has no rows, so the code is the whole space. -/
 @[expose] noncomputable def alternantCode {ι : Type*} [Fintype ι] (α v : ι → E) (D : ℕ) :
     Submodule F (ι → F) :=
   subfieldSubcode F (parityCheckCode (grsParityCheck α v (D - 1)))
@@ -116,7 +118,7 @@ theorem le_minDist_alternantCode [DecidableEq F] {N D : ℕ} {α v : Fin N → E
     exact (algebraMap F E).injective ((congrFun hx i).trans (congrFun hy i).symm)
 
 /-- The BCH code with roots `α ^ b, …, α ^ (b + δ - 2)` over `E` itself is Roth's conventional
-Reed–Solomon code: the GRS code with locators `α ^ i` and parity-check multipliers `α ^ (b i)`. -/
+Reed–Solomon code: the GRS code with locators `α ^ i` and parity-check multipliers `α ^ (b * i)`. -/
 theorem bchCode_eq_parityCheckCode_grsParityCheck (n : ℕ) (α : E) (b δ : ℕ) :
     bchCode E n α b δ = parityCheckCode
       (grsParityCheck (fun i : Fin n => α ^ i.val) (fun i => (α ^ i.val) ^ b) (δ - 1)) := by
