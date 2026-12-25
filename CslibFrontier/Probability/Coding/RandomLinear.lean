@@ -34,7 +34,7 @@ the average over matrices.
 ## Main results
 
 * `Cslib.Code.exists_linear_nearest_error_le`: one linear encoder with a common error bound.
-* `Cslib.Code.sum_linearCodes_pure_div_le`: a light error word misleads few linear codes,
+* `Cslib.Code.card_filter_linearCodes_div_le`: a light error word misleads few linear codes,
   [Roth2006], Lemma 4.15.
 * `Cslib.Code.sum_linearCodes_toOuterMeasure_div_le`: the average decoding error of linear
   codes on a Hamming ball, [Roth2006], Lemma 4.16.
@@ -192,7 +192,7 @@ linear code `C`, with any tie-breaking, can fail on an error `e` only if some no
 
 Roth bounds the probability conditioned on `wt e ≤ t` by `q ^ (k - n) V_q(n, t)`; dividing by
 `μ (wt ≤ t)` gives his statement. Taking `μ = PMF.pure e` gives Lemma 4.15
-(`sum_linearCodes_pure_div_le`). -/
+(`card_filter_linearCodes_div_le`). -/
 theorem sum_linearCodes_toOuterMeasure_div_le (μ : PMF (Fin n → F)) (k t : ℕ) :
     (∑ C ∈ linearCodes F n k, (μ.toOuterMeasure {e | hammingNorm e ≤ t ∧
         ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal) /
@@ -258,20 +258,20 @@ theorem sum_linearCodes_toOuterMeasure_div_le (μ : PMF (Fin n → F)) (k t : �
     _ ≤ (q : ℝ) ^ (k * n) * K * s * #(linearCodes F n k) := by gcongr
     _ = s * K * #(linearCodes F n k) * (q : ℝ) ^ (k * n) := by ring
 
+open Classical in
 /-- **A light error word misleads few linear codes** [Roth2006], Lemma 4.15 (p. 115). For an error
-word `e` of weight at most `t`, the fraction of linear `[n, k]` codes for which some nonzero
-codeword is at least as close to `e` as zero is at most `(q ^ k - 1) V_q(n, t) / q ^ n`, which is
-below Roth's `q ^ (k - n) V_q(n, t)`. It is the case `μ = PMF.pure e` of
-`sum_linearCodes_toOuterMeasure_div_le`. -/
-theorem sum_linearCodes_pure_div_le {k t : ℕ} (e : Fin n → F) (he : hammingNorm e ≤ t) :
-    (∑ C ∈ linearCodes F n k, ((PMF.pure e).toOuterMeasure {e | hammingNorm e ≤ t ∧
-        ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal) /
+word `e` of weight at most `t`, the fraction of linear `[n, k]` codes containing a nonzero codeword
+`u` at least as close to `e` as zero (`wt (e - u) ≤ wt e`) is at most
+`(q ^ k - 1) V_q(n, t) / q ^ n`, which is below Roth's `q ^ (k - n) V_q(n, t)`. A nearest-codeword
+decoder for any other code decodes `c + e` correctly for every codeword `c`. -/
+theorem card_filter_linearCodes_div_le {k t : ℕ} (e : Fin n → F) (he : hammingNorm e ≤ t) :
+    (#{C ∈ linearCodes F n k | ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e} : ℝ) /
         #(linearCodes F n k) ≤
       ((Fintype.card F : ℝ) ^ k - 1) * #{z : Fin n → F | hammingNorm z ≤ t} /
         (Fintype.card F : ℝ) ^ n := by
+  classical
   have h := sum_linearCodes_toOuterMeasure_div_le (PMF.pure e) k t
-  rw [PMF.toOuterMeasure_pure_apply] at h
-  simp only [Set.mem_ofPred_eq, he, ite_true, ENNReal.toReal_one, one_mul] at h
-  exact h
+  simp only [PMF.toOuterMeasure_pure_apply] at h
+  simpa [he, Finset.sum_ite, apply_ite ENNReal.toReal] using h
 
 end Cslib.Code

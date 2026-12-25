@@ -11,8 +11,8 @@ public import CslibFrontier.Foundations.Data.Code.NearestDecoding
 public import CslibFrontier.Probability.Coding.Concatenation
 public import CslibFrontier.Probability.Coding.ConcatenationExponent
 public import CslibFrontier.Probability.BinaryKL
-public import Mathlib.Algebra.Module.LinearMap.Defs
 public import CslibFrontier.Foundations.Data.Code.LinearCodeEnsemble
+public import Mathlib.Algebra.Module.LinearMap.Defs
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Probability.Coding.RandomLinear
@@ -45,9 +45,9 @@ so its tails obey the large-deviations bounds of Lemma 4.13.
 * `Cslib.Code.exists_linear_qarySymmetric_error_le` supplies a common linear encoder.
 * `Cslib.Code.memorylessError_qarySymmetric_le`: decoding error of a linear code is bounded by a
   noise event that depends only on the code.
-* `Cslib.Code.sum_linearCodes_toOuterMeasure_div_lt`: the Shannon coding theorem averaged over
+* `Cslib.Code.sum_linearCodes_qaryNoise_div_lt`: the Shannon coding theorem averaged over
   linear codes, [Roth2006], Theorem 4.17.
-* `Cslib.Code.card_filter_linearCodes_lt`: most linear codes are good, [Roth2006],
+* `Cslib.Code.card_filter_linearCodes_qaryNoise_lt`: most linear codes are good, [Roth2006],
   Corollary 4.18.
 
 ## References
@@ -387,16 +387,8 @@ theorem memorylessError_qarySymmetric_le (hp : p ∈ Set.Icc 0 1) (C : Submodule
   convert h using 2
   abel
 
-/-- **The Shannon coding theorem for the q-ary symmetric channel, averaged over linear codes**
-[Roth2006], Theorem 4.17 (p. 117). Let `0 < p < 1 - 1 / q` and `0 ≤ r < 1 - H_q(p)`, with
-`H_q = Real.qaryEntropy q / log q`, and let `k ≤ r n`. Averaged over all linear `[n, k]` codes
-`C`, the probability of noise that can mislead a nearest-codeword decoder
-(`memorylessError_qarySymmetric_le`) is below `q ^ (-n E_q(p, r))`, where
-`E_q = qaryInnerExponent`.
-
-Roth's bound is `2 q ^ (-n E_q(p, r))` for codes of dimension exactly `n r`. Comparing both
-error parts against one tilted distribution removes the factor 2. -/
-theorem sum_linearCodes_toOuterMeasure_div_lt (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p)
+/-- Theorem 4.17 for positive crossover and rate. -/
+private theorem sum_linearCodes_qaryNoise_div_lt_of_pos (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p)
     (hp' : p < 1 - 1 / (Fintype.card F : ℝ)) (hr0 : 0 ≤ r)
     (hr : r < 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F))
     (hk : (k : ℝ) ≤ r * n) :
@@ -452,14 +444,61 @@ theorem sum_linearCodes_toOuterMeasure_div_lt (hp : p ∈ Set.Icc 0 1) (hp0 : 0 
     _ = _ := by rw [hsum_eq]; ring
     _ ≤ _ := hb
 
+/-- **The Shannon coding theorem for the q-ary symmetric channel, averaged over linear codes**
+[Roth2006], Theorem 4.17 (p. 117). Let `p < 1 - 1 / q` and `r < 1 - H_q(p)`, with
+`H_q = Real.qaryEntropy q / log q`, and let `k ≤ r n`. Averaged over all linear `[n, k]` codes
+`C`, the probability of noise that can mislead a nearest-codeword decoder
+(`memorylessError_qarySymmetric_le`) is below `q ^ (-n E_q(p, r))`, where
+`E_q = qaryInnerExponent`.
+
+Roth's bound is `2 q ^ (-n E_q(p, r))` for codes of dimension exactly `n r` and `0 < p`. Comparing
+both error parts against one tilted distribution removes the factor 2. At `p = 0` the noise is
+zero, the left side is `0`, and `qaryInnerExponent` takes the value `1 - r`. -/
+theorem sum_linearCodes_qaryNoise_div_lt (hp : p ∈ Set.Icc 0 1)
+    (hp' : p < 1 - 1 / (Fintype.card F : ℝ))
+    (hr : r < 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F))
+    (hk : (k : ℝ) ≤ r * n) :
+    (∑ C ∈ linearCodes F n k, ((PMF.pi fun _ : Fin n => qaryNoise (F := F) hp).toOuterMeasure
+        {e | ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal) /
+        #(linearCodes F n k) <
+      (Fintype.card F : ℝ) ^ (-(n : ℝ) * qaryInnerExponent (Fintype.card F) p r) := by
+  have hpos := Real.rpow_pos_of_pos (by exact_mod_cast Fintype.card_pos : (0 : ℝ) <
+    Fintype.card F) (-(n : ℝ) * qaryInnerExponent (Fintype.card F) p r)
+  -- Noise concentrated at zero never misleads the decoder.
+  have hzero (h0 : ∀ e : Fin n → F, e ≠ 0 →
+      ((PMF.pi fun _ : Fin n => qaryNoise (F := F) hp) e).toReal = 0) :
+      (∑ C ∈ linearCodes F n k, ((PMF.pi fun _ : Fin n => qaryNoise (F := F) hp).toOuterMeasure
+        {e | ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal) /
+        #(linearCodes F n k) = 0 := by
+    rw [sum_eq_zero, zero_div]
+    intro C _
+    rw [PMF.toOuterMeasure_apply_toReal]
+    refine sum_eq_zero fun e _ => ?_
+    split_ifs with he
+    · refine h0 e ?_
+      rintro rfl
+      obtain ⟨u, -, hu, h⟩ := he
+      exact hu (by simpa using h)
+    · rfl
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [hzero fun e he => absurd (Subsingleton.elim _ _) he]
+    exact hpos
+  have hr0 : 0 ≤ r := nonneg_of_mul_nonneg_left ((Nat.cast_nonneg k).trans hk)
+    (by exact_mod_cast hn)
+  rcases hp.1.eq_or_lt with he | hp0
+  · subst he
+    rw [hzero fun e he => by rw [qaryNoise_mass]; simp [show hammingNorm e ≠ 0 by simpa using he]]
+    exact hpos
+  exact sum_linearCodes_qaryNoise_div_lt_of_pos hp hp0 hp' hr0 hr hk
+
 open Classical in
 /-- **Most linear codes attain the coding theorem** [Roth2006], Corollary 4.18 (p. 118). Under
-the hypotheses of `sum_linearCodes_toOuterMeasure_div_lt`, for every `ρ > 0`, fewer than a
+the hypotheses of `sum_linearCodes_qaryNoise_div_lt`, for every `ρ > 0`, fewer than a
 fraction `ρ` of the linear `[n, k]` codes have misleading-noise probability at least
 `q ^ (-n E_q(p, r)) / ρ`. Roth states it for `ρ ∈ (0, 1]` with the bound
 `2 q ^ (-n E_q(p, r)) / ρ`. -/
-theorem card_filter_linearCodes_lt (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p)
-    (hp' : p < 1 - 1 / (Fintype.card F : ℝ)) (hr0 : 0 ≤ r)
+theorem card_filter_linearCodes_qaryNoise_lt (hp : p ∈ Set.Icc 0 1)
+    (hp' : p < 1 - 1 / (Fintype.card F : ℝ))
     (hr : r < 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F))
     (hk : (k : ℝ) ≤ r * n) {ρ : ℝ} (hρ : 0 < ρ) :
     (#((linearCodes F n k).filter fun C =>
@@ -479,11 +518,14 @@ theorem card_filter_linearCodes_lt (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p)
   have hH : 0 ≤ qaryEntropy q p / log q :=
     div_nonneg (qaryEntropy_nonneg hp.1 hp.2) (log_pos hq1).le
   have hkn : k ≤ n := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · have : (k : ℝ) ≤ 0 := by simpa using hk
+      exact_mod_cast this
     have : (k : ℝ) ≤ n := hk.trans (mul_le_of_le_one_left (Nat.cast_nonneg n) (by linarith))
     exact_mod_cast this
   have hN : (0 : ℝ) < #(linearCodes F n k) := by
     exact_mod_cast (linearCodes_nonempty hkn).card_pos
-  have havg := sum_linearCodes_toOuterMeasure_div_lt hp hp0 hp' hr0 hr hk
+  have havg := sum_linearCodes_qaryNoise_div_lt hp hp' hr hk
   rw [div_lt_iff₀ hN] at havg
   have hbad : (#((linearCodes F n k).filter fun C => a / ρ ≤ P C) : ℝ) * (a / ρ) ≤
       ∑ C ∈ linearCodes F n k, P C := by
