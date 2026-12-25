@@ -32,8 +32,8 @@ These networks need not be dispatchable. The smallest dispatchable networks are 
 `CslibFrontier.Algorithms.TemporalNetworks.MinimalDispatchability`.
 
 There are finitely many time-points, and times lie in a nontrivial linearly ordered commutative
-group. A constraint `D i j` says `s j ≤ s i + D i j`. In [Sou2017] the inequality is `x i - x j ≤ c
-i j`, which is the same for `s = -x`.
+group. A constraint `D i j` says `s j ≤ s i + D i j`. In [Sou2017] the inequality is
+`x i - x j ≤ c i j`, which is the same for `s = -x`.
 
 ## References
 

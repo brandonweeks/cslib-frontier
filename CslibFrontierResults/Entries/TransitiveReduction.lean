@@ -31,14 +31,13 @@ register_result "weighted-transitive-reduction" where
     Cslib.Algorithms.TemporalNetworks.isLeast_ncard_of_isFeasiblePotential_iff,
     Cslib.Algorithms.TemporalNetworks.isFeasiblePotential_iff_and_ncard_le_iff
   ]
-  review := .recorded
+  review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-24, at commit 3758b1ae66e5d367015210d156faf510b3c82f4f, \
-    recorded on #21947 \
-    (https://github.com/cslib-community/cslib-frontier/pull/21947#issuecomment-8034097979). \
-    For Sou's paper the arXiv version was checked, not the journal version. \
-    The descriptions of all smallest graphs were added later, and no source check of them \
-    has been recorded yet."
+    Claude (Opus 5.6), 2026-12-24, at commit 6849e0cc656dca69ea136dea4aea2647a647a96e, \
+    recorded on #22214 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22214#issuecomment-8052044845). \
+    It covers all theorems listed here. For Sou's paper the arXiv version was checked, not \
+    the journal version."
   scope := "A finite weighted graph is a matrix over WithTop G, for a linearly ordered \
     cancellative commutative monoid G, without parallel arcs. New arcs can be used. Without closed \
     walks of weight 0 between different points, one graph with the given shortest \
@@ -54,6 +53,7 @@ register_result "weighted-transitive-reduction" where
     also keeps the loops of an acyclic graph, and in general each loop at a point that \
     is alone in its class; its numbers are larger by the number of these loops. The \
     corollaries on feasible potentials are about the schedules of temporal networks, for \
-    a graph that has one and a nontrivial ordered group G. The last of them is Theorem 4 of \
-    Sou in its own terms, where two systems are equivalent if they have the same solutions. \
+    a graph that has one and a nontrivial ordered group G. The last of them corresponds to \
+    Theorem 4 of Sou with its notion of equivalence: two systems are equivalent if they have \
+    the same solutions. \
     Running times are not covered."
