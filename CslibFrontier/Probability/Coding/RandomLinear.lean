@@ -9,8 +9,8 @@ module
 
 public import CslibFrontier.Foundations.Data.Code.NearestDecoding
 public import CslibFrontier.Probability.PMF
-public import Mathlib.Algebra.Module.LinearMap.Defs
 public import CslibFrontier.Foundations.Data.Code.LinearCodeEnsemble
+public import Mathlib.Algebra.Module.LinearMap.Defs
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
@@ -192,7 +192,7 @@ linear code `C`, with any tie-breaking, can fail on an error `e` only if some no
 
 Roth bounds the probability conditioned on `wt e ≤ t` by `q ^ (k - n) V_q(n, t)`; dividing by
 `μ (wt ≤ t)` gives his statement. Taking `μ = PMF.pure e` gives Lemma 4.15
-(`card_filter_linearCodes_div_le`). -/
+(`card_filter_linearCodes_div_le`). For `k > n` there are no codes and the average reads as `0`. -/
 theorem sum_linearCodes_toOuterMeasure_div_le (μ : PMF (Fin n → F)) (k t : ℕ) :
     (∑ C ∈ linearCodes F n k, (μ.toOuterMeasure {e | hammingNorm e ≤ t ∧
         ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal) /

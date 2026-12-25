@@ -19,12 +19,22 @@ register_result "linear-code-average-error-ball" where
   title := "Average decoding error of linear codes on a Hamming ball"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Lemma 4.16", locator := "Ch. 4, §4.7, pp. 116–117" }
+    { paper := Roth2006, theorem := "Lemmas 4.15 and 4.16",
+      locator := "Ch. 4, §4.7, pp. 115–117" }
   ]
   theorems := [Cslib.Code.sum_linearCodes_toOuterMeasure_div_le]
   corollaries := [Cslib.Code.card_filter_linearCodes_div_le]
   review := .agentReviewed
-  reviewNote := "REVIEW_NOTE_A"
+  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-125, non-author, separate \
+    context; not human review) at 54fe27bedf, against Roth 2006 (DOI \
+    10.1017/CBO9780511808968): pp. 115–117 (Lemmas 4.15 and 4.16 with proofs). \
+    Deviations: joint probability with the factor μ(wt ≤ t) instead of Roth's \
+    conditional probability; constant (q^k − 1) V_q(n, t) / q^n with ≤, which implies \
+    Roth's strict q^(k−n) V_q(n, t); the event (some nonzero codeword u with wt(e − u) ≤ \
+    wt e) contains every nearest-codeword decoding error; Lemma 4.15 is derived from \
+    4.16 at a point mass; the average is 0 by convention when k > n. Later commits leave \
+    the statements unchanged. \
+    https://github.com/cslib-community/cslib-frontier/pull/22425#issuecomment-8065887711"
   scope := "For any noise law μ on Fⁿ, radius t and dimension k, the average over all linear [n, \
     k] codes C of the probability that the error has weight at most t and some nonzero \
     codeword u satisfies wt(e − u) ≤ wt(e) is at most μ(wt ≤ t) · (q^k − 1) V_q(n, t) / \
@@ -44,7 +54,15 @@ register_result "shannon-linear-codes-average" where
     Cslib.Code.card_filter_linearCodes_qaryNoise_lt]
   corollaries := [Cslib.Code.memorylessError_qarySymmetric_le]
   review := .agentReviewed
-  reviewNote := "REVIEW_NOTE_S"
+  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-125, non-author, separate \
+    context; not human review) at 54fe27bedf, against Roth 2006 (DOI \
+    10.1017/CBO9780511808968): pp. 117–118 (Theorem 4.17, Corollary 4.18 and proofs), \
+    with pp. 115–117 for P_err. Deviations: the averaged quantity is a code-only noise \
+    event that bounds P_err(C) for every injective encoder and nearest decoder; no \
+    factor 2; k ≤ rn instead of k = nR; p = 0 admitted, where qaryInnerExponent is 1 − r \
+    and the left side is 0; n = 0 admitted; Corollary 4.18 for every ρ > 0. Later \
+    commits leave the statements unchanged. \
+    https://github.com/cslib-community/cslib-frontier/pull/22425#issuecomment-8065888167"
   scope := "For 0 ≤ p < 1 − 1/q, r < 1 − H_q(p) and k ≤ rn, the average over all linear [n, k] \
     codes of the probability of noise that can mislead a nearest-codeword decoder is \
     below q^(−n E_q(p, r)); Roth's bound is 2 q^(−n E_q(p, r)) for k = nr and p > 0; at \
