@@ -297,8 +297,9 @@ and every message `u`, decoding error at most `4 (M - 1) ^ ρ G ^ n`, where
 `G = ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)`.
 
 With `G = q ^ (-E_S(ρ, P))` and `M - 1 < q ^ (nR)` the bound is below
-`4 q ^ (-n (E_S(ρ, P) - ρ R))`. Maximizing over `ρ` and `P` gives Roth's `4 q ^ (-n E_S(R))`. With
-`M = ⌈q ^ (nR)⌉` and `R < cap(S)` this needs `M ≤ q ^ n`; these steps are not formalized here. -/
+`4 q ^ (-n (E_S(ρ, P) - ρ R))`. Maximizing over `ρ` and `P` gives Roth's `4 q ^ (-n E_S(R))`.
+Applying this with `M = ⌈q ^ (nR)⌉` needs `M ≤ q ^ n`, which holds since `R < cap(S) ≤ 1`. These
+steps are not formalized here. -/
 theorem exists_injective_memorylessError_le_four_mul_gallager {F Φ : Type*} [Fintype F]
     [Fintype Φ] (W : F → PMF Φ) (P : PMF F) (n : ℕ) {M : ℕ} (hM : M ≤ Fintype.card F ^ n)
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
