@@ -240,7 +240,10 @@ register_result "cairo-rizzi-cstn-pspace-complete" where
       theorem := "Theorems 1 and 2",
       locator := "Sections II-IV of the arXiv version, 1608.08545v1: Definitions 5-13; \
         Theorem 1, Section III; Theorem 2, Section IV.C, with Definitions 15-25, Lemmas 7-15 and \
-        Algorithm 1" }
+        Algorithm 1" },
+    { paper := CairoHunsbergerPosenatoRizzi2017,
+      theorem := "Definition 18 and Theorem 19 (background)",
+      locator := "Section 4.1, pp. 10:7-10:9" }
   ]
   theorems := [
     Cslib.Complexity.PointLabeledNetwork.dynamicallyConsistentStrict_pspaceComplete

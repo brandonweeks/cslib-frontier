@@ -44,6 +44,7 @@ is not executed after a horizon `h`, at `h + 1` in the proof. The differences ar
 
 * The source assumes that the network is well defined, and then a time-point comes after the
   observations in its label. Here this is not assumed, and the first kind of constraints says it.
+  The given constraints also get the labels of their time-points, which the source does not need.
 * The source compares every time-point with the horizon. Here the second kind of constraints
   compares pairs of time-points.
 * The source keeps the bounds and real times. Here the new network has integer times, and the
