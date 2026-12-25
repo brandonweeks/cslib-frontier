@@ -145,7 +145,8 @@ theorem qaryNoise_toOuterMeasure_hammingNorm (hp : p ∈ Set.Icc 0 1) (P : ℕ �
 
 /-- **Large-deviation estimate, lower tail** [Roth2006], Lemma 4.13 (i) (p. 112): for
 `0 ≤ θ ≤ p < 1`, q-ary symmetric noise on `n` symbols has weight at most `θ n` with probability
-at most `exp (-n binaryKL θ p)`. With `binaryKL` in nats, this is Roth's `q ^ (-n D_q(θ ‖ p))`. -/
+at most `exp (-n binaryKL θ p)`. With `binaryKL` in nats, this is Roth's `q ^ (-n D_q(θ ‖ p))`.
+The alphabet needs only a distinguished zero symbol; Roth's is an Abelian group (p. 110). -/
 theorem qaryNoise_hammingNorm_le_le_exp (hp : p ∈ Set.Icc 0 1) {θ : ℝ} (hθ : 0 ≤ θ)
     (hθp : θ ≤ p) (hp1 : p < 1) :
     ((PMF.pi (fun _ : ι => qaryNoise (F := F) hp)).toOuterMeasure
@@ -156,7 +157,8 @@ theorem qaryNoise_hammingNorm_le_le_exp (hp : p ∈ Set.Icc 0 1) {θ : ℝ} (hθ
 
 /-- **Large-deviation estimate, upper tail** [Roth2006], Lemma 4.13 (ii) (p. 112): for
 `0 < p ≤ θ ≤ 1`, q-ary symmetric noise on `n` symbols has weight at least `θ n` with probability
-at most `exp (-n binaryKL θ p)`. Roth bounds weight above `θ n`; the event here contains it. -/
+at most `exp (-n binaryKL θ p)`. Roth bounds weight above `θ n`; the event here contains it.
+The alphabet needs only a distinguished zero symbol; Roth's is an Abelian group (p. 110). -/
 theorem qaryNoise_le_hammingNorm_le_exp (hp : p ∈ Set.Icc 0 1) {θ : ℝ} (hp0 : 0 < p)
     (hpθ : p ≤ θ) (hθ1 : θ ≤ 1) :
     ((PMF.pi (fun _ : ι => qaryNoise (F := F) hp)).toOuterMeasure
