@@ -26,7 +26,8 @@ register_result "qary-noise-large-deviations" where
   reviewNote := "Independent source check by fable-reviewer-108 (Claude Fable 5.2 agent, \
     separate context) on 2026-12-24 at fe0b44d9e9 (0 human reviews): Roth §4.6 setup and \
     divergence on printed pp. 110–111, Lemma 4.13 and its proof on pp. 112–113 (part (ii) \
-    checked against the page image). Earlier check by fable-reviewer-107 at a09459f20f."
+    checked against the page image). Earlier check by fable-reviewer-107 at a09459f20f. \
+    https://github.com/cslib-community/cslib-frontier/pull/22343#issuecomment-8060153017"
   scope := "For q-ary symmetric noise of crossover p on n symbols: weight at most θn has \
     probability at most exp(−n D(θ‖p)) for 0 ≤ θ ≤ p < 1, and weight at least θn has \
     probability at most exp(−n D(θ‖p)) for 0 < p ≤ θ ≤ 1, with D the binary divergence in \
@@ -45,7 +46,8 @@ register_result "qary-symmetric-shannon-converse" where
   reviewNote := "Independent source check by fable-reviewer-108 (Claude Fable 5.2 agent, \
     separate context) on 2026-12-24 at fe0b44d9e9 (0 human reviews): H_q, its inverse and \
     Lemma 4.8 on printed pp. 105–106, §4.6 setup on pp. 110–112, Theorem 4.14 and its proof \
-    on pp. 113–114. Earlier check by fable-reviewer-107 at a09459f20f."
+    on pp. 113–114. Earlier check by fable-reviewer-107 at a09459f20f. \
+    https://github.com/cslib-community/cslib-frontier/pull/22343#issuecomment-8060153343"
   scope := "For p ≤ 1 − 1/q and 1 − H_q(p) < R ≤ 1 with θ = H_q⁻¹(1 − R): for every ε > 0 \
     and all large n, every encoder of at least q^(Rn) messages of length n and every decoder \
     misdecode some message with probability at least 1 − exp(−n(D(θ‖p) − ε)), D in nats. \
