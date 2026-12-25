@@ -9,16 +9,18 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Probability.IdentDistrib
-public import Mathlib.Probability.Moments.Basic
+import CslibFrontier.Foundations.Probability.IndepExpSum
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # The Chernoff bound for sums of i.i.d. random variables
 
 For independent real random variables `X₁, …, Xₙ` with a common law `X` and any `z ∈ (0, 1]`,
 `Prob {X₁ + ⋯ + Xₙ ≤ θ n} ≤ (z ^ (-θ) · E[z ^ X])ⁿ` [Roth2006], Proposition 4.20 (p. 139). The
-variables are indexed by a finite set `s` of an arbitrary index type. Roth writes the bound with
-`α_θ = inf_{z ∈ (0, 1]} z ^ (-θ) E[z ^ X]`; since it holds for every `z`, it holds for the
-infimum. The proof is Mathlib's Chernoff bound
+variables are indexed by a finite set `s` of an arbitrary index type; only the family indexed
+by `s` is assumed independent, and no measurability beyond the common law is required. Roth
+writes the bound with `α_θ = inf_{z ∈ (0, 1]} z ^ (-θ) E[z ^ X]`; since it holds for every `z`,
+it holds for the infimum. The proof is Mathlib's Chernoff bound
 `ProbabilityTheory.measure_le_le_exp_mul_mgf` at `t = log z ≤ 0`, with the moment generating
 function of the sum factoring under independence.
 
@@ -40,13 +42,14 @@ open MeasureTheory ProbabilityTheory Real Finset
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- **The Chernoff bound for i.i.d. sums** [Roth2006], Proposition 4.20 (p. 139). Let `X i`,
+/-- **The Chernoff bound for i.i.d. sums** [Roth2006], Proposition 4.20 (p. 139). Let the `X i`,
 `i ∈ s`, be independent with the common law of `Y`, and let `z ^ Y` be integrable for some
-`z ∈ (0, 1]`. Then `Prob {∑_{i ∈ s} X i ≤ θ |s|} ≤ (z ^ (-θ) E[z ^ Y]) ^ |s|`. Roth's `α_θ` is
-the infimum of `z ^ (-θ) E[z ^ X]` over `z ∈ (0, 1]`; a `z` without the integrability contributes
-`∞` to his infimum. -/
+`z ∈ (0, 1]`. Then `Prob {∑_{i ∈ s} X i ≤ θ |s|} ≤ (z ^ (-θ) E[z ^ Y]) ^ |s|`. Only the family
+indexed by `s` is assumed independent, and the common law supplies the a.e. measurability. Roth's
+`α_θ` is the infimum of `z ^ (-θ) E[z ^ X]` over `z ∈ (0, 1]`; a `z` without the integrability
+contributes `∞` to his infimum. -/
 theorem measureReal_sum_le_le_rpow_mul_integral {ι : Type*} {X : ι → Ω → ℝ} {Y : Ω → ℝ}
-    (hX : ∀ i, Measurable (X i)) (hind : iIndepFun X μ) (s : Finset ι)
+    (s : Finset ι) (hind : iIndepFun (fun i : s => X i) μ)
     (hid : ∀ i ∈ s, IdentDistrib (X i) Y μ μ) {z : ℝ} (hz0 : 0 < z) (hz1 : z ≤ 1)
     (hint : Integrable (fun ω => z ^ Y ω) μ) (θ : ℝ) :
     μ.real {ω | ∑ i ∈ s, X i ω ≤ θ * #s} ≤ (z ^ (-θ) * μ[fun ω => z ^ Y ω]) ^ #s := by
@@ -55,12 +58,17 @@ theorem measureReal_sum_le_le_rpow_mul_integral {ι : Type*} {X : ι → Ω → 
   have ht : t ≤ 0 := log_nonpos hz0.le hz1
   have hpow (x : ℝ) : z ^ x = exp (t * x) := rpow_def_of_pos hz0 x
   have hexp : Measurable fun x : ℝ => exp (t * x) := by fun_prop
-  have hint' (i : ι) (hi : i ∈ s) : Integrable (fun ω => exp (t * X i ω)) μ :=
-    ((hid i hi).comp hexp).integrable_iff.2 (by simpa only [hpow, Function.comp_def] using hint)
+  have hmeas (i : s) : AEMeasurable (X i) μ := (hid i i.property).aemeasurable_fst
+  have hmgf (i : s) : mgf (X i) μ t = mgf Y μ t := ((hid i i.property).comp hexp).integral_eq
+  have hint' : ∀ i ∈ (univ : Finset s), Integrable (fun ω => exp (t * X i ω)) μ :=
+    fun i _ => ((hid i i.property).comp hexp).integrable_iff.2
+      (by simpa only [hpow, Function.comp_def] using hint)
+  have hS : (∑ i : s, fun ω => X i ω) = ∑ i ∈ s, X i := by
+    simpa using Finset.sum_coe_sort s X
   have hsum := measure_le_le_exp_mul_mgf (X := ∑ i ∈ s, X i) (θ * #s) ht
-    (hind.integrable_exp_mul_sum hX hint')
-  rw [hind.mgf_sum hX, prod_congr rfl fun i hi =>
-    (show mgf (X i) μ t = mgf Y μ t from ((hid i hi).comp hexp).integral_eq), prod_const] at hsum
+    (hS ▸ Cslib.ForMathlib.Probability.integrable_exp_mul_sum_of_aemeasurable hind hmeas hint')
+  rw [← hS, hind.mgf_sum₀ hmeas, prod_congr rfl fun i _ => hmgf i, prod_const, card_univ,
+    Fintype.card_coe, hS] at hsum
   simp only [Finset.sum_apply] at hsum
   refine hsum.trans_eq ?_
   rw [mul_pow, hpow, ← exp_natCast_mul]
