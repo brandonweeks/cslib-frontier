@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.LinearCodeIOPP.Defs
 import CslibFrontier.Foundations.Data.Code.Linear
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Product codes
@@ -150,11 +151,6 @@ section Distance
 
 variable [Fintype ι₁] [Fintype ι₂] [DecidableEq F]
 
-private theorem hammingNorm_eq_sum (x : ι₁ × ι₂ → F) :
-    hammingNorm x = ∑ i₂, hammingNorm fun i₁ => x (i₁, i₂) := by
-  simp only [hammingNorm, card_filter]
-  rw [Fintype.sum_prod_type, sum_comm]
-
 private theorem hammingNorm_mul (u : ι₁ → F) (v : ι₂ → F) :
     hammingNorm (fun p : ι₁ × ι₂ => u p.1 * v p.2) = hammingNorm u * hammingNorm v := by
   simp only [hammingNorm, ← card_product]
@@ -164,8 +160,8 @@ private theorem hammingNorm_mul (u : ι₁ → F) (v : ι₂ → F) :
 
 /-- **Distance of a product code** [Roth2006], Problem 2.21(4). The minimum distance of
 `C₁ ∗ C₂` is the product of the minimum distances of `C₁` and `C₂`. A nonzero word has a nonzero
-slice in `C₂`, with at least `d₂` nonzero entries, and each of them lies in a nonzero slice in
-`C₁`, with at least `d₁` nonzero entries. The product of two minimum-weight codewords attains the
+slice in `C₁`, with at least `d₁` nonzero entries, and each of them lies in a nonzero slice in
+`C₂`, with at least `d₂` nonzero entries. The product of two minimum-weight codewords attains the
 bound. When either code is zero, so is the product code, and both sides are `⊤`. -/
 theorem minDist_productCode (C₁ : Submodule F (ι₁ → F)) (C₂ : Submodule F (ι₂ → F)) :
     minDist (productCode C₁ C₂ : Set (ι₁ × ι₂ → F)) =
@@ -190,21 +186,22 @@ theorem minDist_productCode (C₁ : Submodule F (ι₁ → F)) (C₂ : Submodule
     rw [← hd₁, ← hd₂, hammingDist_eq_hammingNorm, hammingDist_eq_hammingNorm]
     exact_mod_cast this
   · obtain ⟨⟨a, b⟩, hab⟩ := Function.ne_iff.1 hx0
-    have hrow : (fun i₂ => x (a, i₂)) ≠ 0 := Function.ne_iff.2 ⟨b, hab⟩
-    have h₂ := (le_minDist_iff_hammingNorm C₂).1 le_rfl _ (hx.1 a) hrow
-    have hcol (i₂ : ι₂) (h : x (a, i₂) ≠ 0) :
-        minDist (C₁ : Set (ι₁ → F)) ≤ hammingNorm fun i₁ => x (i₁, i₂) :=
-      (le_minDist_iff_hammingNorm C₁).1 le_rfl _ (hx.2 i₂) (Function.ne_iff.2 ⟨a, h⟩)
-    rw [hammingNorm_eq_sum, Nat.cast_sum, mul_comm]
-    calc minDist (C₂ : Set (ι₂ → F)) * minDist (C₁ : Set (ι₁ → F))
-        ≤ (hammingNorm fun i₂ => x (a, i₂) : ℕ∞) * minDist (C₁ : Set (ι₁ → F)) := by
+    have hcol : (fun i₁ => x (i₁, b)) ≠ 0 := Function.ne_iff.2 ⟨a, hab⟩
+    have h₁ := (le_minDist_iff_hammingNorm C₁).1 le_rfl _ (hx.2 b) hcol
+    have hrow (i₁ : ι₁) (h : x (i₁, b) ≠ 0) :
+        minDist (C₂ : Set (ι₂ → F)) ≤ hammingNorm fun i₂ => x (i₁, i₂) :=
+      (le_minDist_iff_hammingNorm C₂).1 le_rfl _ (hx.1 i₁) (Function.ne_iff.2 ⟨b, h⟩)
+    rw [← hammingDist_zero_right, Cslib.ForMathlib.hammingDist_prod_type, Nat.cast_sum]
+    simp only [Pi.zero_apply, ← Pi.zero_def, hammingDist_zero_right]
+    calc minDist (C₁ : Set (ι₁ → F)) * minDist (C₂ : Set (ι₂ → F))
+        ≤ (hammingNorm fun i₁ => x (i₁, b) : ℕ∞) * minDist (C₂ : Set (ι₂ → F)) := by
           gcongr
-          exact h₂
-      _ = ∑ i₂ ∈ univ.filter (fun i₂ => x (a, i₂) ≠ 0), minDist (C₁ : Set (ι₁ → F)) := by
+          exact h₁
+      _ = ∑ i₁ ∈ univ.filter (fun i₁ => x (i₁, b) ≠ 0), minDist (C₂ : Set (ι₂ → F)) := by
           rw [sum_const, nsmul_eq_mul, hammingNorm]
-      _ ≤ ∑ i₂ ∈ univ.filter (fun i₂ => x (a, i₂) ≠ 0),
-            (hammingNorm fun i₁ => x (i₁, i₂) : ℕ∞) :=
-          sum_le_sum fun i₂ hi => hcol i₂ (mem_filter.1 hi).2
+      _ ≤ ∑ i₁ ∈ univ.filter (fun i₁ => x (i₁, b) ≠ 0),
+            (hammingNorm fun i₂ => x (i₁, i₂) : ℕ∞) :=
+          sum_le_sum fun i₁ hi => hrow i₁ (mem_filter.1 hi).2
       _ ≤ _ := sum_le_sum_of_subset (filter_subset _ _)
 
 end Distance
