@@ -34,7 +34,14 @@ register_result "g711" where
     Cslib.G711.aLaw_encode_decode,
     Cslib.G711.muLaw_encode_decode
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-93 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements on 2026-12-25 against ITU-T Recommendation G.711 (11/88), Section 3 (p. 1) and \
+    Tables 1 to 4 with their notes (pp. 3-10), read as page images, and compared the evaluated \
+    definitions with the tables. Accepted deviations: integer samples in table units, the choice \
+    at decision values, and the last interval for magnitudes beyond the tables. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22662#issuecomment-8079457006"
   scope := "The first two theorems say that the encoder chooses the interval of Table 1 or 2 that \
     contains the magnitude of a sample. The tables print the first and last rows of each segment. \
     The others follow from the number and the size of the intervals in column 2. Samples are \
