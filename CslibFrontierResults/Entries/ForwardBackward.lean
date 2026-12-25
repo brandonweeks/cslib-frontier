@@ -27,9 +27,10 @@ register_result "trellis-forward-backward" where
     Cslib.Code.Trellis.Encoder.sum_pathWeight_eq_forward_backward
   ]
   review := .agentReviewed
-  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-130, authoring fleet, not \
-    the author, 0 human reviews) on 2026-12-25: read §8.8, printed pp. 541–547, and compared \
-    (8.8–3), (8.8–8), (8.8–10) and (8.8–13) with the statement."
+  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-131, authoring fleet, not \
+    the author, not human review) on 2026-12-25 at c79895926a: read §8.8, printed pp. 541–547, \
+    and compared (8.8–3), (8.8–8), (8.8–10) and (8.8–13) with the statement. \
+    https://github.com/cslib-community/cslib-frontier/pull/22660#issuecomment-8079381827"
   scope := "For branch weights in any semiring that may vary with time, and any \
     initial and final weights of the states, the sum over states of forward weight, branch \
     weight and backward weight is the total weight of the paths with a given tag at a given \
@@ -48,13 +49,14 @@ register_result "trellis-symbol-posterior" where
     Cslib.Code.Trellis.Encoder.symbolLaw_error_le
   ]
   review := .agentReviewed
-  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-130, authoring fleet, not \
-    the author, 0 human reviews) on 2026-12-25: read §8.8, printed pp. 541–547, and compared the \
-    model, the rule (8.8–9) and the initial, final and branch weights (8.8–12), (8.8–15) and \
-    (8.8–16) with the statements. It asked that the scope say that the source does not state the \
-    minimality of the error."
+  reviewNote := "Agent source check (Claude Fable 5.2, fable-reviewer-131, authoring fleet, not \
+    the author, not human review) on 2026-12-25 at c79895926a: read §8.8, printed pp. 541–547, \
+    and compared the model, the rule (8.8–9) and (8.8–12), (8.8–15) and (8.8–16) with \
+    the statements. \
+    https://github.com/cslib-community/cslib-frontier/pull/22660#issuecomment-8079381827"
   scope := "The tags are independent with laws that may vary with time, conditioned on the path \
-    ending in a permitted set of states. The channel is memoryless with finite output. The \
+    ending in a permitted set of states, so a weight is a joint probability up to a constant \
+    factor. The channel is memoryless with finite output. The \
     normalized weights of the algorithm are the posterior probabilities of the tag at each time. \
     Choosing a tag of largest weight has the least probability of error there among deterministic \
     rules. The source states this rule, (8.8–9), but not that it minimizes the probability of \
