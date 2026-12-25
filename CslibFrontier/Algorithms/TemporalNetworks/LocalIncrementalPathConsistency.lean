@@ -497,7 +497,7 @@ variable {e : V → V → WithTop G}
 
 omit [DecidableRel Γ.Adj] in
 /-- The restricted network has its shortest distances on its edges. -/
-private theorem dist_eq [IsOrderedAddMonoid G] [Finite V] (h : Restriction Γ D d e a b c) (i j : V)
+private theorem dist_eq [IsOrderedAddMonoid G] (h : Restriction Γ D d e a b c) (i j : V)
     (hij : (onSet Γ (Affected Γ D d a b c)).Adj i j) :
     e i j = entriesOn D (Affected Γ D d a b c) i j :=
   h.ppc.eq_of_adj h.chordal h.dist hij
