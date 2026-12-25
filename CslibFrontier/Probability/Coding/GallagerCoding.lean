@@ -9,7 +9,9 @@ module
 
 public import CslibFrontier.Probability.Coding.Concatenation
 import CslibFrontier.Probability.Coding.RandomCoding
+import CslibFrontier.Foundations.Data.Finset.SumAveraging
 import CslibFrontier.Probability.PMF.Event
+import CslibFrontier.Probability.PMF.ExpectCalculus
 import CslibFrontier.Probability.PMF.ToReal
 import CslibFrontier.Probability.Product.Estimator
 
@@ -55,47 +57,39 @@ namespace Cslib.Code
 
 open Finset Real
 
-/-- **Expurgation**, the averaging step in the proof of [Roth2006], Theorem 4.22 (p. 144). Let
-`prob` be a distribution on encoders `ε` and `f ε u ≥ 0` a cost for each of `2m` messages `u`, with
-expected total cost `A = ∑_ε prob ε ∑_u f ε u`. Some encoder has more than `m` messages of cost at
-most `A / m`, stated as `f ε u · m ≤ A`, that is, at most twice the average cost per message.
-Otherwise every encoder would have total cost above `A`. -/
-private theorem exists_lt_card_filter_mul_le_sum {E U : Type*} [Fintype E] [Fintype U]
-    (prob : E → ℝ) (hprob0 : ∀ ε, 0 ≤ prob ε) (hprob1 : ∑ ε, prob ε = 1) (f : E → U → ℝ)
-    (hf0 : ∀ ε u, 0 ≤ f ε u) {m : ℕ} (hm : 0 < m) (hU : Fintype.card U = 2 * m) :
-    ∃ ε, m < #{u | f ε u * m ≤ ∑ ε', prob ε' * ∑ u', f ε' u'} := by
+/-- **Expurgation**, the counting step in the proof of [Roth2006], Theorem 4.22 (p. 144). Let `p`
+be a distribution on encoders `ε` and `f ε u ≥ 0` a cost for each of `2m` messages `u`, with
+expected total cost `A`. Some encoder has more than `m` messages of cost at most `A / m`, stated as
+`f ε u · m ≤ A`, that is, at most twice the average cost per message. An encoder whose total cost
+is at most `A` exists by averaging, and it cannot have `m` messages above `A / m`. -/
+private theorem exists_lt_card_filter_mul_le_expect {E U : Type*} [Fintype E] [Fintype U]
+    (p : PMF E) (f : E → U → ℝ) (hf0 : ∀ ε u, 0 ≤ f ε u) {m : ℕ} (hm : 0 < m)
+    (hU : Fintype.card U = 2 * m) :
+    ∃ ε, m < #{u | f ε u * m ≤ Cslib.Probability.PMF.expect p fun ε => ∑ u, f ε u} := by
   classical
-  set A := ∑ ε', prob ε' * ∑ u', f ε' u'
-  have hA0 : 0 ≤ A := sum_nonneg fun ε _ => mul_nonneg (hprob0 ε) (sum_nonneg fun u _ => hf0 ε u)
+  obtain ⟨ε, -, hε⟩ := Cslib.Probability.PMF.exists_mem_support_le_expect p fun ε => ∑ u, f ε u
+  set A := Cslib.Probability.PMF.expect p fun ε => ∑ u, f ε u
+  refine ⟨ε, ?_⟩
   by_contra! h
-  -- Otherwise more than half the messages exceed the threshold for every encoder.
-  have hlt (ε : E) : A < ∑ u, f ε u := by
-    have hc := card_filter_add_card_filter_not (s := univ) (fun u => f ε u * m ≤ A)
-    rw [card_univ, hU] at hc
-    simp only [not_le] at hc
-    set bad := ({u | A < f ε u * m} : Finset U)
-    have hbad : m ≤ #bad := by have := h ε; omega
-    have hlt : (#bad : ℝ) * A < (∑ u ∈ bad, f ε u) * m := by
-      rw [sum_mul, ← nsmul_eq_mul, ← sum_const]
-      exact sum_lt_sum_of_nonempty (card_pos.1 (hm.trans_le hbad)) fun u hu => (mem_filter.1 hu).2
-    have hsum : ∑ u ∈ bad, f ε u ≤ ∑ u, f ε u :=
-      sum_le_sum_of_subset_of_nonneg (subset_univ _) fun u _ _ => hf0 ε u
-    have hm' : (m : ℝ) ≤ #bad := by exact_mod_cast hbad
-    have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-    nlinarith [mul_le_mul_of_nonneg_right hm' hA0, mul_le_mul_of_nonneg_right hsum hm0.le]
-  obtain ⟨ε, hε⟩ : ∃ ε, 0 < prob ε := by
-    by_contra! h0
-    linarith [sum_nonpos fun ε (_ : ε ∈ univ) => h0 ε]
-  have := calc A = ∑ ε, prob ε * A := by rw [← sum_mul, hprob1, one_mul]
-    _ < A := sum_lt_sum (fun ε _ => mul_le_mul_of_nonneg_left (hlt ε).le (hprob0 ε))
-        ⟨ε, mem_univ _, mul_lt_mul_of_pos_left (hlt ε) hε⟩
-  exact lt_irrefl _ this
+  have hc := card_filter_add_card_filter_not (s := univ) (fun u => f ε u * m ≤ A)
+  rw [card_univ, hU] at hc
+  simp only [not_le] at hc
+  set bad := ({u | A < f ε u * m} : Finset U)
+  have h1 : (#bad : ℝ) * A < (∑ u ∈ bad, f ε u) * m := by
+    rw [sum_mul]
+    exact card_mul_lt_sum (card_pos.1 (by omega)) fun u hu => (mem_filter.1 hu).2
+  have h2 : ∑ u ∈ bad, f ε u ≤ ∑ u, f ε u :=
+    sum_le_sum_of_subset_of_nonneg (subset_univ _) fun u _ _ => hf0 ε u
+  have hm' : (m : ℝ) ≤ #bad := by exact_mod_cast (by omega : m ≤ #bad)
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+  have hA0 : 0 ≤ A := le_trans (sum_nonneg fun u _ => hf0 ε u) hε
+  nlinarith [mul_le_mul_of_nonneg_right hm' hA0, mul_le_mul_of_nonneg_right h2 hm0.le]
 
 /-- **Gallager's function of a memoryless channel factors over the uses.** For `n` independent
 uses of a channel `W` with i.i.d. input law `P`, the sum
 `∑_y (∑_x Pⁿ(x) Wⁿ(y | x) ^ σ) ^ τ` over words is the single-use sum raised to the `n`-th power.
 With `σ = 1 / (1 + ρ)` and `τ = 1 + ρ`, this is the factorization behind Roth's exponent
-`E_S(ρ, P)` in (4.29) of [Roth2006]. -/
+`E_S(ρ, P)` in (4.28) of [Roth2006]. -/
 theorem sum_sum_pi_mul_rpow_rpow {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [Fintype X]
     [Fintype Y] (W : X → PMF Y) (P : PMF X) (σ τ : ℝ) :
     ∑ y : ι → Y, (∑ x : ι → X, (Cslib.Probability.PMF.pi (fun _ => P) x).toReal *
@@ -201,7 +195,7 @@ private theorem sum_pi_sum_toOuterMeasure_le {X Y : Type*} [Fintype X] [Fintype 
 
 /-- Restricting an encoder to a set of `M` messages whose competitor probabilities are below `1`
 gives an injective code of `M` codewords with the same bound. -/
-private theorem exists_injective_of_subset {X Y : Type*} {N M : ℕ} (W : X → PMF Y)
+private theorem exists_injective_restrict_of_lt_one {X Y : Type*} {N M : ℕ} (W : X → PMF Y)
     (ε : Fin N → X) {U0 : Finset (Fin N)} (hU0 : #U0 = M) {B : ℝ} (hB : B < 1)
     (hf : ∀ u ∈ U0, ((W (ε u)).toOuterMeasure {y | ∃ v ≠ u, W (ε u) y ≤ W (ε v) y}).toReal ≤ B) :
     ∃ e : Fin M → X, Function.Injective e ∧
@@ -245,8 +239,8 @@ theorem exists_injective_toOuterMeasure_exists_le_le_four_mul_gallager {X Y : Ty
   by_cases htriv : M ≤ 1 ∨ 1 ≤ 4 * ((M : ℝ) - 1) ^ ρ * G
   · refine ⟨emb, emb.injective, fun u => ?_⟩
     rcases htriv with h1 | h1
-    · have hM : M = 1 := le_antisymm h1 (Nat.one_le_iff_ne_zero.2 fun h => (h ▸ u).elim0)
-      subst hM
+    · have hM1 : M = 1 := le_antisymm h1 (Nat.one_le_iff_ne_zero.2 fun h => (h ▸ u).elim0)
+      subst hM1
       have hset : {y | ∃ v ≠ u, W (emb u) y ≤ W (emb v) y} = ∅ :=
         Set.eq_empty_of_forall_notMem fun y ⟨v, hv, _⟩ => hv (Subsingleton.elim v u)
       rw [hset, MeasureTheory.measure_empty, ENNReal.toReal_zero]
@@ -259,20 +253,19 @@ theorem exists_injective_toOuterMeasure_exists_le_le_four_mul_gallager {X Y : Ty
   have hmR : ((m + 1 : ℕ) : ℝ) - 1 = m := by push_cast; ring
   rw [hmR] at hB ⊢
   -- The random encoder on `2m` messages, and its competitor probabilities.
-  let prob (ε : Fin (2 * m) → X) := (Cslib.Probability.PMF.pi (fun _ => P) ε).toReal
   let f (ε : Fin (2 * m) → X) (u : Fin (2 * m)) : ℝ :=
     ((W (ε u)).toOuterMeasure {y | ∃ v ≠ u, W (ε u) y ≤ W (ε v) y}).toReal
-  have hA : ∑ ε, prob ε * ∑ u, f ε u ≤ m * (4 * (m : ℝ) ^ ρ * G) :=
+  have hA : Cslib.Probability.PMF.expect (Cslib.Probability.PMF.pi fun _ => P)
+      (fun ε => ∑ u, f ε u) ≤ m * (4 * (m : ℝ) ^ ρ * G) :=
     sum_pi_sum_toOuterMeasure_le W P hm hρ0 hρ1
-  obtain ⟨ε0, hε0⟩ := exists_lt_card_filter_mul_le_sum prob (fun _ => ENNReal.toReal_nonneg)
-    (Cslib.Probability.PMF.sum_toReal _) f (fun _ _ => ENNReal.toReal_nonneg) hm
-    (Fintype.card_fin _)
+  obtain ⟨ε0, hε0⟩ := exists_lt_card_filter_mul_le_expect (Cslib.Probability.PMF.pi fun _ => P) f
+    (fun _ _ => ENNReal.toReal_nonneg) hm (Fintype.card_fin _)
   obtain ⟨U0, hU0s, hU0c⟩ := exists_subset_card_eq (Nat.succ_le_of_lt hε0)
   have hfB (u : Fin (2 * m)) (hu : u ∈ U0) : f ε0 u ≤ 4 * (m : ℝ) ^ ρ * G := by
     have h1 := (mem_filter.1 (hU0s hu)).2
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
     nlinarith
-  exact exists_injective_of_subset W ε0 hU0c (by linarith) hfB
+  exact exists_injective_restrict_of_lt_one W ε0 hU0c (by linarith) hfB
 
 /-- **Gallager's coding theorem** [Roth2006], Theorem 4.22 (p. 144). Let `W` be a channel from a
 finite input set `X` to a finite output set `Y`, `P` a distribution on `X`, `ρ ∈ [0, 1]` and
@@ -282,7 +275,8 @@ finite input set `X` to a finite output set `Y`, `P` a distribution on `X`, `ρ 
 
 Roth states it for `n` uses of a memoryless channel at rate `R`
 (`Cslib.Code.exists_injective_memorylessError_le_four_mul_gallager`). His bound
-`4 q ^ (-n E_S(R))` is this one at the maximizing `ρ` and `P`, using `M - 1 < q ^ (nR)`. -/
+`4 q ^ (-n E_S(R))` follows from this one at the maximizing `ρ` and `P`, using
+`M - 1 < q ^ (nR)`; those steps are not formalized here. -/
 theorem exists_injective_toOuterMeasure_le_four_mul_gallager {X Y : Type*} [Fintype X]
     [Fintype Y] (W : X → PMF Y) (P : PMF X) {M : ℕ} (hM : M ≤ Fintype.card X) {ρ : ℝ}
     (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :
@@ -303,7 +297,8 @@ and every message `u`, decoding error at most `4 (M - 1) ^ ρ G ^ n`, where
 `G = ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)`.
 
 With `G = q ^ (-E_S(ρ, P))` and `M - 1 < q ^ (nR)` the bound is below
-`4 q ^ (-n (E_S(ρ, P) - ρ R))`. Maximizing over `ρ` and `P` gives Roth's `4 q ^ (-n E_S(R))`. -/
+`4 q ^ (-n (E_S(ρ, P) - ρ R))`. Maximizing over `ρ` and `P` gives Roth's `4 q ^ (-n E_S(R))`. With
+`M = ⌈q ^ (nR)⌉` and `R < cap(S)` this needs `M ≤ q ^ n`; these steps are not formalized here. -/
 theorem exists_injective_memorylessError_le_four_mul_gallager {F Φ : Type*} [Fintype F]
     [Fintype Φ] (W : F → PMF Φ) (P : PMF F) (n : ℕ) {M : ℕ} (hM : M ≤ Fintype.card F ^ n)
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) :

@@ -15,7 +15,7 @@ import CslibFrontier.Probability.Coding.GallagerCoding
 -/
 
 register_result "gallager-coding-theorem" where
-  title := "Gallager's coding theorem: an expurgated code with error 4 (M − 1)^ρ G^n"
+  title := "Gallager's coding theorem: an expurgated code with error at most 4 (M − 1)^ρ G^n"
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Theorem 4.22", locator := "Ch. 4, Notes, p. 144" }
