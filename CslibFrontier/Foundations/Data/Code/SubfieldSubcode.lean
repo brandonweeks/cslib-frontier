@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.BasisExpand
 
 /-!
 # Subfield subcodes
@@ -23,14 +24,13 @@ parity-check matrix of `C` in coordinates over a basis of `E / F` [Roth2006], (5
 ## Main definitions
 
 * `Cslib.Code.subfieldSubcode`: the subfield subcode `C ∩ F ^ ι`.
-* `Cslib.Code.expandMatrix`: a matrix over `E` with each entry expanded in a basis of `E / F`.
 
 ## Main results
 
 * `Cslib.Code.minDist_le_minDist_subfieldSubcode`: the minimum distance does not decrease.
 * `Cslib.Code.sub_le_finrank_subfieldSubcode`: `N - m (N - K) ≤ dim_F (C ∩ F ^ ι)`.
-* `Cslib.Code.parityCheckCode_expandMatrix`: the expanded matrix is a parity-check matrix of
-  the subfield subcode.
+* `Cslib.Code.parityCheckCode_basisExpand`: the matrix expanded in a basis of `E / F`
+  (`Cslib.ForMathlib.Matrix.basisExpand`) is a parity-check matrix of the subfield subcode.
 
 ## References
 
@@ -83,20 +83,17 @@ theorem sub_le_finrank_subfieldSubcode [Fintype ι] [FiniteDimensional F E]
   rw [hker, Module.finrank_fintype_fun_eq_card] at hrn
   omega
 
-/-- The expansion of a matrix over `E` into a matrix over `F`: each entry is replaced by the
-column of its coordinates in the basis `b`, so that row `i` becomes the rows `(i, l)`. -/
-noncomputable def expandMatrix {κ m : Type*} (b : Module.Basis m F E)
-    (H : Matrix κ ι E) : Matrix (κ × m) ι F :=
-  Matrix.of fun p j => b.repr (H p.1 j) p.2
-
-/-- The expanded matrix is a parity-check matrix of the subfield subcode. -/
-theorem parityCheckCode_expandMatrix [Fintype ι] {κ m : Type*} (b : Module.Basis m F E)
+/-- Expanding a parity-check matrix of `C` in a basis of `E / F` gives a parity-check matrix of
+the subfield subcode [Roth2006], (5.9). -/
+theorem parityCheckCode_basisExpand [Fintype ι] {κ m : Type*} (b : Module.Basis m F E)
     (H : Matrix κ ι E) :
-    parityCheckCode (expandMatrix b H) = subfieldSubcode F (parityCheckCode H) := by
+    parityCheckCode (ForMathlib.Matrix.basisExpand b H) =
+      subfieldSubcode F (parityCheckCode H) := by
   ext x
   simp only [mem_subfieldSubcode, parityCheckCode, LinearMap.mem_ker, Matrix.mulVecLin_apply,
-    funext_iff, Pi.zero_apply, Prod.forall, Matrix.mulVec, dotProduct, expandMatrix,
-    Matrix.of_apply]
+    funext_iff, Pi.zero_apply, Prod.forall, Matrix.mulVec, dotProduct,
+    ForMathlib.Matrix.basisExpand_apply]
+  rw [forall_comm]
   refine forall_congr' fun i => ?_
   have h : ∑ j, H i j * algebraMap F E (x j) = ∑ j, x j • H i j := by
     simp only [Algebra.smul_def, mul_comm]
