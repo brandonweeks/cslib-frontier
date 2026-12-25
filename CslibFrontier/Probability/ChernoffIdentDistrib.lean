@@ -15,14 +15,13 @@ import Mathlib.Probability.Moments.Basic
 /-!
 # The Chernoff bound for sums of i.i.d. random variables
 
-For independent real random variables `X₁, …, Xₙ` with a common law `X` and any `z ∈ (0, 1]`,
-`Prob {X₁ + ⋯ + Xₙ ≤ θ n} ≤ (z ^ (-θ) · E[z ^ X])ⁿ` [Roth2006], Proposition 4.20 (p. 139). The
-variables are indexed by a finite set `s` of an arbitrary index type; only the family indexed
-by `s` is assumed independent, and no measurability beyond the common law is required. Roth
-writes the bound with `α_θ = inf_{z ∈ (0, 1]} z ^ (-θ) E[z ^ X]`; since it holds for every `z`,
-it holds for the infimum. The proof is Mathlib's Chernoff bound
-`ProbabilityTheory.measure_le_le_exp_mul_mgf` at `t = log z ≤ 0`, with the moment generating
-function of the sum factoring under independence.
+For independent real random variables `X₁, …, Xₙ` with the common law of `Y` and any `z ∈ (0, 1]`,
+`Prob {X₁ + ⋯ + Xₙ ≤ θ n} ≤ (z ^ (-θ) · E[z ^ Y])ⁿ` [Roth2006], Proposition 4.20 (p. 139). The
+variables are indexed by a finite set `s` of an arbitrary index type; only the family indexed by `s`
+is assumed independent, and no measurability beyond the common law is required. Roth writes the
+bound with `α_θ = inf_{z ∈ (0, 1]} z ^ (-θ) E[z ^ Y]`; since it holds for every `z`, it holds for
+the infimum. The proof is Mathlib's Chernoff bound `ProbabilityTheory.measure_le_le_exp_mul_mgf` at
+`t = log z ≤ 0`, with the moment generating function of the sum factoring under independence.
 
 ## Main results
 
@@ -59,7 +58,6 @@ theorem measureReal_sum_le_le_rpow_mul_integral {ι : Type*} {X : ι → Ω → 
   have hpow (x : ℝ) : z ^ x = exp (t * x) := rpow_def_of_pos hz0 x
   have hexp : Measurable fun x : ℝ => exp (t * x) := by fun_prop
   have hmeas (i : s) : AEMeasurable (X i) μ := (hid i i.property).aemeasurable_fst
-  have hmgf (i : s) : mgf (X i) μ t = mgf Y μ t := ((hid i i.property).comp hexp).integral_eq
   have hint' : ∀ i ∈ (univ : Finset s), Integrable (fun ω => exp (t * X i ω)) μ :=
     fun i _ => ((hid i i.property).comp hexp).integrable_iff.2
       (by simpa only [hpow, Function.comp_def] using hint)
@@ -67,7 +65,8 @@ theorem measureReal_sum_le_le_rpow_mul_integral {ι : Type*} {X : ι → Ω → 
     simpa using Finset.sum_coe_sort s X
   have hsum := measure_le_le_exp_mul_mgf (X := ∑ i ∈ s, X i) (θ * #s) ht
     (hS ▸ Cslib.ForMathlib.Probability.integrable_exp_mul_sum_of_aemeasurable hind hmeas hint')
-  rw [← hS, hind.mgf_sum₀ hmeas, prod_congr rfl fun i _ => hmgf i, prod_const, card_univ,
+  rw [← hS, hind.mgf_sum₀ hmeas, prod_congr rfl fun (i : s) _ =>
+    mgf_congr_of_identDistrib _ _ (hid i i.property) t, prod_const, card_univ,
     Fintype.card_coe, hS] at hsum
   simp only [Finset.sum_apply] at hsum
   refine hsum.trans_eq ?_
