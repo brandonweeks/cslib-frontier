@@ -595,7 +595,7 @@ register_result "word-ram-incremental-partial-path-consistency" where
     bddebb2fab3f667af3c6f4f907975f2be6f84412, recorded on #22967 \
     (https://github.com/cslib-community/cslib-frontier/pull/22967#issuecomment-8100572066), \
     compared the space bound with Theorem 3 and its proof. It did not build the code or check the \
-    proofs."
+    proofs. After it, the space bounds lost a hypothesis that followed from the others."
   scope := "A fixed word-RAM program for one update of a network with integer or infinite entries \
     on n numbered vertices and m edges, at every word width that fits a bound linear in n, m and \
     n times the largest absolute value of an entry or the new bound. It returns the entries of \
@@ -613,8 +613,9 @@ register_result "word-ram-incremental-partial-path-consistency" where
     discuss the time for initial values, which cost nothing here because unused memory is zero. \
     The program does not clear its workspace, so a second update in the same memory is not \
     covered; the source resets its arrays in every call. The input is in memory at the start, and \
-    the time to load it is not counted. The source assumes a connected graph; this is not needed \
-    here. The graph is given by its arcs, sorted by their tails, with the start of each vertex in \
-    this list. Opposite arcs have numbers 2k and 2k + 1, and the new bound comes with the number \
-    of its arc. That it is chordal and the network is partially path-consistent is assumed, not \
-    tested. The new entries replace the old ones in memory."
+    the time to load it is not counted. The source assumes a connected graph. Here this is needed \
+    only for space linear in m, and not for the time bounds or the bound 7n + 10m + 8. The graph \
+    is given by its arcs, sorted by their tails, with the start of each vertex in this list. \
+    Opposite arcs have numbers 2k and 2k + 1, and the new bound comes with the number of its arc. \
+    That it is chordal and the network is partially path-consistent is assumed, not tested. The \
+    new entries replace the old ones in memory."

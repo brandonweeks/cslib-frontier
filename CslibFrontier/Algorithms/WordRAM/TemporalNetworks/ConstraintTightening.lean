@@ -448,17 +448,17 @@ theorem exists_tighten_program :
       prog.ComputesListInTime (fun _ (I : Instance) => I.encode)
         (fun I _ => C * ∑ v ∈ I.touched, I.graph.degree v)
         (fun I w => Fits w I.wordBound) Instance.outputWords ∧
-      ∀ (I : Instance) (w : ℕ), Fits w I.wordBound → InputFits w I.encode →
+      ∀ (I : Instance) (w : ℕ), Fits w I.wordBound →
         ∃ v t, WordSize.ExecutesBounded w (7 * I.n + 10 * I.m + 8) prog (.init I.encode) v t := by
   obtain ⟨r, C, pc, prog, hnw, frontier, _, run⟩ :=
     realizesBounded_tightenProg.exists_standard_basis_init_program_state_from_words 0
-  suffices h : ∀ (I : Instance) (w : ℕ), Fits w I.wordBound → InputFits w I.encode →
+  suffices h : ∀ (I : Instance) (w : ℕ), Fits w I.wordBound →
       ∃ t, (ExecutesList w prog (.init I.encode) I.outputWords t ∧
         t ≤ (70 * C + 1) * ∑ v ∈ I.touched, I.graph.degree v) ∧
         ∃ v, WordSize.ExecutesBounded w (7 * I.n + 10 * I.m + 8) prog (.init I.encode) v t from
-    ⟨r, 70 * C + 1, prog, hnw, fun I w hw hin => (h I w hw hin).imp fun _ h => h.1,
-      fun I w hw hin => (h I w hw hin).elim fun t ⟨_, v, h⟩ => ⟨v, t, h⟩⟩
-  intro I w hw hin
+    ⟨r, 70 * C + 1, prog, hnw, fun I w hw _ => (h I w hw).imp fun _ h => h.1,
+      fun I w hw => (h I w hw).elim fun t ⟨_, v, h⟩ => ⟨v, t, h⟩⟩
+  intro I w hw
   have hlen := I.length_encode
   have hI := I.input hw
   have hfr : (Memory.State.init I.encode).frontier = I.encode.length + 1 := rfl
@@ -479,7 +479,8 @@ theorem exists_tighten_program :
     · omega
   obtain ⟨y, t, hr, hhalt, hm, _, hcost⟩ :=
     run w (I.n, I.m) I.encode hlayout (show 2 ≤ I.encode.length by omega) (hw.of_le (by
-      rw [hlen, Instance.wordBound]; omega)) hin hsafe hspec.validHistory
+      rw [hlen, Instance.wordBound]; omega)) (I.inputFits_encode hw) hsafe
+      hspec.validHistory
   have hymem : y.mem = ((Memory.spec w).clientState (Memory.State.init I.encode)
       (tightenProg (I.n, I.m))).mem := congrArg Memory.State.mem hm
   obtain ⟨hlist, hfits, hend⟩ := hspec.post
@@ -524,14 +525,14 @@ theorem exists_tighten_program_linear :
     ∃ r C : ℕ, ∃ prog : Program .standard r, ¬prog.ReadsWidth ∧
       prog.ComputesListInTime (fun _ (I : Instance) => I.encode) (fun I _ => C * I.m)
         (fun I w => Fits w I.wordBound) Instance.outputWords ∧
-      ∀ (I : Instance) (w : ℕ), I.graph.Connected → Fits w I.wordBound → InputFits w I.encode →
+      ∀ (I : Instance) (w : ℕ), I.graph.Connected → Fits w I.wordBound →
         ∃ v t, WordSize.ExecutesBounded w (C * I.m) prog (.init I.encode) v t := by
   obtain ⟨r, C, prog, hnw, h, hs⟩ := exists_tighten_program
-  refine ⟨r, 2 * C + 32, prog, hnw, h.mono (fun I _ => ?_) fun _ _ h => h, fun I w hc hw hin => ?_⟩
+  refine ⟨r, 2 * C + 32, prog, hnw, h.mono (fun I _ => ?_) fun _ _ h => h, fun I w hc hw => ?_⟩
   · have := Nat.mul_le_mul_left C I.sum_degree_touched_le
     rw [Nat.add_mul, mul_comm 2 C, mul_assoc]
     omega
-  · obtain ⟨v, t, u, k, hr, hh, ht⟩ := hs I w hw hin
+  · obtain ⟨v, t, u, k, hr, hh, ht⟩ := hs I w hw
     have hn := I.n_le_of_connected hc
     have hm : 0 < I.m := by have := I.arc.isLt; omega
     refine ⟨v, t, u, k, hr.mono_bound ?_, hh, ht⟩

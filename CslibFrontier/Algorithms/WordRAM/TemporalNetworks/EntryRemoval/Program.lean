@@ -514,7 +514,7 @@ theorem realizesBounded_leP : RealizesBounded .exact (fun q : ℕ × ℕ => leP 
   realize
   all_goals grind [Fits]
 
-theorem realizes_leP : Realizes .exact (fun q : ℕ × ℕ => leP q.1 q.2)
+private theorem realizes_leP : Realizes .exact (fun q : ℕ × ℕ => leP q.1 q.2)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
   realizesBounded_leP.toRealizes
 
@@ -525,7 +525,7 @@ theorem realizesBounded_addP :
   realize [signedAddProg_realizesBounded] with hv
   all_goals cert_close
 
-theorem realizes_addP : Realizes .exact (fun ((c, a, b) : ℕ × ℕ × ℕ) => addP c a b)
+private theorem realizes_addP : Realizes .exact (fun ((c, a, b) : ℕ × ℕ × ℕ) => addP c a b)
     WordEncoding.encode WordEncoding.encode (fun w _ _ => Fits w 4) (fun _ _ => 0) :=
   realizesBounded_addP.toRealizes
 

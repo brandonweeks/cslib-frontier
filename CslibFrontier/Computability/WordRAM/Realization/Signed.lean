@@ -35,6 +35,8 @@ order comparison over `Cslib.WordRAM.Signed.encode` (`2 * |z| + signBit`), toget
 * `Cslib.WordRAM.Realization.Signed.signedAddProg_realizes`,
   `Cslib.WordRAM.Realization.Signed.clientResult_signedAddProg`: realization and correctness of
   signed addition.
+* `Cslib.WordRAM.Realization.Signed.signedAddProg_realizesBounded`: this realization stays below the
+  allocation frontier.
 * `Cslib.WordRAM.Realization.Signed.signedSubProg_realizes`,
   `Cslib.WordRAM.Realization.Signed.clientResult_signedSubProg`: realization and correctness of
   signed subtraction.

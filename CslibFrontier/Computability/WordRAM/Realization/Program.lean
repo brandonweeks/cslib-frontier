@@ -36,6 +36,7 @@ through `Realizes.exists_refines`; no new execution judgment is introduced here.
 * `Realizes.exists_program`: a uniform flat program for every static output coordinate, with
   bound `C * (memoryCost + work + 1) + 1`, including the trailing halt.
 * `inputPrefix_exec`: a charged, memory-preserving native list-input prefix.
+* `inputPrefix_execBounded`: the run of that prefix stays below the first free cell.
 * `ExecWithin.inputPrefix_seq_rename`: a run on the low register bank, preceded by
   that prefix, from the native list input.
 * `Realizes.exists_init_program`: the same uniform flat-program bound from `Data.init`,
