@@ -23,12 +23,16 @@ register_result "binary-bch-length-eighty-five" where
   ]
   theorems := [Cslib.Code.exists_bchCode_binary_length_eighty_five]
   corollaries := [Cslib.finrank_splittingField_X_pow_85_sub_one]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author Codex source check at 253140b43c against Roth 2006, \
+    pp. 148, 151–152, 160, and 162–163. The six-point record checks the splitting degree, \
+    root order, and code bounds. No human review was performed. \
+    https://github.com/cslib-community/cslib-frontier/pull/22972#issuecomment-8101175050"
   scope := "The splitting field of X^85 − 1 over GF(2) has degree eight. An element of order 85 \
     in GF(256) gives the narrow-sense BCH code with designed distance seven. The binary \
     redundancy estimate gives dimension at least 61, and the BCH bound gives distance at \
-    least seven. The parity-check matrix can be obtained using the existing odd-exponent \
-    membership and basis-expansion results."
+    least seven. The existing odd-exponent membership and basis-expansion results give \
+    the shape of the parity-check matrix. The individual matrix entries are outside this entry."
 
 register_result "bch-code-dimension" where
   title := "BCH construction, excess roots and redundancy bounds"
