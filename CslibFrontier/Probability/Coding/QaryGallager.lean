@@ -20,9 +20,10 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # Gallager's exponent for the symmetric channel
 
-The uniform input maximizes the single-letter exponent at each fixed parameter.
-The optimized exponent is linear below the critical rate and is a relative entropy
-above the critical rate, as in [Roth2006], Example 4.7, pp. 145–146.
+The uniform input maximizes the single-letter exponent for each fixed nonnegative parameter.
+The optimized exponent is linear below the critical rate. For crossover at most `1 - 1/q`,
+it is a relative entropy from the critical rate through capacity. See [Roth2006],
+Example 4.7, pp. 145–146.
 
 ## Main results
 
