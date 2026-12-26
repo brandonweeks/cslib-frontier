@@ -42,8 +42,9 @@ in any finite ring, and the machine need not be lossless.
 
 * `Cslib.Code.LinearStateMachine.off_path_le`: the probability of being off the sent path at a given
   time is at most the derivative of the length–weight enumerator in the length, at `(1, γ)`.
-* `Cslib.Code.LinearStateMachine.tsum_cycleSum_le`: an upper bound on that derivative from one
-  inequality at each nonzero state. The source inverts a matrix instead.
+* `Cslib.Code.LinearStateMachine.tsum_cycleSum_le`: an upper bound on that derivative from two
+  functions on the states, with one inequality for each at every nonzero state. The source
+  inverts a matrix instead.
 
 `CslibFrontier.Probability.Coding.TrellisErrorBoundSevenFive` applies both to a four-state code.
 
