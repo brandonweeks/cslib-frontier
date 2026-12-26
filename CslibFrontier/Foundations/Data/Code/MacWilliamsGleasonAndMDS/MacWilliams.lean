@@ -322,6 +322,19 @@ private theorem sum_code_monomials_eq_eval₂ (C : Submodule F (Fin n → F)) [D
     sum_const, nsmul_eq_mul]
   simp [weightCount, mul_assoc]
 
+/-- The homogeneous weight enumerator is also a sum of one monomial per codeword. -/
+theorem homWeightEnum_eq_sum_monomials (C : Submodule F (Fin n → F))
+    [DecidablePred (· ∈ C)] :
+    homWeightEnum C = ∑ c : C,
+      MvPolynomial.X 0 ^ (n - vecHammingWeight c.val) *
+        MvPolynomial.X 1 ^ vecHammingWeight c.val := by
+  have hX : ![MvPolynomial.X 0, MvPolynomial.X 1] =
+      (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℤ) := by
+    funext i
+    fin_cases i <;> rfl
+  simpa only [hX, MvPolynomial.aeval_X_left_apply, Algebra.algebraMap_self, MvPolynomial.map_id]
+    using (sum_code_monomials_eq_eval₂ (R := ℤ) C (MvPolynomial.X 0) (MvPolynomial.X 1)).symm
+
 /-- Single-coordinate character sum over a finite field `F` in the cyclotomic polynomial ring
 `(cycRing p)[X, Y]`. -/
 private theorem macwilliams_coord_sum {p : ℕ} [Fact (Nat.Prime p)] [NeZero p]

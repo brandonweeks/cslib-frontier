@@ -302,6 +302,40 @@ lemma minDist_of_isPerfectCode {e : ℕ}
   obtain ⟨_, _, huniq⟩ := hC z
   exact hne ((huniq c₁ ⟨hc₁, hz1⟩).trans (huniq c₂ ⟨hc₂, hz2⟩).symm)
 
+/-- A perfect code with at least two words contains a pair at distance exactly `2e+1`.
+Together with `minDist_of_isPerfectCode`, this proves the odd minimum distance in
+[Roth2006], Problem 4.6. -/
+theorem exists_codeWordDist_eq_of_isPerfectCode {e : ℕ}
+    {C : Finset (Fin n → α)} (hC : IsPerfectCode e C) (hcard : 1 < C.card) :
+    ∃ c ∈ C, ∃ d ∈ C, codeWordDist c d = 2 * e + 1 := by
+  obtain ⟨c, hc, d, hd, hcd⟩ := Finset.one_lt_card.mp hcard
+  let D := univ.filter fun i => c i ≠ d i
+  have hD : e + 1 ≤ D.card := by
+    change e + 1 ≤ codeWordDist c d
+    have h := minDist_of_isPerfectCode hC hc hd hcd
+    omega
+  obtain ⟨S, hSD, hS⟩ := Finset.exists_subset_card_eq hD
+  let z : Fin n → α := fun i => if i ∈ S then d i else c i
+  have hz : codeWordDist z c = e + 1 := by
+    change (univ.filter fun i => z i ≠ c i).card = _
+    rw [← hS]
+    congr 1
+    ext i
+    simp only [mem_filter, mem_univ, true_and, z]
+    by_cases hi : i ∈ S
+    · have hne : c i ≠ d i := (mem_filter.mp (hSD hi)).2
+      simp only [hi, ite_true, ne_comm]
+      exact iff_of_true hne (by trivial)
+    · simp only [hi, ite_false, ne_self_iff_false]
+  obtain ⟨w, ⟨hw, hzw⟩, _⟩ := hC z
+  have hcw : c ≠ w := by
+    rintro rfl
+    omega
+  have hlow := minDist_of_isPerfectCode hC hc hw hcw
+  have hupp := codeWordDist_triangle c z w
+  rw [codeWordDist_comm c z, hz] at hupp
+  exact ⟨c, hc, w, hw, by omega⟩
+
 end Metric
 
 /-! ### Steiner Systems and Lloyd's Polynomial -/

@@ -14,6 +14,7 @@ public import CslibFrontier.Foundations.Data.Code.RootGenerator
 import CslibFrontier.Foundations.Data.Code.BCHBound
 import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
@@ -231,6 +232,27 @@ theorem redundancy_bchCode_binary_narrow (hq : Fintype.card F = 2)
   rw [mem_range] at hi
   simpa only [mem_image, mem_range, Function.comp_apply] using
     odd_representative F hq α t (1 + i) (by omega) (by omega)
+
+/-- The narrow-sense binary double-error-correcting code used in [Roth2006],
+Example 4.3: at length `2^m-1`, distance at least five costs at most `2m` check symbols. -/
+theorem exists_binary_distance_five_bchCode (m : ℕ) (hm : 1 < m) :
+    ∃ C : Submodule (ZMod 2) (Fin (2 ^ m - 1) → ZMod 2),
+      5 ≤ minDist (C : Set (Fin (2 ^ m - 1) → ZMod 2)) ∧
+        2 ^ m - 1 ≤ Module.finrank (ZMod 2) C + 2 * m := by
+  classical
+  let E := GaloisField 2 m
+  have hm0 : m ≠ 0 := by omega
+  obtain ⟨u, hu⟩ := isCyclic_iff_exists_orderOf_eq_natCard.mp (inferInstance : IsCyclic Eˣ)
+  have ho : orderOf (u : E) = 2 ^ m - 1 := by
+    rw [orderOf_units, hu, Nat.card_units, GaloisField.card 2 m hm0]
+  refine ⟨bchCode (ZMod 2) (2 ^ m - 1) (u : E) 1 5,
+    le_minDist_bchCode (F := ZMod 2) ho 1 5, ?_⟩
+  have hr := redundancy_bchCode_binary_narrow (F := ZMod 2)
+    (by rw [ZMod.card]) (2 ^ m - 1) (u : E) 2
+  rw [GaloisField.finrank 2 hm0] at hr
+  have hr' : 2 ^ m - 1 - Module.finrank (ZMod 2) (bchCode (ZMod 2) (2 ^ m - 1) (u : E) 1 5) ≤
+      2 * m := hr
+  omega
 
 /-- The normalized binary bound [Roth2006], (8.7), p. 251. The extra root `1`
 contributes only one degree, regardless of the extension degree. -/
