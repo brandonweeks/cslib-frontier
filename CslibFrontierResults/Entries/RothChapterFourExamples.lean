@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Data.Code.BCHCode
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.SimplexWeightEnum
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
@@ -18,19 +19,22 @@ import CslibFrontier.Probability.Coding.QaryGallager
 -/
 
 register_result "distance-five-binary-sphere-packing" where
-  title := "Binary sphere packing for minimum distance at least five"
+  title := "Bounds for binary codes of minimum distance at least five"
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Example 4.3", locator := "Ch. 4, §4.2, pp. 96–97" }
   ]
-  theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five]
+  theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five,
+    Cslib.Code.exists_binary_linear_code_distance_five]
   review := .agentReviewed
   reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
     against Roth 2006, Ch. 4 pp. 96–97 and Ch. 3 pp. 68–69. The upper bound applies to arbitrary \
-    binary codes of size 2^k at distance at least five. The source derives the comparison \
-    from sphere packing at radius two."
+    binary codes of size 2^k at distance at least five. The review checked the radius-two \
+    sphere-packing argument and the narrow-sense BCH construction in §3.8. The second \
+    endpoint states numerical parameter existence, using the BCH code as its proof witness."
   scope := "At length 2^m−1 for m>1, a binary code of size 2^k and minimum distance at least five \
-    has k+2m≤2^m."
+    has k+2m≤2^m. A binary linear code of that length and distance exists with at most 2m \
+    redundant coordinates, by the narrow-sense BCH construction."
 
 register_result "simplex-weight-enumerator" where
   title := "The weight enumerator of a simplex code"
@@ -81,7 +85,9 @@ register_result "qary-symmetric-gallager-exponent" where
     against Roth 2006, Ch. 4 pp. 145–146 and Ch. 1 pp. 4–5. The review matched the uniform \
     input optimization, critical crossover, entropy inverse and two rate formulas. Lean uses \
     nats, also includes negative rates in the low branch, and includes the upper endpoint in \
-    each branch. The explicit optimizing parameter and the numerical plot are separate."
+    each branch. Under Lean’s totalized real operations, the uniform-input finite-sum identity \
+    extends to every real parameter. The optimization remains on [0,1]. The explicit optimizing \
+    parameter and the numerical plot remain outside the formalized formulas."
   scope := "The diagonal channel mass is 1−p and each other output has mass p/(q−1). With rate \
     and exponent in nats per use, the optimized exponent uses parameter one below the critical \
     rate, giving log q − 2 log(sqrt(1−p) + sqrt(p(q−1))) − R. From the critical rate to capacity \

@@ -261,8 +261,7 @@ private theorem mds_binomial_moment {r : ℕ} (C : Submodule F (Fin n → F))
   classical
   set k := Module.finrank F C
   set q := Fintype.card F
-  have hdim := finrank_orthogonal_add_finrank C
-  rw [Fintype.card_fin] at hdim
+  have hdim := Fintype.card_fin n ▸ finrank_orthogonal_add_finrank C
   have hmds_dual : IsMDSCode (orthogonal C) := (isMDSCode_orthogonal_iff C).mpr hmds
   have hpless := pless_binomial_moment (r := r) C
   have hrhs_dual :
@@ -309,8 +308,7 @@ theorem weightCount_of_isMDSCode (C : Submodule F (Fin n → F)) [DecidablePred 
   · push Not at hw_out
     set k := Module.finrank F C
     set q := Fintype.card F
-    have hdim := finrank_orthogonal_add_finrank C
-    rw [Fintype.card_fin] at hdim
+    have hdim := Fintype.card_fin n ▸ finrank_orthogonal_add_finrank C
     set t := n - w
     set m := w - (n - k)
     have hnt : n - t = w := by omega
