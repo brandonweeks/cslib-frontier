@@ -32,7 +32,14 @@ register_result "imbe-harmonic-fit" where
     Cslib.IMBE.eq_amplitude_of_window_nonneg,
     Cslib.IMBE.voicing_mem_Icc
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-139 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked \
+    the statements and definitions on 2026-12-26 against TIA-102.BABA and against Griffin and \
+    Lim, read as page images, and tested them numerically with the window of Annex C. Accepted \
+    deviations: sums over bins in place of the integrals of Griffin and Lim, and an arbitrary \
+    spectrum and window. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22757#issuecomment-8085564650"
   scope := "The spectrum of a frame is compared with multiples of the moved transform of the \
     window, one multiple for each harmonic. The theorem says that the amplitudes (28) of the \
     standard have the least squared error in the bands of any consecutive harmonics. Griffin \
