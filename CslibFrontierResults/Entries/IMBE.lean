@@ -132,6 +132,14 @@ register_result "imbe-pitch-code" where
     Cslib.IMBE.abs_period_sub_le,
     Cslib.IMBE.encodePitch_decodePitch
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-160 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements and definitions on 2026-12-26 against TIA-102.BABA, with the equations read as \
+    page images, and tested the equations numerically. No deviation changes the meaning of a \
+    statement. Remark: the standard gives the range 9 to 56 for the number of the encoder, and \
+    the Lean theorem for the number of the decoder. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22937#issuecomment-8098542516"
   scope := "The number of harmonics that the decoder computes from the pitch code is the number \
     that the encoder computes from the frequency before it is quantized, if the six most \
     significant bits of the code are right and the period is at least 19.5 samples. The \
