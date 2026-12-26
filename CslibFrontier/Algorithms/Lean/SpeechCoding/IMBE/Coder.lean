@@ -80,9 +80,9 @@ theorem quantize_lt (B : ℕ) (Δ x : ℝ) : quantize B Δ x < 2 ^ B := by
   rw [quantize, Int.toNat_eq_max]
   omega
 
-/-- Within the range of the quantizer, the error is at most half a step. If the step is positive, the
-upper end of the range has the last code. The range does not allow a negative step. With `Δ = 0`, it
-only has `x = 0`, and the error is zero. -/
+/-- Within the range of the quantizer, the error is at most half a step. If the step is positive,
+the upper end of the range has the last code. The range does not allow a negative step. With
+`Δ = 0`, it only has `x = 0`, and the error is zero. -/
 theorem abs_dequantize_quantize_sub_le {B : ℕ} {Δ x : ℝ} (hB : B ≠ 0)
     (hlo : -2 ^ (B - 1) * Δ ≤ x) (hhi : x ≤ 2 ^ (B - 1) * Δ) :
     |dequantize B Δ (quantize B Δ x) - x| ≤ Δ / 2 := by
