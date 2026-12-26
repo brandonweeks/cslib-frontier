@@ -72,7 +72,7 @@ def bitOrder (L : ℕ) : List (ℕ × ℕ) :=
     (amplitudeScan L).take 39 ++ (List.range (bandCount L)).reverse.map (1, ·) ++
     [(2, 2), (2, 1)] ++ (amplitudeScan L).drop 39 ++ [(2, 0), (0, 1), (0, 0), (L + 2, 0)]
 
-/-- The columns of Figure 22, `L = 16`, are the entries 3 to 17. -/
+/-- The heights of the columns of Figure 22, `L = 16`, are the values at 3 to 17. -/
 private example : (List.range 19).map (valueBits 16) =
     [8, 6, 6, 6, 6, 6, 5, 5, 6, 6, 5, 4, 4, 3, 3, 3, 3, 2, 1] := by decide +kernel
 

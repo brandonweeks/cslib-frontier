@@ -130,6 +130,14 @@ register_result "imbe-bit-order" where
     Cslib.IMBE.perm_bitOrder,
     Cslib.IMBE.length_bitOrder
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-163 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements and definitions on 2026-12-26 against TIA-102.BABA. It wrote the order again from \
+    the text of Section 7.1 and compared it with the Lean order for all 48 values of L, and \
+    compared the order for L = 16 with all labels of Figure 22. Accepted deviation: the decoder \
+    is given L. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22941#issuecomment-8099122691"
   scope := "For a frame with 9 to 56 amplitudes, the decoder finds each quantizer value that fits \
     in its number of bits from the 88 bits in the order of the standard. The decoder knows the \
     number of amplitudes. The order contains each bit of the values exactly once. In the other \
