@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Computability.WordRAM.Realization.Basic
 public import CslibFrontier.Computability.WordRAM.Realization.Structure
 public import CslibFrontier.Computability.WordRAM.Signed.Encoding
+import CslibFrontier.Computability.WordRAM.Realization.BoundedTactic
 import CslibFrontier.Tactic.Realize
 
 /-!
@@ -132,13 +133,20 @@ theorem clientResult_signedAddProg (s : Memory.State) (a b : ℤ) :
   dsimp only
   split_ifs <;> simp only [client_simps] <;> grind
 
-theorem signedAddProg_realizes :
-    Realizes .exact signedAddProg (appendWords wordWords wordWords) wordWords
+/-- Signed addition, with a certificate that also bounds the memory accesses. -/
+theorem signedAddProg_realizesBounded :
+    RealizesBounded .exact signedAddProg (appendWords wordWords wordWords) wordWords
       (fun w d _ => Fits w 2 ∧ Fits w (2 * (Prod.fst d / 2 + Prod.snd d / 2) + 1))
       (fun _ _ => 0) := by
   unfold signedAddProg
   realize
   all_goals first | omega | exact h.1 | exact h.2.of_le (by omega)
+
+theorem signedAddProg_realizes :
+    Realizes .exact signedAddProg (appendWords wordWords wordWords) wordWords
+      (fun w d _ => Fits w 2 ∧ Fits w (2 * (Prod.fst d / 2 + Prod.snd d / 2) + 1))
+      (fun _ _ => 0) :=
+  signedAddProg_realizesBounded.toRealizes
 
 theorem clientState_signedSubProg {w : ℕ} (s : Memory.State) (d : ℕ × ℕ) :
     (Memory.spec w).clientState s (signedSubProg d) = s := by
