@@ -57,7 +57,11 @@ register_result "binary-primitive-alternant-narrow-sense" where
     { paper := Roth2006, theorem := "Problem 5.25", locator := "Ch. 5, §5.5, p. 174" }
   ]
   theorems := [Cslib.Code.bchCode_binary_three_three_eq_one_five]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author Codex source check at 9bdb25475a against Roth 2006, \
+    pp. 148, 150–152, 157–159, and 174. The record checks the equality and identifies the \
+    parameters of both extension-field codes. No human review was performed. \
+    https://github.com/cslib-community/cslib-frontier/pull/22971#issuecomment-8101106999"
   scope := "The two-check code from Example 5.4 and the four-check narrow-sense code \
     define the same binary subfield subcode. For Roth's length 15 and a primitive element \
     of GF(16), the narrow-sense extension-field code is the [15,11,5] conventional \
@@ -71,7 +75,11 @@ register_result "binary-primitive-alternant-length-fifteen" where
     { paper := Roth2006, theorem := "Example 5.4", locator := "Ch. 5, §5.5, p. 159" }
   ]
   theorems := [Cslib.Code.minDist_bchCode_binary_length_fifteen]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author Codex source check at 9bdb25475a against Roth 2006, \
+    pp. 157–159 and 174. The record checks the dimension estimate, the exact distance, \
+    and the unchecked printed matrix. No human review was performed. \
+    https://github.com/cslib-community/cslib-frontier/pull/22971#issuecomment-8101106999"
   scope := "At length 15, an element of order 15 in an extension of the two-element field \
     defines the binary subfield subcode with checks at powers three and four. Its minimum \
     distance is five. The BCH bound supplies the lower bound, and the word supported on \
