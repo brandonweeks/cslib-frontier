@@ -405,7 +405,14 @@ register_result "hunsberger-rigidity" where
     rmsRigidity_le_of_le,
     rmsRigidity_le_of_reflTransGen
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
+    Claude (Opus 5.6), 2026-12-26, at commit bdebbc95960633b39e905264bc0d8a32cbde8c6e, recorded \
+    on #22969 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22969#issuecomment-8100642529). It \
+    compared the definitions, the normalising factor, the bounds and the choice rule with the \
+    paper (pp. 469 and 474) and the thesis (pp. 65-66). It did not build the code or check the \
+    proofs."
   scope := "Finitely many time-points and real distances. The source's sum over pairs i < j is \
     rmsRigidity_eq. The source says that rigid networks have rigidity 1 and networks without \
     constraints rigidity 0; here these are equivalences, the first for at least two time-points, \
