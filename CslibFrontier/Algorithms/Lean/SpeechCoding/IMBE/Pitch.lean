@@ -34,7 +34,8 @@ numbers.
 ## Main results
 
 * `Cslib.IMBE.harmonicCount_decodePitch_of_div_eq`: the decoder finds the number of harmonics.
-* `Cslib.IMBE.harmonicCount_decodePitch_mem_Icc`: this number is from 9 to 56.
+* `Cslib.IMBE.harmonicCount_decodePitch_mem_Icc`: this number is from 9 to 56 for the codes up to
+  207.
 * `Cslib.IMBE.encodePitch_le`: the periods of the standard have codes up to 207.
 * `Cslib.IMBE.abs_period_sub_le`: the decoded period is within a quarter of a sample of a period of
   at least 19.5 samples.
