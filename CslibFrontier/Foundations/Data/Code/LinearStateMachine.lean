@@ -74,9 +74,31 @@ theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
   | succ l ih =>
     rw [state, state, ih (fun t ht => h t (Nat.lt_succ_of_lt ht)), h l (Nat.lt_succ_self l)]
 
+/-- A path continued from its state at time `t` is the original path from that time on. -/
+theorem state_shift (s : Fin m → F) (u : ℕ → Fin k → F) (t i : ℕ) :
+    G.state (G.state s u t) (fun j => u (t + j)) i = G.state s u (t + i) := by
+  induction i with
+  | zero => rfl
+  | succ i ih => rw [state, Nat.add_succ, state, ih]
+
+/-- The state is additive in the initial state and the tags. -/
+theorem state_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
+    G.state (s + s') (u + v) t = G.state s u t + G.state s' v t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    simp only [state, ih, Pi.add_apply, add_vecMul]
+    abel
+
 /-- Sequence of labels along the path starting at `s₀`, as in [Roth2006], (14.18). -/
 @[expose] def output (s₀ : Fin m → F) (u : ℕ → Fin k → F) (t : ℕ) : Fin n → F :=
   G.state s₀ u t ᵥ* G.Q + u t ᵥ* G.D
+
+/-- The labels are additive in the initial state and the tags. -/
+theorem output_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
+    G.output (s + s') (u + v) t = G.output s u t + G.output s' v t := by
+  simp only [output, state_add, Pi.add_apply, add_vecMul]
+  abel
 
 /-- Generating series of a vector sequence, with time zero as constant term. -/
 noncomputable def series (u : ℕ → Fin k → F) : Fin k → PowerSeries F :=
@@ -95,6 +117,22 @@ theorem series_injective : Function.Injective (series (F := F) (k := k)) := by
 /-- Every vector of formal power series corresponds to an input stream. -/
 theorem series_surjective : Function.Surjective (series (F := F) (k := k)) :=
   fun v => ⟨fun t i => coeff t (v i), funext fun _ => PowerSeries.ext fun _ => coeff_series ..⟩
+
+end
+
+section
+
+variable [Ring F]
+
+/-- The state of a difference of paths. -/
+theorem state_sub (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
+    G.state (s - s') (u - v) t = G.state s u t - G.state s' v t :=
+  eq_sub_of_add_eq (by rw [← state_add, sub_add_cancel, sub_add_cancel])
+
+/-- The labels of a difference of paths. -/
+theorem output_sub (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
+    G.output (s - s') (u - v) t = G.output s u t - G.output s' v t :=
+  eq_sub_of_add_eq (by rw [← output_add, sub_add_cancel, sub_add_cancel])
 
 end
 
