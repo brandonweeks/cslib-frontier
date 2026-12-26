@@ -71,20 +71,20 @@ private theorem states (s : Fin 2 → ZMod 2) (hs : s ≠ 0) :
     s = ![0, 1] ∨ s = ![1, 0] ∨ s = ![1, 1] := by
   revert s; decide
 
-private theorem next₀₁ : ![0, 1] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![1, 1] ∧
-    ![0, 1] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![1, 0] := by decide
+private theorem next₀₁ : sevenFive.nextState ![0, 1] ![0] = ![1, 1] ∧
+    sevenFive.nextState ![0, 1] ![1] = ![1, 0] := by decide
 
 private theorem norm₀₁ : hammingNorm (sevenFive.label ![0, 1] ![0]) = 1 ∧
     hammingNorm (sevenFive.label ![0, 1] ![1]) = 1 := by decide
 
-private theorem next₁₀ : ![1, 0] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![0, 1] ∧
-    ![1, 0] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![0, 0] := by decide
+private theorem next₁₀ : sevenFive.nextState ![1, 0] ![0] = ![0, 1] ∧
+    sevenFive.nextState ![1, 0] ![1] = ![0, 0] := by decide
 
 private theorem norm₁₀ : hammingNorm (sevenFive.label ![1, 0] ![0]) = 0 ∧
     hammingNorm (sevenFive.label ![1, 0] ![1]) = 2 := by decide
 
-private theorem next₁₁ : ![1, 1] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![1, 0] ∧
-    ![1, 1] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![1, 1] := by decide
+private theorem next₁₁ : sevenFive.nextState ![1, 1] ![0] = ![1, 0] ∧
+    sevenFive.nextState ![1, 1] ![1] = ![1, 1] := by decide
 
 private theorem norm₁₁ : hammingNorm (sevenFive.label ![1, 1] ![0]) = 1 ∧
     hammingNorm (sevenFive.label ![1, 1] ![1]) = 1 := by decide
@@ -142,7 +142,7 @@ private theorem tsum_cycleSum_sevenFive_le {g : ℝ} (h₀ : 0 ≤ g) (h₁ : g 
       field_simp
       ring
   · have ht : (univ.filter fun a : Fin 1 → ZMod 2 => a ≠ 0) = {![1]} := by decide
-    rw [ht, sum_singleton, w, show ![1] ᵥ* sevenFive.B = ![0, 1] by decide,
+    rw [ht, sum_singleton, w, show sevenFive.nextState 0 ![1] = ![0, 1] by decide,
       show hammingNorm (sevenFive.label 0 ![1]) = 2 by decide,
       ← ENNReal.ofReal_add (hv _) (hl _), ← ENNReal.ofReal_mul (by positivity), vA, lA]
     refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)

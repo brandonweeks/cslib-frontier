@@ -61,10 +61,14 @@ section
 
 variable [Semiring F]
 
+/-- The state after the edge with tag `a` out of state `s`, as in [Roth2006], (14.15). -/
+@[expose] def nextState (s : Fin m → F) (a : Fin k → F) : Fin m → F :=
+  s ᵥ* G.P + a ᵥ* G.B
+
 /-- State before reading input `t`, as in [Roth2006], (14.17). -/
 @[expose] def state (s₀ : Fin m → F) (u : ℕ → Fin k → F) : ℕ → Fin m → F
   | 0 => s₀
-  | t + 1 => state s₀ u t ᵥ* G.P + u t ᵥ* G.B
+  | t + 1 => G.nextState (state s₀ u t) (u t)
 
 /-- The terminal state only depends on the tags of the path up to that point. -/
 theorem state_congr {s : Fin m → F} {u v : ℕ → Fin k → F} {l : ℕ}
@@ -96,7 +100,7 @@ theorem state_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
   induction t with
   | zero => rfl
   | succ t ih =>
-    simp only [state, ih, Pi.add_apply, add_vecMul]
+    simp only [state, nextState, ih, Pi.add_apply, add_vecMul]
     abel
 
 /-- The label of the edge with tag `a` out of state `s`, as in [Roth2006], (14.16). -/
@@ -190,7 +194,7 @@ theorem series_state (s₀ : Fin m → F) (u : ℕ → Fin k → F) :
     cases t with
     | zero => simp [-coeff_zero_eq_constantCoeff, coeff_zero_X_mul, state]
     | succ t =>
-      simp [coeff_succ_X_mul, coeff_vecMul_map_C, state]
+      simp [coeff_succ_X_mul, coeff_vecMul_map_C, state, nextState]
   rw [← h, vecMul_vecMul, mul_nonsing_inv _ G.isUnit_det, vecMul_one]
 
 /-- From any initial state, the output is the sum of the forced and initial-state
@@ -269,7 +273,7 @@ private example (H : LinearStateMachine F k n 0) : H.response = H.D.map C := by
 private example (s : Fin 1 → F) (u : ℕ → Fin 1 → F) :
     let H : LinearStateMachine F 1 1 1 := ⟨0, 1, 1, 0⟩
     H.output s u 0 = s ∧ ∀ t, H.output s u (t + 1) = u t := by
-  simp [output, label, state]
+  simp [output, label, state, nextState]
 
 end LinearStateMachine
 

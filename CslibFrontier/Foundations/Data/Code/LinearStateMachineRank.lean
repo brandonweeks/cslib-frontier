@@ -132,7 +132,7 @@ private theorem zero_of_delay [Finite F] (h : G.encoder.Lossless) {u : ℕ → F
       | succ i hi =>
         rw [state, hi]
         by_cases hi' : i < d
-        · simp [v, hi', show i - d = 0 by omega, show i + 1 - d = 0 by omega, state]
+        · simp [v, hi', show i - d = 0 by omega, show i + 1 - d = 0 by omega, state, nextState]
         · rw [show i + 1 - d = i - d + 1 by omega, state, show v i = u (i - d) from
             ite_eq_right hi']
     have hw (i : ℕ) : G.output 0 v i = 0 := by

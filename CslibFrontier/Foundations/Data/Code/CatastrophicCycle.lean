@@ -252,7 +252,7 @@ private example : (⟨0, 1, 0, 1⟩ : LinearStateMachine F 1 1 1).NoCatastrophic
 -- With label equal to tag minus state, the loop at state one carries a nonzero tag.
 private example : ¬ (⟨0, 1, -1, 1⟩ : LinearStateMachine F 1 1 1).NoCatastrophicCycle := by
   intro h
-  have he := h 1 (fun _ => 1) 1 (by simp [state]) (by
+  have he := h 1 (fun _ => 1) 1 (by simp [state, nextState]) (by
     intro i hi
     rw [Nat.lt_one_iff.mp hi]
     simp [output, label, state, Matrix.vecMul_neg]) 0 (by decide)
