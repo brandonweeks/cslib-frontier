@@ -396,11 +396,14 @@ state `s`. -/
 @[expose] noncomputable def edgeWeight (γ : ℝ≥0∞) (s : Fin m → F) (a : Fin k → F) : ℝ≥0∞ :=
   γ ^ hammingNorm (G.label s a)
 
+/-- The path reaches zero for the first time at its end. -/
+private def IsFirstVisit (s : Fin m → F) {h : ℕ} (c : Fin h → Fin k → F) : Prop :=
+  (∀ t < h, G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) h = 0
+
 open scoped Classical in
 /-- Paths of length `h` from `s` that reach zero for the first time at their end. -/
 private noncomputable def homeSum [Fintype F] (γ : ℝ≥0∞) (s : Fin m → F) (h : ℕ) : ℝ≥0∞ :=
-  ∑ c : Fin h → Fin k → F with (∀ t < h, G.state s (burst 0 c) t ≠ 0) ∧
-    G.state s (burst 0 c) h = 0, γ ^ G.pathWeight s c
+  ∑ c : Fin h → Fin k → F with G.IsFirstVisit s c, γ ^ G.pathWeight s c
 
 private theorem weight_cons {h : ℕ} (γ : ℝ≥0∞) (a : Fin k → F) (c : Fin h → Fin k → F) :
     γ ^ G.pathWeight s (Fin.cons a c : Fin (h + 1) → Fin k → F) =
@@ -425,9 +428,8 @@ private theorem sum_first_edge [Fintype F] (γ : ℝ≥0∞) (p : (Fin k → F) 
   refine sum_congr rfl fun a _ => ?_
   have e (c : Fin h → Fin k → F) :
       G.IsFirstReturn s (Fin.cons a c : Fin (h + 1) → Fin k → F) ↔
-        (∀ t < h, G.state (G.nextState s a) (burst 0 c) t ≠ 0) ∧
-          G.state (G.nextState s a) (burst 0 c) h = 0 := by
-    rw [IsFirstReturn, state_cons]
+        G.IsFirstVisit (G.nextState s a) c := by
+    rw [IsFirstReturn, IsFirstVisit, state_cons]
     refine and_congr_left fun _ => ⟨fun H t ht => ?_, fun H t h₀ ht => ?_⟩
     · rw [← state_cons]
       exact H _ (by omega) (by omega)
@@ -442,8 +444,7 @@ private theorem homeSum_succ [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs
       ∑ a, G.edgeWeight γ s a * G.homeSum γ (G.nextState s a) h := by
   classical
   have e (c : Fin (h + 1) → Fin k → F) :
-      (∀ t < h + 1, G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) (h + 1) = 0 ↔
-        G.IsFirstReturn s c := by
+      G.IsFirstVisit s c ↔ G.IsFirstReturn s c := by
     refine and_congr_left fun _ => ⟨fun H t _ => H t, fun H t ht => ?_⟩
     rcases Nat.eq_zero_or_pos t with rfl | h₀
     · exact hs
@@ -456,14 +457,14 @@ private theorem homeSum_succ [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs
 private theorem homeSum_zero_right [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs : s ≠ 0) :
     G.homeSum γ s 0 = 0 := by
   classical
-  simp [homeSum, state, hs]
+  simp [homeSum, IsFirstVisit, state, hs]
 
 private theorem homeSum_zero_left [Fintype F] (γ : ℝ≥0∞) (h : ℕ) :
     G.homeSum γ 0 h = if h = 0 then 1 else 0 := by
   classical
   split_ifs with hh
   · subst hh
-    simp [homeSum, state, pathWeight]
+    simp [homeSum, IsFirstVisit, state, pathWeight]
   · refine sum_eq_zero fun c hc => ?_
     exact absurd rfl ((mem_filter.mp hc).2.1 0 (Nat.pos_of_ne_zero hh))
 
