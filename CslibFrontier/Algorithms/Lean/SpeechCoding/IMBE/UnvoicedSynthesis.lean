@@ -287,7 +287,7 @@ theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge f.fundamental (f.count + 1)�
     ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =
       (∑ l ∈ Icc 1 f.count with f.voiced l = false,
         #(bins f.fundamental l (l + 1)) * (γ * f.amplitude l) ^ 2) / 128 := by
-  have hP := ZMod.sum_norm_sq_dft (𝓕⁻ fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k))
+  have hP := ForMathlib.ZMod.sum_norm_sq_dft (𝓕⁻ fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k))
   rw [LinearEquiv.apply_symm_apply, ← sum_Ico_eq_sum_bin fun m => ‖unvoicedSpectrum u γ f m‖ ^ 2]
     at hP
   have hn : ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =

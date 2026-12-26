@@ -20,14 +20,15 @@ norms by `N`. This is Parseval's theorem of the finite group `ZMod N`, for its c
 
 ## Main results
 
-* `ZMod.sum_norm_sq_dft`: Parseval's theorem for `ZMod.dft`.
+* `Cslib.ForMathlib.ZMod.sum_norm_sq_dft`: Parseval's theorem for `ZMod.dft`.
 -/
 
 public section
 
-namespace ZMod
+namespace Cslib.ForMathlib.ZMod
 
 open Finset ComplexConjugate Cslib.Fourier
+open _root_.ZMod
 
 variable {N : ℕ} [NeZero N]
 
@@ -47,4 +48,4 @@ theorem sum_norm_sq_dft (Φ : ZMod N → ℂ) : ∑ k, ‖dft Φ k‖ ^ 2 = N * 
     fun _ => rfl, sum_norm_sq_fourierCoeff, Fintype.expect_eq_sum_div_card, ZMod.card, sq,
     mul_assoc, mul_div_cancel₀ _ hN]
 
-end ZMod
+end Cslib.ForMathlib.ZMod

@@ -100,7 +100,7 @@ private lemma sum_range_fourierChar_norm_sq_eq {q : ℕ} [NeZero q] (a : ℤ →
     (fun r _ => ZMod.natCast_zmod_val r)
     fun r hr => by rw [← hfib (r : ZMod q), ZMod.val_natCast_of_lt (Finset.mem_range.mp hr)]]
   change _ = (q : ℝ) * ∑ c : ZMod q, ‖B c‖ ^ 2
-  rw [← ZMod.sum_norm_sq_dft, ← Equiv.sum_comp (Equiv.neg (ZMod q)) fun k => ‖ZMod.dft B k‖ ^ 2]
+  rw [← sum_norm_sq_dft, ← Equiv.sum_comp (Equiv.neg (ZMod q)) fun k => ‖ZMod.dft B k‖ ^ 2]
   simp only [Equiv.neg_apply, ZMod.dft_apply, mul_neg, neg_neg, smul_eq_mul, mul_comm]
 
 private lemma sum_coprime_fourierChar_sq_ge_of_avoiding {p : ℕ} (hp : p.Prime)
