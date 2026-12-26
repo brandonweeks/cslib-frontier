@@ -19,22 +19,34 @@ import CslibFrontier.Probability.Coding.QaryGallager
 -/
 
 register_result "distance-five-binary-sphere-packing" where
-  title := "Bounds for binary codes of minimum distance at least five"
+  title := "Binary sphere packing for minimum distance at least five"
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Example 4.3", locator := "Ch. 4, §4.2, pp. 96–97" }
   ]
-  theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five,
-    Cslib.Code.exists_binary_linear_code_distance_five]
+  theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five]
   review := .agentReviewed
   reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 pp. 96–97 and Ch. 3 pp. 68–69. The upper bound applies to arbitrary \
-    binary codes of size 2^k at distance at least five. The review checked the radius-two \
-    sphere-packing argument and the narrow-sense BCH construction in §3.8. The second \
-    endpoint states numerical parameter existence, using the BCH code as its proof witness."
+    against Roth 2006, Ch. 4 pp. 96–97. The upper bound applies to arbitrary binary codes of \
+    size 2^k at distance at least five. The source derives the comparison from sphere packing \
+    at radius two."
   scope := "At length 2^m−1 for m>1, a binary code of size 2^k and minimum distance at least five \
-    has k+2m≤2^m. A binary linear code of that length and distance exists with at most 2m \
-    redundant coordinates, by the narrow-sense BCH construction."
+    has k+2m≤2^m."
+
+register_result "distance-five-binary-linear-existence" where
+  title := "Existence of binary linear codes of minimum distance at least five"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Example 4.3", locator := "Ch. 4, §4.2, pp. 96–97" }
+  ]
+  theorems := [Cslib.Code.exists_binary_linear_code_distance_five]
+  review := .agentReviewed
+  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
+    against Roth 2006, Ch. 4 pp. 96–97 and the narrow-sense BCH construction in Ch. 3, §3.8, \
+    pp. 68–69. The endpoint states the numerical parameters. Its proof uses the BCH code \
+    as a witness."
+  scope := "At length 2^m−1 for m>1, a binary linear code exists with minimum distance at least \
+    five and at most 2m redundant coordinates."
 
 register_result "simplex-weight-enumerator" where
   title := "The weight enumerator of a simplex code"
