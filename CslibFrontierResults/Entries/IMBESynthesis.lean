@@ -69,6 +69,15 @@ register_result "imbe-unvoiced-synthesis" where
     Cslib.IMBE.noise_eq_iff,
     Cslib.IMBE.overlapAdd_error_eq
   ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-156 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked \
+    the definitions on 2026-12-26 against TIA-102.BABA, read as page images, and tested the \
+    results numerically with its own implementation, for all 208 pitch values. Accepted \
+    deviations: real numbers, a formula for the window, and any noise, coefficient of the \
+    windows, fundamental frequency and number of harmonics. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22884#issuecomment-8093544811 and \
+    https://github.com/cslib-community/cslib-frontier/pull/22884#issuecomment-8093545176"
   scope := "The unvoiced speech of the decoder, made from noise. The definitions are those \
     of the standard, which does not state the results. The theorem gives the energy of the 256 \
     samples of a frame before overlap and add: the sum over the unvoiced harmonics of the number \
