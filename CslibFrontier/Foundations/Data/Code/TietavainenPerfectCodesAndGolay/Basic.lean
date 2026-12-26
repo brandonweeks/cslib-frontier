@@ -275,6 +275,29 @@ lemma isPerfectCode_of_minDist_of_card [Fintype α]
   exact ⟨c, ⟨hcC, (Finset.mem_filter.mp hzc).2⟩,
     fun c' ⟨hc'C, hzc'⟩ => huniq_ball hc'C hcC hzc' (Finset.mem_filter.mp hzc).2⟩
 
+/-- Switch an indicated subset of the differing coordinates from `c` to `d`. The two
+distances count the switched coordinates and the remaining differing coordinates. -/
+private theorem exists_codeWordDist_split (c d : Fin n → α) {S : Finset (Fin n)}
+    (hS : S ⊆ univ.filter fun i => c i ≠ d i) :
+    ∃ z, codeWordDist z c = S.card ∧ codeWordDist z d = codeWordDist c d - S.card := by
+  let z : Fin n → α := fun i => if i ∈ S then d i else c i
+  refine ⟨z, ?_, ?_⟩
+  · change (univ.filter fun i => z i ≠ c i).card = S.card
+    congr 1
+    ext i
+    simp only [mem_filter, mem_univ, true_and, z]
+    by_cases hi : i ∈ S
+    · have hne : c i ≠ d i := (mem_filter.mp (hS hi)).2
+      simp only [hi, ite_true, ne_comm]
+      exact iff_of_true hne (by trivial)
+    · simp only [hi, ite_false, ne_self_iff_false]
+  · change (univ.filter fun i => z i ≠ d i).card =
+      (univ.filter fun i => c i ≠ d i).card - S.card
+    rw [← Finset.card_sdiff_of_subset hS]
+    congr 1
+    ext i
+    by_cases hi : i ∈ S <;> simp [z, hi]
+
 /-- Distinct codewords in an `e`-perfect code lie at Hamming distance at least `2e + 1`. -/
 lemma minDist_of_isPerfectCode {e : ℕ}
     {C : Finset (Fin n → α)} (hC : IsPerfectCode e C)
@@ -284,23 +307,13 @@ lemma minDist_of_isPerfectCode {e : ℕ}
   push Not at hlt
   let D : Finset (Fin n) := univ.filter fun i => c₁ i ≠ c₂ i
   obtain ⟨S, hSD, hScard⟩ := Finset.exists_subset_card_eq (Nat.min_le_right e D.card)
-  let z : Fin n → α := fun i => if i ∈ S then c₂ i else c₁ i
-  have hz1 : codeWordDist z c₁ ≤ e := by
-    have hsub : (univ.filter fun i => z i ≠ c₁ i) ⊆ S := fun i hi => by
-      by_contra hiS
-      simp [z, hiS] at hi
-    exact (Finset.card_le_card hsub).trans (hScard.trans_le (Nat.min_le_left e D.card))
-  have hz2 : codeWordDist z c₂ ≤ e := by
-    have hsub : (univ.filter fun i => z i ≠ c₂ i) ⊆ D \ S := fun i hi => by
-      simp only [mem_filter, mem_univ, true_and, z, Finset.mem_sdiff, D] at hi ⊢
-      split_ifs at hi with hiS
-      · exact absurd rfl hi
-      · exact ⟨hi, hiS⟩
-    have hle : codeWordDist z c₂ ≤ D.card - S.card := by finset_card [codeWordDist]
+  obtain ⟨z, hz1, hz2⟩ := exists_codeWordDist_split c₁ c₂ hSD
+  have hz1' : codeWordDist z c₁ ≤ e := by omega
+  have hz2' : codeWordDist z c₂ ≤ e := by
     have hD : D.card = codeWordDist c₁ c₂ := rfl
     omega
   obtain ⟨_, _, huniq⟩ := hC z
-  exact hne ((huniq c₁ ⟨hc₁, hz1⟩).trans (huniq c₂ ⟨hc₂, hz2⟩).symm)
+  exact hne ((huniq c₁ ⟨hc₁, hz1'⟩).trans (huniq c₂ ⟨hc₂, hz2'⟩).symm)
 
 /-- A perfect code with at least two words contains a pair at distance exactly `2e+1`.
 Together with `minDist_of_isPerfectCode`, this proves the odd minimum distance in
@@ -315,18 +328,8 @@ theorem exists_codeWordDist_eq_of_isPerfectCode {e : ℕ}
     have h := minDist_of_isPerfectCode hC hc hd hcd
     omega
   obtain ⟨S, hSD, hS⟩ := Finset.exists_subset_card_eq hD
-  let z : Fin n → α := fun i => if i ∈ S then d i else c i
-  have hz : codeWordDist z c = e + 1 := by
-    change (univ.filter fun i => z i ≠ c i).card = _
-    rw [← hS]
-    congr 1
-    ext i
-    simp only [mem_filter, mem_univ, true_and, z]
-    by_cases hi : i ∈ S
-    · have hne : c i ≠ d i := (mem_filter.mp (hSD hi)).2
-      simp only [hi, ite_true, ne_comm]
-      exact iff_of_true hne (by trivial)
-    · simp only [hi, ite_false, ne_self_iff_false]
+  obtain ⟨z, hz, _⟩ := exists_codeWordDist_split c d hSD
+  rw [hS] at hz
   obtain ⟨w, ⟨hw, hzw⟩, _⟩ := hC z
   have hcw : c ≠ w := by
     rintro rfl

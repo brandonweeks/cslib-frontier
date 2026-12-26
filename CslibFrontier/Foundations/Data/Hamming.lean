@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Samuel Schlesinger. All rights reserved.
+Copyright (c) 2026 Samuel Schlesinger, Johannes Bausch. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Samuel Schlesinger
+Authors: Samuel Schlesinger, Johannes Bausch
 -/
 
 module
@@ -72,6 +72,12 @@ open Finset Function
 open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι] {β : ι → Type*} [∀ i, DecidableEq (β i)]
+
+/-- Reindexing coordinates by an equivalence preserves Hamming weight. -/
+theorem Cslib.ForMathlib.hammingNorm_comp_equiv {ι ι' α : Type*} [Fintype ι] [Fintype ι']
+    [Zero α] [DecidableEq α] (e : ι' ≃ ι) (v : ι → α) :
+    hammingNorm (v ∘ e) = hammingNorm v :=
+  Finset.card_equiv e (fun _ => by simp)
 
 /-! ### Relative Hamming distance -/
 

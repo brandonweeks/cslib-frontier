@@ -143,6 +143,35 @@ theorem homWeightEnum_congr {C D : Submodule F (Fin n → F)}
   subst hCD
   congr!
 
+private theorem sum_code_monomials_eq_eval₂ (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)]
+    {R : Type*} [CommRing R] [Algebra ℤ R] (a b : MvPolynomial (Fin 2) ℤ) :
+    (∑ c : C, MvPolynomial.map (algebraMap ℤ R) a ^ (n - vecHammingWeight c.val) *
+        MvPolynomial.map (algebraMap ℤ R) b ^ vecHammingWeight c.val) =
+      MvPolynomial.map (algebraMap ℤ R) (MvPolynomial.aeval ![a, b] (homWeightEnum C)) := by
+  rw [(Finset.sum_subtype (univ.filter (· ∈ C)) (by simp)
+      (fun c => MvPolynomial.map (algebraMap ℤ R) a ^ (n - vecHammingWeight c) *
+        MvPolynomial.map (algebraMap ℤ R) b ^ vecHammingWeight c)).symm,
+    ← Finset.sum_fiberwise_of_maps_to (g := vecHammingWeight) (t := range (n + 1))
+      (fun c _ => mem_range.mpr (Nat.lt_succ_of_le (vecHammingWeight_le c))),
+    homWeightEnum, map_sum, map_sum]
+  refine sum_congr rfl fun w _ => ?_
+  rw [Finset.filter_filter, sum_congr rfl fun c hc => by rw [(mem_filter.mp hc).2.2],
+    sum_const, nsmul_eq_mul]
+  simp [weightCount, mul_assoc]
+
+/-- The homogeneous weight enumerator is also a sum of one monomial per codeword. -/
+theorem homWeightEnum_eq_sum_monomials (C : Submodule F (Fin n → F))
+    [DecidablePred (· ∈ C)] :
+    homWeightEnum C = ∑ c : C,
+      MvPolynomial.X 0 ^ (n - vecHammingWeight c.val) *
+        MvPolynomial.X 1 ^ vecHammingWeight c.val := by
+  have hX : ![MvPolynomial.X 0, MvPolynomial.X 1] =
+      (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℤ) := by
+    funext i
+    fin_cases i <;> rfl
+  simpa only [hX, MvPolynomial.aeval_X_left_apply, Algebra.algebraMap_self, MvPolynomial.map_id]
+    using (sum_code_monomials_eq_eval₂ (R := ℤ) C (MvPolynomial.X 0) (MvPolynomial.X 1)).symm
+
 end WeightCountLemmas
 
 /-! ### Biduality and dimension complementarity -/
@@ -305,35 +334,6 @@ private theorem macwilliams_char_dual (C : Submodule F (Fin n → F))
       ((dotProduct c₀.val y)⁻¹ • c₀) (by simpa [smul_dotProduct, inv_mul_cancel₀ hc₀] using hτ1)
 
 variable [DecidableEq F]
-
-private theorem sum_code_monomials_eq_eval₂ (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)]
-    {R : Type*} [CommRing R] [Algebra ℤ R] (a b : MvPolynomial (Fin 2) ℤ) :
-    (∑ c : C, MvPolynomial.map (algebraMap ℤ R) a ^ (n - vecHammingWeight c.val) *
-        MvPolynomial.map (algebraMap ℤ R) b ^ vecHammingWeight c.val) =
-      MvPolynomial.map (algebraMap ℤ R) (MvPolynomial.aeval ![a, b] (homWeightEnum C)) := by
-  rw [(Finset.sum_subtype (univ.filter (· ∈ C)) (by simp)
-      (fun c => MvPolynomial.map (algebraMap ℤ R) a ^ (n - vecHammingWeight c) *
-        MvPolynomial.map (algebraMap ℤ R) b ^ vecHammingWeight c)).symm,
-    ← Finset.sum_fiberwise_of_maps_to (g := vecHammingWeight) (t := range (n + 1))
-      (fun c _ => mem_range.mpr (Nat.lt_succ_of_le (vecHammingWeight_le c))),
-    homWeightEnum, map_sum, map_sum]
-  refine sum_congr rfl fun w _ => ?_
-  rw [Finset.filter_filter, sum_congr rfl fun c hc => by rw [(mem_filter.mp hc).2.2],
-    sum_const, nsmul_eq_mul]
-  simp [weightCount, mul_assoc]
-
-/-- The homogeneous weight enumerator is also a sum of one monomial per codeword. -/
-theorem homWeightEnum_eq_sum_monomials (C : Submodule F (Fin n → F))
-    [DecidablePred (· ∈ C)] :
-    homWeightEnum C = ∑ c : C,
-      MvPolynomial.X 0 ^ (n - vecHammingWeight c.val) *
-        MvPolynomial.X 1 ^ vecHammingWeight c.val := by
-  have hX : ![MvPolynomial.X 0, MvPolynomial.X 1] =
-      (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) ℤ) := by
-    funext i
-    fin_cases i <;> rfl
-  simpa only [hX, MvPolynomial.aeval_X_left_apply, Algebra.algebraMap_self, MvPolynomial.map_id]
-    using (sum_code_monomials_eq_eval₂ (R := ℤ) C (MvPolynomial.X 0) (MvPolynomial.X 1)).symm
 
 /-- Single-coordinate character sum over a finite field `F` in the cyclotomic polynomial ring
 `(cycRing p)[X, Y]`. -/

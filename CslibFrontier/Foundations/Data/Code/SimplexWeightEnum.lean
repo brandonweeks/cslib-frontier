@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Griesmer
 public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MacWilliams
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
-import CslibFrontier.Foundations.Data.Code.HypergraphProduct.Internal
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Weight enumerators of simplex and Hamming codes
@@ -41,8 +41,8 @@ private theorem reindexedSimplexCode_eq_range (e : Fin n ≃ SimplexPoint F k) :
 projective point as each column, in the coordinate order specified by `e`. -/
 theorem orthoDualCode_simplexCode (e : Fin n ≃ SimplexPoint F k) :
     orthoDualCode ((simplexCode F k).map (LinearEquiv.funCongrLeft F F e).toLinearMap) =
-      parityCheckCode (of fun (i : Fin k) (j : Fin n) => (e j).val i) := by
-  let H : Matrix (Fin k) (Fin n) F := of fun i j => (e j).val i
+      parityCheckCode (projectiveCheckMatrix e) := by
+  let H := projectiveCheckMatrix e
   have hH : H.transpose.mulVecLin =
       (LinearEquiv.funCongrLeft F F e).toLinearMap.comp (simplexEncode F k) := by
     apply LinearMap.ext
@@ -55,7 +55,8 @@ theorem orthoDualCode_simplexCode (e : Fin n ≃ SimplexPoint F k) :
     ext y
     rw [Cslib.BitString.mem_orthogonal]
     rfl
-  rw [heq, ← orthogonal_parityCheckCode, Cslib.BitString.orthogonal_orthogonal]
+  rw [heq, Cslib.BitString.orthogonal_range_transpose_mulVecLin]
+  rfl
 
 variable [Fintype F] [DecidableEq F]
 
@@ -85,7 +86,7 @@ theorem homWeightEnum_simplexCode (e : Fin n ≃ SimplexPoint F k) :
   have hwt (x : Fin k → F) (hx : x ≠ 0) :
       vecHammingWeight (enc x) = Fintype.card F ^ (k - 1) := by
     change hammingNorm (simplexEncode F k x ∘ e) = _
-    rw [HypergraphProduct.Internal.hammingNorm_comp_equiv, hammingNorm_simplexEncode hx]
+    rw [Cslib.ForMathlib.hammingNorm_comp_equiv, hammingNorm_simplexEncode hx]
   rw [← sum_erase_add _ _ (mem_univ (0 : Fin k → F)), enc.map_zero,
     (vecHammingWeight_eq_zero_iff _).2 rfl, Nat.sub_zero, pow_zero, mul_one]
   rw [sum_congr rfl (fun x hx => by rw [hwt x (ne_of_mem_erase hx)]), sum_const,
@@ -102,7 +103,7 @@ open Classical in
 multiplies the Hamming code's homogeneous weight enumerator by the simplex cardinality. -/
 theorem homWeightEnum_hammingCode (e : Fin n ≃ SimplexPoint F k) :
     C (((Fintype.card F ^ k : ℕ) : ℤ)) *
-        homWeightEnum (parityCheckCode (of fun (i : Fin k) (j : Fin n) => (e j).val i)) =
+        homWeightEnum (parityCheckCode (projectiveCheckMatrix e)) =
       (X 0 + C ((Fintype.card F : ℤ) - 1) * X 1) ^ n +
         C (((Fintype.card F ^ k : ℕ) : ℤ) - 1) *
           (X 0 + C ((Fintype.card F : ℤ) - 1) * X 1) ^
