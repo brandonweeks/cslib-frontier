@@ -60,6 +60,17 @@ theorem rootGenerator_eq_prod [dec : DecidableEq F] :
   cases Subsingleton.elim (Classical.typeDecidableEq F) dec
   rfl
 
+/-- For prescribed roots in the base field, the generator is the product of their
+linear factors. -/
+theorem rootGenerator_self_eq_prod (roots : Finset F) :
+    rootGenerator F roots = ∏ x ∈ roots, (X - C x) := by
+  classical
+  rw [rootGenerator_eq_prod, Finset.prod_image]
+  · simp only [minpoly.eq_X_sub_C']
+  · intro x _ y _ h
+    have hCoeff := congrArg (fun p : F[X] => p.coeff 0) h
+    simpa [minpoly.eq_X_sub_C'] using hCoeff
+
 private theorem monic_of_mem_minpoly_image [DecidableEq F] (hs : ∀ x ∈ s, IsIntegral F x)
     (p : F[X]) (hp : p ∈ s.image (minpoly F)) : p.Monic := by
   obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hp

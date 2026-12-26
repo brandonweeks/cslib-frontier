@@ -42,6 +42,23 @@ register_result "alternant-code-parameters" where
     restrictions is needed. The accompanying theorem shows that BCH codes are the \
     alternant codes over conventional Reed–Solomon codes (§5.6)."
 
+register_result "conventional-reed-solomon-generator" where
+  title := "The conventional Reed–Solomon generator is a product of consecutive linear factors"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "§5.2 (generator polynomial; no numbered statement)",
+      locator := "Ch. 5, §5.2, p. 152" }
+  ]
+  theorems := [Cslib.Code.rootGenerator_bchRoots_self_eq_prod]
+  corollaries := [Cslib.Code.natDegree_rootGenerator_bchRoots_self]
+  review := .recorded
+  scope := "The generator used by bchCode over the alphabet field E is the product of \
+    X − α^(b+j) for j from zero through δ−2, and has degree δ−1. Here α has order n \
+    and δ−1 ≤ n ensures distinct prescribed powers. This includes Roth's range \
+    1 ≤ δ ≤ n. The field need not be finite. Roth's integer b is represented modulo n \
+    by a natural number, and δ = 1 gives the empty product. Code membership as divisibility \
+    by this generator is given by the existing cyclic-code membership theorem."
+
 register_result "conventional-reed-solomon-mds" where
   title := "Conventional Reed–Solomon codes are MDS"
   topic := "coding theory"
