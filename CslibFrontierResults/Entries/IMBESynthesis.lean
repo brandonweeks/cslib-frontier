@@ -75,9 +75,10 @@ register_result "imbe-unvoiced-synthesis" where
     the definitions on 2026-12-26 against TIA-102.BABA, read as page images, and tested the \
     results numerically with its own implementation, for all 208 pitch values. Accepted \
     deviations: real numbers, a formula for the window, and any noise, coefficient of the \
-    windows, fundamental frequency and number of harmonics. Evidence: \
-    https://github.com/cslib-community/cslib-frontier/pull/22884#issuecomment-8093544811 and \
-    https://github.com/cslib-community/cslib-frontier/pull/22884#issuecomment-8093545176"
+    windows, fundamental frequency and number of harmonics, and a frame that is periodic in n \
+    where the standard sets it to zero, which the window hides. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22884#issuecomment-8093544811, and \
+    for the later changes issuecomment-8093545176 and issuecomment-8094190555 there."
   scope := "The unvoiced speech of the decoder, made from noise. The definitions are those \
     of the standard, which does not state the results. The theorem gives the energy of the 256 \
     samples of a frame before overlap and add: the sum over the unvoiced harmonics of the number \

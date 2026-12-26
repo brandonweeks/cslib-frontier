@@ -96,6 +96,13 @@ theorem re_dtft_eq_sum {x : ℤ → ℝ} {s : Finset ℤ} (hs : ∀ n ∉ s, x n
   rw [Complex.re_ofReal_mul, Real.fourierChar_apply, mul_neg, Complex.exp_ofReal_mul_I_re,
     Real.cos_neg]
 
+/-- The transform of a real signal has conjugate values at opposite frequencies. -/
+theorem conj_dtft (x : ℤ → ℝ) (f : ℝ) :
+    conj (dtft (fun n => x n) f) = dtft (fun n => x n) (-f) := by
+  rw [dtft, Complex.conj_tsum, dtft]
+  refine tsum_congr fun n => ?_
+  rw [map_mul, Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
+
 /-- The transform of a summable signal is continuous. -/
 theorem continuous_dtft (hx : Summable x) : Continuous (dtft x) := by
   have := Real.continuous_fourierChar
@@ -186,13 +193,6 @@ private theorem sum_char_div (hM : M ≠ 0) (n : ℤ) :
   rw [sum_congr rfl fun i _ => root i,
     ForMathlib.IsPrimitiveRoot.geom_sum_zpow (Complex.isPrimitiveRoot_exp M hM)]
   simp only [dvd_neg]
-
-/-- The transform of a real signal has conjugate values at opposite frequencies. -/
-theorem conj_dtft (x : ℤ → ℝ) (f : ℝ) :
-    conj (dtft (fun n => x n) f) = dtft (fun n => x n) (-f) := by
-  rw [dtft, Complex.conj_tsum, dtft]
-  refine tsum_congr fun n => ?_
-  rw [map_mul, Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
 
 /-- **Decimation folds the spectrum.** Keeping every `M`th sample averages the `M` parts of the
 spectrum that fall on the same frequency at the lower rate. The source shifts by `-i / M` where this

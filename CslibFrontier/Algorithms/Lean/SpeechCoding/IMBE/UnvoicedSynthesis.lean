@@ -165,29 +165,31 @@ bands of the unvoiced harmonics, and zero elsewhere. -/
   else 0
 
 /-- The bin from `-128` to `127` in a residue class. -/
-@[expose] def bin (k : ZMod 256) : ℤ := -(-k).valMinAbs
+@[expose] def centeredBin (k : ZMod 256) : ℤ := -(-k).valMinAbs
 
 /-- One frame of unvoiced speech before overlap and add, for `-128 ≤ n < 128`: the inverse transform
 of the spectrum in the bins from `-128` to `127`, equation (125). -/
 @[expose] noncomputable def unvoicedFrame (u : ℤ → ℝ) (γ : ℝ) (f : SynthesisFrame) (n : ℤ) : ℂ :=
-  𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k)) n
+  𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (centeredBin k)) n
 
 variable {u : ℤ → ℝ} {γ ω : ℝ} {f : SynthesisFrame}
 
-private theorem coe_bin (k : ZMod 256) : (bin k : ZMod 256) = k := by
-  rw [bin, Int.cast_neg, ZMod.coe_valMinAbs, neg_neg]
+private theorem coe_bin (k : ZMod 256) : (centeredBin k : ZMod 256) = k := by
+  rw [centeredBin, Int.cast_neg, ZMod.coe_valMinAbs, neg_neg]
 
-private theorem sum_Ico_eq_sum_bin (g : ℤ → ℝ) : ∑ m ∈ Ico (-128) 128, g m = ∑ k, g (bin k) := by
-  refine sum_nbij' (fun m => (m : ZMod 256)) bin (fun _ _ => mem_univ _) (fun k _ => ?_)
+private theorem sum_Ico_eq_sum_bin (g : ℤ → ℝ) :
+    ∑ m ∈ Ico (-128) 128, g m = ∑ k, g (centeredBin k) := by
+  refine sum_nbij' (fun m => (m : ZMod 256)) centeredBin (fun _ _ => mem_univ _) (fun k _ => ?_)
     (fun m hm => ?_) (fun k _ => coe_bin k) fun m hm => ?_
   · have := (-k).valMinAbs_mem_Ioc
     simp only [Set.mem_Ioc, Nat.cast_ofNat] at this
-    rw [mem_Ico, bin]
+    rw [mem_Ico, centeredBin]
     omega
   all_goals
-    have : bin m = m := by
+    have : centeredBin m = m := by
       rw [mem_Ico] at hm
-      rw [bin, neg_eq_iff_eq_neg, ZMod.valMinAbs_spec, Int.cast_neg, Set.mem_Ioc, Nat.cast_ofNat]
+      rw [centeredBin, neg_eq_iff_eq_neg, ZMod.valMinAbs_spec, Int.cast_neg, Set.mem_Ioc,
+        Nat.cast_ofNat]
       exact ⟨rfl, by omega, by omega⟩
     simp only [this]
 
@@ -209,11 +211,11 @@ private theorem conj_unvoicedSpectrum (m : ℤ) :
   · exact map_zero _
 
 private theorem unvoicedSpectrum_bin_neg (k : ZMod 256) :
-    unvoicedSpectrum u γ f (bin (-k)) = conj (unvoicedSpectrum u γ f (bin k)) := by
-  have habs : |bin (-k)| = |-bin k| := by
-    rw [bin, bin, neg_neg, neg_neg, abs_neg, Int.abs_eq_natAbs, Int.abs_eq_natAbs,
+    unvoicedSpectrum u γ f (centeredBin (-k)) = conj (unvoicedSpectrum u γ f (centeredBin k)) := by
+  have habs : |centeredBin (-k)| = |-centeredBin k| := by
+    rw [centeredBin, centeredBin, neg_neg, neg_neg, abs_neg, Int.abs_eq_natAbs, Int.abs_eq_natAbs,
       ZMod.natAbs_valMinAbs_neg]
-  have hU : noiseTransform u (bin (-k)) = noiseTransform u (-bin k) :=
+  have hU : noiseTransform u (centeredBin (-k)) = noiseTransform u (-centeredBin k) :=
     noiseTransform_congr (by rw [Int.cast_neg, coe_bin, coe_bin])
   rw [conj_unvoicedSpectrum]
   simp only [unvoicedSpectrum, scaledNoise, habs, hU]
@@ -224,7 +226,7 @@ theorem conj_unvoicedFrame (n : ℤ) : conj (unvoicedFrame u γ f n) = unvoicedF
   simp only [smul_eq_mul, map_mul, map_sum, map_inv₀, Complex.conj_natCast,
     ← AddChar.map_neg_eq_conj, ← unvoicedSpectrum_bin_neg, ← neg_mul]
   exact congrArg _ <| Equiv.sum_comp (Equiv.neg (ZMod 256)) fun k =>
-    ZMod.stdAddChar (k * (n : ZMod 256)) * unvoicedSpectrum u γ f (bin k)
+    ZMod.stdAddChar (k * (n : ZMod 256)) * unvoicedSpectrum u γ f (centeredBin k)
 
 private theorem pos_of_mem_bins (hω : 0 < ω) {m : ℤ} {q : ℕ} (hm : m ∈ bins ω 1 q) : 0 < m := by
   refine lt_of_lt_of_le ?_ (mem_Ico.1 hm).1
@@ -287,11 +289,12 @@ theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge f.fundamental (f.count + 1)�
     ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =
       (∑ l ∈ Icc 1 f.count with f.voiced l = false,
         #(bins f.fundamental l (l + 1)) * (γ * f.amplitude l) ^ 2) / 128 := by
-  have hP := ForMathlib.ZMod.sum_norm_sq_dft (𝓕⁻ fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k))
+  have hP := ForMathlib.ZMod.sum_norm_sq_dft
+    (𝓕⁻ fun k : ZMod 256 => unvoicedSpectrum u γ f (centeredBin k))
   rw [LinearEquiv.apply_symm_apply, ← sum_Ico_eq_sum_bin fun m => ‖unvoicedSpectrum u γ f m‖ ^ 2]
     at hP
   have hn : ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =
-      ∑ k, ‖𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k)) k‖ ^ 2 := by
+      ∑ k, ‖𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (centeredBin k)) k‖ ^ 2 := by
     rw [sum_Ico_eq_sum_bin fun n => ‖unvoicedFrame u γ f n‖ ^ 2]
     simp only [unvoicedFrame, coe_bin]
   rw [hn]

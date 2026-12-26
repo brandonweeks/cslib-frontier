@@ -27,7 +27,7 @@ public section
 
 namespace Cslib.ForMathlib.ZMod
 
-open Finset ComplexConjugate Cslib.Fourier
+open Finset Cslib.Fourier
 open _root_.ZMod
 
 variable {N : ℕ} [NeZero N]
