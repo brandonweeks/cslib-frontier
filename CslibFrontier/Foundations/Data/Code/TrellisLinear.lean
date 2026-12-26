@@ -41,12 +41,8 @@ theorem encoder_prefix [Semiring F] (s : Fin m → F) (u : ℕ → Fin k → F) 
   | zero => exact ⟨rfl, rfl⟩
   | succ l ih =>
     have hs (i : ℕ) :
-        G.state (G.encoder.tr s (u 0)) (u ∘ Nat.succ) i = G.state s u (i + 1) := by
-      rw [add_comm i, ← G.state_shift]
-      congr 1
-      funext j
-      rw [add_comm 1 j]
-      rfl
+        G.state (G.encoder.tr s (u 0)) (u ∘ Nat.succ) i = G.state s u (i + 1) :=
+      (G.state_succ' s u i).symm
     obtain ⟨hr, he⟩ := ih (G.encoder.tr s (u 0)) (u ∘ Nat.succ)
     dsimp only
     rw [List.ofFn_succ, List.ofFn_succ, Encoder.encode]

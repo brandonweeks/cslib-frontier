@@ -85,6 +85,14 @@ theorem state_shift (s : Fin m → F) (u : ℕ → Fin k → F) (t i : ℕ) :
   | zero => rfl
   | succ i ih => rw [state, Nat.add_succ, state, ih]
 
+/-- The first edge of a path: the rest of it starts in the state after this edge. -/
+theorem state_succ' (s : Fin m → F) (u : ℕ → Fin k → F) (t : ℕ) :
+    G.state s u (t + 1) = G.state (G.nextState s (u 0)) (fun j => u (j + 1)) t := by
+  rw [add_comm t, ← G.state_shift]
+  congr 1
+  funext j
+  rw [add_comm 1 j]
+
 /-- Two paths in the same state at time `a` with the same tags from then until time `b` are in the
 same state at time `b`. -/
 theorem state_congr_of_le {s s' : Fin m → F} {u v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)

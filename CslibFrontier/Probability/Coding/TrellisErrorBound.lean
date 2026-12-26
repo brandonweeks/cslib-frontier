@@ -124,12 +124,15 @@ private theorem output_burst_eq_zero {h a t : ℕ} {c : Fin h → Fin k → F}
 
 /-! ### Fundamental cycles -/
 
+/-- The path with tags `c` from state `s` ends at zero and has no zero state strictly in between. -/
+@[expose] def IsFirstReturn (s : Fin m → F) {h : ℕ} (c : Fin h → Fin k → F) : Prop :=
+  (∀ t, 0 < t → t < h → G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) h = 0
+
 /-- The path with tags `c` from the zero state starts with a nonzero tag, ends at zero, and has no
 zero state strictly in between: a fundamental cycle of [Roth2006], §14.7.1. A nonzero tag that `B`
 sends to zero is a cycle of length one, which never leaves the zero state. -/
 @[expose] def IsFundamental {h : ℕ} (c : Fin h → Fin k → F) : Prop :=
-  burst 0 c 0 ≠ 0 ∧ (∀ t, 0 < t → t < h → G.state 0 (burst 0 c) t ≠ 0) ∧
-    G.state 0 (burst 0 c) h = 0
+  burst 0 c 0 ≠ 0 ∧ G.IsFirstReturn 0 c
 
 -- A nonzero tag that `B` sends to zero counts as a cycle, although the state never leaves zero.
 private example : (⟨0, 0, 0, 0⟩ : LinearStateMachine (ZMod 2) 1 1 1).IsFundamental
@@ -138,24 +141,24 @@ private example : (⟨0, 0, 0, 0⟩ : LinearStateMachine (ZMod 2) 1 1 1).IsFunda
 
 variable [DecidableEq F]
 
-/-- The Hamming weight of the word generated along `c`. -/
-@[expose] def cycleWeight {h : ℕ} (c : Fin h → Fin k → F) : ℕ :=
-  ∑ t ∈ range h, hammingNorm (G.output 0 (burst 0 c) t)
+/-- The Hamming weight of the word generated along `c` from state `s`. -/
+@[expose] def pathWeight (s : Fin m → F) {h : ℕ} (c : Fin h → Fin k → F) : ℕ :=
+  ∑ t ∈ range h, hammingNorm (G.output s (burst 0 c) t)
 
 open scoped Classical in
 /-- The fundamental cycles of length `h`, each counted with weight `γ` to the power of its Hamming
 weight: the coefficient of `x ^ h` in the length–weight enumerator `W(x, γ)` of [Roth2006],
 §14.7.1. -/
 @[expose] noncomputable def cycleSum [Fintype F] (γ : ℝ≥0∞) (h : ℕ) : ℝ≥0∞ :=
-  ∑ c : Fin h → Fin k → F with G.IsFundamental c, γ ^ G.cycleWeight c
+  ∑ c : Fin h → Fin k → F with G.IsFundamental c, γ ^ G.pathWeight 0 c
 
 private theorem sum_burst {h : ℕ} {a N : ℕ} (c : Fin h → Fin k → F) (hN : a + h ≤ N)
     (hc : G.IsFundamental c) :
-    ∑ t ∈ range N, hammingNorm (G.output 0 (burst a c) t) = G.cycleWeight c := by
+    ∑ t ∈ range N, hammingNorm (G.output 0 (burst a c) t) = G.pathWeight 0 c := by
   rw [← sum_subset (s₁ := Ico a (a + h)) (fun t ht => mem_range.mpr (by grind))
       fun t _ ht => by rw [G.output_burst_eq_zero hc.2.2 (mem_Ico.not.mp ht), hammingNorm_zero],
     sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
-  simp only [output_burst, cycleWeight]
+  simp only [output_burst, pathWeight]
 
 omit [DecidableEq F] in
 /-- A path `e` from zero to zero that is not at rest at time `i` contains a fundamental cycle
@@ -239,11 +242,11 @@ private theorem prefers_le {γ : ℝ≥0∞}
     (hγ : ∀ x x', x ≠ x' → ENNReal.ofReal (PMF.bhattacharyya (W x) (W x')) ≤ γ)
     {h a : ℕ} (c : Fin h → Fin k → F) (hN : a + h ≤ N) (hc : G.IsFundamental c) :
     (PMF.pi (W ∘ word[G, s, u, N])).toOuterMeasure (G.Prefers W s u a c) ≤
-      γ ^ G.cycleWeight c := by
+      γ ^ G.pathWeight 0 c := by
   have hb := memoryless_likelihood_le_bhattacharyya W (word[G, s, u, N])
     (word[G, s, u + burst a c, N])
   have hcard : (univ.filter fun p =>
-      word[G, s, u, N] p ≠ word[G, s, u + burst a c, N] p).card = G.cycleWeight c := by
+      word[G, s, u, N] p ≠ word[G, s, u + burst a c, N] p).card = G.pathWeight 0 c := by
     refine (hammingDist_concat id _ _).trans ?_
     rw [← G.sum_burst c hN hc, sum_range]
     refine sum_congr rfl fun t _ => ?_
@@ -383,10 +386,8 @@ private theorem burst_cons_succ {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k
 private theorem state_cons {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
     G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) (t + 1) =
       G.state (G.nextState s a) (burst 0 c) t := by
-  rw [add_comm t, ← G.state_shift]
-  congr 1
-  funext j
-  rw [add_comm 1 j, burst_cons_succ]
+  rw [state_succ', burst_cons_zero]
+  simp only [burst_cons_succ]
 
 variable [DecidableEq F]
 
@@ -399,17 +400,15 @@ open scoped Classical in
 /-- Paths of length `h` from `s` that reach zero for the first time at their end. -/
 private noncomputable def homeSum [Fintype F] (γ : ℝ≥0∞) (s : Fin m → F) (h : ℕ) : ℝ≥0∞ :=
   ∑ c : Fin h → Fin k → F with (∀ t < h, G.state s (burst 0 c) t ≠ 0) ∧
-    G.state s (burst 0 c) h = 0, γ ^ ∑ t ∈ range h, hammingNorm (G.output s (burst 0 c) t)
+    G.state s (burst 0 c) h = 0, γ ^ G.pathWeight s c
 
 private theorem weight_cons {h : ℕ} (γ : ℝ≥0∞) (a : Fin k → F) (c : Fin h → Fin k → F) :
-    γ ^ ∑ t ∈ range (h + 1), hammingNorm
-        (G.output s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) t) =
-      G.edgeWeight γ s a * γ ^ ∑ t ∈ range h, hammingNorm
-        (G.output (G.nextState s a) (burst 0 c) t) := by
+    γ ^ G.pathWeight s (Fin.cons a c : Fin (h + 1) → Fin k → F) =
+      G.edgeWeight γ s a * γ ^ G.pathWeight (G.nextState s a) c := by
   have ht (t : ℕ) : G.output s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) (t + 1) =
       G.output (G.nextState s a) (burst 0 c) t := by
     rw [output, state_cons, burst_cons_succ, output]
-  rw [sum_range_succ', pow_add, mul_comm]
+  rw [pathWeight, sum_range_succ', pow_add, mul_comm]
   simp only [ht]
   rw [output, burst_cons_zero, edgeWeight]
   rfl
@@ -418,32 +417,34 @@ open scoped Classical in
 /-- The first edge of a path that ends at zero and is not at zero in between. The first tag
 satisfies `p`. -/
 private theorem sum_first_edge [Fintype F] (γ : ℝ≥0∞) (p : (Fin k → F) → Prop) (h : ℕ) :
-    ∑ c : Fin (h + 1) → Fin k → F with p (burst 0 c 0) ∧
-        (∀ t, 0 < t → t < h + 1 → G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) (h + 1) = 0,
-        γ ^ ∑ t ∈ range (h + 1), hammingNorm (G.output s (burst 0 c) t) =
+    ∑ c : Fin (h + 1) → Fin k → F with p (burst 0 c 0) ∧ G.IsFirstReturn s c,
+        γ ^ G.pathWeight s c =
       ∑ a with p a, G.edgeWeight γ s a * G.homeSum γ (G.nextState s a) h := by
   simp only [homeSum, sum_filter, mul_sum]
   rw [← (Fin.consEquiv fun _ : Fin (h + 1) => Fin k → F).sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun a _ => ?_
   have e (c : Fin h → Fin k → F) :
-      (∀ t, 0 < t → t < h + 1 →
-        G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) t ≠ 0) ↔
-      ∀ t < h, G.state (G.nextState s a) (burst 0 c) t ≠ 0 := by
-    refine ⟨fun H t ht => by rw [← state_cons]; exact H _ (by omega) (by omega),
-      fun H t h₀ ht => ?_⟩
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h₀.ne'
-    rw [Nat.succ_eq_add_one, state_cons]
-    exact H t (by omega)
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, burst_cons_zero, e, state_cons, weight_cons]
+      G.IsFirstReturn s (Fin.cons a c : Fin (h + 1) → Fin k → F) ↔
+        (∀ t < h, G.state (G.nextState s a) (burst 0 c) t ≠ 0) ∧
+          G.state (G.nextState s a) (burst 0 c) h = 0 := by
+    rw [IsFirstReturn, state_cons]
+    refine and_congr_left fun _ => ⟨fun H t ht => ?_, fun H t h₀ ht => ?_⟩
+    · rw [← state_cons]
+      exact H _ (by omega) (by omega)
+    · obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h₀.ne'
+      rw [Nat.succ_eq_add_one, state_cons]
+      exact H t (by omega)
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, burst_cons_zero, e, weight_cons]
   by_cases ha : p a <;> simp [ha]
 
 private theorem homeSum_succ [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs : s ≠ 0) (h : ℕ) :
     G.homeSum γ s (h + 1) =
       ∑ a, G.edgeWeight γ s a * G.homeSum γ (G.nextState s a) h := by
   classical
-  have e (c : Fin (h + 1) → Fin k → F) : (∀ t < h + 1, G.state s (burst 0 c) t ≠ 0) ↔
-      ∀ t, 0 < t → t < h + 1 → G.state s (burst 0 c) t ≠ 0 := by
-    refine ⟨fun H t _ => H t, fun H t ht => ?_⟩
+  have e (c : Fin (h + 1) → Fin k → F) :
+      (∀ t < h + 1, G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) (h + 1) = 0 ↔
+        G.IsFirstReturn s c := by
+    refine and_congr_left fun _ => ⟨fun H t _ => H t, fun H t ht => ?_⟩
     rcases Nat.eq_zero_or_pos t with rfl | h₀
     · exact hs
     · exact H t h₀ ht
@@ -462,7 +463,7 @@ private theorem homeSum_zero_left [Fintype F] (γ : ℝ≥0∞) (h : ℕ) :
   classical
   split_ifs with hh
   · subst hh
-    simp [homeSum, state]
+    simp [homeSum, state, pathWeight]
   · refine sum_eq_zero fun c hc => ?_
     exact absurd rfl ((mem_filter.mp hc).2.1 0 (Nat.pos_of_ne_zero hh))
 
@@ -470,11 +471,14 @@ open scoped Classical in
 private theorem cycleSum_succ [Fintype F] (γ : ℝ≥0∞) (h : ℕ) :
     G.cycleSum γ (h + 1) =
       ∑ a with a ≠ 0, G.edgeWeight γ 0 a * G.homeSum γ (G.nextState 0 a) h := by
-  simpa [cycleSum, IsFundamental, cycleWeight] using G.sum_first_edge 0 γ (· ≠ 0) h
+  rw [cycleSum]
+  convert G.sum_first_edge 0 γ (· ≠ 0) h
+  rfl
 
-/-- **A finite certificate for the enumerator.** `V` bounds the weight of the paths from a state to
-zero and `L` the same sum with each path counted once for every edge. It is enough that `V` is
-at least one at zero and that each satisfies one inequality at every nonzero state. -/
+/-- **A finite certificate for the enumerator.** The sum over the fundamental cycles, each counted
+with its length, is at most a sum over their first edges. `V` bounds the weight of the paths from a
+state to zero and `L` the same sum with each path counted once for every edge. It is enough that `V`
+is at least one at zero and that each satisfies one inequality at every nonzero state. -/
 theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → ℝ≥0∞)
     (hV₀ : 1 ≤ V 0)
     (hV : ∀ s ≠ 0, ∑ a, G.edgeWeight γ s a * V (G.nextState s a) ≤ V s)
@@ -490,12 +494,9 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
     refine sum_eq_zero fun h _ => ?_
     rw [homeSum_zero_left]
     split_ifs with hh <;> simp [hh]
-  have boundV (H : ℕ) (s : Fin m → F) : ∑ h ∈ range (H + 1), G.homeSum γ s h ≤ V s := by
+  have boundV (H : ℕ) (s : Fin m → F) : ∑ h ∈ range H, G.homeSum γ s h ≤ V s := by
     induction H generalizing s with
-    | zero =>
-      by_cases hs : s = 0
-      · rw [hs, zeroV]; exact hV₀
-      · simp [homeSum_zero_right, hs]
+    | zero => simp
     | succ H ih =>
       by_cases hs : s = 0
       · rw [hs, zeroV]; exact hV₀
@@ -516,7 +517,7 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
     simp only [mul_left_comm _ (G.edgeWeight γ s a), ← mul_sum, Nat.cast_add, Nat.cast_one,
       add_mul, one_mul, sum_add_distrib]
     rw [add_comm]
-    exact mul_le_mul_right (add_le_add (boundV H _) (ih _)) _
+    exact mul_le_mul_right (add_le_add (boundV (H + 1) _) (ih _)) _
   have boundL (H : ℕ) (s : Fin m → F) :
       ∑ h ∈ range (H + 1), (h : ℝ≥0∞) * G.homeSum γ s h ≤ L s := by
     induction H generalizing s with
