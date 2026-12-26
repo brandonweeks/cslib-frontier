@@ -8,7 +8,6 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -159,28 +158,38 @@ has `L t` harmonics and the residuals `T t`, and `x₀` are the logarithms for f
   | 0 => x₀
   | t + 1 => fun l => T (t + 1) l + predict (L t) (L (t + 1)) (logAmplitudes L x₀ T t) l
 
+/-- The residuals cancel in the difference of two decoders. -/
+private theorem logAmplitudes_succ_sub (L : ℕ → ℕ) (x₀ y₀ : ℕ → ℝ) (T : ℕ → ℕ → ℝ) (t : ℕ) :
+    logAmplitudes L x₀ T (t + 1) - logAmplitudes L y₀ T (t + 1) =
+      predict (L t) (L (t + 1)) (logAmplitudes L x₀ T t - logAmplitudes L y₀ T t) := by
+  ext l
+  rw [← predict_sub]
+  exact add_sub_add_left_eq_sub _ _ _
+
+variable {L : ℕ → ℕ} (hL : ∀ t, 1 ≤ L t) {x₀ y₀ : ℕ → ℝ} {e : ℝ}
+  (h : ∀ l ∈ Icc 1 (L 0), |x₀ l - y₀ l| ≤ e)
+
+include hL h
+
+private theorem nonneg_of_abs_sub_le : 0 ≤ e :=
+  (abs_nonneg _).trans (h 1 (mem_Icc.2 ⟨le_rfl, hL 0⟩))
+
 /-- **The decoder recovers from errors.** If the logarithms for frame zero differ by at most `e` and
 the residuals after it are the same, then the logarithms for frame `t` differ by at most `2 e` times
 the product of the prediction coefficients of the frames up to `t`. The number of harmonics may
 change in every frame. The factor 2 is there because the prediction subtracts the mean: an error of
 one sign in one harmonic and of the other sign in the rest can grow in the first frame. -/
-theorem abs_logAmplitudes_sub_le {L : ℕ → ℕ} (hL : ∀ t, 1 ≤ L t) {x₀ y₀ : ℕ → ℝ} {e : ℝ}
-    (h : ∀ l ∈ Icc 1 (L 0), |x₀ l - y₀ l| ≤ e) (T : ℕ → ℕ → ℝ) (t : ℕ) {l : ℕ}
-    (hl : l ∈ Icc 1 (L t)) :
+theorem abs_logAmplitudes_sub_le (T : ℕ → ℕ → ℝ) (t : ℕ) {l : ℕ} (hl : l ∈ Icc 1 (L t)) :
     |logAmplitudes L x₀ T t l - logAmplitudes L y₀ T t l| ≤
       (∏ s ∈ range t, predictionCoeff (L (s + 1))) * (2 * e) := by
-  have he : 0 ≤ e := (abs_nonneg _).trans (h 1 (mem_Icc.2 ⟨le_rfl, hL 0⟩))
+  have he := nonneg_of_abs_sub_le hL h
   have key (t : ℕ) : SpreadLE (L t) (logAmplitudes L x₀ T t - logAmplitudes L y₀ T t)
       ((∏ s ∈ range t, predictionCoeff (L (s + 1))) * (2 * e)) := by
     induction t with
     | zero => exact ⟨-e, e, by linarith, he, by simp [two_mul], fun l hl => abs_le.1 (h l hl)⟩
     | succ t ih =>
-      have := SpreadLE.predict_mul (hL t) (hL (t + 1)) ih
-      rw [← mul_assoc, mul_comm (predictionCoeff _), ← prod_range_succ] at this
-      obtain ⟨a, b, ha, hb, hw, hd⟩ := this
-      refine ⟨a, b, ha, hb, hw, fun l hl => ?_⟩
-      have := hd l hl
-      rwa [← predict_sub, ← add_sub_add_left_eq_sub _ _ (T (t + 1) l)] at this
+      rw [logAmplitudes_succ_sub, prod_range_succ, mul_comm (∏ _ ∈ _, _), mul_assoc]
+      exact ih.predict_mul (hL t) (hL (t + 1))
   obtain ⟨a, b, ha, hb, hw, hd⟩ := key t
   have := hd l hl
   rw [Pi.sub_apply] at this
@@ -188,11 +197,9 @@ theorem abs_logAmplitudes_sub_le {L : ℕ → ℕ} (hL : ∀ t, 1 ≤ L t) {x₀
   constructor <;> linarith [this.1, this.2]
 
 /-- The coefficients are at most 0.7, so the difference is at most `2 e` times `0.7 ^ t`. -/
-theorem abs_logAmplitudes_sub_le_pow {L : ℕ → ℕ} (hL : ∀ t, 1 ≤ L t) {x₀ y₀ : ℕ → ℝ} {e : ℝ}
-    (h : ∀ l ∈ Icc 1 (L 0), |x₀ l - y₀ l| ≤ e) (T : ℕ → ℕ → ℝ) (t : ℕ) {l : ℕ}
-    (hl : l ∈ Icc 1 (L t)) :
+theorem abs_logAmplitudes_sub_le_pow (T : ℕ → ℕ → ℝ) (t : ℕ) {l : ℕ} (hl : l ∈ Icc 1 (L t)) :
     |logAmplitudes L x₀ T t l - logAmplitudes L y₀ T t l| ≤ 0.7 ^ t * (2 * e) := by
-  have he : 0 ≤ e := (abs_nonneg _).trans (h 1 (mem_Icc.2 ⟨le_rfl, hL 0⟩))
+  have he := nonneg_of_abs_sub_le hL h
   refine (abs_logAmplitudes_sub_le hL h T t hl).trans
     (mul_le_mul_of_nonneg_right ?_ (by positivity))
   simpa using prod_le_prod₀ (s := range t) (fun s _ => predictionCoeff_nonneg (L (s + 1)))
