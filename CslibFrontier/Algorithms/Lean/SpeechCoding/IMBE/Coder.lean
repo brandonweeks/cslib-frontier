@@ -59,7 +59,8 @@ namespace Cslib.IMBE
 
 /-! ### The uniform quantizer -/
 
-/-- The uniform quantizer with `B` bits and step `Δ`, equations (62) and (63). -/
+/-- The uniform quantizer with `B` bits and step `Δ`, equations (62) and (63). With `B = 0` there is
+one code, `0`. -/
 @[expose] noncomputable def quantize (B : ℕ) (Δ x : ℝ) : ℕ :=
   (min (2 ^ B - 1) (⌊x / Δ⌋ + 2 ^ (B - 1))).toNat
 
@@ -76,9 +77,15 @@ theorem quantize_lt (B : ℕ) (Δ x : ℝ) : quantize B Δ x < 2 ^ B := by
 
 /-- Within the range of the quantizer, the error is at most half a step. At the upper end of the
 range, the code is the last one. -/
-theorem abs_dequantize_quantize_sub_le {B : ℕ} {Δ x : ℝ} (hB : B ≠ 0) (hΔ : 0 < Δ)
+theorem abs_dequantize_quantize_sub_le {B : ℕ} {Δ x : ℝ} (hB : B ≠ 0)
     (hlo : -2 ^ (B - 1) * Δ ≤ x) (hhi : x ≤ 2 ^ (B - 1) * Δ) :
     |dequantize B Δ (quantize B Δ x) - x| ≤ Δ / 2 := by
+  have hΔ : 0 ≤ Δ := by
+    have : (0 : ℝ) < 2 ^ (B - 1) := by positivity
+    nlinarith
+  rcases hΔ.eq_or_lt with rfl | hΔ
+  · obtain rfl : x = 0 := by linarith
+    simp [dequantize]
   have hpow : (2 : ℤ) ^ B = 2 * 2 ^ (B - 1) := by
     rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hB)]
   have h1 : -2 ^ (B - 1) ≤ ⌊x / Δ⌋ := by
@@ -104,13 +111,13 @@ theorem abs_dequantize_quantize_sub_le {B : ℕ} {Δ x : ℝ} (hB : B ≠ 0) (h�
   constructor <;> nlinarith
 
 /-- Quantizing the value of a code gives the code. -/
-theorem quantize_dequantize {B b : ℕ} {Δ : ℝ} (hΔ : Δ ≠ 0) (hb : b < 2 ^ B) :
+theorem quantize_dequantize {B b : ℕ} {Δ : ℝ} (hΔ : B ≠ 0 → Δ ≠ 0) (hb : b < 2 ^ B) :
     quantize B Δ (dequantize B Δ b) = b := by
   rcases eq_or_ne B 0 with rfl | hB
   · obtain rfl : b = 0 := by simpa using hb
     simp [quantize]
   have hf : ⌊dequantize B Δ b / Δ⌋ = (b : ℤ) - 2 ^ (B - 1) := by
-    rw [dequantize, ite_eq_right hB, mul_div_cancel_left₀ _ hΔ, Int.floor_eq_iff]
+    rw [dequantize, ite_eq_right hB, mul_div_cancel_left₀ _ (hΔ hB), Int.floor_eq_iff]
     push_cast
     constructor <;> linarith
   have hb' : (b : ℤ) < 2 ^ B := by exact_mod_cast hb
@@ -319,57 +326,12 @@ range. -/
 bits. -/
 @[expose] noncomputable def coeffError (B : ℕ) (Δ x : ℝ) : ℝ := if B = 0 then |x| else Δ / 2
 
-private theorem abs_dequantize_quantize_sub_le_coeffError {B : ℕ} {Δ x : ℝ} (hΔ : B ≠ 0 → 0 < Δ)
+private theorem abs_dequantize_quantize_sub_le_coeffError {B : ℕ} {Δ x : ℝ}
     (h : InRange B Δ x) : |dequantize B Δ (quantize B Δ x) - x| ≤ coeffError B Δ x := by
   by_cases hB : B = 0
   · simp [dequantize, coeffError, hB]
   · rw [coeffError, ite_eq_right hB]
-    exact abs_dequantize_quantize_sub_le hB (hΔ hB) (h hB).1 (h hB).2
-
-private theorem stepFactor_pos {B : ℕ} (h0 : B ≠ 0) (h : B ≤ 10) : 0 < stepFactor B := by
-  have : ∀ B ∈ List.range 11, B ≠ 0 → 0 < stepFactor B := by decide +kernel
-  exact this B (by simp; omega) h0
-
-private theorem getD_le_ten {l : List (List ℕ)} (h : ∀ r ∈ l, ∀ b ∈ r, b ≤ 10) (a n : ℕ) :
-    (l.getD a []).getD n 0 ≤ 10 := by
-  simp only [List.getD_eq_getElem?_getD]
-  rcases ha : l[a]? with _ | r
-  · simp
-  rcases hn : r[n]? with _ | b
-  · simp [hn]
-  · simpa [hn] using h r (List.mem_of_getElem? ha) b (List.mem_of_getElem? hn)
-
-private theorem gainBit_le_ten (L : ℕ) (m : Fin 6) : gainBit L m ≤ 10 := by
-  unfold gainBit gainBits
-  split
-  · exact getD_le_ten (by decide +kernel) _ _
-  · simp
-
-private theorem higherBit_le_ten (L : ℕ) (i : Fin 6) (k : ℕ) : higherBit L i k ≤ 10 := by
-  unfold higherBit higherBits
-  split
-  · exact getD_le_ten (by decide +kernel) _ _
-  · simp
-
-private theorem gainStep_pos (L : ℕ) {m : Fin 6} (hm : m ≠ 0) (hB : gainBit L m ≠ 0) :
-    0 < gainStep L m := by
-  refine mul_pos (stepFactor_pos hB (gainBit_le_ten L m)) ?_
-  have : ∀ m : Fin 6, m ≠ 0 → 0 < gainSpread.getD (m - 1) 0 := by decide +kernel
-  exact this m hm
-
-private theorem higherStep_pos {L : ℕ} {i : Fin 6} (k : Fin (blockLength L i))
-    (hB : higherBit L i k ≠ 0) : 0 < higherStep L i k := by
-  have h56 : L ≤ 56 := by
-    by_contra h
-    refine hB ?_
-    have hl : higherBitsTable.length ≤ L - 9 := by
-      have : higherBitsTable.length = 48 := by decide +kernel
-      omega
-    simp [higherBit, higherBits, List.getElem?_eq_none hl]
-  refine mul_pos (stepFactor_pos hB (higherBit_le_ten L i k)) ?_
-  have : ∀ k ∈ List.range 10, 0 < higherSpread.getD (k - 1) 0 := by decide +kernel
-  have hk := k.isLt
-  exact this k (by simp only [blockLength] at hk; simp; omega)
+    exact abs_dequantize_quantize_sub_le hB (h hB).1 (h hB).2
 
 /-- **The error of the coder.** If the first gain is between the first and the last level and the
 other coefficients are within the ranges of their quantizers, then the energy of the error of the
@@ -393,10 +355,8 @@ theorem sum_sq_decode_encode_sub_le {L : ℕ} (hL : 6 ≤ L) (T : Fin L → ℝ)
   · by_cases hm : m = 0
     · subst hm
       simpa [Code.gainValue, encode] using abs_gainLevel_quantizeGain_sub_le_of_mem h0.1 h0.2
-    · simpa [Code.gainValue, encode, hm] using abs_dequantize_quantize_sub_le_coeffError
-        (fun hB => by exact_mod_cast gainStep_pos L hm hB) (hg m hm)
-  · exact abs_dequantize_quantize_sub_le_coeffError
-      (fun hB => by exact_mod_cast higherStep_pos k hB) (hC i k hk)
+    · simpa [Code.gainValue, encode, hm] using abs_dequantize_quantize_sub_le_coeffError (hg m hm)
+  · exact abs_dequantize_quantize_sub_le_coeffError (hC i k hk)
   · congr 3
     rw [sum_filter, Fin.sum_univ_succ, Fin.sum_univ_succ (n := 5)]
     simp [dctWeight, mul_sum, Fin.succ_ne_zero]
@@ -413,10 +373,23 @@ private theorem dct_one {n : ℕ} (k : Fin n) :
     · simp
   rw [h, dct_idct]
 
-private theorem inRange_zero {B : ℕ} {Δ : ℝ} (h : B ≠ 0 → 0 < Δ) : InRange B Δ 0 := by
-  intro hB
-  have : 0 < 2 ^ (B - 1) * Δ := mul_pos (by positivity) (h hB)
+private theorem inRange_zero {B : ℕ} {Δ : ℝ} (h : 0 ≤ Δ) : InRange B Δ 0 := by
+  intro _
+  have : 0 ≤ 2 ^ (B - 1) * Δ := by positivity
   constructor <;> linarith
+
+private theorem getD_nonneg {l : List ℚ} (h : ∀ q ∈ l, 0 ≤ q) (n : ℕ) : 0 ≤ l.getD n 0 := by
+  rw [List.getD_eq_getElem?_getD]
+  rcases hn : l[n]? with _ | q
+  · simp
+  · simpa using h q (List.mem_of_getElem? hn)
+
+private theorem gainStep_nonneg (L : ℕ) (m : Fin 6) : 0 ≤ gainStep L m :=
+  mul_nonneg (getD_nonneg (by decide +kernel) _) (getD_nonneg (by decide +kernel) _)
+
+private theorem higherStep_nonneg (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) :
+    0 ≤ higherStep L i k :=
+  mul_nonneg (getD_nonneg (by decide +kernel) _) (getD_nonneg (by decide +kernel) _)
 
 /-- A frame in which all the residuals are equal to `1` meets the conditions of
 `sum_sq_decode_encode_sub_le`. -/
@@ -434,8 +407,8 @@ private example {L : ℕ} (hL : 6 ≤ L) :
   · rw [hg]
     norm_num [gainLevel, gainLevels]
   · rw [hg, ite_eq_right fun h : (m : ℕ) = 0 => hm (Fin.ext h)]
-    exact inRange_zero fun hB => by exact_mod_cast gainStep_pos L hm hB
+    exact inRange_zero (by exact_mod_cast gainStep_nonneg L m)
   · rw [hb, ite_eq_right (mem_filter.1 hk).2]
-    exact inRange_zero fun hB => by exact_mod_cast higherStep_pos k hB
+    exact inRange_zero (by exact_mod_cast higherStep_nonneg L i k)
 
 end Cslib.IMBE

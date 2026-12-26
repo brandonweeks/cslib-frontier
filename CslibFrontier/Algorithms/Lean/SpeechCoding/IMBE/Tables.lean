@@ -195,7 +195,7 @@ def gainLevels : List ℚ :=
   7.738948, 8.124863, 8.695827]
 
 /-- The step size of a quantizer with 1 to 10 bits, as a multiple of the standard deviation of the
-coefficient, Table 3. -/
+coefficient, Table 3. It is zero for other numbers of bits. -/
 def stepFactor (B : ℕ) : ℚ :=
   [0, 1.2, 0.85, 0.65, 0.40, 0.28, 0.15, 0.08, 0.04, 0.02, 0.01].getD B 0
 
@@ -211,32 +211,38 @@ def higherSpread : List ℚ := [0.307, 0.241, 0.207, 0.190, 0.179, 0.173, 0.165,
 
 /-! ### The bits and steps of a coefficient -/
 
-/-- The bits of the element `m` of the transformed gain vector, for `m ≠ 0`, Annex F. -/
-def gainBit (L : ℕ) (m : Fin 6) : ℕ := (gainBits L).getD (m - 1) 0
+/-- The bits of the element `m` of the transformed gain vector, Annex F. It is zero for `m = 0`: the
+first element has its own quantizer, with the levels `gainLevels`. -/
+def gainBit (L : ℕ) (m : Fin 6) : ℕ := if m = 0 then 0 else (gainBits L).getD (m - 1) 0
 
-/-- The step size of the element `m` of the transformed gain vector, for `m ≠ 0`, Annex F. -/
+/-- The step size of the element `m` of the transformed gain vector, Annex F. It is zero if the
+element has no bits here. -/
 def gainStep (L : ℕ) (m : Fin 6) : ℚ :=
   stepFactor (gainBit L m) * gainSpread.getD (m - 1) 0
 
 /-- The place of a higher order coefficient in the order of transmission. Equation (64) is
 `m = 6 + k + ∑ n < i, J n`, which counts the first coefficient of each block. The order in Section
 6.3.2 and in Annex G does not, so that `m = 7 + k - i + ∑ n < i, J n`. This is `m - 8`, with `i`
-and `k` from zero. Table 7 also follows this order. -/
-def higherIndex (L : ℕ) (i : Fin 6) (k : ℕ) : ℕ :=
+and `k` from zero. Table 7 also follows this order. The first coefficient of a block,
+`k = 0`, is not a higher order coefficient. The value for it has no meaning, and `higherBit` does
+not use it. -/
+def higherIndex (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℕ :=
   ∑ n with n < i, (blockLength L n - 1) + (k - 1)
 
 /-- The index goes through the higher order coefficients in order, and each has one place. -/
 private example : ∀ L ∈ List.range' 9 48, (List.finRange 6).flatMap (fun i =>
-    (List.range' 1 (blockLength L i - 1)).map (higherIndex L i)) = List.range (L - 6) ∧
+    ((List.finRange (blockLength L i)).filter fun k => k.val ≠ 0).map (higherIndex L i)) =
+      List.range (L - 6) ∧
       (higherBits L).length = L - 6 := by decide +kernel
 
-/-- The bits of a higher order coefficient, Annex G. Here `k` is from zero, and `k ≠ 0`. -/
-def higherBit (L : ℕ) (i : Fin 6) (k : ℕ) : ℕ :=
-  (higherBits L).getD (higherIndex L i k) 0
+/-- The bits of the coefficient `k` of the block `i`, with `k` from zero, Annex G. It is zero for
+`k = 0`: the first coefficient of a block is coded with the gains. -/
+def higherBit (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℕ :=
+  if (k : ℕ) = 0 then 0 else (higherBits L).getD (higherIndex L i k) 0
 
-/-- The step size of a higher order coefficient, from Tables 3 and 4. Here `k` is from zero, and
-`k ≠ 0`. -/
-def higherStep (L : ℕ) (i : Fin 6) (k : ℕ) : ℚ :=
+/-- The step size of the coefficient `k` of the block `i`, with `k` from zero, from Tables 3 and 4.
+It is zero if the coefficient has no bits here. -/
+def higherStep (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℚ :=
   stepFactor (higherBit L i k) * higherSpread.getD (k - 1) 0
 
 /-- Table 6: the example with 16 amplitudes. -/
@@ -245,8 +251,9 @@ private example : (List.range 5).map (fun m => (gainBit 16 (Fin.ofNat 6 (m + 1))
       [(6, 0.04650), (6, 0.03015), (6, 0.02520), (5, 0.04060), (5, 0.03696)] := by decide +kernel
 
 /-- Table 7: the example with 16 amplitudes. -/
-private example : ([(0, 1), (1, 1), (2, 1), (2, 2), (3, 1), (3, 2), (4, 1), (4, 2), (5, 1),
-    (5, 2)] : List (Fin 6 × ℕ)).map (fun p => (higherBit 16 p.1 p.2, higherStep 16 p.1 p.2)) =
+private example : (List.finRange 6).flatMap (fun i =>
+    ((List.finRange (blockLength 16 i)).filter fun k => k.val ≠ 0).map fun k =>
+      (higherBit 16 i k, higherStep 16 i k)) =
       [(6, 0.04605), (6, 0.04605), (5, 0.08596), (4, 0.09640), (4, 0.12280), (3, 0.15665),
         (3, 0.19955), (3, 0.15665), (3, 0.19955), (2, 0.20485)] := by decide +kernel
 
