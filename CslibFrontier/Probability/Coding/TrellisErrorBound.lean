@@ -81,10 +81,18 @@ private theorem state_zero_of_zero {v : ℕ → Fin k → F} {a b : ℕ} (hab : 
     (h0 : G.state 0 v a = 0) (hv : ∀ t, a ≤ t → t < b → v t = 0) : G.state 0 v b = 0 :=
   (G.state_congr_of_le hab (h0.trans (G.state_zero a).symm) hv).trans (G.state_zero b)
 
+private theorem burst_eq_zero {h a t : ℕ} (c : Fin h → Fin k → F) (ht : ¬ (a ≤ t ∧ t < a + h)) :
+    burst a c t = 0 := by
+  simp only [burst]
+  exact dite_eq_right ht
+
+private theorem state_burst_of_le {h a t : ℕ} (c : Fin h → Fin k → F) (ht : t ≤ a) :
+    G.state 0 (burst a c) t = 0 :=
+  G.state_zero_of_zero (Nat.zero_le t) rfl fun _ _ hq => burst_eq_zero c (by omega)
+
 private theorem state_burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t : ℕ) :
     G.state 0 (burst a c) (a + t) = G.state 0 (burst 0 c) t := by
-  rw [← G.state_shift,
-    G.state_zero_of_zero (Nat.zero_le a) rfl fun t _ ht => by simp [burst]; omega]
+  rw [← G.state_shift, G.state_burst_of_le c le_rfl]
   congr 1
   funext j
   simp [burst]
@@ -95,9 +103,20 @@ private theorem output_burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t 
   congr 2
   simp [burst]
 
-private theorem output_zero_of_zero {v : ℕ → Fin k → F} {t : ℕ} (hs : G.state 0 v t = 0)
-    (hv : v t = 0) : G.output 0 v t = 0 := by
-  rw [output, hs, hv]
+/-- A burst that returns to zero at its end stays there. -/
+private theorem state_burst_of_end_le {h a t : ℕ} {c : Fin h → Fin k → F}
+    (hz : G.state 0 (burst 0 c) h = 0) (ht : a + h ≤ t) : G.state 0 (burst a c) t = 0 :=
+  G.state_zero_of_zero ht ((G.state_burst a c h).trans hz) fun _ hq _ => burst_eq_zero c (by omega)
+
+/-- A burst that returns to zero at its end has zero labels outside its window. -/
+private theorem output_burst_eq_zero {h a t : ℕ} {c : Fin h → Fin k → F}
+    (hz : G.state 0 (burst 0 c) h = 0) (ht : ¬ (a ≤ t ∧ t < a + h)) :
+    G.output 0 (burst a c) t = 0 := by
+  have hs : G.state 0 (burst a c) t = 0 := by
+    rcases le_or_gt t a with h' | h'
+    · exact G.state_burst_of_le c h'
+    · exact G.state_burst_of_end_le hz (by omega)
+  rw [output, hs, burst_eq_zero c ht]
   simp
 
 /-! ### Fundamental cycles -/
@@ -124,22 +143,9 @@ weight: the coefficient of `x ^ h` in the length–weight enumerator `W(x, γ)` 
 private theorem sum_burst {h : ℕ} {a N : ℕ} (c : Fin h → Fin k → F) (hN : a + h ≤ N)
     (hc : G.IsFundamental c) :
     ∑ t ∈ range N, hammingNorm (G.output 0 (burst a c) t) = G.cycleWeight c := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hN
-  have before (t : ℕ) (ht : t < a) : G.output 0 (burst a c) t = 0 := by
-    have hz (t : ℕ) (ht : t < a) : burst a c t = 0 := by
-      simp only [burst]
-      exact dite_eq_right (by omega)
-    exact G.output_zero_of_zero
-      (G.state_zero_of_zero (Nat.zero_le t) rfl fun q _ hq => hz q (by omega)) (hz t ht)
-  have after (t : ℕ) : G.output 0 (burst a c) (a + h + t) = 0 := by
-    have hz (t : ℕ) (ht : a + h ≤ t) : burst a c t = 0 := by
-      simp only [burst]
-      exact dite_eq_right (by omega)
-    exact G.output_zero_of_zero (G.state_zero_of_zero (Nat.le_add_right _ t)
-      ((G.state_burst a c h).trans hc.2.2) fun q hq _ => hz q hq) (hz _ (by omega))
-  rw [sum_range_add, sum_range_add, sum_eq_zero fun t ht => by
-      rw [before t (mem_range.mp ht), hammingNorm_zero],
-    sum_eq_zero (s := range r) fun t _ => by rw [after, hammingNorm_zero], zero_add, add_zero]
+  rw [← sum_subset (s₁ := Ico a (a + h)) (fun t ht => mem_range.mpr (by grind))
+      fun t _ ht => by rw [G.output_burst_eq_zero hc.2.2 (mem_Ico.not.mp ht), hammingNorm_zero],
+    sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
   simp only [output_burst, cycleWeight]
 
 omit [DecidableEq F] in
@@ -167,19 +173,14 @@ private theorem exists_cycle {e : ℕ → Fin k → F} {i N : ℕ} (hi : i < N)
   let c : Fin h → Fin k → F := fun j => e (a + j)
   have hc {t : ℕ} (h₁ : a ≤ t) (h₂ : t < a + h) : burst a c t = e t := by
     simp only [burst, c, h₁, h₂, and_self, dite_true, Nat.add_sub_cancel' h₁]
-  have hout {t : ℕ} (ht : ¬ (a ≤ t ∧ t < a + h)) : burst a c t = 0 := by
-    simp only [burst]
-    exact dite_eq_right ht
-  have hs₀ : G.state 0 (burst a c) a = 0 :=
-    G.state_zero_of_zero (Nat.zero_le a) rfl fun t _ ht => hout (by omega)
   have hs (t : ℕ) (ht : t ≤ h) : G.state 0 (burst a c) (a + t) = G.state 0 e (a + t) :=
-    G.state_congr_of_le (Nat.le_add_right a t) (hs₀.trans ha.symm) fun q h₁ _ => hc h₁ (by omega)
+    G.state_congr_of_le (Nat.le_add_right a t) ((G.state_burst_of_le c le_rfl).trans ha.symm)
+      fun q h₁ _ => hc h₁ (by omega)
   have hs' (t : ℕ) (ht : t ≤ h) : G.state 0 (burst 0 c) t = G.state 0 e (a + t) :=
     (G.state_burst a c t).symm.trans (hs t ht)
-  have hafter (t : ℕ) (ht : a + h ≤ t) : G.state 0 (burst a c) t = 0 :=
-    G.state_zero_of_zero ht ((hs h le_rfl).trans hb) fun q hq _ => hout (by omega)
-  refine ⟨a, h, c, hai, hib, hbN, ⟨?_, fun t h₁ h₂ => ?_, (hs' h le_rfl).trans hb⟩, fun t => ?_,
-    hafter N hbN⟩
+  have hz := (hs' h le_rfl).trans hb
+  refine ⟨a, h, c, hai, hib, hbN, ⟨?_, fun t h₁ h₂ => ?_, hz⟩, fun t => ?_,
+    G.state_burst_of_end_le hz hbN⟩
   · have h0 : burst 0 c 0 = e a := by simp [burst, c, show 0 < h by omega]
     rw [h0]
     intro h0
@@ -194,10 +195,7 @@ private theorem exists_cycle {e : ℕ → Fin k → F} {i N : ℕ} (hi : i < N)
   · split_ifs with ht
     · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le ht.1
       rw [output, output, hs q (by omega), hc ht.1 ht.2]
-    · refine G.output_zero_of_zero ?_ (hout ht)
-      rcases lt_or_ge t a with h' | h'
-      · exact G.state_zero_of_zero (Nat.zero_le t) rfl fun q _ hq => hout (by omega)
-      · exact hafter t (by omega)
+    · exact G.output_burst_eq_zero hz ht
 
 end
 

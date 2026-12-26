@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.Trellis.SevenFive
 public import CslibFrontier.Probability.Coding.TrellisErrorBound
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -20,10 +21,6 @@ The binary code with generators `1 + x + x ^ 2` and `1 + x ^ 2` has a four-state
 binary symmetric channel with crossover probability `p`, put `γ = 2 √(p (1 - p))`. If `γ < 1 / 2`,
 a maximum-likelihood decoder is off the sent path at any given time with probability at most
 `3 γ ^ 5 (1 - γ) / (1 - 2 γ) ^ 2`.
-
-## Main definitions
-
-* `Cslib.Code.LinearStateMachine.sevenFive`: the encoder.
 
 ## Main results
 
@@ -40,16 +37,6 @@ namespace Cslib.Code.LinearStateMachine
 
 open Matrix Finset Cslib.Probability
 open scoped ENNReal
-
-/-- The machine `G` of [Roth2006], Example 14.8, pp. 472–473: a four-state presentation of the
-binary convolutional code with generators `1 + x + x ^ 2` and `1 + x ^ 2`. The first
-label symbol repeats the tag, so the tags differ from those of the feedforward encoder
-`Trellis.sevenFive`. -/
-@[expose] def sevenFive : LinearStateMachine (ZMod 2) 1 2 2 where
-  P := !![0, 1; 1, 1]
-  B := !![0, 1]
-  Q := !![0, 0; 0, 1]
-  D := !![1, 1]
 
 /-- Total weight of the paths from a state to zero. -/
 private noncomputable def v (g : ℝ) (s : Fin 2 → ZMod 2) : ℝ :=
