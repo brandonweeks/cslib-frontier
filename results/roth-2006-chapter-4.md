@@ -31,7 +31,7 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 | Item · page | Claim | Status | Lean route and scope |
 |---|---|---|---|
 | 4.1 · 94 | Singleton bound, M ≤ q^(n−d+1) | Covered | `card_le_pow_of_le_minDist`; linear form `finrank_add_le_card_add_one`. |
-| 4.2 · 95 | RS codes are MDS | Covered | `finrank_and_isMDSCode_reedSolomonSubmodule` with `isMDSCode_orthoDualCode_iff`. Roth's RS code is the kernel of the parity-check matrix, the dual of the evaluation code. |
+| 4.2 · 95 | RS codes are MDS | Covered | `finrank_and_isMDSCode_reedSolomonSubmodule` with `isMDSCode_orthogonal_iff`. Roth's RS code is the kernel of the parity-check matrix, the dual of the evaluation code. |
 | 4.3 · 95 | Sphere-packing bound | Covered | `card_mul_sum_choose_le_of_two_mul_lt_minDist`. |
 | 4.4 · 97 | Linear [n, k, ≥ d] code exists if V_q(n−1, d−2) < q^(n−k) | Covered (#22326) | `exists_linearCode_of_sum_choose_lt` (GilbertVarshamovParityCheck) chooses parity columns one at a time, then takes a k-dimensional subspace of the kernel. The binary [7, 4, 3] Hamming parameters are a test case. |
 | 4.5 · 98 | Fraction of bad codes | Covered (#22326) | `card_filter_linearCodes_minDist_lt_le` (Foundations RandomLinear) counts codes in `linearCodes F n k`, cleared of denominators. A private matrix count double counts pairs of a matrix and a bad message, using the q−1 nonzero multiples of each message. Averaging transfers it to codes, since each code has equally many generator matrices. |
@@ -59,11 +59,11 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 |---|---|---|
 | 4.1 · 96 | Covered | Binary odd repetition codes are perfect: `exists_binaryRepetition_perfect` (TietavainenPerfectCodesAndGolay). |
 | 4.2 · 96 | Covered | Hamming codes are perfect: `exists_hamming_perfect`. |
-| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound on dimension at length 2ᵐ−1. `exists_binary_distance_five_bchCode` gives the matching BCH comparison with redundancy at most 2m. |
+| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound on dimension at length 2ᵐ−1. `exists_binary_linear_code_distance_five` proves existence with redundancy at most 2m using a BCH construction. |
 | 4.4 · 99 | Covered | `homWeightEnum_simplexCode` gives the homogeneous enumerator. Substituting X = 1 gives Roth’s univariate form. |
-| 4.5 · 101 | Covered | `homWeightEnum_hammingCode` gives the homogeneous MacWilliams transform with the nonzero cardinality denominator cleared. `orthoDualCode_simplexCode` identifies the normalized-projective parity-check kernel. |
+| 4.5 · 101 | Covered | `homWeightEnum_hammingCode` gives the homogeneous MacWilliams transform with the nonzero cardinality denominator cleared. `orthogonal_simplexCode` identifies the normalized-projective parity-check kernel. |
 | 4.6 · 104 | Covered | `weightCount_of_isMDSCode`. |
-| 4.7 · 145–146 | Covered | `gallagerExponent_qarySymmetric_le_uniform` proves uniform input optimal. `gallagerRateExponent_qarySymmetric_eq_linear` and `gallagerRateExponent_qarySymmetric_of_critical_le` give the rate branches in nats. This endpoint tracks the exponent formulas. Roth also gives an explicit optimizing parameter and a numerical plot. |
+| 4.7 · 145–146 | Partial | `gallagerExponent_qarySymmetric_le_uniform` proves uniform input optimal. `gallagerRateExponent_qarySymmetric_eq_linear` and `gallagerRateExponent_qarySymmetric_of_critical_le` give both rate branches in nats. The explicit optimizing parameter and numerical plot remain open. |
 
 ## Problems
 
@@ -73,7 +73,7 @@ Not reusable identify worked instances and direct consequences omitted as standa
 
 | Problem · printed page | Obligation | Disposition | Lean route or remaining work |
 |---|---|---|---|
-| 4.1 · 119 | Generator column criterion and dual MDS equivalence. | Partial | The duality endpoint is `isMDSCode_orthoDualCode_iff`. Check the generator criterion through the restriction to an information set. |
+| 4.1 · 119 | Generator column criterion and dual MDS equivalence. | Partial | The duality endpoint is `isMDSCode_orthogonal_iff`. Check the generator criterion through the restriction to an information set. |
 | 4.2 · 119 | Systematic MDS criterion through square minors. | Open | Derive from the generator-column criterion by expanding along identity columns. |
 | 4.3 · 119 | Residual code rank, fibers, and distance. | Partial | The Griesmer residual-code proof covers the distance and dimension reduction. The explicit fibers of size q need a separate correspondence. |
 | 4.4 · 120 | Griesmer recurrence and bound, code lengths, and equality examples. | Partial | The library proves the Griesmer bound and simplex parameters. The complete table of minima and the other sharp instances are separate. |

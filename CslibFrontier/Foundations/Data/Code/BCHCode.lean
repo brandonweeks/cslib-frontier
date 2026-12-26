@@ -233,9 +233,10 @@ theorem redundancy_bchCode_binary_narrow (hq : Fintype.card F = 2)
   simpa only [mem_image, mem_range, Function.comp_apply] using
     odd_representative F hq α t (1 + i) (by omega) (by omega)
 
-/-- The narrow-sense binary double-error-correcting code used in [Roth2006],
-Example 4.3: at length `2^m-1`, distance at least five costs at most `2m` check symbols. -/
-theorem exists_binary_distance_five_bchCode (m : ℕ) (hm : 1 < m) :
+/-- At length `2^m-1`, a binary linear code can attain minimum distance at least five with
+redundancy at most `2m`. The proof uses the narrow-sense BCH construction from [Roth2006],
+Example 4.3. -/
+theorem exists_binary_linear_code_distance_five (m : ℕ) (hm : 1 < m) :
     ∃ C : Submodule (ZMod 2) (Fin (2 ^ m - 1) → ZMod 2),
       5 ≤ minDist (C : Set (Fin (2 ^ m - 1) → ZMod 2)) ∧
         2 ^ m - 1 ≤ Module.finrank (ZMod 2) C + 2 * m := by

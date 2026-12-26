@@ -103,9 +103,8 @@ theorem gallagerExponent_qarySymmetric_le_uniform (hp : p ∈ Set.Icc 0 1)
 
 /-- The single-letter Gallager exponent of a q-ary symmetric channel at its uniform input,
 in nats. The expression inside the logarithm is the common powered output sum.
-A nonnegative parameter keeps the inner powers positive even when a transition
-probability is zero. The optimization in the coding theorem uses the interval `[0, 1]`. -/
-theorem gallagerExponent_qarySymmetric_uniform (hp : p ∈ Set.Icc 0 1) {ρ : ℝ} (_hρ : 0 ≤ ρ) :
+The identity holds for every real parameter. The coding theorem optimizes on `[0, 1]`. -/
+theorem gallagerExponent_qarySymmetric_uniform (hp : p ∈ Set.Icc 0 1) {ρ : ℝ} :
     gallagerExponent (qarySymmetric (F := F) hp) (uniformOfFintype F) ρ =
       -Real.log ((Fintype.card F : ℝ) *
         (((1 - p) ^ (1 / (1 + ρ)) + (Fintype.card F - 1 : ℝ) *
@@ -179,7 +178,7 @@ private theorem qaryGallager_variational (hp : p ∈ Set.Ioo 0 1)
   have ht := tiltedCrossover_mem q hq hp ρ
   have htilt : tiltedCrossover q p ρ = b / (a + b) := rfl
   have hcompl : 1 - b / (a + b) = a / (a + b) := by field_simp; ring
-  rw [gallagerExponent_qarySymmetric_uniform _ hρ, Cslib.Probability.binaryKL_eq_mul_log hp.1 hp.2,
+  rw [gallagerExponent_qarySymmetric_uniform, Cslib.Probability.binaryKL_eq_mul_log hp.1 hp.2,
     Cslib.Probability.binaryKL_eq_mul_log ht.1 ht.2,
     Cslib.qaryEntropy_eq _ hθ.1.le hθ.2.le, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   change -Real.log ((q : ℝ) * ((a + b) / q) ^ (1 + ρ)) = _
@@ -391,7 +390,7 @@ theorem gallagerRateExponent_qarySymmetric_eq_linear
   have hs : 0 < Real.sqrt (1 - p) + Real.sqrt (p * (Fintype.card F - 1)) :=
     add_pos (Real.sqrt_pos.2 (sub_pos.mpr hp.2)) (Real.sqrt_pos.2 (mul_pos hp.1 hm))
   rw [gallagerRateExponent_qarySymmetric_of_le_critical hp R hR,
-    gallagerExponent_qarySymmetric_uniform _ zero_le_one]
+    gallagerExponent_qarySymmetric_uniform]
   norm_num only [one_add_one_eq_two, ← Real.sqrt_eq_rpow, Real.rpow_two]
   rw [mul_sqrt_div_eq_sqrt_mul hp.1.le hm, Real.log_mul hq0.ne' (pow_pos (div_pos hs hq0) 2).ne',
     Real.log_pow, Real.log_div hs.ne' hq0.ne']
