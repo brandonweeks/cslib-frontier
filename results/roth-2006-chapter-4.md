@@ -59,7 +59,7 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 |---|---|---|
 | 4.1 · 96 | Covered | Binary odd repetition codes are perfect: `exists_binaryRepetition_perfect` (TietavainenPerfectCodesAndGolay). |
 | 4.2 · 96 | Covered | Hamming codes are perfect: `exists_hamming_perfect`. |
-| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound for binary codes of at least 2ᵏ words at length 2ᵐ−1. `exists_binary_linear_code_distance_five` proves existence with redundancy at most 2m using a BCH construction. |
+| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound for binary codes of at least 2ᵏ words at length 2ᵐ−1. `exists_binary_linear_code_distance_five` proves existence with redundancy at most 2m using a BCH construction for m>0 and the zero code at m=0. |
 | 4.4 · 99 | Covered | `homWeightEnum_simplexCode` gives the homogeneous enumerator. Substituting X = 1 gives Roth’s univariate form. |
 | 4.5 · 101 | Covered | `homWeightEnum_hammingCode` gives the homogeneous MacWilliams transform with the nonzero cardinality denominator cleared. `orthogonal_simplexCode` identifies the normalized-projective parity-check kernel. |
 | 4.6 · 104 | Covered | `weightCount_of_isMDSCode`. |
