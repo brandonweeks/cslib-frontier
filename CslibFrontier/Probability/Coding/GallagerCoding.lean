@@ -219,7 +219,8 @@ private theorem exists_injective_restrict_of_lt_one {X Y : Type*} {N M : ℕ} (W
     obtain ⟨v, hv, hle⟩ := hy
     exact ⟨(φ v : Fin N), fun h => hv (φ.injective (Subtype.ext h)), hle⟩
 
-/-- **Gallager's coding theorem, competitor form.** Let `W` be a channel from a finite input set `X`
+/-- Fixed-parameter expurgation for the competitor event. Let `W` be a channel from a finite
+input set `X`
 to a finite output set `Y`, `P` a distribution on `X`, `ρ ∈ [0, 1]` and `M ≤ |X|`. Some injective
 code `e` of `M` codewords has, for every message `u`, probability at most
 `4 (M - 1) ^ ρ ∑_y (∑_x P(x) W(y | x) ^ (1 / (1 + ρ))) ^ (1 + ρ)` that another codeword is at least
