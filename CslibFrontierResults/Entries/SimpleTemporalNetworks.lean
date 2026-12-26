@@ -405,10 +405,15 @@ register_result "hunsberger-rigidity" where
     rmsRigidity_le_of_le,
     rmsRigidity_le_of_reflTransGen
   ]
-  review := .agentReviewed
-  reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-26, at commit bdebbc95960633b39e905264bc0d8a32cbde8c6e, recorded \
-    on #22969 \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-authoring-fleet source check by an agent, not a human review: \
+    codex-22969-stn-rigidity-source (edemaine's account), 2026-12-26, at commit \
+    8b298f87e5b79b141adc1feae3ac432edf1c16bf, recorded on #22969 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22969#issuecomment-8101242011). It \
+    read Definitions 3, 5 and 6, Theorem 4, Fact 6 and Figures 2 and 4 of the paper and Section \
+    4.1.4 of the thesis, and did not build the code. An earlier source check by a non-author \
+    agent of the authoring fleet, not a human review: Claude (Opus 5.6), 2026-12-26, at commit \
+    bdebbc95960633b39e905264bc0d8a32cbde8c6e, recorded on #22969 \
     (https://github.com/cslib-community/cslib-frontier/pull/22969#issuecomment-8100642529). It \
     compared the definitions, the normalising factor, the bounds and the choice rule with the \
     paper (pp. 469 and 474) and the thesis (pp. 65-66). It did not build the code or check the \
@@ -416,12 +421,16 @@ register_result "hunsberger-rigidity" where
   scope := "Finitely many time-points and real distances. The source's sum over pairs i < j is \
     rmsRigidity_eq. The source says that rigid networks have rigidity 1 and networks without \
     constraints rigidity 0; here these are equivalences, the first for at least two time-points, \
-    where 0 means that no pair is bounded on both sides. That tightening does not lower the \
-    rigidity is not in the source. The rule for choosing an edge takes one whose pass changes the \
-    rigidity least, from any nonempty finite set of edges between different agents; the source \
-    draws 1, 2, 4 or 8 edges at random, all of them tight and with a shortfall, and no \
-    probabilities appear here. The new entries for each candidate are given and must be ones that \
-    a pass allows. The source's experiments and its remarks on running time are not covered."
+    where 0 means that no pair is bounded on both sides. With one time-point the source's formula \
+    divides by 0, and the rigidity here is 0. A missing path has distance infinity, as in \
+    Definition 3 of the paper; Definition 4.14 of the thesis has minus infinity, which does not \
+    fit its own formula. That tightening does not lower the rigidity is not in the source. The \
+    rule for choosing an edge takes one whose pass changes the rigidity least, from any nonempty \
+    finite set of edges between different agents; the source draws 1, 2, 4 or 8 edges at random, \
+    all of them tight and with a shortfall, and no probabilities appear here. The new entries for \
+    each candidate are given and must be ones that a pass allows. The rule alone does not bound \
+    the number of passes, since a pass may change nothing. The source's experiments and its \
+    remarks on running time are not covered."
 
 register_result "minimal-temporal-decoupling" where
   title := "Splitting a simple temporal network between agents: any split can be loosened in one \

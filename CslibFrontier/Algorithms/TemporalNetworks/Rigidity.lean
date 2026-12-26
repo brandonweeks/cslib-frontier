@@ -8,9 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.TemporalNetworks.LessGreedyDecoupling
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import CslibFrontier.Foundations.Data.Finset.SymmOffDiag
+import Mathlib.Algebra.Order.BigOperators.Expect
 
 /-!
 # How rigid a simple temporal network is
@@ -29,10 +30,14 @@ the decoupling algorithm, and to choose the edge for the next pass.
   algorithm lowers the rigidity (`SplitStep.rmsRigidity_le`).
 * **The rule for choosing an edge** takes, from a set of candidates, one whose pass changes the
   rigidity least. It always finds one (`exists_isLeastRigidStep`). Its pass is an ordinary pass, so
-  the results in `LessGreedyDecoupling.lean` hold for runs with this rule.
+  if a run with this rule ends in a network that is split between the agents, this is a decoupling.
+  The rule does not bound the number of passes: it may choose one that changes nothing. The bounds
+  in `LessGreedyDecoupling.lean` need new entries that follow one of the strategies there.
 
 ## Relation to the source
 
+* Where no path joins two time-points, their distance is `∞`. This is Definition 3 of the source;
+  Definition 4.14 of the thesis has `-∞`, which does not fit its own formula.
 * The source sums over the pairs `i < j` of numbered time-points. `rmsRigidity_eq` gives this form.
   With `N + 1` time-points, the reference time-point included, there are `N (N + 1) / 2` pairs.
 * The source states the values `1` and `0` in one direction: rigidity is `1` in rigid networks, and
@@ -62,6 +67,7 @@ public section
 namespace Cslib.Algorithms.TemporalNetworks
 
 open Cslib.Algorithms.ShortestPaths
+open scoped BigOperators
 
 variable {V ι : Type*} {D E : V → V → WithTop ℝ} {i j : V}
 
@@ -114,16 +120,10 @@ theorem rigidity_le_one (h : 0 ≤ flexibility D i j) : rigidity D i j ≤ 1 := 
 
 /-- Two time-points have rigidity `1` exactly when they are rigidly connected: the time between them
 is fixed. -/
-theorem rigidity_eq_one_iff (h : 0 ≤ flexibility D i j) :
-    rigidity D i j = 1 ↔ flexibility D i j = 0 := by
+theorem rigidity_eq_one_iff : rigidity D i j = 1 ↔ flexibility D i j = 0 := by
   cases hf : flexibility D i j with
   | top => simp [rigidity_of_eq_top hf]
-  | coe f =>
-    rw [hf] at h
-    have h₀ : 0 ≤ f := by exact_mod_cast h
-    rw [rigidity_of_eq_coe hf, div_eq_one_iff_eq (by positivity)]
-    norm_cast
-    constructor <;> intro <;> linarith
+  | coe f => simp [rigidity_of_eq_coe hf]
 
 /-- Two time-points have rigidity `0` exactly when the time between them is not bounded on both
 sides. -/
@@ -160,8 +160,7 @@ variable [Fintype V]
 /-- The rigidity of a network with the distances `D`: the root mean square of the rigidity of its
 pairs. It is `0` if there is only one time-point. -/
 @[expose] noncomputable def rmsRigidity (D : V → V → WithTop ℝ) : ℝ :=
-  √((∑ p ∈ (Finset.univ : Finset V).offDiag, rigidity D p.1 p.2 ^ 2) /
-    (Finset.univ : Finset V).offDiag.card)
+  √(𝔼 p ∈ (Finset.univ : Finset V).offDiag, rigidity D p.1 p.2 ^ 2)
 
 /-- The rigidity as the source writes it, for `n` time-points in some order. -/
 theorem rmsRigidity_eq {V : Type*} [Fintype V] [LinearOrder V] (D : V → V → WithTop ℝ) :
@@ -169,77 +168,73 @@ theorem rmsRigidity_eq {V : Type*} [Fintype V] [LinearOrder V] (D : V → V → 
       ∑ p : V × V with p.1 < p.2, rigidity D p.1 p.2 ^ 2) := by
   have h : ∑ p ∈ (Finset.univ : Finset V).offDiag, rigidity D p.1 p.2 ^ 2 =
       2 * ∑ p : V × V with p.1 < p.2, rigidity D p.1 p.2 ^ 2 := by
-    have hs : (Finset.univ : Finset V).offDiag =
-        (Finset.univ.filter fun p : V × V => p.1 < p.2) ∪
-          Finset.univ.filter fun p : V × V => p.2 < p.1 := by
-      ext p
-      simp [lt_or_lt_iff_ne]
-    rw [hs, Finset.sum_union (Finset.disjoint_filter.mpr fun p _ h => h.not_gt), two_mul]
-    congr 1
-    refine Finset.sum_nbij' Prod.swap Prod.swap ?_ ?_ ?_ ?_ ?_ <;> simp [rigidity_comm]
+    have := Cslib.ForMathlib.Finset.sum_lt_symm_eq Finset.univ
+      (fun i j => if i ≠ j then rigidity D i j ^ 2 else 0)
+      fun i j => by simp only [rigidity_comm D i j, ne_comm]
+    rw [Cslib.ForMathlib.Finset.sum_offDiag_eq_sum_ite_ne Finset.univ fun i j =>
+      rigidity D i j ^ 2, Finset.sum_filter, Fintype.sum_prod_type]
+    simp only [ne_eq, not_true_eq_false, ite_false, Finset.sum_const_zero, sub_zero] at this
+    rw [← this]
+    congr! 5 with i _ j _ hij
+    exact ite_eq_left hij.ne
   have hc : ((Finset.univ : Finset V).offDiag.card : ℝ) =
       Fintype.card V * (Fintype.card V - 1) := by
     rw [Finset.offDiag_card, Finset.card_univ, Nat.cast_sub (Nat.le_mul_self _)]
     push_cast
     ring
-  rw [rmsRigidity, h, hc]
+  rw [rmsRigidity, Finset.expect_eq_sum_div_card, h, hc]
   congr 1
   ring
 
 theorem rmsRigidity_nonneg (D : V → V → WithTop ℝ) : 0 ≤ rmsRigidity D := Real.sqrt_nonneg _
 
-omit [Fintype V] in
-private theorem sq_le_one (h : ∀ i j, 0 ≤ flexibility D i j) (p : V × V) :
-    rigidity D p.1 p.2 ^ 2 ≤ 1 :=
-  pow_le_one₀ (rigidity_nonneg (h _ _)) (rigidity_le_one (h _ _))
+private theorem sq_le_one (h : ∀ i j, i ≠ j → 0 ≤ flexibility D i j) {p : V × V}
+    (hp : p ∈ (Finset.univ : Finset V).offDiag) : rigidity D p.1 p.2 ^ 2 ≤ 1 :=
+  have h := h _ _ (Finset.mem_offDiag.mp hp).2.2
+  pow_le_one₀ (rigidity_nonneg h) (rigidity_le_one h)
 
-theorem rmsRigidity_le_one (h : ∀ i j, 0 ≤ flexibility D i j) : rmsRigidity D ≤ 1 := by
-  refine Real.sqrt_le_one.mpr (div_le_one_of_le₀ ?_ (Nat.cast_nonneg _))
-  simpa using Finset.sum_le_sum fun p (_ : p ∈ (Finset.univ : Finset V).offDiag) => sq_le_one h p
+theorem rmsRigidity_le_one (h : ∀ i j, i ≠ j → 0 ≤ flexibility D i j) : rmsRigidity D ≤ 1 := by
+  refine Real.sqrt_le_one.mpr ?_
+  rcases (Finset.univ : Finset V).offDiag.eq_empty_or_nonempty with h₀ | h₀
+  · simp [h₀]
+  · exact Finset.expect_le h₀ fun _ => sq_le_one h
 
 /-- A network has rigidity `1` exactly when all its time-points are rigidly connected. -/
-theorem rmsRigidity_eq_one_iff [Nontrivial V] (h : ∀ i j, 0 ≤ flexibility D i j) :
+theorem rmsRigidity_eq_one_iff [Nontrivial V] (h : ∀ i j, i ≠ j → 0 ≤ flexibility D i j) :
     rmsRigidity D = 1 ↔ ∀ i j, i ≠ j → flexibility D i j = 0 := by
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne V
-  have hc : (0 : ℝ) < (Finset.univ : Finset V).offDiag.card :=
-    Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨(x, y), by simpa using hxy⟩)
-  have hs : (((Finset.univ : Finset V).offDiag.card : ℕ) : ℝ) =
-      ∑ p ∈ (Finset.univ : Finset V).offDiag, 1 := by simp
-  rw [rmsRigidity, Real.sqrt_eq_one, div_eq_one_iff_eq hc.ne', hs,
-    Finset.sum_eq_sum_iff_of_le fun p _ => sq_le_one h p]
+  have hc : ((Finset.univ : Finset V).offDiag.card : ℝ) ≠ 0 := by
+    obtain ⟨x, y, hxy⟩ := exists_pair_ne V
+    exact Nat.cast_ne_zero.mpr (Finset.card_ne_zero_of_mem (a := (x, y)) (by simpa using hxy))
+  rw [rmsRigidity, Real.sqrt_eq_one, Finset.expect_eq_sum_div_card, div_eq_one_iff_eq hc,
+    Finset.cast_card, Finset.sum_eq_sum_iff_of_le fun _ => sq_le_one h]
   simp only [Finset.mem_offDiag, Finset.mem_univ, true_and, Prod.forall]
-  refine forall₃_congr fun i j _ => ?_
-  rw [pow_eq_one_iff_of_nonneg (rigidity_nonneg (h i j)) two_ne_zero, rigidity_eq_one_iff (h i j)]
+  refine forall₃_congr fun i j hij => ?_
+  rw [pow_eq_one_iff_of_nonneg (rigidity_nonneg (h i j hij)) two_ne_zero, rigidity_eq_one_iff]
 
 /-- A network has rigidity `0` exactly when the time between any two time-points is not bounded on
 both sides. -/
-theorem rmsRigidity_eq_zero_iff (h : ∀ i j, 0 ≤ flexibility D i j) :
+theorem rmsRigidity_eq_zero_iff (h : ∀ i j, i ≠ j → 0 ≤ flexibility D i j) :
     rmsRigidity D = 0 ↔ ∀ i j, i ≠ j → flexibility D i j = ⊤ := by
-  have hn : 0 ≤ ∑ p ∈ (Finset.univ : Finset V).offDiag, rigidity D p.1 p.2 ^ 2 :=
-    Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hz : ∑ p ∈ (Finset.univ : Finset V).offDiag, rigidity D p.1 p.2 ^ 2 = 0 ↔
-      ∀ i j, i ≠ j → flexibility D i j = ⊤ := by
-    rw [Finset.sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _]
-    simp only [Finset.mem_offDiag, Finset.mem_univ, true_and, Prod.forall]
-    refine forall₃_congr fun i j _ => ?_
-    rw [pow_eq_zero_iff two_ne_zero, rigidity_eq_zero_iff (h i j)]
-  rw [rmsRigidity, Real.sqrt_eq_zero (div_nonneg hn (Nat.cast_nonneg _)), div_eq_zero_iff, ← hz,
-    or_iff_left_iff_imp]
-  intro hc
-  rw [Finset.card_eq_zero.mp (Nat.cast_eq_zero.mp hc), Finset.sum_empty]
+  rw [rmsRigidity, Real.sqrt_eq_zero (Finset.expect_nonneg fun _ _ => sq_nonneg _),
+    Finset.expect_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _]
+  simp only [Finset.mem_offDiag, Finset.mem_univ, true_and, Prod.forall]
+  refine forall₃_congr fun i j hij => ?_
+  rw [pow_eq_zero_iff two_ne_zero, rigidity_eq_zero_iff (h i j hij)]
 
 /-- **Tightening does not lower the rigidity.** -/
-theorem rmsRigidity_le_of_le (hE : ∀ i j, 0 ≤ flexibility E i j) (h : ∀ i j, E i j ≤ D i j) :
-    rmsRigidity D ≤ rmsRigidity E :=
-  Real.sqrt_le_sqrt (div_le_div_of_nonneg_right (Finset.sum_le_sum fun _ _ =>
-    pow_le_pow_left₀ (rigidity_nonneg ((hE _ _).trans (add_le_add (h _ _) (h _ _))))
-      (rigidity_le_of_le (hE _ _) (h _ _) (h _ _)) 2) (Nat.cast_nonneg _))
+theorem rmsRigidity_le_of_le (hE : ∀ i j, i ≠ j → 0 ≤ flexibility E i j)
+    (h : ∀ i j, i ≠ j → E i j ≤ D i j) : rmsRigidity D ≤ rmsRigidity E := by
+  refine Real.sqrt_le_sqrt (Finset.expect_le_expect fun p hp => ?_)
+  have hp := (Finset.mem_offDiag.mp hp).2.2
+  have h₁ := h _ _ hp
+  have h₂ := h _ _ hp.symm
+  exact pow_le_pow_left₀ (rigidity_nonneg ((hE _ _ hp).trans (add_le_add h₁ h₂)))
+    (rigidity_le_of_le (hE _ _ hp) h₁ h₂) 2
 
 /-- A network without constraints between different time-points has rigidity `0`. -/
 theorem rmsRigidity_of_eq_top (h : ∀ i j, i ≠ j → D i j = ⊤) : rmsRigidity D = 0 := by
-  rw [rmsRigidity, Finset.sum_eq_zero, zero_div, Real.sqrt_zero]
-  rintro ⟨i, j⟩ hp
-  rw [rigidity_of_eq_top (by rw [flexibility, h i j (by simpa using hp), top_add]), sq, zero_mul]
+  have h {i j} (hij : i ≠ j) : flexibility D i j = ⊤ := by rw [flexibility, h i j hij, top_add]
+  exact (rmsRigidity_eq_zero_iff fun _ _ hij => (h hij).ge.trans' le_top).mpr fun _ _ => h
 
 /-! ### Choosing the edge for a pass -/
 
@@ -250,8 +245,9 @@ theorem SplitStep.rmsRigidity_le (hks : ∀ v, v ∈ ks) (h : SplitStep z owner 
     rmsRigidity E ≤ rmsRigidity E' := by
   obtain ⟨i, j, a, b, hs⟩ := h
   exact rmsRigidity_le_of_le
-    (flexibility_nonneg fun x y k => le_add_of_close_eq_inr hs.close_eq (hks k) x y)
-    fun x y => (le_of_close_eq_inr hs.close_eq x y).trans ((lowerRef_le E i j a b).1 x y)
+    (fun x y _ => flexibility_nonneg
+      (fun x y k => le_add_of_close_eq_inr hs.close_eq (hks k) x y) x y)
+    fun x y _ => (le_of_close_eq_inr hs.close_eq x y).trans ((lowerRef_le E i j a b).1 x y)
 
 /-- The rigidity does not go down during a run. -/
 theorem rmsRigidity_le_of_reflTransGen (hks : ∀ v, v ∈ ks)
