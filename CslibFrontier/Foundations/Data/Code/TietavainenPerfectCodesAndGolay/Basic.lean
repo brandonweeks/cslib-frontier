@@ -285,7 +285,7 @@ lemma minDist_of_isPerfectCode {e : ℕ}
   push Not at hlt
   let D : Finset (Fin n) := univ.filter fun i => c₁ i ≠ c₂ i
   obtain ⟨S, hSD, hScard⟩ := Finset.exists_subset_card_eq (Nat.min_le_right e D.card)
-  obtain ⟨z, hz1, hz2⟩ := Finset.exists_filter_ne_card_split c₁ c₂ hSD
+  obtain ⟨z, hz1, hz2⟩ := Cslib.ForMathlib.Finset.exists_filter_ne_card_split c₁ c₂ hSD
   have hz1' : codeWordDist z c₁ ≤ e := by
     change codeWordDist z c₁ = S.card at hz1
     omega
@@ -309,7 +309,7 @@ theorem exists_codeWordDist_eq_of_isPerfectCode {e : ℕ}
     have h := minDist_of_isPerfectCode hC hc hd hcd
     omega
   obtain ⟨S, hSD, hS⟩ := Finset.exists_subset_card_eq hD
-  obtain ⟨z, hz, _⟩ := Finset.exists_filter_ne_card_split c d hSD
+  obtain ⟨z, hz, _⟩ := Cslib.ForMathlib.Finset.exists_filter_ne_card_split c d hSD
   change codeWordDist z c = S.card at hz
   rw [hS] at hz
   obtain ⟨w, ⟨hw, hzw⟩, _⟩ := hC z

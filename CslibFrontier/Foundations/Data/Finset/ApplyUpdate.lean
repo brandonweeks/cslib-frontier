@@ -62,8 +62,8 @@ theorem prod_apply_update_of_notMem {ι M : Type*} {α : ι → Type*} [CommMono
 
 /-- Switching to `y` on a subset of the coordinates where `x` and `y` differ produces
 a function whose two disagreement counts partition the original disagreement count. -/
-theorem exists_filter_ne_card_split {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, DecidableEq (α i)] (x y : ∀ i, α i) {A : Finset ι}
+theorem _root_.Cslib.ForMathlib.Finset.exists_filter_ne_card_split
+    {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, DecidableEq (α i)] (x y : ∀ i, α i) {A : Finset ι}
     (hA : A ⊆ univ.filter fun i => x i ≠ y i) :
     ∃ z : ∀ i, α i, (univ.filter fun i => z i ≠ x i).card = A.card ∧
       (univ.filter fun i => z i ≠ y i).card =

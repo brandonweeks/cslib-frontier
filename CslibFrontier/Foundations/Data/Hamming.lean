@@ -123,7 +123,7 @@ theorem exists_hammingDist_le_and_hammingDist_le {x y : ∀ i, β i} {r s : ℕ}
   classical
   set D := univ.filter fun i => x i ≠ y i
   obtain ⟨A, hAD, hA⟩ := exists_subset_card_eq (min_le_right r #D)
-  obtain ⟨z, hz₁, hz₂⟩ := Finset.exists_filter_ne_card_split x y hAD
+  obtain ⟨z, hz₁, hz₂⟩ := Cslib.ForMathlib.Finset.exists_filter_ne_card_split x y hAD
   refine ⟨z, ?_, ?_⟩
   · rw [hammingDist_comm, hammingDist, hz₁, hA]
     exact min_le_left _ _
