@@ -36,7 +36,8 @@ register_result "imbe-voiced-synthesis" where
     the definitions on 2026-12-26 against TIA-102.BABA, read as page images, compared all 211 \
     values of Annex I with the formula of the window, and tested the theorems numerically with \
     its own implementation. Accepted deviations: real numbers, a formula for the window, no \
-    limits on the parameters, and harmonics that a frame lacks are only unvoiced. Evidence: \
+    limits on the parameters, and formulas for all integers n in place of the samples of one \
+    frame. Evidence: \
     https://github.com/cslib-community/cslib-frontier/pull/22815#issuecomment-8089372185"
   scope := "The definitions are those of the standard, which does not state the results. The \
     theorem says that the formula of the voiced signal of one frame, continued to its end, \
