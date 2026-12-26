@@ -65,11 +65,10 @@ register_result "binary-normalized-alternant-dimension" where
   theorems := [Cslib.Code.sub_le_finrank_alternantCode_binary_normalized]
   corollaries := [Cslib.Code.mem_alternantCode_binary_normalized_iff]
   review := .agentReviewed
-  reviewNote := "Independent non-author agent source check (Codex, roth5_normalized_source, \
-    separate context) against Roth 2006 (DOI 10.1017/CBO9780511808968.006), pp. 148–150 \
-    (GRS checks and locator conventions), pp. 157–158 (subfield subcode and basis expansion), \
-    and p. 161 (Example 5.6). The check verified both the exponent-zero parity check and \
-    the dimension bound, including the zero locator in the singly-extended case."
+  reviewNote := "Independent non-author Codex source check at fadcd64413 against Roth 2006, \
+    pp. 148–150, 157–158, and 160–161. The six-point record includes the source edition, \
+    accepted extensions, and unchecked items. No human review was performed. \
+    https://github.com/cslib-community/cslib-frontier/pull/22793#issuecomment-8099145657"
   scope := "For D ≥ 2, the normalized binary alternant code is the kernel with narrow-sense \
     multipliers at designed distance D − 1 intersected with the even-parity code. This \
     gives dimension at least n − (1 + floor((D − 1)/2)m), equivalent to Roth's bound for \
