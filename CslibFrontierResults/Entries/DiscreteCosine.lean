@@ -29,7 +29,13 @@ register_result "discrete-cosine-transform" where
   corollaries := [
     Cslib.DiscreteTime.dct_idct
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-96 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements on 2026-12-25 against Oppenheim and Schafer, third edition, Section 8.8 (pp. \
+    673-683), read as page images, and tested the change of scale numerically. Accepted \
+    deviations: the scale, real signals, and the corrected constant in (8.177). Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22679#issuecomment-8080708463"
   scope := "The transform is the DCT-2 of a real signal on n points. The coefficients of the \
     source are 2 * n times those here, and its weights are half of those here. In this scale the \
     first theorem is the inverse (8.156). The second is Parseval's theorem (8.177) with its \
