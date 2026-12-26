@@ -20,8 +20,19 @@ state specify a path by the update `s ↦ sP + uB` with edge label `sQ + uD`.
 The state dimension may be zero. Over a finite field these are the linear
 finite-state machines of [Roth2006]. The transfer identities hold over any commutative ring.
 
+## Main definitions
+
+* `LinearStateMachine.nextState` and `LinearStateMachine.label`: the end state and the label
+  of one edge.
+* `LinearStateMachine.state` and `LinearStateMachine.output`: the states and the labels
+  along a path.
+
 ## Main results
 
+* `LinearStateMachine.state_shift` continues a path from a later time, and
+  `LinearStateMachine.state_succ'` splits off its first edge.
+* `LinearStateMachine.state_sub` and `LinearStateMachine.output_sub`: over a ring, the states and
+  labels of a difference of paths are the differences.
 * `LinearStateMachine.series_output` computes the generating series of the labels
   for an arbitrary initial state.
 * `LinearStateMachine.range_output` identifies the sequences generated from zero
