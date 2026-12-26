@@ -25,8 +25,9 @@ register_result "distance-five-binary-sphere-packing" where
   ]
   theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five]
   review := .agentReviewed
-  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 pp. 96–97. The source uses sphere packing at radius two. \
+  reviewNote := "Separate primary-source review by coordinator-codex-roth-algebra-source. \
+    https://github.com/cslib-community/cslib-frontier/pull/22719#pullrequestreview-6512648110 \
+    Checked Roth 2006, Ch. 4 pp. 96–97. The source uses sphere packing at radius two. \
     Lean allows size at least 2^k and includes lengths zero and one."
   scope := "At length 2^m−1, a binary code of size at least 2^k and minimum distance at least five \
     has k+2m≤2^m."
@@ -39,8 +40,9 @@ register_result "distance-five-binary-linear-existence" where
   ]
   theorems := [Cslib.Code.exists_binary_linear_code_distance_five]
   review := .agentReviewed
-  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 pp. 96–97 and the narrow-sense BCH construction in Ch. 3, §3.8, \
+  reviewNote := "Separate primary-source review by coordinator-codex-roth-algebra-source. \
+    https://github.com/cslib-community/cslib-frontier/pull/22719#pullrequestreview-6512648110 \
+    Checked Roth 2006, Ch. 4 pp. 96–97 and the narrow-sense BCH construction in Ch. 3, §3.8, \
     pp. 68–69. The endpoint states the numerical parameters. Its proof uses the BCH code \
     as a witness for positive m. At length zero the zero code has infinite minimum distance."
   scope := "At length 2^m−1, a binary linear code exists with minimum distance at least five \
@@ -54,8 +56,9 @@ register_result "simplex-weight-enumerator" where
   ]
   theorems := [Cslib.Code.MacWilliamsGleason.homWeightEnum_simplexCode]
   review := .agentReviewed
-  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 p. 99 and Ch. 2 pp. 32–33. The homogeneous expression gives Roth's \
+  reviewNote := "Separate primary-source review by coordinator-codex-roth-algebra-source. \
+    https://github.com/cslib-community/cslib-frontier/pull/22719#pullrequestreview-6512648110 \
+    Checked Roth 2006, Ch. 4 p. 99 and Ch. 2 pp. 32–33. The homogeneous expression gives Roth's \
     enumerator by setting X = 1. The coordinate order is arbitrary, and Lean includes degenerate \
     dimension zero."
   scope := "For a dimension-m q-ary simplex code of length n, the homogeneous enumerator is \
@@ -71,8 +74,9 @@ register_result "hamming-code-weight-enumerator" where
   theorems := [Cslib.Code.MacWilliamsGleason.homWeightEnum_hammingCode]
   corollaries := [Cslib.Code.MacWilliamsGleason.orthogonal_simplexCode]
   review := .agentReviewed
-  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 p. 101 and Ch. 2 p. 32. The check opened the normalized-projective \
+  reviewNote := "Separate primary-source review by coordinator-codex-roth-algebra-source. \
+    https://github.com/cslib-community/cslib-frontier/pull/22719#pullrequestreview-6512648110 \
+    Checked Roth 2006, Ch. 4 p. 101 and Ch. 2 p. 32. The check opened the normalized-projective \
     parity-check kernel and matched the formula after setting X = 1 and clearing q^m. The \
     binary specialization is a consequence. Lean also permits the degenerate small dimensions."
   scope := "For the Hamming parity-check code with m rows, one column is used per normalized \
@@ -88,8 +92,9 @@ register_result "perfect-code-exact-odd-distance" where
   theorems := [Cslib.Code.TietavainenGolay.exists_codeWordDist_eq_of_isPerfectCode,
     Cslib.Code.TietavainenGolay.minDist_of_isPerfectCode]
   review := .agentReviewed
-  reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 pp. 96 and 120 and Ch. 1 p. 6. The Lean unique-covering predicate \
+  reviewNote := "Separate primary-source review by coordinator-codex-roth-algebra-source. \
+    https://github.com/cslib-community/cslib-frontier/pull/22719#pullrequestreview-6512648110 \
+    Checked Roth 2006, Ch. 4 pp. 96 and 120 and Ch. 1 p. 6. The Lean unique-covering predicate \
     is equivalent to equality in sphere packing, and the source defines minimum distance \
     for codes with at least two words."
   scope := "For a finite code with at least two words whose radius-e balls partition the alphabet \
