@@ -32,8 +32,9 @@ with probability `sin²((2k + 1) θ)` (`Cslib.Quantum.sum_regProb_run_grover`).
 
 **A random number of iterations.** If the number `j` of iterations is uniform below `m`, a marked
 item is found with probability `P_m = 1/2 - sin(4mθ) / (4m sin 2θ)`
-(`Cslib.Quantum.sum_sin_sq_div`, from the cosine sum `Cslib.Quantum.two_mul_sin_mul_sum_cos`), so
-`P_m ≥ 1/4` when `m ≥ 1 / sin 2θ` (`Cslib.Quantum.le_sum_sin_sq`). If `N ≤ m²`, then
+(`Cslib.Quantum.sum_sin_sq_div`, from the cosine sum
+`Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos`), so `P_m ≥ 1/4` when
+`m ≥ 1 / sin 2θ` (`Cslib.Quantum.le_sum_sin_sq`). If `N ≤ m²`, then
 `m ≥ 1 / sin 2θ` for every `1 ≤ t < N` (`Cslib.Quantum.le_mul_sin_two_mul_searchAngle`), and
 `t = N` succeeds with certainty.
 
@@ -84,7 +85,7 @@ not from the source; they are original here.
 ## Main results
 
 * `Cslib.Quantum.sum_regProb_run_grover`: its success probability `sin²((2k + 1) θ)`.
-* `Cslib.Quantum.two_mul_sin_mul_sum_cos`, `Cslib.Quantum.sum_sin_sq_div`,
+* `Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos`, `Cslib.Quantum.sum_sin_sq_div`,
   `Cslib.Quantum.le_sum_sin_sq`: Lemmas 1 and 2 of [Boyer, Brassard, Høyer,
   Tapp][BoyerBrassardHoyerTapp1998].
 * `Cslib.Quantum.sum_regProb_run_randomGrover`: the success probability of `randomGrover`.

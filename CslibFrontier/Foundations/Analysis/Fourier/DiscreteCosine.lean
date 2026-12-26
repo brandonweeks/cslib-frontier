@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+
+import CslibFrontier.Foundations.Analysis.SpecialFunctions.Trigonometric.MidpointSum
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -28,6 +29,7 @@ in the first coefficients.
 
 * `Cslib.DiscreteTime.idct_dct`, `Cslib.DiscreteTime.dct_idct`: each undoes the other.
 * `Cslib.DiscreteTime.sum_sq_eq_dct`: Parseval's identity.
+* `Cslib.DiscreteTime.sum_dctCos_mul_dctCos`: the cosines are orthogonal.
 
 ## References
 
@@ -58,52 +60,30 @@ cosine. -/
 @[expose] noncomputable def idct (c : Fin n → ℝ) (j : Fin n) : ℝ :=
   ∑ k, dctWeight k * c k * dctCos k j
 
-/-- A cosine whose frequency is a nonzero multiple of `1 / (2 * n)` below `1` sums to zero over the
-midpoints. Mathlib's `Polynomial.Chebyshev.sumZeroes_T_of_not_dvd` has the same content, but the
-body of `sumZeroes` is not exposed to modules. -/
-private theorem sum_cos_eq_zero {m : ℤ} (hm : m ≠ 0) (hlt : |m| < 2 * n) :
-    ∑ j : Fin n, cos (π * m * (j + 1 / 2) / n) = 0 := by
-  have hn : (0 : ℝ) < n := by have := abs_nonneg m; exact_mod_cast (by omega : 0 < n)
-  have hlt' : |(m : ℝ)| < 2 * n := by exact_mod_cast hlt
-  obtain ⟨hl, hr⟩ := abs_lt.1 hlt'
-  have hs : sin (π * m / n / 2) ≠ 0 := by
-    rw [Ne, sin_eq_zero_iff_of_lt_of_lt]
-    · have : (m : ℝ) ≠ 0 := mod_cast hm
-      positivity
-    · rw [div_div, lt_div_iff₀ (by positivity)]; nlinarith [pi_pos]
-    · rw [div_div, div_lt_iff₀ (by positivity)]; nlinarith [pi_pos]
-  have h := sin_mul_sum_cos n (π * m / n) (π * m / (2 * n))
-  rw [show (n : ℝ) * (π * m / n) / 2 = π * m / 2 by field_simp,
-    show ((n : ℝ) - 1) * (π * m / n) / 2 + π * m / (2 * n) = π * m / 2 by field_simp; ring] at h
-  have h0 : sin (π * m / 2) * cos (π * m / 2) = 0 := by
-    have := sin_two_mul (π * m / 2)
-    rw [show 2 * (π * m / 2) = m * π by ring, sin_int_mul_pi] at this
-    linarith
-  rw [Fin.sum_univ_eq_sum_range (fun j => cos (π * m * (j + 1 / 2) / n))]
-  refine Eq.trans (sum_congr rfl fun j _ => ?_) ((mul_eq_zero.1 (h.trans h0)).resolve_left hs)
-  congr 1; field_simp
-
 /-- **Orthogonality of the cosines.** -/
 theorem sum_dctCos_mul_dctCos (k l : Fin n) :
     ∑ j, dctCos k j * dctCos l j = if k = l then n / dctWeight k else 0 := by
   have hk := k.isLt
   have hl := l.isLt
   have key (j : Fin n) : dctCos k j * dctCos l j =
-      (cos (π * ((k - l : ℤ) : ℝ) * (j + 1 / 2) / n) +
-        cos (π * ((k + l : ℤ) : ℝ) * (j + 1 / 2) / n)) / 2 := by
+      (cos ((2 * j + 1) * ((k - l : ℤ) * π / (2 * n))) +
+        cos ((2 * j + 1) * ((k + l : ℤ) * π / (2 * n)))) / 2 := by
     have := two_mul_cos_mul_cos (π * k * (j + 1 / 2) / n) (π * l * (j + 1 / 2) / n)
     rw [dctCos, dctCos, eq_div_iff two_ne_zero, mul_comm, ← mul_assoc, this]
     push_cast; congr 2 <;> ring
+  have zero {m : ℤ} (hm : m ≠ 0) (hlt : |m| < 2 * n) :
+      ∑ j : Fin n, cos ((2 * j + 1) * (m * π / (2 * n))) = 0 := by
+    rw [Fin.sum_univ_eq_sum_range (fun j => cos ((2 * j + 1) * (m * π / (2 * n))))]
+    exact ForMathlib.Real.sum_cos_midpoint_eq_zero fun h => hm (Int.eq_zero_of_abs_lt_dvd h hlt)
   simp_rw [key, ← sum_div, sum_add_distrib]
   split_ifs with h
   · subst h
     by_cases h0 : (k : ℕ) = 0
     · simp [h0, dctWeight]
-    · rw [sum_cos_eq_zero (m := k + k) (by omega) (by rw [abs_lt]; omega)]
+    · rw [zero (m := k + k) (by omega) (by rw [abs_lt]; omega)]
       simp [h0, dctWeight]
   · have : (k : ℕ) ≠ l := fun e => h (Fin.ext e)
-    rw [sum_cos_eq_zero (by omega) (by rw [abs_lt]; omega),
-      sum_cos_eq_zero (by omega) (by rw [abs_lt]; omega)]
+    rw [zero (by omega) (by rw [abs_lt]; omega), zero (by omega) (by rw [abs_lt]; omega)]
     simp
 
 private theorem dctWeight_pos (k : Fin n) : 0 < dctWeight k := by
