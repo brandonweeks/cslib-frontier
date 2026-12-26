@@ -21,7 +21,8 @@ that the decoded path is off the sent one at a given time. The bound does not gr
 of the transmission.
 
 If the decoded path is off at time `i`, its difference from the sent path contains a fundamental
-cycle around `i`: a path that leaves the zero state and returns to it for the first time at its end.
+cycle around `i`: a path from the zero state to itself that starts with a nonzero tag and has no
+zero state in between.
 A likeliest path is at least as likely with this detour as without it, so the detour alone already
 makes the sent path no less likely. The Bhattacharyya bound limits the probability of that for each
 detour, and a cycle of length `h` has at most `h` places around `i`.
@@ -41,8 +42,10 @@ in any finite ring, and the machine need not be lossless.
 ## Main results
 
 * `Cslib.Code.LinearStateMachine.off_path_le`: the probability of being off the sent path at a given
-  time is at most the derivative of the length–weight enumerator in the length, at `(1, γ)`.
-* `Cslib.Code.LinearStateMachine.tsum_cycleSum_le`: an upper bound on that derivative from two
+  time is at most the sum of the length–weight enumerator over the fundamental cycles, each weighted
+  by its length. The sum may be infinite. If the enumerator converges, the source writes it as the
+  derivative in the length at `(1, γ)`.
+* `Cslib.Code.LinearStateMachine.tsum_cycleSum_le`: an upper bound on that sum from two
   functions on the states, with one inequality for each at every nonzero state. The source
   inverts a matrix instead.
 
@@ -121,8 +124,9 @@ private theorem output_burst_eq_zero {h a t : ℕ} {c : Fin h → Fin k → F}
 
 /-! ### Fundamental cycles -/
 
-/-- The tags `c` leave the zero state by a nonzero tag and return to it for the first time at the
-end: a fundamental cycle of [Roth2006], §14.7.1. -/
+/-- The path with tags `c` from the zero state starts with a nonzero tag, ends at zero, and has no
+zero state strictly in between: a fundamental cycle of [Roth2006], §14.7.1. A nonzero tag that `B`
+sends to zero is a cycle of length one, which never leaves the zero state. -/
 @[expose] def IsFundamental {h : ℕ} (c : Fin h → Fin k → F) : Prop :=
   burst 0 c 0 ≠ 0 ∧ (∀ t, 0 < t → t < h → G.state 0 (burst 0 c) t ≠ 0) ∧
     G.state 0 (burst 0 c) h = 0
@@ -400,20 +404,42 @@ private theorem weight_cons {h : ℕ} (γ : ℝ≥0∞) (a : Fin k → F) (c : F
   rfl
 
 open scoped Classical in
+/-- The first edge of a path that ends at zero and is not at zero in between. The first tag
+satisfies `p`. -/
+private theorem sum_first_edge [Fintype F] (γ : ℝ≥0∞) (p : (Fin k → F) → Prop) (h : ℕ) :
+    ∑ c : Fin (h + 1) → Fin k → F with p (burst 0 c 0) ∧
+        (∀ t, 0 < t → t < h + 1 → G.state s (burst 0 c) t ≠ 0) ∧ G.state s (burst 0 c) (h + 1) = 0,
+        γ ^ ∑ t ∈ range (h + 1), hammingNorm (G.output s (burst 0 c) t) =
+      ∑ a with p a, G.edgeWeight γ s a * G.homeSum γ (s ᵥ* G.P + a ᵥ* G.B) h := by
+  simp only [homeSum, sum_filter, mul_sum]
+  rw [← (Fin.consEquiv fun _ : Fin (h + 1) => Fin k → F).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun a _ => ?_
+  have e (c : Fin h → Fin k → F) :
+      (∀ t, 0 < t → t < h + 1 →
+        G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) t ≠ 0) ↔
+      ∀ t < h, G.state (s ᵥ* G.P + a ᵥ* G.B) (burst 0 c) t ≠ 0 := by
+    refine ⟨fun H t ht => by rw [← state_cons]; exact H _ (by omega) (by omega),
+      fun H t h₀ ht => ?_⟩
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h₀.ne'
+    rw [Nat.succ_eq_add_one, state_cons]
+    exact H t (by omega)
+  simp only [Fin.consEquiv, Equiv.coe_fn_mk, burst_cons_zero, e, state_cons, weight_cons]
+  by_cases ha : p a <;> simp [ha]
+
 private theorem homeSum_succ [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs : s ≠ 0) (h : ℕ) :
     G.homeSum γ s (h + 1) =
       ∑ a, G.edgeWeight γ s a * G.homeSum γ (s ᵥ* G.P + a ᵥ* G.B) h := by
-  simp only [homeSum, sum_filter, mul_sum]
-  rw [← (Fin.consEquiv fun _ : Fin (h + 1) => Fin k → F).sum_comp, Fintype.sum_prod_type]
-  refine sum_congr rfl fun a _ => sum_congr rfl fun c _ => ?_
-  have e : (∀ t < h + 1, G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) t ≠ 0) ↔
-      ∀ t < h, G.state (s ᵥ* G.P + a ᵥ* G.B) (burst 0 c) t ≠ 0 := by
-    refine ⟨fun H t ht => by rw [← state_cons]; exact H _ (by omega), fun H t ht => ?_⟩
-    cases t with
-    | zero => exact hs
-    | succ t => rw [state_cons]; exact H t (by omega)
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, e, state_cons, weight_cons]
-  split_ifs <;> simp
+  classical
+  have e (c : Fin (h + 1) → Fin k → F) : (∀ t < h + 1, G.state s (burst 0 c) t ≠ 0) ↔
+      ∀ t, 0 < t → t < h + 1 → G.state s (burst 0 c) t ≠ 0 := by
+    refine ⟨fun H t _ => H t, fun H t ht => ?_⟩
+    rcases Nat.eq_zero_or_pos t with rfl | h₀
+    · exact hs
+    · exact H t h₀ ht
+  have key := G.sum_first_edge s γ (fun _ => True) h
+  simp only [true_and, filter_true] at key
+  rw [← key, homeSum]
+  simp only [e]
 
 private theorem homeSum_zero_right [Fintype F] (γ : ℝ≥0∞) {s : Fin m → F} (hs : s ≠ 0) :
     G.homeSum γ s 0 = 0 := by
@@ -432,26 +458,7 @@ private theorem homeSum_zero_left [Fintype F] (γ : ℝ≥0∞) (h : ℕ) :
 open scoped Classical in
 private theorem cycleSum_succ [Fintype F] (γ : ℝ≥0∞) (h : ℕ) :
     G.cycleSum γ (h + 1) = ∑ a with a ≠ 0, G.edgeWeight γ 0 a * G.homeSum γ (a ᵥ* G.B) h := by
-  simp only [cycleSum, homeSum, sum_filter, mul_sum]
-  rw [← (Fin.consEquiv fun _ : Fin (h + 1) => Fin k → F).sum_comp, Fintype.sum_prod_type]
-  refine sum_congr rfl fun a _ => ?_
-  have z : (0 : Fin m → F) ᵥ* G.P + a ᵥ* G.B = a ᵥ* G.B := by simp
-  have e (c : Fin h → Fin k → F) :
-      G.IsFundamental (Fin.cons a c : Fin (h + 1) → Fin k → F) ↔ a ≠ 0 ∧
-        (∀ t < h, G.state (a ᵥ* G.B) (burst 0 c) t ≠ 0) ∧ G.state (a ᵥ* G.B) (burst 0 c) h = 0 := by
-    rw [IsFundamental, burst_cons_zero, state_cons, z]
-    refine and_congr_right fun _ => and_congr_left fun _ => ⟨fun H t ht => ?_, fun H t h₀ ht => ?_⟩
-    · have := H (t + 1) (by omega) (by omega)
-      rwa [state_cons, z] at this
-    · obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h₀.ne'
-      rw [Nat.succ_eq_add_one, state_cons, z]
-      exact H t (by omega)
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, e, cycleWeight, weight_cons, z]
-  by_cases ha : a = 0
-  · simp [ha]
-  · simp only [ne_eq, ha, not_false_eq_true, true_and, ite_true]
-    refine sum_congr rfl fun c _ => ?_
-    split_ifs <;> simp
+  simpa [cycleSum, IsFundamental, cycleWeight] using G.sum_first_edge 0 γ (· ≠ 0) h
 
 /-- **A finite certificate for the enumerator.** `V` bounds the weight of the paths from a state to
 zero and `L` the same sum with each path counted once for every edge. It is enough that `V` is
