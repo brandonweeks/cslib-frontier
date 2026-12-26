@@ -159,9 +159,8 @@ theorem sum_sq_reconstruct_sub {L : ℕ} (hL : 6 ≤ L) (T : Fin L → ℝ) (g :
       ∑ i, blockLength L i * ((idct (fun m => g m - gain hL T m) i) ^ 2 +
         2 * ∑ k ∈ higherIndices L i, (C i k - blockCoeff T i k) ^ 2) := by
   have hsub {n : ℕ} (a b : Fin n → ℝ) (j : Fin n) :
-      idct a j - idct b j = idct (fun k => a k - b k) j := by
-    simp only [idct, ← sum_sub_distrib]
-    exact sum_congr rfl fun k _ => by ring
+      idct a j - idct b j = idct (fun k => a k - b k) j :=
+    (congrFun (idct_sub a b) j).symm
   rw [← (blockEquiv L).sum_comp, Fintype.sum_sigma]
   refine sum_congr rfl fun i _ => ?_
   have hpos : 0 < blockLength L i := by unfold blockLength; omega
