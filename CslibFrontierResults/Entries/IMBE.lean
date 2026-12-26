@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.BitOrder
 import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Coder
 import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Prediction
 
@@ -111,3 +112,26 @@ register_result "imbe-prediction-recovery" where
     every frame, but it is the same for both decoders, also in the first frame. The logarithms \
     are real numbers. The repetition of frames with too many errors, the enhancement of the \
     amplitudes and the coding of the residuals are not included."
+
+register_result "imbe-bit-order" where
+  title := "The Project 25 IMBE decoder finds the quantizer values from the ordered bits of a frame"
+  topic := "signal processing"
+  sources := [
+    { paper := TIA102BABA,
+      theorem := "The order of the bits in Section 7.1, with Figure 22, and the statement that the \
+        decoder rearranges the bits into the quantizer values",
+      locator := "Section 7, p. 38; Section 7.1, pp. 38-40" }
+  ]
+  theorems := [
+    Cslib.IMBE.unpackBits_packBits
+  ]
+  corollaries := [
+    Cslib.IMBE.packBits_unpackBits,
+    Cslib.IMBE.perm_bitOrder,
+    Cslib.IMBE.length_bitOrder
+  ]
+  scope := "For a frame with 9 to 56 amplitudes, the decoder finds each quantizer value that fits \
+    in its number of bits from the 88 bits in the order of the standard. The decoder knows the \
+    number of amplitudes. The order contains each bit of the values exactly once. In the other \
+    direction, the encoder gives any 88 bits back from the decoded values; this is not in the \
+    standard. The error correction, the encryption and the interleaving are not included."
