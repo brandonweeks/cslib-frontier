@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.AdditiveChannel
+import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.Simplex
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -48,13 +49,6 @@ The coding bound uses `ρ ∈ [0, 1]`. The formula also defines a real function 
 @[expose] noncomputable def gallagerExponent (W : X → PMF Y) (P : PMF X) (ρ : ℝ) : ℝ :=
   -Real.log (∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))) ^ (1 + ρ))
 
-omit [Fintype Y] in
-private theorem toReal_bind_apply (W : X → PMF Y) (P : PMF X) (y : Y) :
-    ((P.bind W) y).toReal = ∑ x, (P x).toReal * (W x y).toReal := by
-  rw [PMF.bind_apply, tsum_fintype, ENNReal.toReal_sum]
-  · simp only [ENNReal.toReal_mul]
-  · exact fun x _ => ENNReal.mul_ne_top (PMF.apply_ne_top _ _) (PMF.apply_ne_top _ _)
-
 private theorem hasDerivAt_rpow_inv_one_add_zero {a : ℝ} (ha : 0 ≤ a) :
     HasDerivAt (fun ρ : ℝ => a ^ (1 / (1 + ρ))) (-(a * Real.log a)) 0 := by
   rcases ha.eq_or_lt with rfl | ha
@@ -80,12 +74,12 @@ private theorem hasDerivAt_gallagerTerm (W : X → PMF Y) (P : PMF X) (y : Y) :
         ∑ x, (P x).toReal * ((W x y).toReal * Real.log (W x y).toReal)) 0 := by
   let f (ρ : ℝ) := ∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))
   have hf0 : f 0 = ((P.bind W) y).toReal := by
-    simp only [f, add_zero, div_one, Real.rpow_one, toReal_bind_apply]
+    simp only [f, add_zero, div_one, Real.rpow_one, bind_apply_toReal]
   change HasDerivAt (fun ρ : ℝ => f ρ ^ (1 + ρ)) _ 0
   rcases (ENNReal.toReal_nonneg (a := (P.bind W) y)).eq_or_lt with hm | hm
   · have hz (x : X) : (P x).toReal * (W x y).toReal = 0 := by
       apply le_antisymm _ (by positivity)
-      rw [hm, toReal_bind_apply]
+      rw [hm, bind_apply_toReal]
       exact single_le_sum (f := fun x => (P x).toReal * (W x y).toReal)
         (fun i _ => by positivity) (mem_univ x)
     have hzsum : (∑ x, (P x).toReal * ((W x y).toReal * Real.log (W x y).toReal)) = 0 := by
@@ -113,10 +107,8 @@ private theorem hasDerivAt_gallagerTerm (W : X → PMF Y) (P : PMF X) (y : Y) :
 private theorem gallagerSum_zero (W : X → PMF Y) (P : PMF X) :
     (∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + (0 : ℝ)))) ^
       (1 + (0 : ℝ))) = 1 := by
-  simp only [add_zero, div_one, Real.rpow_one, ← toReal_bind_apply]
-  have htotal : (∑ y : Y, (P.bind W) y) = 1 := by
-    simpa only [tsum_fintype] using (P.bind W).tsum_coe
-  rw [← ENNReal.toReal_sum (fun _ _ => PMF.apply_ne_top _ _), htotal, ENNReal.toReal_one]
+  simp only [add_zero, div_one, Real.rpow_one, ← bind_apply_toReal]
+  exact sum_toReal (P.bind W)
 
 /-- Gallager's single-letter exponent starts at zero for every input law. -/
 theorem gallagerExponent_zero (W : X → PMF Y) (P : PMF X) : gallagerExponent W P 0 = 0 := by
@@ -183,7 +175,7 @@ theorem gallagerSum_pos (W : X → PMF Y) (P : PMF X) {ρ : ℝ} :
 
 /-- Gallager's random coding exponent optimized over input laws and the Gallager parameter,
 with the rate and the resulting exponent expressed in nats per channel use. -/
-@[expose] noncomputable def gallagerRateExponent (W : X → PMF Y) (R : ℝ) : ℝ :=
+noncomputable def gallagerRateExponent [Nonempty X] (W : X → PMF Y) (R : ℝ) : ℝ :=
   sSup {e : ℝ | ∃ (P : PMF X) (ρ : ℝ), ρ ∈ Set.Icc 0 1 ∧
     e = gallagerExponent W P ρ - ρ * R}
 
