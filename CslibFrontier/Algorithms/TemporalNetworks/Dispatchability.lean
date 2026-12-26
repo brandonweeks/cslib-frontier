@@ -448,8 +448,7 @@ private theorem timeOrNow_le_of_nonneg
       have : s b.val.2 ≤ s b.val.1 + e := by exact_mod_cast this
       rw [← add_assoc]
       exact this.trans (add_le_add_left hs e)
-    · have hrest : 0 ≤ (distanceGraph D).walkWeight q :=
-        List.sum_nonneg (by simpa using fun a ha hb => hq' ⟨a, ha⟩ hb)
+    · have hrest := walkWeight_nonneg_of_forall hq'
       suffices hnow : s a ≤ s x + (c + e) by
         rw [← hc]
         have := (timeOrNow_le h.toIsExecution y).trans
@@ -854,6 +853,38 @@ private theorem hasVeePath_of_strong [Finite V]
 
 end Necessary
 
+/-- In terms of shortest distances, vee-paths have the weights that the distances say. -/
+private theorem hasVeePaths_iff [IsOrderedAddMonoid G] {D d : V → V → WithTop G}
+    (hd : IsShortestDistanceMatrix D d) :
+    HasVeePaths D ↔ ∀ i j, d i j ≠ ⊤ → HasVeePath D d i j := by
+  constructor
+  · intro h i j hij
+    obtain ⟨w, hw⟩ := WithTop.ne_top_iff_exists.mp hij
+    obtain ⟨r, hr, -⟩ := hd.walk i j w hw.symm
+    obtain ⟨p, q, hpq, hp, hq, hmin⟩ := h i j ⟨r, hr⟩
+    exact ⟨p, q, hpq, hp, hq, hd.coe_walkWeight_eq hpq hmin⟩
+  · rintro h i j ⟨r, hr⟩
+    obtain ⟨p, q, hw, hp, hq, hpq⟩ :=
+      h i j (ne_top_of_le_ne_top WithTop.coe_ne_top (hd.le_walkWeight hr))
+    exact ⟨p, q, hw, hp, hq, fun r hr => by exact_mod_cast hpq.trans_le (hd.le_walkWeight hr)⟩
+
+/-- If every time-point on a cycle has a shortest cycle, there are shortest distances and a
+schedule: appending a negative cycle to a shortest one would make it shorter. -/
+private theorem exists_distances_of_shortest_cycles [IsOrderedAddMonoid G] [Finite V]
+    {D : V → V → WithTop G}
+    (h : ∀ k, (∃ c, (distanceGraph D).IsWalk (fun _ => True) k k c) →
+      ∃ p, (distanceGraph D).IsWalk (fun _ => True) k k p ∧
+        ∀ r, (distanceGraph D).IsWalk (fun _ => True) k k r →
+          (distanceGraph D).walkWeight p ≤ (distanceGraph D).walkWeight r) :
+    ∃ d, IsShortestDistanceMatrix D d ∧ ∃ π : V → G, ∀ i j, (π j : WithTop G) ≤ π i + D i j := by
+  obtain ⟨d, hd⟩ := exists_isShortestDistanceMatrix_iff_walkWeight_nonneg.mpr fun k c hcw => by
+    obtain ⟨p, hw, hmin⟩ := h k ⟨c, hcw⟩
+    have := hmin _ (hcw.append hw)
+    rw [ArcGraph.walkWeight_append _ c] at this
+    exact (le_add_iff_nonneg_left _).mp this
+  obtain ⟨π, hπ⟩ := exists_isShortestDistanceMatrix_iff.mp ⟨d, hd⟩
+  exact ⟨d, hd, π, isFeasiblePotential_distanceGraph_iff.mp hπ⟩
+
 private theorem hasVeePaths_of_strong [IsOrderedAddMonoid G] [Finite V] {D : V → V → WithTop G}
     (h : IsStronglyDispatchable D) : HasVeePaths D := by
   obtain ⟨π, hπ⟩ : ∃ π : V → G, ∀ i j, (π j : WithTop G) ≤ π i + D i j := by
@@ -861,11 +892,7 @@ private theorem hasVeePaths_of_strong [IsOrderedAddMonoid G] [Finite V] {D : V �
     exact ⟨s', fun i j => hr.le_add i (hall i) j (hall j)⟩
   obtain ⟨d, hd⟩ := exists_isShortestDistanceMatrix_iff.mpr
     ⟨π, isFeasiblePotential_distanceGraph_iff.mpr hπ⟩
-  rintro i j ⟨p, hp⟩
-  obtain ⟨p, q, hw, hp, hq, hpq⟩ := hasVeePath_of_strong h hd hπ
-    (ne_top_of_le_ne_top WithTop.coe_ne_top (hd.le_walkWeight hp))
-  refine ⟨p, q, hw, hp, hq, fun r hr => ?_⟩
-  exact_mod_cast hpq.trans_le (hd.le_walkWeight hr)
+  exact (hasVeePaths_iff hd).mpr fun _ _ => hasVeePath_of_strong h hd hπ
 
 /-- **Dispatchability is having vee-paths** ([Morris2016], Theorem 2, (i) ↔ (iv)): a simple temporal
 network can be executed by local checks alone, without getting stuck, exactly when any two
@@ -877,20 +904,10 @@ theorem isDispatchable_iff_hasVeePaths [IsOrderedAddMonoid G] [Finite V]
   constructor
   · exact fun h => hasVeePaths_of_strong fun s l hl => h s l hl.isDispatch
   · intro h
-    obtain ⟨d, hd⟩ := exists_isShortestDistanceMatrix_iff_walkWeight_nonneg.mpr fun k c hcw => by
-      obtain ⟨p, q, hw, -, -, hmin⟩ := h k k ⟨c, hcw⟩
-      have := hmin _ (hcw.append hw)
-      rw [ArcGraph.walkWeight_append _ c] at this
-      exact (le_add_iff_nonneg_left _).mp this
-    obtain ⟨π, hπ⟩ := exists_isShortestDistanceMatrix_iff.mp ⟨d, hd⟩
-    rw [isFeasiblePotential_distanceGraph_iff] at hπ
-    have hv : ∀ i j, d i j ≠ ⊤ → HasVeePath D d i j := fun i j hij => by
-      obtain ⟨w, hw⟩ := WithTop.ne_top_iff_exists.mp hij
-      obtain ⟨r, hr, hrw⟩ := hd.walk i j w hw.symm
-      obtain ⟨p, q, hpq, hp, hq, hmin⟩ := h i j ⟨r, hr⟩
-      refine ⟨p, q, hpq, hp, hq, le_antisymm ?_ (hd.le_walkWeight hpq)⟩
-      rw [← hw]
-      exact_mod_cast (hmin r hr).trans_eq hrw
+    obtain ⟨d, hd, π, hπ⟩ := exists_distances_of_shortest_cycles fun k hk => by
+      obtain ⟨p, q, hw, -, -, hmin⟩ := h k k hk
+      exact ⟨p ++ q, hw, hmin⟩
+    have hv := (hasVeePaths_iff hd).mp h
     intro s l hl
     obtain ⟨s', r, h₁, h₂, h₃⟩ := exists_complete_of_exists_concat (P := IsDispatch D)
       (fun h => h.nodup) (fun h hvl => exists_concat hd hv hπ h hvl) hl
@@ -910,21 +927,7 @@ section Hook
 
 variable [IsOrderedAddMonoid G] {D : V → V → WithTop G}
 
-/-- A path of non-negative arcs has non-negative weight. -/
-theorem walkWeight_nonneg_of_forall {q} (h : ∀ a ∈ q, 0 ≤ (distanceGraph D).weight a) :
-    0 ≤ (distanceGraph D).walkWeight q :=
-  List.sum_nonneg (by simpa using h)
-
-/-- A nonempty path of negative arcs has negative weight. -/
-theorem walkWeight_neg_of_forall : ∀ {p}, p ≠ [] →
-    (∀ a ∈ p, (distanceGraph D).weight a < 0) → (distanceGraph D).walkWeight p < 0
-  | [a], _, h => by simpa using h a
-  | a :: b :: p, _, h => by
-    rw [ArcGraph.walkWeight_cons]
-    exact add_neg (h a (by simp))
-      (walkWeight_neg_of_forall (by simp) fun c hc => h c (List.mem_cons_of_mem _ hc))
-
-/-- Vee-paths are hook-paths. -/
+/-- Vee-paths are hook-paths ([Morris2016], Theorem 2, (iv) ⇒ (iii)). -/
 theorem HasVeePaths.hasHookPaths (h : HasVeePaths D) : HasHookPaths D := by
   intro i j hij
   obtain ⟨p, q, hw, hp, hq, hmin⟩ := h i j hij
@@ -946,22 +949,17 @@ theorem HasVeePaths.hasHookPaths (h : HasVeePaths D) : HasHookPaths D := by
 theorem HasHookPaths.hasVeePaths [Finite V] (h : HasHookPaths D)
     (hzero : ∀ i p, (distanceGraph D).IsWalk (fun a => (distanceGraph D).weight a = 0) i i p →
       p = []) : HasVeePaths D := by
-  obtain ⟨d, hd⟩ := exists_isShortestDistanceMatrix_iff_walkWeight_nonneg.mpr fun k c hcw => by
-    obtain ⟨p, hw, hmin, -⟩ := h k k ⟨c, hcw⟩
-    have := hmin _ (hcw.append hw)
-    rw [ArcGraph.walkWeight_append _ c] at this
-    exact (le_add_iff_nonneg_left _).mp this
-  obtain ⟨π, hπ⟩ := exists_isShortestDistanceMatrix_iff.mp ⟨d, hd⟩
-  rw [isFeasiblePotential_distanceGraph_iff] at hπ
+  obtain ⟨d, hd, π, hπ⟩ := exists_distances_of_shortest_cycles fun k hk => by
+    obtain ⟨p, hw, hmin, -⟩ := h k k hk
+    exact ⟨p, hw, hmin⟩
   have hook {i j} (hij : d i j ≠ ⊤) : ∃ p, (distanceGraph D).IsWalk (fun _ => True) i j p ∧
       ((distanceGraph D).walkWeight p : WithTop G) = d i j ∧
       (0 ≤ d i j → ∀ a ∈ p.getLast?, 0 ≤ (distanceGraph D).weight a) ∧
       (d i j < 0 → ∀ a ∈ p.head?, (distanceGraph D).weight a < 0) := by
     obtain ⟨w, hw⟩ := WithTop.ne_top_iff_exists.mp hij
-    obtain ⟨r, hr, hrw⟩ := hd.walk i j w hw.symm
+    obtain ⟨r, hr, -⟩ := hd.walk i j w hw.symm
     obtain ⟨p, hp, hmin, h₁, h₂⟩ := h i j ⟨r, hr⟩
-    have hpw : ((distanceGraph D).walkWeight p : WithTop G) = d i j := le_antisymm
-      (by rw [← hw]; exact_mod_cast (hmin r hr).trans_eq hrw) (hd.le_walkWeight hp)
+    have hpw := hd.coe_walkWeight_eq hp hmin
     exact ⟨p, hp, hpw, fun h => h₁ (by exact_mod_cast hpw ▸ h),
       fun h => h₂ (by exact_mod_cast hpw ▸ h)⟩
   -- an arc of weight `0`, and the walks along such arcs
@@ -977,76 +975,74 @@ theorem HasHookPaths.hasVeePaths [Finite V] (h : HasHookPaths D)
       obtain ⟨p, hp, hw⟩ := ih
       obtain ⟨⟨_, ha⟩, rfl, h0⟩ := h
       exact ⟨p ++ [_], by simp, hw.append ⟨rfl, h0, rfl⟩⟩
-  have key : ∀ x y, d x y ≠ ⊤ → HasVeePath D d x y := by
-    have wfx : WellFounded fun a b : V => π a < π b :=
-      have : IsTrans V fun a b => π a < π b := ⟨fun _ _ _ => lt_trans⟩
-      have : Std.Irrefl fun a b : V => π a < π b := ⟨fun _ => lt_irrefl _⟩
-      Finite.wellFounded_of_trans_of_irrefl _
-    intro x
-    induction x using wfx.induction with | _ x ihx
-    let R : V → V → Prop := fun a b => d x a < d x b ∨ d x a = d x b ∧ Relation.TransGen Z a b
-    have wfy : WellFounded R :=
-      have : IsTrans V R := ⟨by
-        rintro a b c (h | ⟨h, h'⟩) (g | ⟨g, g'⟩)
-        exacts [.inl (h.trans g), .inl (h.trans_eq g), .inl (h.trans_lt g), .inr ⟨h.trans g,
-          h'.trans g'⟩]⟩
-      have : Std.Irrefl R := ⟨by
-        rintro a (h | ⟨-, h⟩)
-        · exact lt_irrefl _ h
-        · obtain ⟨p, hp, hw⟩ := hZ h
-          exact hp (hzero _ _ hw)⟩
-      Finite.wellFounded_of_trans_of_irrefl _
-    intro y
-    induction y using wfy.induction with | _ y ihy
-    intro hxy
-    obtain ⟨p, hp, hpw, h₁, h₂⟩ := hook hxy
-    rcases lt_or_ge (d x y) 0 with h0 | h0
-    · rcases p with _ | ⟨a, p⟩
-      · exact absurd h0 (by simp [← hpw])
-      obtain ⟨rfl, -, hp⟩ := hp
-      have ha : D a.val.1 a.val.2 < 0 := by
-        rw [← coe_distanceGraph_weight D a]; exact_mod_cast h₂ h0 a (by simp)
-      have heq : D a.val.1 a.val.2 + d a.val.2 y = d a.val.1 y := by
-        refine le_antisymm ?_ ((hd.tri _ _ _).trans (add_le_add_left (hd.le _ _) _))
-        refine le_of_le_of_eq ?_ hpw
-        rw [ArcGraph.walkWeight_cons, WithTop.coe_add, coe_distanceGraph_weight]
-        exact add_le_add_right (hd.le_walkWeight hp) _
-      refine HasVeePath.cons ha (ihx _ ?_ _ (ne_top_of_add_eq heq hxy).2) heq
-      have h := hπ a.val.1 a.val.2
-      rw [← coe_distanceGraph_weight D a] at h ha
-      have h : π a.val.2 ≤ π a.val.1 + (distanceGraph D).weight a := by exact_mod_cast h
-      exact h.trans_lt (add_lt_of_neg_right _ (by exact_mod_cast ha))
-    · rcases p.eq_nil_or_concat with rfl | ⟨p, a, rfl⟩
-      · obtain rfl : x = y := hp
-        exact ⟨[], [], rfl, by simp, by simp, by simp [hd.self]⟩
-      rw [List.concat_eq_append] at *
-      obtain ⟨z, hz, rfl, -, rfl⟩ := ArcGraph.isWalk_append.mp hp
-      change d x a.val.2 ≠ ⊤ at hxy
-      change _ = d x a.val.2 at hpw
-      have ha : 0 ≤ D a.val.1 a.val.2 := by
-        rw [← coe_distanceGraph_weight D a]; exact_mod_cast h₁ h0 a (by simp)
-      have heq : d x a.val.1 + D a.val.1 a.val.2 = d x a.val.2 := by
-        refine le_antisymm ?_ ((hd.tri _ _ _).trans (add_le_add_right (hd.le _ _) _))
-        refine le_of_le_of_eq ?_ hpw
-        rw [ArcGraph.walkWeight_append, WithTop.coe_add]
-        exact add_le_add (hd.le_walkWeight hz) (by simp [coe_distanceGraph_weight])
-      have hx := (ne_top_of_add_eq heq hxy).1
-      refine HasVeePath.concat a.property ha (ihy _ ?_ hx) heq
-      rcases ha.eq_or_lt with h | h
-      · exact .inr ⟨show d x a.val.1 = d x a.val.2 by simpa [← h] using heq, .single ⟨a, rfl, by
-          exact_mod_cast (coe_distanceGraph_weight D a).trans h.symm⟩⟩
-      · refine .inl (lt_of_le_of_ne ((le_add_of_nonneg_right ha).trans_eq heq) fun he => ?_)
-        have he : d x a.val.1 = d x a.val.2 := he
-        obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.mp hx
-        rw [← he, ← hu, ← coe_distanceGraph_weight D a] at heq
-        rw [← coe_distanceGraph_weight D a] at h
-        have h₁ : u + (distanceGraph D).weight a = u := by exact_mod_cast heq
-        have h₂ : 0 < (distanceGraph D).weight a := by exact_mod_cast h
-        exact h₂.ne' (add_eq_left.mp h₁)
-  rintro i j ⟨r, hr⟩
-  obtain ⟨p, q, hw, hp, hq, hpq⟩ :=
-    key i j (ne_top_of_le_ne_top WithTop.coe_ne_top (hd.le_walkWeight hr))
-  exact ⟨p, q, hw, hp, hq, fun r hr => by exact_mod_cast hpq.trans_le (hd.le_walkWeight hr)⟩
+  refine (hasVeePaths_iff hd).mpr ?_
+  have wfx : WellFounded fun a b : V => π a < π b :=
+    have : IsTrans V fun a b => π a < π b := ⟨fun _ _ _ => lt_trans⟩
+    have : Std.Irrefl fun a b : V => π a < π b := ⟨fun _ => lt_irrefl _⟩
+    Finite.wellFounded_of_trans_of_irrefl _
+  intro x
+  induction x using wfx.induction with | _ x ihx
+  let R : V → V → Prop := fun a b => d x a < d x b ∨ d x a = d x b ∧ Relation.TransGen Z a b
+  have wfy : WellFounded R :=
+    have : IsTrans V R := ⟨by
+      rintro a b c (h | ⟨h, h'⟩) (g | ⟨g, g'⟩)
+      exacts [.inl (h.trans g), .inl (h.trans_eq g), .inl (h.trans_lt g), .inr ⟨h.trans g,
+        h'.trans g'⟩]⟩
+    have : Std.Irrefl R := ⟨by
+      rintro a (h | ⟨-, h⟩)
+      · exact lt_irrefl _ h
+      · obtain ⟨p, hp, hw⟩ := hZ h
+        exact hp (hzero _ _ hw)⟩
+    Finite.wellFounded_of_trans_of_irrefl _
+  intro y
+  induction y using wfy.induction with | _ y ihy
+  intro hxy
+  obtain ⟨p, hp, hpw, h₁, h₂⟩ := hook hxy
+  rcases lt_or_ge (d x y) 0 with h0 | h0
+  · rcases p with _ | ⟨a, p⟩
+    · exact absurd h0 (by simp [← hpw])
+    obtain ⟨rfl, -, hp⟩ := hp
+    have ha : D a.val.1 a.val.2 < 0 := by
+      rw [← coe_distanceGraph_weight D a]
+      exact_mod_cast h₂ h0 a (by simp)
+    have heq : D a.val.1 a.val.2 + d a.val.2 y = d a.val.1 y := by
+      refine le_antisymm ?_ ((hd.tri _ _ _).trans (add_le_add_left (hd.le _ _) _))
+      refine le_of_le_of_eq ?_ hpw
+      rw [ArcGraph.walkWeight_cons, WithTop.coe_add, coe_distanceGraph_weight]
+      exact add_le_add_right (hd.le_walkWeight hp) _
+    refine HasVeePath.cons ha (ihx _ ?_ _ (ne_top_of_add_eq heq hxy).2) heq
+    have h := hπ a.val.1 a.val.2
+    rw [← coe_distanceGraph_weight D a] at h ha
+    have h : π a.val.2 ≤ π a.val.1 + (distanceGraph D).weight a := by exact_mod_cast h
+    exact h.trans_lt (add_lt_of_neg_right _ (by exact_mod_cast ha))
+  · rcases p.eq_nil_or_concat with rfl | ⟨p, a, rfl⟩
+    · obtain rfl : x = y := hp
+      exact ⟨[], [], rfl, by simp, by simp, by simp [hd.self]⟩
+    rw [List.concat_eq_append] at *
+    obtain ⟨z, hz, rfl, -, rfl⟩ := ArcGraph.isWalk_append.mp hp
+    change d x a.val.2 ≠ ⊤ at hxy
+    change _ = d x a.val.2 at hpw
+    have ha : 0 ≤ D a.val.1 a.val.2 := by
+      rw [← coe_distanceGraph_weight D a]
+      exact_mod_cast h₁ h0 a (by simp)
+    have heq : d x a.val.1 + D a.val.1 a.val.2 = d x a.val.2 := by
+      refine le_antisymm ?_ ((hd.tri _ _ _).trans (add_le_add_right (hd.le _ _) _))
+      refine le_of_le_of_eq ?_ hpw
+      rw [ArcGraph.walkWeight_append, WithTop.coe_add]
+      exact add_le_add (hd.le_walkWeight hz) (by simp [coe_distanceGraph_weight])
+    have hx := (ne_top_of_add_eq heq hxy).1
+    refine HasVeePath.concat a.property ha (ihy _ ?_ hx) heq
+    rcases ha.eq_or_lt with h | h
+    · exact .inr ⟨show d x a.val.1 = d x a.val.2 by simpa [← h] using heq, .single ⟨a, rfl, by
+        exact_mod_cast (coe_distanceGraph_weight D a).trans h.symm⟩⟩
+    · refine .inl (lt_of_le_of_ne ((le_add_of_nonneg_right ha).trans_eq heq) fun he => ?_)
+      have he : d x a.val.1 = d x a.val.2 := he
+      obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.mp hx
+      rw [← he, ← hu, ← coe_distanceGraph_weight D a] at heq
+      rw [← coe_distanceGraph_weight D a] at h
+      have h₁ : u + (distanceGraph D).weight a = u := by exact_mod_cast heq
+      have h₂ : 0 < (distanceGraph D).weight a := by exact_mod_cast h
+      exact h₂.ne' (add_eq_left.mp h₁)
 
 /-- **Characterizations of dispatchability** ([Morris2016], Theorem 2). For a network without
 cycles of zero-weight arcs these are equivalent. The first, second and fourth are equivalent in
@@ -1169,9 +1165,7 @@ private theorem Merges.walkWeight_nonneg (hD : Merges D) {rank : V → ℕ}
     refine le_trans ?_ hle
     obtain ⟨k, h₁, h₂⟩ := ArcGraph.isWalk_append.mp hpq
     rcases p with _ | ⟨b, p⟩
-    · refine List.sum_nonneg fun w hw => ?_
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hw
-      exact hq a ha
+    · exact walkWeight_nonneg_of_forall hq
     rcases q.eq_nil_or_concat with rfl | ⟨q, a, rfl⟩
     · obtain rfl : k = i := h₂
       exact absurd ((up _ h₁ hp).2 (by simp)) (lt_irrefl _)
