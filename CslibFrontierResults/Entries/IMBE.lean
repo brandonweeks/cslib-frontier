@@ -95,7 +95,13 @@ register_result "imbe-prediction-recovery" where
   corollaries := [
     Cslib.IMBE.abs_logAmplitudes_sub_le_pow
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-153 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked \
+    the definitions on 2026-12-26 against TIA-102.BABA, read as page images, and tested the \
+    bound of the corollary numerically with its own implementation. Accepted deviations: real \
+    numbers, any number of harmonics from one, and any first frame. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22832#issuecomment-8090051815"
   scope := "The prediction of the logarithms of the spectral amplitudes of a frame from those of \
     the previous frame. The definitions are those of the standard, which does not state the \
     results. The theorem compares two decoders that start with logarithms that differ by at \
