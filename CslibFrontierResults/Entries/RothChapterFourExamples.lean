@@ -55,7 +55,7 @@ register_result "hamming-code-weight-enumerator" where
     { paper := Roth2006, theorem := "Example 4.5", locator := "Ch. 4, §4.4, p. 101" }
   ]
   theorems := [Cslib.Code.MacWilliamsGleason.homWeightEnum_hammingCode]
-  corollaries := [Cslib.Code.MacWilliamsGleason.orthoDualCode_simplexCode]
+  corollaries := [Cslib.Code.MacWilliamsGleason.orthogonal_simplexCode]
   review := .agentReviewed
   reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
     against Roth 2006, Ch. 4 p. 101 and Ch. 2 p. 32. The check opened the normalized-projective \

@@ -27,6 +27,7 @@ public section
 namespace Cslib.Code.MacWilliamsGleason
 
 open Finset Matrix MvPolynomial
+open Cslib.BitString (orthogonal orthogonal_range_transpose_mulVecLin)
 
 variable {F : Type*} [Field F] {n k : ℕ}
 
@@ -39,8 +40,8 @@ private theorem reindexedSimplexCode_eq_range (e : Fin n ≃ SimplexPoint F k) :
 
 /-- The dual of a simplex code is the Hamming code whose checks have one normalized
 projective point as each column, in the coordinate order specified by `e`. -/
-theorem orthoDualCode_simplexCode (e : Fin n ≃ SimplexPoint F k) :
-    orthoDualCode ((simplexCode F k).map (LinearEquiv.funCongrLeft F F e).toLinearMap) =
+theorem orthogonal_simplexCode (e : Fin n ≃ SimplexPoint F k) :
+    orthogonal ((simplexCode F k).map (LinearEquiv.funCongrLeft F F e).toLinearMap) =
       parityCheckCode (projectiveCheckMatrix e) := by
   let H := projectiveCheckMatrix e
   have hH : H.transpose.mulVecLin =
@@ -50,12 +51,7 @@ theorem orthoDualCode_simplexCode (e : Fin n ≃ SimplexPoint F k) :
     funext j
     change (e j).val ⬝ᵥ x = simplexEncode F k x (e j)
     rw [simplexEncode_apply, dotProduct_comm]
-  rw [reindexedSimplexCode_eq_range, ← hH]
-  have heq (D : Submodule F (Fin n → F)) : orthoDualCode D = Cslib.BitString.orthogonal D := by
-    ext y
-    rw [Cslib.BitString.mem_orthogonal]
-    rfl
-  rw [heq, Cslib.BitString.orthogonal_range_transpose_mulVecLin]
+  rw [reindexedSimplexCode_eq_range, ← hH, orthogonal_range_transpose_mulVecLin]
   rfl
 
 variable [Fintype F] [DecidableEq F]
@@ -115,7 +111,7 @@ theorem homWeightEnum_hammingCode (e : Fin n ≃ SimplexPoint F k) :
   have hm := macwilliams_homWeightEnum
     ((simplexCode F k).map (LinearEquiv.funCongrLeft F F e).toLinearMap)
   rw [hdim, homWeightEnum_simplexCode] at hm
-  rw [← homWeightEnum_congr (orthoDualCode_simplexCode e)]
+  rw [← homWeightEnum_congr (orthogonal_simplexCode e)]
   simpa using hm
 
 end Cslib.Code.MacWilliamsGleason
