@@ -9,6 +9,7 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Coder
+import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Pitch
 import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Prediction
 
 /-!
@@ -111,3 +112,31 @@ register_result "imbe-prediction-recovery" where
     every frame, but it is the same for both decoders, also in the first frame. The logarithms \
     are real numbers. The repetition of frames with too many errors, the enhancement of the \
     amplitudes and the coding of the residuals are not included."
+
+register_result "imbe-pitch-code" where
+  title := "The Project 25 IMBE decoder finds the number of harmonics from six bits"
+  topic := "signal processing"
+  sources := [
+    { paper := TIA102BABA,
+      theorem := "Section 6.1: the statement after equation (48), with equations (31) and (45) \
+        to (47)",
+      locator := "Section 5.2, p. 18; Section 6.1, pp. 23-24" }
+  ]
+  theorems := [
+    Cslib.IMBE.harmonicCount_decodePitch_of_div_eq
+  ]
+  corollaries := [
+    Cslib.IMBE.encodePitch_le,
+    Cslib.IMBE.abs_period_sub_le,
+    Cslib.IMBE.encodePitch_decodePitch,
+    Cslib.IMBE.decodeVoicing_encodeVoicing
+  ]
+  scope := "The number of harmonics that the decoder computes from the pitch code is the number \
+    that the encoder computes from the frequency before it is quantized, if the six most \
+    significant bits of the code are right. The standard says this without a proof, also for the \
+    number of voicing decisions, which is a function of the number of harmonics. The period must \
+    be at least 19.5 samples; the shortest in the standard is 19.875. The second result is the \
+    range of the codes in Section 6.1. The others are not in the standard: the decoded period is \
+    within a quarter of a sample, encoding a decoded frequency gives the same code, and each \
+    harmonic gets the voicing decision of its band, equations (49) to (51). The frequencies are \
+    exact real numbers. The estimate of the pitch and the error correction are not included."

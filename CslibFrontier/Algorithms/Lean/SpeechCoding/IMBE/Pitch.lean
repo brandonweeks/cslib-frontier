@@ -5,6 +5,7 @@ Authors: Brandon Weeks
 -/
 
 module
+-- upstream: candidate
 
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Tables
 public import Mathlib.Analysis.Real.Pi.Bounds
@@ -15,13 +16,32 @@ import Mathlib.Algebra.Order.Floor.Semifield
 /-!
 # Pitch and voicing codes of the IMBE vocoder
 
-The number of harmonics of a frame determines how the decoder reads all its other bits. This file
-proves that the decoder finds the number that the encoder computed from the pitch before it was
-quantized, as long as the six most significant bits of the pitch code are received.
+A frame of the Project 25 IMBE vocoder has an eight bit code for the fundamental frequency and one
+bit for the voicing decision of each frequency band. The number of harmonics determines how the
+decoder reads the other bits of the frame. This file proves that the decoder finds the number that
+the encoder computes from the frequency before it is quantized, as long as the six most significant
+bits of the pitch code are right. The standard says this without a proof. The frequencies are exact
+real numbers.
+
+## Main definitions
+
+* `Cslib.IMBE.encodePitch`, `Cslib.IMBE.decodePitch`: the pitch code, equations (45) and (46).
+* `Cslib.IMBE.harmonicCount`: the number of harmonics, equations (31) and (47).
+* `Cslib.IMBE.encodeVoicing`, `Cslib.IMBE.decodeVoicing`: the code of the voicing decisions,
+  equations (49) to (51).
+
+## Main results
+
+* `Cslib.IMBE.harmonicCount_decodePitch_of_div_eq`: the decoder finds the number of harmonics.
+* `Cslib.IMBE.abs_period_sub_le`: the decoded period is within a quarter of a sample.
+* `Cslib.IMBE.encodePitch_decodePitch`: encoding a decoded frequency gives the same code.
+* `Cslib.IMBE.encodePitch_le`: the frequencies of the standard have the codes 0 to 207.
+* `Cslib.IMBE.decodeVoicing_encodeVoicing`: each harmonic gets the decision of its band.
 
 ## References
 
-* [TIA102BABA], Sections 6.1 and 6.2.
+* [TIA, *Project 25 Vocoder Description*, ANSI/TIA-102.BABA][TIA102BABA], Section 5.2 (p. 18)
+  and Sections 6.1 and 6.2 (pp. 23-26).
 -/
 
 @[expose] public section
@@ -36,7 +56,8 @@ noncomputable def encodePitch (ω : ℝ) : ℕ := ⌊4 * π / ω - 39⌋₊
 /-- The fundamental frequency of a code, equation (46). -/
 noncomputable def decodePitch (b : ℕ) : ℝ := 4 * π / (b + 39.5)
 
-/-- The number of harmonics at a fundamental frequency, equation (47). -/
+/-- The number of harmonics at a fundamental frequency: equation (31) in the encoder and equation
+(47) in the decoder. -/
 noncomputable def harmonicCount (ω : ℝ) : ℕ := ⌊(0.9254 : ℝ) * ⌊π / ω + 0.25⌋₊⌋₊
 
 /-- The outer floor of equation (47) in integers. -/
@@ -63,7 +84,8 @@ theorem harmonicCount_decodePitch (b : ℕ) :
   omega
 
 /-- **The decoder finds the number of harmonics of the encoder**, which is computed from the
-frequency before it is quantized, from any code with the right six most significant bits. -/
+frequency before it is quantized, from any code with the right six most significant bits. The
+frequency must have a period of at least 19.5 samples. -/
 theorem harmonicCount_decodePitch_of_div_eq {ω : ℝ} (hω : 0 < ω) (h : ω ≤ 4 * π / 39) {b : ℕ}
     (hb : b / 4 = encodePitch ω / 4) :
     harmonicCount (decodePitch b) = harmonicCount ω := by
@@ -107,7 +129,7 @@ theorem encodePitch_decodePitch (b : ℕ) : encodePitch (decodePitch b) = b := b
   rw [encodePitch, h, Nat.floor_eq_iff (by positivity)]
   constructor <;> norm_num
 
-/-- The pitch periods of the standard, from 19.875 to 123.125 samples, have the codes 0 to 207. -/
+/-- Periods of at most 123.125 samples, the longest in the standard, have codes up to 207. -/
 theorem encodePitch_le {ω : ℝ} (hω : 2 * π / 123.125 ≤ ω) : encodePitch ω ≤ 207 := by
   have h0 : 0 < ω := lt_of_lt_of_le (by positivity) hω
   rw [encodePitch, ← Nat.lt_succ_iff, Nat.floor_lt' (by norm_num)]
@@ -121,7 +143,7 @@ significant bit. -/
 def encodeVoicing (K : ℕ) (v : ℕ → Bool) : ℕ := Nat.ofBits fun i : Fin K => v (K - i)
 
 /-- The decoded voicing decision of harmonic `l`, equations (50) and (51). The band of harmonic
-`l` is `bandCount l`. -/
+`l` in equation (50) is `bandCount l`, and equation (51) is a formula for one bit of the code. -/
 def decodeVoicing (K b l : ℕ) : Bool := b.testBit (K - bandCount l)
 
 /-- Each harmonic gets the voicing decision of its band. -/
