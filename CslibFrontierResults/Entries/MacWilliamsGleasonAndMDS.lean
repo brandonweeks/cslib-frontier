@@ -28,7 +28,8 @@ register_result "macwilliams-all-alphabet-duality" where
   review := .agentReviewed
   reviewNote := "Independent non-author agent audit by reviewer-t1-1c-shard5 on 2026-12-11 at \
     commit 6234d7e3c2 (not human review). Checked macwilliams_homWeightEnum, \
-    macwilliams_weightCount_krawtchouk, and opened the dot-product dual, weightCount, homWeightEnum, \
+    macwilliams_weightCount_krawtchouk, and opened the dot-product dual, \
+    weightCount, homWeightEnum, \
     and krawtchoukInt against Gleason1971 Actes ICM 1970 Vol. 3 (\
     https://www.mathunion.org/fileadmin/ICM/Proceedings/ICM1970.3/ICM1970.3.ocr.pdf, \
     SHA-256 b83cbdf5): Section 1 Equation (1), p. 211."

@@ -24,7 +24,8 @@ focused submodules:
 ## Submodule structure
 
 * `MacWilliams`: computable Hamming weight and distance, dot-product orthogonal dual codes
-  (`Cslib.BitString.orthogonal`), weight counts (`weightCount`), homogeneous bivariate weight enumerators
+  (`Cslib.BitString.orthogonal`), weight counts (`weightCount`), and homogeneous bivariate
+  weight enumerators
   (`homWeightEnum`), integer `q`-ary Krawtchouk values (`krawtchoukInt`), dimension
   complementarity and biduality for the dot-product orthogonal, the all-finite-
   field homogeneous MacWilliams identity (`macwilliams_homWeightEnum`), and Krawtchouk duality
