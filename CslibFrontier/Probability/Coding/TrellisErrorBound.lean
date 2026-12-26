@@ -218,11 +218,6 @@ section Decoder
 variable [Ring F] [DecidableEq F]
 
 omit [DecidableEq F] in
-private theorem state_add_right (s : Fin m → F) (u ψ : ℕ → Fin k → F) (t : ℕ) :
-    G.state s (u + ψ) t = G.state s u t + G.state 0 ψ t := by
-  simpa only [add_zero] using G.state_add s 0 u ψ t
-
-omit [DecidableEq F] in
 private theorem output_add_right (s : Fin m → F) (u ψ : ℕ → Fin k → F) (t : ℕ) :
     G.output s (u + ψ) t = G.output s u t + G.output 0 ψ t := by
   simpa only [add_zero] using G.output_add s 0 u ψ t
@@ -269,12 +264,14 @@ private theorem prefers_of_max {v ψ : ℕ → Fin k → F} {S : ℕ → Prop} [
     (hv : PMF.pi (W ∘ word[G, s, v - ψ, N]) y ≤ PMF.pi (W ∘ word[G, s, v, N]) y) :
     PMF.pi (W ∘ word[G, s, u, N]) y ≤ PMF.pi (W ∘ word[G, s, u + ψ, N]) y := by
   have ho (t : ℕ) : G.output s v t = G.output s u t + G.output 0 (v - u) t := by
-    rw [← output_add_right, add_sub_cancel]
+    rw [← sub_self s, output_sub, add_sub_cancel]
   have h₁ (t : ℕ) : G.output s (u + ψ) t = if S t then G.output s v t else G.output s u t := by
     rw [output_add_right, hψ, ho]
     split_ifs <;> simp
   have h₂ (t : ℕ) : G.output s (v - ψ) t = if S t then G.output s u t else G.output s v t := by
-    rw [eq_sub_of_add_eq (G.output_add_right s (v - ψ) ψ t).symm, sub_add_cancel, hψ, ho]
+    have := G.output_sub s 0 v ψ t
+    rw [sub_zero] at this
+    rw [this, hψ, ho]
     split_ifs <;> simp
   let f (w : ℕ → Fin k → F) (p : Fin N × Fin n) : ℝ≥0∞ := W (word[G, s, w, N] p) (y p)
   have hf (w : ℕ → Fin k → F) : PMF.pi (W ∘ word[G, s, w, N]) y = ∏ p, f w p := PMF.pi_apply _ _
@@ -315,16 +312,14 @@ theorem off_path_le [Fintype F] {γ : ℝ≥0∞}
         E h j c := by
     rintro y ⟨hy, hsupp⟩
     have hst (t : ℕ) : G.state s (d y) t = G.state s u t + G.state 0 (d y - u) t := by
-      rw [← state_add_right, add_sub_cancel]
+      rw [← sub_self s, state_sub, add_sub_cancel]
     obtain ⟨a, h, c, hai, hib, hbN, hc, ho, hz⟩ := G.exists_cycle (e := d y - u) hi
       (by simpa [hend y] using hst N) (by
         intro h0
         obtain ⟨h₁, h₂⟩ := Prod.mk.inj h0
         exact hy (Prod.ext (by rw [hst, h₁, add_zero]) (sub_eq_zero.mp h₂)))
     have hv : G.state s (d y - burst a c) N = G.state s u N := by
-      have := G.state_add_right s (d y - burst a c) (burst a c) N
-      rw [sub_add_cancel, hz, add_zero, hend y] at this
-      exact this.symm
+      simpa only [sub_zero, hz, hend y] using G.state_sub s 0 (d y) (burst a c) N
     simp only [Set.mem_iUnion]
     refine ⟨h, mem_range.mpr (by omega), i - a, mem_range.mpr (by omega), c,
       mem_filter.mpr ⟨mem_univ _, hc⟩, ?_⟩
