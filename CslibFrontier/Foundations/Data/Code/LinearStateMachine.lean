@@ -81,6 +81,15 @@ theorem state_shift (s : Fin m → F) (u : ℕ → Fin k → F) (t i : ℕ) :
   | zero => rfl
   | succ i ih => rw [state, Nat.add_succ, state, ih]
 
+/-- Two paths in the same state at time `a` with the same tags from then until time `b` are in the
+same state at time `b`. -/
+theorem state_congr_of_le {s s' : Fin m → F} {u v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)
+    (ha : G.state s u a = G.state s' v a) (h : ∀ t, a ≤ t → t < b → u t = v t) :
+    G.state s u b = G.state s' v b := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hab
+  rw [← state_shift, ← state_shift, ha]
+  exact G.state_congr fun t ht => h _ (Nat.le_add_right a t) (Nat.add_lt_add_left ht a)
+
 /-- The state is additive in the initial state and the tags. -/
 theorem state_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
     G.state (s + s') (u + v) t = G.state s u t + G.state s' v t := by

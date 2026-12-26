@@ -155,10 +155,8 @@ private theorem lossless_of_injective
   let w := fun i => if i < l then u i else v i
   have before (i : ℕ) (hi : i ≤ l) : G.state s w i = G.state s u i :=
     G.state_congr fun _ ht => ite_eq_left (ht.trans_le hi)
-  have after (i : ℕ) (hi : l ≤ i) : G.state s w i = G.state s v i := by
-    induction i, hi using Nat.le_induction with
-    | base => exact (before l le_rfl).trans hs
-    | succ i hi ih => rw [state, state, ih, show w i = v i from ite_eq_right hi.not_gt]
+  have after (i : ℕ) (hi : l ≤ i) : G.state s w i = G.state s v i :=
+    G.state_congr_of_le hi ((before l le_rfl).trans hs) fun _ ht _ => ite_eq_right ht.not_gt
   have out : G.output s w = G.output s v := by
     funext i
     rcases lt_or_ge i l with hi | hi

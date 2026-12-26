@@ -60,21 +60,26 @@ namespace Cslib.Code.LinearStateMachine
 open Matrix Finset Cslib.Probability MeasureTheory
 open scoped ENNReal
 
-variable {F : Type*} [Ring F] {k n m : ℕ} (G : LinearStateMachine F k n m)
+variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
 
 /-! ### Differences of paths -/
 
 /-- The tags `c`, sent from time `a` on, with zero tags before and after. -/
-@[expose] def burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t : ℕ) : Fin k → F :=
+@[expose] def burst [Zero F] {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t : ℕ) : Fin k → F :=
   if ht : a ≤ t ∧ t < a + h then c ⟨t - a, by omega⟩ else 0
 
+section
+
+variable [Semiring F]
+
+private theorem state_zero (t : ℕ) : G.state 0 0 t = 0 := by
+  induction t with
+  | zero => rfl
+  | succ t ih => simp [state, ih]
+
 private theorem state_zero_of_zero {v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)
-    (h0 : G.state 0 v a = 0) (hv : ∀ t, a ≤ t → t < b → v t = 0) : G.state 0 v b = 0 := by
-  induction b, hab using Nat.le_induction with
-  | base => exact h0
-  | succ b hb ih =>
-    rw [state, ih fun t h₁ h₂ => hv t h₁ (by omega), hv b hb (by omega)]
-    simp
+    (h0 : G.state 0 v a = 0) (hv : ∀ t, a ≤ t → t < b → v t = 0) : G.state 0 v b = 0 :=
+  (G.state_congr_of_le hab (h0.trans (G.state_zero a).symm) hv).trans (G.state_zero b)
 
 private theorem state_burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t : ℕ) :
     G.state 0 (burst a c) (a + t) = G.state 0 (burst 0 c) t := by
@@ -137,7 +142,70 @@ private theorem sum_burst {h : ℕ} {a N : ℕ} (c : Fin h → Fin k → F) (hN 
     sum_eq_zero (s := range r) fun t _ => by rw [after, hammingNorm_zero], zero_add, add_zero]
   simp only [output_burst, cycleWeight]
 
+omit [DecidableEq F] in
+/-- A path `e` from zero to zero that is not at rest at time `i` contains a fundamental cycle
+around that time. -/
+private theorem exists_cycle {e : ℕ → Fin k → F} {i N : ℕ} (hi : i < N)
+    (hend : G.state 0 e N = 0) (hne : (G.state 0 e i, e i) ≠ (0, 0)) :
+    ∃ a h, ∃ c : Fin h → Fin k → F, a ≤ i ∧ i < a + h ∧ a + h ≤ N ∧ G.IsFundamental c ∧
+      (∀ t, G.output 0 (burst a c) t = if a ≤ t ∧ t < a + h then G.output 0 e t else 0) ∧
+      G.state 0 (burst a c) N = 0 := by
+  classical
+  let a := Nat.findGreatest (fun t => G.state 0 e t = 0) i
+  have ha : G.state 0 e a = 0 := Nat.findGreatest_spec (P := fun t => G.state 0 e t = 0)
+    (Nat.zero_le i) rfl
+  have hai : a ≤ i := Nat.findGreatest_le i
+  have hleft (t : ℕ) (h₁ : a < t) (h₂ : t ≤ i) : G.state 0 e t ≠ 0 :=
+    Nat.findGreatest_is_greatest h₁ h₂
+  have hex : ∃ b, i < b ∧ G.state 0 e b = 0 := ⟨N, hi, hend⟩
+  obtain ⟨hib, hb⟩ := Nat.find_spec hex
+  have hbN : Nat.find hex ≤ N := Nat.find_min' hex ⟨hi, hend⟩
+  have hright (t : ℕ) (h₁ : i < t) (h₂ : t < Nat.find hex) : G.state 0 e t ≠ 0 :=
+    fun h => Nat.find_min hex h₂ ⟨h₁, h⟩
+  generalize Nat.find hex = b at hib hb hbN hright
+  obtain ⟨h, rfl⟩ := Nat.exists_eq_add_of_le (hai.trans hib.le)
+  let c : Fin h → Fin k → F := fun j => e (a + j)
+  have hc {t : ℕ} (h₁ : a ≤ t) (h₂ : t < a + h) : burst a c t = e t := by
+    simp only [burst, c, h₁, h₂, and_self, dite_true, Nat.add_sub_cancel' h₁]
+  have hout {t : ℕ} (ht : ¬ (a ≤ t ∧ t < a + h)) : burst a c t = 0 := by
+    simp only [burst]
+    exact dite_eq_right ht
+  have hs₀ : G.state 0 (burst a c) a = 0 :=
+    G.state_zero_of_zero (Nat.zero_le a) rfl fun t _ ht => hout (by omega)
+  have hs (t : ℕ) (ht : t ≤ h) : G.state 0 (burst a c) (a + t) = G.state 0 e (a + t) :=
+    G.state_congr_of_le (Nat.le_add_right a t) (hs₀.trans ha.symm) fun q h₁ _ => hc h₁ (by omega)
+  have hs' (t : ℕ) (ht : t ≤ h) : G.state 0 (burst 0 c) t = G.state 0 e (a + t) :=
+    (G.state_burst a c t).symm.trans (hs t ht)
+  have hafter (t : ℕ) (ht : a + h ≤ t) : G.state 0 (burst a c) t = 0 :=
+    G.state_zero_of_zero ht ((hs h le_rfl).trans hb) fun q hq _ => hout (by omega)
+  refine ⟨a, h, c, hai, hib, hbN, ⟨?_, fun t h₁ h₂ => ?_, (hs' h le_rfl).trans hb⟩, fun t => ?_,
+    hafter N hbN⟩
+  · have h0 : burst 0 c 0 = e a := by simp [burst, c, show 0 < h by omega]
+    rw [h0]
+    intro h0
+    rcases hai.eq_or_lt with h | h
+    · rw [← h] at hne
+      exact hne (by rw [ha, h0])
+    · exact hleft (a + 1) (Nat.lt_succ_self a) h (by rw [state, ha, h0]; simp)
+  · rw [hs' t h₂.le]
+    rcases le_or_gt (a + t) i with h | h
+    · exact hleft _ (by omega) h
+    · exact hright _ h (by omega)
+  · split_ifs with ht
+    · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le ht.1
+      rw [output, output, hs q (by omega), hc ht.1 ht.2]
+    · refine G.output_zero_of_zero ?_ (hout ht)
+      rcases lt_or_ge t a with h' | h'
+      · exact G.state_zero_of_zero (Nat.zero_le t) rfl fun q _ hq => hout (by omega)
+      · exact hafter t (by omega)
+
+end
+
 /-! ### The decoder -/
+
+section Decoder
+
+variable [Ring F] [DecidableEq F]
 
 /-- The word generated in the first `N` steps. -/
 local notation "word[" G ", " s ", " u ", " N "]" =>
@@ -174,66 +242,6 @@ private theorem prefers_le {γ : ℝ≥0∞}
     exact prod_le_prod fun p hp => hγ _ _ (mem_filter.mp hp).2
 
 omit [DecidableEq F] in
-/-- A path `e` from zero to zero that is not at rest at time `i` contains a fundamental cycle
-around that time. -/
-private theorem exists_cycle {e : ℕ → Fin k → F} {i : ℕ} (hi : i < N)
-    (hend : G.state 0 e N = 0) (hne : (G.state 0 e i, e i) ≠ (0, 0)) :
-    ∃ a h, ∃ c : Fin h → Fin k → F, a ≤ i ∧ i < a + h ∧ a + h ≤ N ∧ G.IsFundamental c ∧
-      (∀ t, G.output 0 (burst a c) t = if a ≤ t ∧ t < a + h then G.output 0 e t else 0) ∧
-      G.state 0 (burst a c) N = 0 := by
-  classical
-  let a := Nat.findGreatest (fun t => G.state 0 e t = 0) i
-  have ha : G.state 0 e a = 0 := Nat.findGreatest_spec (P := fun t => G.state 0 e t = 0)
-    (Nat.zero_le i) rfl
-  have hai : a ≤ i := Nat.findGreatest_le i
-  have hleft (t : ℕ) (h₁ : a < t) (h₂ : t ≤ i) : G.state 0 e t ≠ 0 :=
-    Nat.findGreatest_is_greatest h₁ h₂
-  have hex : ∃ b, i < b ∧ G.state 0 e b = 0 := ⟨N, hi, hend⟩
-  obtain ⟨hib, hb⟩ := Nat.find_spec hex
-  have hbN : Nat.find hex ≤ N := Nat.find_min' hex ⟨hi, hend⟩
-  have hright (t : ℕ) (h₁ : i < t) (h₂ : t < Nat.find hex) : G.state 0 e t ≠ 0 :=
-    fun h => Nat.find_min hex h₂ ⟨h₁, h⟩
-  generalize Nat.find hex = b at hib hb hbN hright
-  obtain ⟨h, rfl⟩ := Nat.exists_eq_add_of_le (hai.trans hib.le)
-  let c : Fin h → Fin k → F := fun j => e (a + j)
-  have hc {t : ℕ} (h₁ : a ≤ t) (h₂ : t < a + h) : burst a c t = e t := by
-    simp only [burst, c, h₁, h₂, and_self, dite_true, Nat.add_sub_cancel' h₁]
-  have hout {t : ℕ} (ht : ¬ (a ≤ t ∧ t < a + h)) : burst a c t = 0 := by
-    simp only [burst]
-    exact dite_eq_right ht
-  have hs₀ : G.state 0 (burst a c) a = 0 :=
-    G.state_zero_of_zero (Nat.zero_le a) rfl fun t _ ht => hout (by omega)
-  have hs (t : ℕ) (ht : t ≤ h) : G.state 0 (burst a c) (a + t) = G.state 0 e (a + t) := by
-    induction t with
-    | zero => exact hs₀.trans ha.symm
-    | succ t ih =>
-      rw [← add_assoc, state, state, ih (by omega), hc (by omega) (by omega)]
-  have hs' (t : ℕ) (ht : t ≤ h) : G.state 0 (burst 0 c) t = G.state 0 e (a + t) :=
-    (G.state_burst a c t).symm.trans (hs t ht)
-  have hafter (t : ℕ) (ht : a + h ≤ t) : G.state 0 (burst a c) t = 0 :=
-    G.state_zero_of_zero ht ((hs h le_rfl).trans hb) fun q hq _ => hout (by omega)
-  refine ⟨a, h, c, hai, hib, hbN, ⟨?_, fun t h₁ h₂ => ?_, (hs' h le_rfl).trans hb⟩, fun t => ?_,
-    hafter N hbN⟩
-  · have h0 : burst 0 c 0 = e a := by simp [burst, c, show 0 < h by omega]
-    rw [h0]
-    intro h0
-    rcases hai.eq_or_lt with h | h
-    · rw [← h] at hne
-      exact hne (by rw [ha, h0])
-    · exact hleft (a + 1) (Nat.lt_succ_self a) h (by rw [state, ha, h0]; simp)
-  · rw [hs' t h₂.le]
-    rcases le_or_gt (a + t) i with h | h
-    · exact hleft _ (by omega) h
-    · exact hright _ h (by omega)
-  · split_ifs with ht
-    · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le ht.1
-      rw [output, output, hs q (by omega), hc ht.1 ht.2]
-    · refine G.output_zero_of_zero ?_ (hout ht)
-      rcases lt_or_ge t a with h' | h'
-      · exact G.state_zero_of_zero (Nat.zero_le t) rfl fun q _ hq => hout (by omega)
-      · exact hafter t (by omega)
-
-omit [DecidableEq F] in
 /-- If the received word `y` is possible and `v` is a likeliest path for it, the sent path is no
 likelier than its variant with one detour of `v`. -/
 private theorem prefers_of_max {v ψ : ℕ → Fin k → F} {S : ℕ → Prop} [DecidablePred S]
@@ -255,29 +263,19 @@ private theorem prefers_of_max {v ψ : ℕ → Fin k → F} {S : ℕ → Prop} [
     rw [this, hψ, ho]
     split_ifs <;> simp
   let f (w : ℕ → Fin k → F) (p : Fin N × Fin n) : ℝ≥0∞ := W (word[G, s, w, N] p) (y p)
-  have split (w : ℕ → Fin k → F) : PMF.pi (W ∘ word[G, s, w, N]) y =
-      (∏ p with S (p : Fin N × Fin n).1, f w p) * ∏ p with ¬ S (p : Fin N × Fin n).1, f w p := by
-    rw [prod_filter_mul_prod_filter_not, PMF.pi_apply]
-    rfl
-  have on₁ : ∏ p with S (p : Fin N × Fin n).1, f (u + ψ) p =
-      ∏ p with S (p : Fin N × Fin n).1, f v p := prod_congr rfl fun p hp => by
-    simp only [f, concat, id, h₁, (mem_filter.mp hp).2, ite_true]
-  have off₁ : ∏ p with ¬ S (p : Fin N × Fin n).1, f (u + ψ) p =
-      ∏ p with ¬ S (p : Fin N × Fin n).1, f u p := prod_congr rfl fun p hp => by
-    simp only [f, concat, id, h₁, (mem_filter.mp hp).2, ite_false]
-  have on₂ : ∏ p with S (p : Fin N × Fin n).1, f (v - ψ) p =
-      ∏ p with S (p : Fin N × Fin n).1, f u p := prod_congr rfl fun p hp => by
-    simp only [f, concat, id, h₂, (mem_filter.mp hp).2, ite_true]
-  have off₂ : ∏ p with ¬ S (p : Fin N × Fin n).1, f (v - ψ) p =
-      ∏ p with ¬ S (p : Fin N × Fin n).1, f v p := prod_congr rfl fun p hp => by
-    simp only [f, concat, id, h₂, (mem_filter.mp hp).2, ite_false]
-  have hpos : PMF.pi (W ∘ word[G, s, v, N]) y ≠ 0 := fun h => hy (nonpos_iff_eq_zero.mp (h ▸ hu))
-  rw [split] at hpos
-  have htop : ∏ p with ¬ S (p : Fin N × Fin n).1, f v p ≠ ∞ :=
-    ENNReal.prod_ne_top fun _ _ => PMF.apply_ne_top _ _
-  rw [split, split v, on₂, off₂] at hv
-  rw [split, split (u + ψ), on₁, off₁]
-  exact mul_le_mul_left ((ENNReal.mul_le_mul_iff_left (right_ne_zero_of_mul hpos) htop).mp hv) _
+  have hf (w : ℕ → Fin k → F) : PMF.pi (W ∘ word[G, s, w, N]) y = ∏ p, f w p := PMF.pi_apply _ _
+  have f₁ (p : Fin N × Fin n) : f (u + ψ) p = if S p.1 then f v p else f u p := by
+    simp only [f, concat, id, h₁]
+    split_ifs <;> rfl
+  have f₂ (p : Fin N × Fin n) : f (v - ψ) p = if S p.1 then f u p else f v p := by
+    simp only [f, concat, id, h₂]
+    split_ifs <;> rfl
+  have hpos : PMF.pi (W ∘ word[G, s, v, N]) y ≠ 0 := fun h =>
+    hy (nonpos_iff_eq_zero.mp (h ▸ hu))
+  simp only [hf, f₁, f₂, prod_ite] at hv hpos ⊢
+  rw [← prod_filter_mul_prod_filter_not univ fun p : Fin N × Fin n => S p.1] at hv hpos ⊢
+  exact mul_le_mul_left ((ENNReal.mul_le_mul_iff_left (right_ne_zero_of_mul hpos)
+    (ENNReal.prod_ne_top fun _ _ => PMF.apply_ne_top _ _)).mp hv) _
 
 /-- **Off the sent path.** The tags `u` are sent from state `s` for `N` steps over a memoryless
 channel on which distinct inputs have Bhattacharyya coefficient at most `γ`. A decoder `d` returns a
@@ -352,20 +350,33 @@ private example [Finite F] : ∃ d : (Fin N × Fin n → Y) → ℕ → Fin k �
   choose d hd using h
   exact ⟨d, fun y => (hd y).1, fun y => (hd y).2⟩
 
+end Decoder
+
 /-! ### Summing over the fundamental cycles -/
 
-omit [DecidableEq F] in
+section
+
+variable [Semiring F] (s : Fin m → F)
+
+private theorem burst_cons_zero {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) :
+    burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F) 0 = a := by simp [burst]
+
+private theorem burst_cons_succ {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
+    burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F) (t + 1) = burst 0 c t := by
+  simp only [burst, Nat.zero_le, true_and, zero_add, Nat.sub_zero, Nat.add_lt_add_iff_right]
+  split_ifs with ht
+  · exact Fin.cons_succ (α := fun _ => Fin k → F) a c ⟨t, ht⟩
+  · rfl
+
 private theorem state_cons {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
     G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) (t + 1) =
       G.state (s ᵥ* G.P + a ᵥ* G.B) (burst 0 c) t := by
   rw [add_comm t, ← G.state_shift]
   congr 1
   funext j
-  simp only [burst, Nat.zero_le, true_and, zero_add, Nat.sub_zero, add_comm 1 j,
-    Nat.add_lt_add_iff_right]
-  split_ifs with hj
-  · exact Fin.cons_succ (α := fun _ => Fin k → F) a c ⟨j, hj⟩
-  · rfl
+  rw [add_comm 1 j, burst_cons_succ]
+
+variable [DecidableEq F]
 
 /-- The weight of the edge with tag `a` out of state `s`. -/
 @[expose] noncomputable def edgeWeight (γ : ℝ≥0∞) (s : Fin m → F) (a : Fin k → F) : ℝ≥0∞ :=
@@ -377,10 +388,6 @@ private noncomputable def homeSum [Fintype F] (γ : ℝ≥0∞) (s : Fin m → F
   ∑ c : Fin h → Fin k → F with (∀ t < h, G.state s (burst 0 c) t ≠ 0) ∧
     G.state s (burst 0 c) h = 0, γ ^ ∑ t ∈ range h, hammingNorm (G.output s (burst 0 c) t)
 
-omit [DecidableEq F] in
-private theorem burst_cons_zero {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) :
-    burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F) 0 = a := by simp [burst]
-
 private theorem weight_cons {h : ℕ} (γ : ℝ≥0∞) (a : Fin k → F) (c : Fin h → Fin k → F) :
     γ ^ ∑ t ∈ range (h + 1), hammingNorm
         (G.output s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) t) =
@@ -388,12 +395,7 @@ private theorem weight_cons {h : ℕ} (γ : ℝ≥0∞) (a : Fin k → F) (c : F
         (G.output (s ᵥ* G.P + a ᵥ* G.B) (burst 0 c) t) := by
   have ht (t : ℕ) : G.output s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) (t + 1) =
       G.output (s ᵥ* G.P + a ᵥ* G.B) (burst 0 c) t := by
-    rw [output, state_cons, output]
-    congr 2
-    simp only [burst, Nat.zero_le, true_and, zero_add, Nat.sub_zero, Nat.add_lt_add_iff_right]
-    split_ifs with ht
-    · exact Fin.cons_succ (α := fun _ => Fin k → F) a c ⟨t, ht⟩
-    · rfl
+    rw [output, state_cons, burst_cons_succ, output]
   rw [sum_range_succ', pow_add, mul_comm]
   simp only [ht]
   rw [output, burst_cons_zero, edgeWeight]
@@ -509,5 +511,7 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
     add_mul, one_mul, sum_add_distrib]
   rw [add_comm]
   exact mul_le_mul_right (add_le_add (boundV H _) (boundL H _)) _
+
+end
 
 end Cslib.Code.LinearStateMachine
