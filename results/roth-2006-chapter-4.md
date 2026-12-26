@@ -42,7 +42,7 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 | 4.10 · 107 | Asymptotic Gilbert–Varshamov bound | Covered | `exists_linearCode_of_le_entropyRate` (see the companion Chapter 12 result in the registry). |
 | 4.11 · 107 | Johnson bound | Covered | `card_filter_hammingDist_le_mul_le_of_mul_le` (Johnson). |
 | 4.12 · 108 | Elias bound | Covered | `eventually_rate_le_one_sub_qaryEntropy_johnsonRadius`. |
-| 4.13 · 112 | Noise-weight tails, q^(−n D_q(θ‖p)) | Covered | [#22343](https://github.com/cslib-community/cslib-frontier/pull/22343). `qaryNoise_hammingNorm_le_le_exp` (i), `qaryNoise_le_hammingNorm_le_exp` (ii) in SymmetricChannel. The noise weight is binomial (`qaryNoise_toOuterMeasure_hammingNorm`). The tilted binomial tails are in `Cslib.Probability.BinaryKL`. |
+| 4.13 · 112 | Noise-weight tails, q^(−n D_q(θ‖p)) | Covered | [#22343](https://github.com/cslib-community/cslib-frontier/pull/22343). `qaryNoise_hammingNorm_le_le_exp` (i), `qaryNoise_le_hammingNorm_le_exp` (ii) in SymmetricChannel. The noise weight is binomial (`qaryNoise_toOuterMeasure_hammingNorm`). The tilted binomial tails are in `CslibFrontier.Probability.BinaryKL`. |
 | 4.14 · 113 | Converse coding theorem | Covered | [#22343](https://github.com/cslib-community/cslib-frontier/pull/22343). `eventually_one_sub_exp_le_memorylessError_qarySymmetric` (SymmetricChannelConverse); finite form `exists_one_sub_le_memorylessError_qarySymmetric`. Encoders may repeat codewords and decoders return a message, which is at least as general as Roth's model. Roth's p > 0 follows from 1 − H_q(p) < R ≤ 1, so it is dropped. |
 | 4.15 · 115 | Average over codes, error vector fixed | Covered | [#22425](https://github.com/cslib-community/cslib-frontier/pull/22425). Taking μ = `PMF.pure e` in 4.16 (private example in Probability RandomLinear). |
 | 4.16 · 116 | Average over codes, error on a ball | Covered | [#22425](https://github.com/cslib-community/cslib-frontier/pull/22425). `sum_linearCodes_toOuterMeasure_div_le`. Unconditional form: multiply Roth's conditional bound by μ(wt ≤ t). The error event (some nonzero codeword u has wt(e−u) ≤ wt e) bounds every nearest-codeword decoder under any tie-breaking. Codes are `linearCodes F n k`. `LinearCodeEnsemble` proves that every code has equally many generator matrices (Roth's Problem 2.2). |
@@ -59,11 +59,11 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 |---|---|---|
 | 4.1 · 96 | Covered | Binary odd repetition codes are perfect: `exists_binaryRepetition_perfect` (TietavainenPerfectCodesAndGolay). |
 | 4.2 · 96 | Covered | Hamming codes are perfect: `exists_hamming_perfect`. |
-| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound on dimension at length 2ᵐ−1. `exists_binary_linear_code_distance_five` proves existence with redundancy at most 2m using a BCH construction. |
+| 4.3 · 96–97 | Covered | `add_two_mul_le_of_binary_distance_five` gives the packing upper bound for binary codes of at least 2ᵏ words at length 2ᵐ−1. `exists_binary_linear_code_distance_five` proves existence with redundancy at most 2m using a BCH construction. |
 | 4.4 · 99 | Covered | `homWeightEnum_simplexCode` gives the homogeneous enumerator. Substituting X = 1 gives Roth’s univariate form. |
 | 4.5 · 101 | Covered | `homWeightEnum_hammingCode` gives the homogeneous MacWilliams transform with the nonzero cardinality denominator cleared. `orthogonal_simplexCode` identifies the normalized-projective parity-check kernel. |
 | 4.6 · 104 | Covered | `weightCount_of_isMDSCode`. |
-| 4.7 · 145–146 | Partial | `gallagerExponent_qarySymmetric_le_uniform` proves uniform input optimal. `gallagerRateExponent_qarySymmetric_eq_linear` and `gallagerRateExponent_qarySymmetric_of_critical_le` give both rate branches in nats. The explicit optimizing parameter and numerical plot remain open. |
+| 4.7 · 145–146 | Partial | `gallagerExponent_qarySymmetric_le_uniform` proves uniform input optimal. `gallagerRateExponent_qarySymmetric_eq_linear` and `gallagerRateExponent_qarySymmetric_of_critical_le` give both rate branches in nats, including the closed crossover endpoints for each branch. The explicit optimizing parameter and numerical plot remain open. |
 
 ## Problems
 

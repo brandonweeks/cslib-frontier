@@ -27,10 +27,9 @@ register_result "distance-five-binary-sphere-packing" where
   theorems := [Cslib.Code.add_two_mul_le_of_binary_distance_five]
   review := .agentReviewed
   reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
-    against Roth 2006, Ch. 4 pp. 96–97. The upper bound applies to arbitrary binary codes of \
-    size 2^k at distance at least five. The source derives the comparison from sphere packing \
-    at radius two."
-  scope := "At length 2^m−1 for m>1, a binary code of size 2^k and minimum distance at least five \
+    against Roth 2006, Ch. 4 pp. 96–97. The source uses sphere packing at radius two. \
+    Lean allows size at least 2^k and includes lengths zero and one."
+  scope := "At length 2^m−1, a binary code of size at least 2^k and minimum distance at least five \
     has k+2m≤2^m."
 
 register_result "distance-five-binary-linear-existence" where
@@ -44,9 +43,9 @@ register_result "distance-five-binary-linear-existence" where
   reviewNote := "Independent source check by Codex agent roth_examples_source, separate context, \
     against Roth 2006, Ch. 4 pp. 96–97 and the narrow-sense BCH construction in Ch. 3, §3.8, \
     pp. 68–69. The endpoint states the numerical parameters. Its proof uses the BCH code \
-    as a witness."
-  scope := "At length 2^m−1 for m>1, a binary linear code exists with minimum distance at least \
-    five and at most 2m redundant coordinates."
+    as a witness for positive m. At length zero the zero code has infinite minimum distance."
+  scope := "At length 2^m−1, a binary linear code exists with minimum distance at least five \
+    and at most 2m redundant coordinates."
 
 register_result "simplex-weight-enumerator" where
   title := "The weight enumerator of a simplex code"
@@ -99,12 +98,14 @@ register_result "qary-symmetric-gallager-exponent" where
     nats, also includes negative rates in the low branch, and includes the upper endpoint in \
     each branch. Under Lean’s totalized real operations, the uniform-input finite-sum identity \
     extends to every real parameter. The optimization remains on [0,1]. The explicit optimizing \
-    parameter and the numerical plot remain outside the formalized formulas."
+    parameter and the numerical plot remain outside the formalized formulas. Lean also includes \
+    the endpoint channels p = 0 and p = 1 in the linear branch, and p = 0 and p = 1−1/q in \
+    the higher-rate branch."
   scope := "The diagonal channel mass is 1−p and each other output has mass p/(q−1). With rate \
     and exponent in nats per use, the optimized exponent uses parameter one below the critical \
     rate, giving log q − 2 log(sqrt(1−p) + sqrt(p(q−1))) − R. From the critical rate to capacity \
     it is binary relative entropy from the inverse-entropy crossover to p. The higher-rate \
-    formula assumes 0 < p < 1−1/q. The finite additive alphabet realizes the symmetric law."
+    formula holds on 0 ≤ p ≤ 1−1/q. The finite additive alphabet realizes the symmetric law."
 
 register_result "perfect-code-exact-odd-distance" where
   title := "The minimum distance of a perfect code is odd"
