@@ -52,7 +52,7 @@ is not included.
 
 * [TIA, *Project 25 Vocoder Description*, ANSI/TIA-102.BABA][TIA102BABA], Sections 6.3 and 6.4
   (pp. 26-34), Annexes E and F (pp. 70-74) and the example in Section 10 (pp. 51-53). Equation (72)
-  has the same error as (64), explained at `higherIndex`.
+  has the same error as (64), explained at `higherBit`.
 -/
 
 public section
@@ -64,7 +64,8 @@ namespace Cslib.IMBE
 /-! ### The uniform quantizer -/
 
 /-- The uniform quantizer with `B` bits and step `Δ`, equations (62) and (63). With `B = 0` there is
-one code, `0`. -/
+one code, `0`. The step should be positive: with `Δ = 0` every `x` has the code `2 ^ (B - 1)`, if
+`B ≠ 0`. -/
 @[expose] noncomputable def quantize (B : ℕ) (Δ x : ℝ) : ℕ :=
   (min (2 ^ B - 1) (⌊x / Δ⌋ + 2 ^ (B - 1))).toNat
 
@@ -79,8 +80,9 @@ theorem quantize_lt (B : ℕ) (Δ x : ℝ) : quantize B Δ x < 2 ^ B := by
   rw [quantize, Int.toNat_eq_max]
   omega
 
-/-- Within the range of the quantizer, the error is at most half a step. At the upper end of the
-range, the code is the last one. -/
+/-- Within the range of the quantizer, the error is at most half a step. If the step is positive, the
+upper end of the range has the last code. The range does not allow a negative step. With `Δ = 0`, it
+only has `x = 0`, and the error is zero. -/
 theorem abs_dequantize_quantize_sub_le {B : ℕ} {Δ x : ℝ} (hB : B ≠ 0)
     (hlo : -2 ^ (B - 1) * Δ ≤ x) (hhi : x ≤ 2 ^ (B - 1) * Δ) :
     |dequantize B Δ (quantize B Δ x) - x| ≤ Δ / 2 := by
