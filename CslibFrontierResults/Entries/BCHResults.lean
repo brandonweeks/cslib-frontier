@@ -60,9 +60,9 @@ register_result "binary-primitive-alternant-narrow-sense" where
   review := .recorded
   scope := "The two-check code from Example 5.4 and the four-check narrow-sense code \
     define the same binary subfield subcode. For Roth's length 15 and a primitive element \
-    of GF(16), the extension-field code is the [15,11,5] conventional Reed–Solomon code \
-    by the existing parameter theorem. The binary equality holds for any length and any \
-    element of an extension of the two-element field."
+    of GF(16), the narrow-sense extension-field code is the [15,11,5] conventional \
+    Reed–Solomon code by the existing parameter theorem. The binary equality holds for \
+    any length and any element of an extension of the two-element field."
 
 register_result "binary-primitive-alternant-length-fifteen" where
   title := "The length-15 binary primitive alternant code in Example 5.4 has distance five"
