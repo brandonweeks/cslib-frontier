@@ -134,4 +134,5 @@ register_result "imbe-bit-order" where
     in its number of bits from the 88 bits in the order of the standard. The decoder knows the \
     number of amplitudes. The order contains each bit of the values exactly once. In the other \
     direction, the encoder gives any 88 bits back from the decoded values; this is not in the \
-    standard. The error correction, the encryption and the interleaving are not included."
+    standard. The encryption, the error correction, the bit modulation and the interleaving are \
+    not included."
