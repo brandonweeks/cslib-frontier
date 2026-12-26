@@ -43,7 +43,7 @@ Tietäväinen–van Lint–Zinoviev–Leontiev prime-power perfect-code classifi
 ## Implementation notes
 
 * The projective Hamming parity-check construction is factored through normalized projective
-  columns (`projectiveCols`), whose cardinality identity (`card_projectiveCols_mul`) and pairwise
+  columns (`SimplexPoint`), whose cardinality identity (`card_simplexPoint_mul`) and pairwise
   linear independence (`hammingParityCheck_minWeight_ge_three`) give a direct proof of minimum
   weight `≥ 3` and `1`-perfection.
 -/

@@ -102,7 +102,9 @@ theorem gallagerExponent_qarySymmetric_le_uniform (hp : p ∈ Set.Icc 0 1)
     (by simpa only [s, hu] using hsum)
 
 /-- The single-letter Gallager exponent of a q-ary symmetric channel at its uniform input,
-in nats. The expression inside the logarithm is the common powered output sum. -/
+in nats. The expression inside the logarithm is the common powered output sum.
+A nonnegative parameter keeps the inner powers positive even when a transition
+probability is zero. The optimization in the coding theorem uses the interval `[0, 1]`. -/
 theorem gallagerExponent_qarySymmetric_uniform (hp : p ∈ Set.Icc 0 1) {ρ : ℝ} (_hρ : 0 ≤ ρ) :
     gallagerExponent (qarySymmetric (F := F) hp) (uniformOfFintype F) ρ =
       -Real.log ((Fintype.card F : ℝ) *
