@@ -214,6 +214,16 @@ section Decoder
 
 variable [Ring F] [DecidableEq F]
 
+omit [DecidableEq F] in
+private theorem state_add_right (s : Fin m → F) (u ψ : ℕ → Fin k → F) (t : ℕ) :
+    G.state s (u + ψ) t = G.state s u t + G.state 0 ψ t := by
+  simpa only [add_zero] using G.state_add s 0 u ψ t
+
+omit [DecidableEq F] in
+private theorem output_add_right (s : Fin m → F) (u ψ : ℕ → Fin k → F) (t : ℕ) :
+    G.output s (u + ψ) t = G.output s u t + G.output 0 ψ t := by
+  simpa only [add_zero] using G.output_add s 0 u ψ t
+
 /-- The word generated in the first `N` steps. -/
 local notation "word[" G ", " s ", " u ", " N "]" =>
   concat id (fun t : Fin N => LinearStateMachine.output G s u t)
@@ -237,9 +247,7 @@ private theorem prefers_le {γ : ℝ≥0∞}
     refine (hammingDist_concat id _ _).trans ?_
     rw [← G.sum_burst c hN hc, sum_range]
     refine sum_congr rfl fun t _ => ?_
-    have := G.output_add s 0 u (burst a c) t
-    rw [add_zero] at this
-    rw [id, id, this, hammingDist_eq_hammingNorm, neg_add_cancel_left]
+    rw [id, id, output_add_right, hammingDist_eq_hammingNorm, neg_add_cancel_left]
   rw [← hcard, ← prod_const]
   refine (ENNReal.le_ofReal_iff_toReal_le ?_ ?_).mpr hb |>.trans ?_
   · refine ne_top_of_le_ne_top ENNReal.one_ne_top ((OuterMeasure.mono _ (Set.subset_univ _)).trans
@@ -258,16 +266,12 @@ private theorem prefers_of_max {v ψ : ℕ → Fin k → F} {S : ℕ → Prop} [
     (hv : PMF.pi (W ∘ word[G, s, v - ψ, N]) y ≤ PMF.pi (W ∘ word[G, s, v, N]) y) :
     PMF.pi (W ∘ word[G, s, u, N]) y ≤ PMF.pi (W ∘ word[G, s, u + ψ, N]) y := by
   have ho (t : ℕ) : G.output s v t = G.output s u t + G.output 0 (v - u) t := by
-    rw [← sub_self s, G.output_sub, add_sub_cancel]
+    rw [← output_add_right, add_sub_cancel]
   have h₁ (t : ℕ) : G.output s (u + ψ) t = if S t then G.output s v t else G.output s u t := by
-    have := G.output_add s 0 u ψ t
-    rw [add_zero] at this
-    rw [this, hψ, ho]
+    rw [output_add_right, hψ, ho]
     split_ifs <;> simp
   have h₂ (t : ℕ) : G.output s (v - ψ) t = if S t then G.output s u t else G.output s v t := by
-    have := G.output_sub s 0 v ψ t
-    rw [sub_zero] at this
-    rw [this, hψ, ho]
+    rw [eq_sub_of_add_eq (G.output_add_right s (v - ψ) ψ t).symm, sub_add_cancel, hψ, ho]
     split_ifs <;> simp
   let f (w : ℕ → Fin k → F) (p : Fin N × Fin n) : ℝ≥0∞ := W (word[G, s, w, N] p) (y p)
   have hf (w : ℕ → Fin k → F) : PMF.pi (W ∘ word[G, s, w, N]) y = ∏ p, f w p := PMF.pi_apply _ _
@@ -308,15 +312,16 @@ theorem off_path_le [Fintype F] {γ : ℝ≥0∞}
         E h j c := by
     rintro y ⟨hy, hsupp⟩
     have hst (t : ℕ) : G.state s (d y) t = G.state s u t + G.state 0 (d y - u) t := by
-      rw [← sub_self s, G.state_sub, add_sub_cancel]
+      rw [← state_add_right, add_sub_cancel]
     obtain ⟨a, h, c, hai, hib, hbN, hc, ho, hz⟩ := G.exists_cycle (e := d y - u) hi
       (by simpa [hend y] using hst N) (by
         intro h0
         obtain ⟨h₁, h₂⟩ := Prod.mk.inj h0
         exact hy (Prod.ext (by rw [hst, h₁, add_zero]) (sub_eq_zero.mp h₂)))
     have hv : G.state s (d y - burst a c) N = G.state s u N := by
-      have := G.state_sub s 0 (d y) (burst a c) N
-      rwa [sub_zero, hz, sub_zero, hend y] at this
+      have := G.state_add_right s (d y - burst a c) (burst a c) N
+      rw [sub_add_cancel, hz, add_zero, hend y] at this
+      exact this.symm
     simp only [Set.mem_iUnion]
     refine ⟨h, mem_range.mpr (by omega), i - a, mem_range.mpr (by omega), c,
       mem_filter.mpr ⟨mem_univ _, hc⟩, ?_⟩
@@ -385,7 +390,8 @@ private theorem state_cons {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → 
 
 variable [DecidableEq F]
 
-/-- The weight of the edge with tag `a` out of state `s`. -/
+/-- The number `γ` to the power of the Hamming weight of the label on the edge with tag `a` out of
+state `s`. -/
 @[expose] noncomputable def edgeWeight (γ : ℝ≥0∞) (s : Fin m → F) (a : Fin k → F) : ℝ≥0∞ :=
   γ ^ hammingNorm (G.label s a)
 
@@ -498,6 +504,19 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
         rw [sum_comm]
         simp only [← mul_sum]
         exact (sum_le_sum fun a _ => mul_le_mul_right (ih _) _).trans (hV s hs)
+  have first (H : ℕ) (s : Fin m → F) (A : Finset (Fin k → F)) (f : ℕ → ℝ≥0∞)
+      (hf : ∀ h, f (h + 1) = ∑ a ∈ A, G.edgeWeight γ s a * G.homeSum γ (G.nextState s a) h)
+      (ih : ∀ s, ∑ h ∈ range (H + 1), (h : ℝ≥0∞) * G.homeSum γ s h ≤ L s) :
+      ∑ h ∈ range (H + 1 + 1), (h : ℝ≥0∞) * f h ≤
+        ∑ a ∈ A, G.edgeWeight γ s a * (V (G.nextState s a) + L (G.nextState s a)) := by
+    rw [sum_range_succ', Nat.cast_zero, zero_mul, add_zero]
+    simp only [hf, mul_sum]
+    rw [sum_comm]
+    refine sum_le_sum fun a _ => ?_
+    simp only [mul_left_comm _ (G.edgeWeight γ s a), ← mul_sum, Nat.cast_add, Nat.cast_one,
+      add_mul, one_mul, sum_add_distrib]
+    rw [add_comm]
+    exact mul_le_mul_right (add_le_add (boundV H _) (ih _)) _
   have boundL (H : ℕ) (s : Fin m → F) :
       ∑ h ∈ range (H + 1), (h : ℝ≥0∞) * G.homeSum γ s h ≤ L s := by
     induction H generalizing s with
@@ -505,24 +524,10 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
     | succ H ih =>
       by_cases hs : s = 0
       · rw [hs, zeroL]; exact zero_le
-      · rw [sum_range_succ', Nat.cast_zero, zero_mul, add_zero]
-        simp only [G.homeSum_succ γ hs, mul_sum]
-        rw [sum_comm]
-        refine (sum_le_sum fun a _ => ?_).trans (hL s hs)
-        simp only [mul_left_comm _ (G.edgeWeight γ s a), ← mul_sum, Nat.cast_add, Nat.cast_one,
-          add_mul, one_mul, sum_add_distrib]
-        rw [add_comm]
-        exact mul_le_mul_right (add_le_add (boundV H _) (ih _)) _
+      · exact (first H s univ _ (G.homeSum_succ γ hs) ih).trans (hL s hs)
   refine ENNReal.tsum_le_of_sum_range_le fun H => ?_
   refine (sum_le_sum_of_subset (range_mono (by omega : H ≤ H + 1 + 1))).trans ?_
-  rw [sum_range_succ', Nat.cast_zero, zero_mul, add_zero]
-  simp only [cycleSum_succ, mul_sum]
-  rw [sum_comm]
-  refine sum_le_sum fun a _ => ?_
-  simp only [mul_left_comm _ (G.edgeWeight γ 0 a), ← mul_sum, Nat.cast_add, Nat.cast_one,
-    add_mul, one_mul, sum_add_distrib]
-  rw [add_comm]
-  exact mul_le_mul_right (add_le_add (boundV H _) (boundL H _)) _
+  exact first H 0 _ _ (fun h => by rw [cycleSum_succ]) (boundL H)
 
 end
 
