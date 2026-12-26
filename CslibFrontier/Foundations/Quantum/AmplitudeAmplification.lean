@@ -25,7 +25,7 @@ import Mathlib.Tactic.Ring
 This module formalizes Brassard–Høyer–Mosca–Tapp ([BrassardHoyerMoscaTapp2002], §2,
 `arXiv:quant-ph/0005055v1`) amplitude amplification directly on an arbitrary vector
 `ψ : EuclideanSpace ℂ κ` and outcome predicate `good : κ → Prop`, together with the
-Boyer–Brassard–Høyer–Tapp ([BoyerBrassardHoyerTapp1998], §4, Lemmas 1–2,
+Boyer–Brassard–Høyer–Tapp ([BoyerBrassardHoyerTapp1998], §4, Lemma 2,
 `arXiv:quant-ph/9605034v1`) trigonometric averages for randomized iteration counts.
 
 This shared geometric layer underlies both the matrix-unitary amplitude amplification and
@@ -55,16 +55,16 @@ circuit synthesis or query-model oracle count is claimed here.
 * `Cslib.Quantum.ampIterate_pow_decomp`, `Cslib.Quantum.measureProb_ampIterate_pow`: exact `k`-step
   rotation and success probability `‖ψ‖² sin²((2k + 1) θ)` ([BrassardHoyerMoscaTapp2002], §2,
   eq. (8)).
-* `Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos` (imported), `Cslib.Quantum.sum_sin_sq_div`,
-  `Cslib.Quantum.le_sum_sin_sq`: cosine sum and average `sin²` lower bound
-  ([BoyerBrassardHoyerTapp1998], §4, Lemmas 1–2).
+* `Cslib.Quantum.sum_sin_sq_div`, `Cslib.Quantum.le_sum_sin_sq`: average of `sin²` and its lower
+  bound ([BoyerBrassardHoyerTapp1998], §4, Lemma 2). Both use the supporting identity
+  `Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos`, a cosine sum without division.
 * `Cslib.Quantum.avg_sin_sq_lower_bound`, `Cslib.Quantum.ampAvgProb_lower_bound`: universal
   randomized-round lower bound `(1/8) min(‖ψ‖², R² measureProb ψ good)` for all `R ≥ 1`.
 
 ## References
 
 * [M. Boyer, G. Brassard, P. Høyer, A. Tapp, *Tight Bounds on Quantum
-  Searching*][BoyerBrassardHoyerTapp1998], §4, Lemmas 1–2 (`arXiv:quant-ph/9605034v1`).
+  Searching*][BoyerBrassardHoyerTapp1998], §4, Lemma 2 (`arXiv:quant-ph/9605034v1`).
 * [G. Brassard, P. Høyer, M. Mosca, A. Tapp, *Quantum Amplitude Amplification and
   Estimation*][BrassardHoyerMoscaTapp2002], §2 (`arXiv:quant-ph/0005055v1`).
 -/

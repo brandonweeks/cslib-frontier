@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Samuel Schlesinger. All rights reserved.
+Copyright (c) 2026 Samuel Schlesinger, Brandon Weeks. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger, Brandon Weeks
 -/
@@ -22,14 +22,16 @@ the values of a cosine at the midpoints of equally spaced intervals.
 
 ## Main results
 
-* `Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos`: the closed form, for every angle.
+* `Cslib.ForMathlib.Real.two_mul_sin_mul_sum_cos`: the closed form, without division, for every
+  angle.
 * `Cslib.ForMathlib.Real.sum_cos_midpoint_eq_zero`: the sum over `n` midpoints vanishes unless the
   frequency is a multiple of `2 * n`.
 
 ## References
 
 * [M. Boyer, G. Brassard, P. Høyer and A. Tapp, *Tight Bounds on Quantum
-  Searching*][BoyerBrassardHoyerTapp1998], Section 4, Lemma 1.
+  Searching*][BoyerBrassardHoyerTapp1998], Section 4, which uses the sum, as a quotient, to average
+  the success probability of a random number of iterations.
 -/
 
 public section
@@ -38,8 +40,10 @@ open Finset Real
 
 namespace Cslib.ForMathlib.Real
 
-/-- **The cosine sum** of [Boyer, Brassard, Høyer, Tapp][BoyerBrassardHoyerTapp1998] (§4, Lemma 1
-with `α = β`): `2 sin α ∑_{j < m} cos((2j + 1) α) = sin(2mα)`. -/
+/-- The sum of cosines at odd multiples of an angle, without division:
+`2 sin α ∑_{j < m} cos((2j + 1) α) = sin(2mα)`. It supports the averages over a random number of
+iterations in [Boyer, Brassard, Høyer, Tapp][BoyerBrassardHoyerTapp1998] (§4), who state a sum with
+two angles as a quotient by a sine. -/
 theorem two_mul_sin_mul_sum_cos (α : ℝ) (m : ℕ) :
     2 * sin α * ∑ j ∈ range m, cos ((2 * j + 1) * α) = sin (2 * m * α) := by
   have h := sin_mul_sum_cos m (2 * α) α
