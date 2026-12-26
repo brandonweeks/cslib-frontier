@@ -63,7 +63,7 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 | 4.4 · 99 | Covered | `homWeightEnum_simplexCode` gives the homogeneous enumerator. Substituting X = 1 gives Roth’s univariate form. |
 | 4.5 · 101 | Covered | `homWeightEnum_hammingCode` gives the homogeneous MacWilliams transform with the nonzero cardinality denominator cleared. `orthogonal_simplexCode` identifies the normalized-projective parity-check kernel. |
 | 4.6 · 104 | Covered | `weightCount_of_isMDSCode`. |
-| 4.7 · 145–146 | Open | The symmetric-channel exponent calculation follows separately. Theorem 4.22 gives the general rate-optimized coding bound. |
+| 4.7 · 145–146 | Separate | The symmetric-channel formulas and the scope of the partial formalization are in [#22760](https://github.com/cslib-community/cslib-frontier/pull/22760). Theorem 4.22 gives the general rate-optimized coding bound. |
 
 ## Problems
 
