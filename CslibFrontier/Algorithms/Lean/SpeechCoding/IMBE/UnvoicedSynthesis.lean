@@ -26,9 +26,11 @@ in the band of every unvoiced harmonic to the amplitude of the harmonic, and set
 elsewhere. The inverse transform is one frame. Two consecutive frames overlap and are added with
 weights from the window.
 
-This file proves that the noise has the longest possible period, that a frame is real and has
-exactly the energy that the amplitudes ask for, whatever the noise is, and that overlap and add
-undoes the window and is a least squares estimate.
+This file proves that the noise has the longest possible period, that a frame is real, and that
+overlap and add undoes the window and is a least squares estimate. It also proves that a frame has
+exactly the energy that the amplitudes ask for. This needs two conditions: every unvoiced band that
+has a bin has one where the transform of the noise is nonzero, and the last band ends below bin 128.
+Otherwise the noise is arbitrary.
 
 The noise `u` of a frame is any real sequence, so that the results do not depend on the generator.
 The standard moves its noise sequence by 160 samples in every frame. The coefficient `γ` is also
@@ -47,7 +49,7 @@ residues modulo 256, so the formula of a frame has a value for every integer `n`
 
 * `Cslib.IMBE.noise_eq_iff`: the noise repeats after 53125 samples and not before.
 * `Cslib.IMBE.conj_unvoicedFrame`: the samples of a frame are real.
-* `Cslib.IMBE.sum_norm_unvoicedFrame_sq`: the energy of a frame.
+* `Cslib.IMBE.sum_norm_unvoicedFrame_sq`: the energy of a frame, under these two conditions.
 * `Cslib.IMBE.overlapAdd_window`: overlap and add undoes the window.
 * `Cslib.IMBE.overlapAdd_error_eq`: overlap and add is the least squares estimate.
 
@@ -134,7 +136,8 @@ coefficient `γ` of the windows, equation (120). -/
   ↑(γ * M / √((∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2) / #(bins ω l (l + 1)))) * U m
 
 /-- **The level of a band is exact.** The mean square of the scaled noise over the bins of a band is
-the square of `γ` times the amplitude, whatever the noise is, as long as it is not zero there. -/
+the square of `γ` times the amplitude, for any noise whose transform is nonzero in at least one of
+these bins. A band without bins needs no condition. -/
 theorem sum_norm_scaledNoise_sq {U : ℤ → ℂ} {ω : ℝ} {l : ℕ}
     (hU : (bins ω l (l + 1)).Nonempty → ∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2 ≠ 0) (γ M : ℝ) :
     ∑ m ∈ bins ω l (l + 1), ‖scaledNoise U ω γ M l m‖ ^ 2 =
@@ -281,8 +284,8 @@ private theorem sum_norm_unvoicedSpectrum_sq (hω : 0 < f.fundamental) {l : ℕ}
   · simp
 
 /-- **The energy of a frame is exact.** It is that of the unvoiced harmonics, each with its squared
-amplitude times the number of its bins, whatever the noise is, as long as it is not zero in all the
-bins of a band. The last band must end below bin 128. -/
+amplitude times the number of its bins. It needs two conditions: every unvoiced band that has a bin
+has one where the transform of the noise is nonzero, and the last band ends below bin 128. -/
 theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge f.fundamental (f.count + 1)⌉ ≤ 128)
     (hu : ∀ l ∈ Icc 1 f.count, f.voiced l = false → (bins f.fundamental l (l + 1)).Nonempty →
       ∑ k ∈ bins f.fundamental l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
