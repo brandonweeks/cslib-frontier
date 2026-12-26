@@ -9,8 +9,8 @@ module
 
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.HarmonicFit
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.VoicedSynthesis
-public import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
