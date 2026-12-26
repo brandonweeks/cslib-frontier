@@ -170,11 +170,17 @@ theorem mem_alternantCode_binary_normalized_iff {α : ι → E} {c : ι → ZMod
 The constant row contributes at most one to the redundancy. The positive odd exponents
 below `D - 1` contribute at most `((D - 1) / 2) * m`, where `m = [E : GF(2)]`.
 For even `D`, this gives Roth's bound `1 + (D / 2 - 1) * m`. A zero locator is allowed,
-as used by the singly-extended construction. -/
+as used by the singly-extended construction. For `D < 2` there are no checks. -/
 theorem sub_le_finrank_alternantCode_binary_normalized [FiniteDimensional (ZMod 2) E]
-    (α : ι → E) (D : ℕ) (hD : 2 ≤ D) :
+    (α : ι → E) (D : ℕ) :
     Fintype.card ι - (1 + ((D - 1) / 2) * Module.finrank (ZMod 2) E) ≤
       Module.finrank (ZMod 2) (alternantCode (ZMod 2) α 1 D) := by
+  by_cases hSmall : D < 2
+  · have hRows : D - 1 = 0 := by omega
+    have hRank := sub_le_finrank_alternantCode (F := ZMod 2) (D := D) α 1
+    simp only [hRows, zero_mul, Nat.sub_zero] at hRank
+    exact (Nat.sub_le _ _).trans hRank
+  have hD : 2 ≤ D := by omega
   let H : Matrix Unit ι (ZMod 2) := Matrix.of fun _ _ => 1
   let C := alternantCode (ZMod 2) α α (D - 1)
   let P := parityCheckCode H
@@ -206,7 +212,7 @@ private example [Fintype (GaloisField 2 2)] :
     1 ≤ Module.finrank (ZMod 2)
       (alternantCode (ZMod 2) (id : GaloisField 2 2 → GaloisField 2 2) 1 4) := by
   have hRank := sub_le_finrank_alternantCode_binary_normalized
-    (id : GaloisField 2 2 → GaloisField 2 2) 4 (by decide)
+    (id : GaloisField 2 2 → GaloisField 2 2) 4
   rw [Fintype.card_eq_nat_card, GaloisField.card 2 2 (by decide),
     GaloisField.finrank 2 (by decide : (2 : ℕ) ≠ 0)] at hRank
   exact hRank

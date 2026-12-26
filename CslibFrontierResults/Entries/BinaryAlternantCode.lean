@@ -11,7 +11,7 @@ import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Data.Code.BinaryAlternantCode
 
 /-!
-# Binary narrow-sense alternant codes
+# Binary narrow-sense and normalized alternant codes
 -/
 
 register_result "binary-narrow-sense-alternant-dimension" where
@@ -76,4 +76,5 @@ register_result "binary-normalized-alternant-dimension" where
     even D. Zero is a valid locator in the normalized kernel and models the singly-extended \
     case. At the zero locator the positive-exponent rows vanish, even though Roth excludes \
     zero from narrow-sense GRS locators. The Lean bound also applies to odd D and repeated \
-    locators. The existing alternant distance bound applies with distinct locators."
+    locators, and to D = 0 and D = 1 where there are no checks. The existing alternant \
+    distance bound applies with distinct locators."
