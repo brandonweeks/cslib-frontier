@@ -57,8 +57,8 @@ certain order of the vertices. The result does not depend on this order.
 
 ## Relation to the source
 
-These are the time and space bounds in Theorems 3 and 5 of [PlankenDeWeerdtYorkeSmith2010]. For the
-time, one bound implies the others.
+These are the time and space bounds in Theorem 3 of [PlankenDeWeerdtYorkeSmith2010], and the time
+bounds in Theorem 5. One time bound implies the others.
 
 * **Theorem 3** says that the basic algorithm, which visits all vertices, takes time and space
   linear in the number of edges. Here the improved algorithm has these bounds. It gives the same

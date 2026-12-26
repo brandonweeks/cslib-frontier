@@ -584,14 +584,18 @@ register_result "word-ram-incremental-partial-path-consistency" where
   corollaries := [exists_tighten_program_min, exists_tighten_program_linear]
   review := .agentReviewed
   reviewNote := "Source check by a non-author agent of the authoring fleet, not a human review: \
-    Claude (Opus 5.6), 2026-12-25, at commit d65dcaf6198ef94d7dd2573979c0fe50c41a17cb, \
-    recorded on #22320 \
-    (https://github.com/cslib-community/cslib-frontier/pull/22320#issuecomment-8058389357). \
-    It compared the statements and definitions with the published paper and ran the Lean program \
-    on random networks, but did not run a full build. Later changes to proofs and to the \
-    definition of the arc swap were checked at commit \
-    1c9adee16cf460c91110500721bd27c85193bfdd \
-    (https://github.com/cslib-community/cslib-frontier/pull/22320#issuecomment-8059183869)."
+    Claude (Opus 5.6), 2026-12-25, at commit d65dcaf6198ef94d7dd2573979c0fe50c41a17cb, recorded \
+    on #22320 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22320#issuecomment-8058389357). It \
+    compared the statements and definitions with the published paper and ran the Lean program on \
+    random networks, but did not run a full build. Later changes to proofs and to the definition \
+    of the arc swap were checked at commit 1c9adee16cf460c91110500721bd27c85193bfdd \
+    (https://github.com/cslib-community/cslib-frontier/pull/22320#issuecomment-8059183869). A \
+    check by a non-author agent of the authoring fleet, Claude (Opus 5.6), 2026-12-26, at commit \
+    bddebb2fab3f667af3c6f4f907975f2be6f84412, recorded on #22967 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22967#issuecomment-8100572066), \
+    compared the space bound with Theorem 3 and its proof. It did not build the code or check the \
+    proofs."
   scope := "A fixed word-RAM program for one update of a network with integer or infinite entries \
     on n numbered vertices and m edges, at every word width that fits a bound linear in n, m and \
     n times the largest absolute value of an entry or the new bound. It returns the entries of \
