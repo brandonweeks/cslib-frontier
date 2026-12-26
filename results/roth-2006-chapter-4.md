@@ -84,12 +84,12 @@ Not reusable identify worked instances and direct consequences omitted as standa
 | 4.9 · 121 | Minimum-weight count for a perfect code containing zero. | Open | Double-count words at weight t+1 covered by minimum-weight codewords. |
 | 4.10 · 121 | Constant-weight codes attaining distance equal to weight. | Open | Check the corrected statement before building a constant-weight construction. |
 | 4.11 · 122 | Partition the complement of the parity code by radius-one neighborhoods of a Reed–Muller dual. | Open | Reuse the check-matrix distance bound and count the affine columns and radius-one fibers. |
-| 4.12 · 122 | Sphere-packing restrictions and Singleton-type bounds for bursts. | Partial | Use the corrected positive-dimension statement and distinguish detection from correction. The Chapter 8 burst-detection result does not establish the packing bounds. |
+| 4.12 · 122 | Sphere-packing restrictions and Singleton-type bounds for bursts. | Open | Use the corrected positive-dimension statement and distinguish detection from correction. The Chapter 8 burst-detection result does not establish the packing bounds. |
 | 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Open | A common covering-radius API would connect the eight parts and Chapter 5 Problem 5.5. |
 | 4.14 · 123 | Finite ternary covering example for a betting form. | Calculation | Use the covering-radius and sphere-covering results from Problem 4.13. |
-| 4.15 · 123 | Bad-code fraction for systematic parity-check matrices. | Partial | Theorem 4.5 counts the full linear-code ensemble. The prescribed systematic ensemble needs its own counting argument. |
-| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Partial | Reuse the generating-function proof and compare coefficients after a change of variables. |
-| 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Partial | Classify the exact endpoints against `pless_binomial_moment` and the weight-count transform. The alternate form should be derived from the same API. |
+| 4.15 · 123 | Bad-code fraction for systematic parity-check matrices. | Open | Theorem 4.5 counts the full linear-code ensemble. The prescribed systematic ensemble needs its own counting argument. |
+| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Open | Reuse the generating-function proof and compare coefficients after a change of variables. |
+| 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Open | Classify the exact endpoints against `pless_binomial_moment` and the weight-count transform. The alternate form should be derived from the same API. |
 | 4.18 · 125 | Uniqueness and inversion of the MDS weight equations. | Partial | The library has `weightCount_of_isMDSCode`. Abstract uniqueness of the triangular equations is a separate clause. |
 | 4.19 · 125 | When maximum likelihood agrees with nearest or farthest Hamming distance. | Not reusable | A direct comparison of the two single-coordinate masses, including the uniform-output threshold. |
 | 4.20 · 125 | Error and undetected error for a decoder with an erasure option. | Open | Reuse weight counts, but give the erasure decision and misdetection event their own definitions. |
