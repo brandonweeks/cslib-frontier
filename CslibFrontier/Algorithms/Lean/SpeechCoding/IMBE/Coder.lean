@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Tables
 public import CslibFrontier.Foundations.Analysis.Fourier.DiscreteCosine
+public import Mathlib.Data.Rat.Init
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -28,6 +29,9 @@ is not included.
 ## Main definitions
 
 * `Cslib.IMBE.quantize`, `Cslib.IMBE.dequantize`: the uniform quantizer.
+* `Cslib.IMBE.gainLevels`: the levels of the first gain, Annex E.
+* `Cslib.IMBE.gainStep`, `Cslib.IMBE.higherStep`: the step sizes of the other coefficients, Annex F
+  and Tables 3 and 4.
 * `Cslib.IMBE.quantizeGain`: the quantizer of the first gain.
 * `Cslib.IMBE.blockCoeff`, `Cslib.IMBE.gain`, `Cslib.IMBE.reconstruct`: the transforms and their
   inverse.
@@ -47,8 +51,8 @@ is not included.
 ## References
 
 * [TIA, *Project 25 Vocoder Description*, ANSI/TIA-102.BABA][TIA102BABA], Sections 6.3 and 6.4
-  (pp. 26-34) and Annex E (p. 70). Equation (72) has the same error as (64), explained at
-  `higherIndex`.
+  (pp. 26-34), Annexes E and F (pp. 70-74) and the example in Section 10 (pp. 51-53). Equation (72)
+  has the same error as (64), explained at `higherIndex`.
 -/
 
 public section
@@ -124,6 +128,55 @@ theorem quantize_dequantize {B b : ℕ} {Δ : ℝ} (hΔ : B ≠ 0 → Δ ≠ 0) 
   zify
   rw [quantize, hf, Int.toNat_eq_max]
   omega
+
+/-! ### The levels and step sizes -/
+
+/-- The 64 levels of the quantizer of the first element of the transformed gain vector, Annex E. -/
+@[expose] def gainLevels : List ℚ :=
+  [-2.842205, -2.694235, -2.558260, -2.382850, -2.221042, -2.095574, -1.980845, -1.836058,
+  -1.645556, -1.417658, -1.261301, -1.125631, -0.958207, -0.781591, -0.555837, -0.346976,
+  -0.147249, 0.027755, 0.211495, 0.388380, 0.552873, 0.737223, 0.932197, 1.139032, 1.320955,
+  1.483433, 1.648297, 1.801447, 1.942731, 2.118613, 2.321486, 2.504443, 2.653909, 2.780654,
+  2.925355, 3.076390, 3.220825, 3.402869, 3.585096, 3.784606, 3.955521, 4.155636, 4.314009,
+  4.444150, 4.577542, 4.735552, 4.909493, 5.085264, 5.254767, 5.411894, 5.568094, 5.738523,
+  5.919215, 6.087701, 6.280685, 6.464201, 6.647736, 6.834672, 7.022583, 7.211777, 7.471016,
+  7.738948, 8.124863, 8.695827]
+
+/-- The step size of a quantizer with 1 to 10 bits, as a multiple of the standard deviation of the
+coefficient, Table 3. It is zero for other numbers of bits. -/
+@[expose] def stepFactor (B : ℕ) : ℚ :=
+  [0, 1.2, 0.85, 0.65, 0.40, 0.28, 0.15, 0.08, 0.04, 0.02, 0.01].getD B 0
+
+/-- The factors of the step sizes for the elements 2 to 6 of the transformed gain vector. They are
+not in the standard, which has Table 3 for the higher order coefficients only and prints the step
+sizes of the gains in Annex F. They were inferred from the annex. Their products with `stepFactor`
+were compared with all 240 printed step sizes outside Lean. The five of Table 6 are checked below.
+-/
+@[expose] def gainSpread : List ℚ := [0.310, 0.201, 0.168, 0.145, 0.132]
+
+/-- The standard deviations of the coefficients 2 to 10 of a block, Table 4. -/
+@[expose] def higherSpread : List ℚ :=
+  [0.307, 0.241, 0.207, 0.190, 0.179, 0.173, 0.165, 0.170, 0.170]
+
+/-- The step size of the element `m` of the transformed gain vector, Annex F. It is zero if the
+element has no bits here. -/
+@[expose] def gainStep (L : ℕ) (m : Fin 6) : ℚ :=
+  stepFactor (gainBit L m) * gainSpread.getD (m - 1) 0
+
+/-- The step size of the coefficient `k` of the block `i`, with `k` from zero, from Tables 3 and 4.
+It is zero if the coefficient has no bits here. -/
+@[expose] def higherStep (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℚ :=
+  stepFactor (higherBit L i k) * higherSpread.getD (k - 1) 0
+
+/-- The step sizes in Table 6, the example with 16 amplitudes. -/
+private example : (List.finRange 6).map (gainStep 16) =
+    [0, 0.04650, 0.03015, 0.02520, 0.04060, 0.03696] := by decide +kernel
+
+/-- The step sizes in Table 7, the example with 16 amplitudes. -/
+private example : (List.finRange 6).flatMap (fun i =>
+    ((List.finRange (blockLength 16 i)).filter fun k => k.val ≠ 0).map (higherStep 16 i)) =
+      [0.04605, 0.04605, 0.08596, 0.09640, 0.12280, 0.15665, 0.19955, 0.15665, 0.19955,
+        0.20485] := by decide +kernel
 
 /-! ### The transform of the residuals -/
 

@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Rat.Init
 
 import Mathlib.Algebra.Order.Floor.BigOperators
 import Mathlib.Tactic.FinCases
@@ -21,17 +20,14 @@ import Mathlib.Tactic.NormNum
 
 The Project 25 full-rate vocoder codes a frame of speech in 88 bits. The number `L` of spectral
 amplitudes changes from frame to frame, between 9 and 56, and with it the number of bits for each
-quantized coefficient. This module has the tables of the standard for the spectral amplitudes.
+quantized coefficient. This module has the tables of the standard for these numbers of bits.
 
 ## Main definitions
 
 * `Cslib.IMBE.bandCount`: the number of voicing decisions, equations (34) and (48).
 * `Cslib.IMBE.blockLength`: the lengths of the six blocks of amplitudes, Annex J.
 * `Cslib.IMBE.gainBits`, `Cslib.IMBE.higherBits`: the bits for each coefficient, Annexes F and G.
-* `Cslib.IMBE.gainBit`, `Cslib.IMBE.higherBit`, `Cslib.IMBE.gainStep`, `Cslib.IMBE.higherStep`: the
-  bits and the step size of one coefficient.
-* `Cslib.IMBE.gainLevels`, `Cslib.IMBE.stepFactor`, `Cslib.IMBE.gainSpread`,
-  `Cslib.IMBE.higherSpread`: the levels and step sizes, Annexes E and F and Tables 3 and 4.
+* `Cslib.IMBE.gainBit`, `Cslib.IMBE.higherBit`: the bits of one coefficient.
 
 ## Main results
 
@@ -43,7 +39,7 @@ quantized coefficient. This module has the tables of the standard for the spectr
 ## References
 
 * [TIA, *Project 25 Vocoder Description*, ANSI/TIA-102.BABA][TIA102BABA], Section 5.2 (p. 18),
-  Sections 6.1 and 6.3 (pp. 23-32), Annexes E, F and G (pp. 70-93), Annex J (p. 97) and the example
+  Sections 6.1 and 6.3 (pp. 23-32), Annexes F and G (pp. 71-93), Annex J (p. 97) and the example
   in Section 10 (pp. 51-53). Equation (64) does not agree with the order of the coefficients in
   Section 6.3.2 and Annex G, as explained at `higherIndex`.
 -/
@@ -183,42 +179,11 @@ def gainBits (L : ℕ) : List ℕ := if 9 ≤ L then gainBitsTable.getD (L - 9) 
 none unless `L` is between 9 and 56, the range of the standard. -/
 def higherBits (L : ℕ) : List ℕ := if 9 ≤ L then higherBitsTable.getD (L - 9) [] else []
 
-/-- The 64 levels of the quantizer of the first element of the transformed gain vector, Annex E. -/
-def gainLevels : List ℚ :=
-  [-2.842205, -2.694235, -2.558260, -2.382850, -2.221042, -2.095574, -1.980845, -1.836058,
-  -1.645556, -1.417658, -1.261301, -1.125631, -0.958207, -0.781591, -0.555837, -0.346976,
-  -0.147249, 0.027755, 0.211495, 0.388380, 0.552873, 0.737223, 0.932197, 1.139032, 1.320955,
-  1.483433, 1.648297, 1.801447, 1.942731, 2.118613, 2.321486, 2.504443, 2.653909, 2.780654,
-  2.925355, 3.076390, 3.220825, 3.402869, 3.585096, 3.784606, 3.955521, 4.155636, 4.314009,
-  4.444150, 4.577542, 4.735552, 4.909493, 5.085264, 5.254767, 5.411894, 5.568094, 5.738523,
-  5.919215, 6.087701, 6.280685, 6.464201, 6.647736, 6.834672, 7.022583, 7.211777, 7.471016,
-  7.738948, 8.124863, 8.695827]
-
-/-- The step size of a quantizer with 1 to 10 bits, as a multiple of the standard deviation of the
-coefficient, Table 3. It is zero for other numbers of bits. -/
-def stepFactor (B : ℕ) : ℚ :=
-  [0, 1.2, 0.85, 0.65, 0.40, 0.28, 0.15, 0.08, 0.04, 0.02, 0.01].getD B 0
-
-/-- The factors of the step sizes for the elements 2 to 6 of the transformed gain vector. They are
-not in the standard, which has Table 3 for the higher order coefficients only and prints the step
-sizes of the gains in Annex F. They were inferred from the annex. Their products with `stepFactor`
-were compared with all 240 printed step sizes outside Lean. The five of Table 6 are checked below.
--/
-def gainSpread : List ℚ := [0.310, 0.201, 0.168, 0.145, 0.132]
-
-/-- The standard deviations of the coefficients 2 to 10 of a block, Table 4. -/
-def higherSpread : List ℚ := [0.307, 0.241, 0.207, 0.190, 0.179, 0.173, 0.165, 0.170, 0.170]
-
-/-! ### The bits and steps of a coefficient -/
+/-! ### The bits of a coefficient -/
 
 /-- The bits of the element `m` of the transformed gain vector, Annex F. It is zero for `m = 0`: the
-first element has its own quantizer, with the levels `gainLevels`. -/
+first element has a quantizer of its own, with 6 bits. -/
 def gainBit (L : ℕ) (m : Fin 6) : ℕ := if m = 0 then 0 else (gainBits L).getD (m - 1) 0
-
-/-- The step size of the element `m` of the transformed gain vector, Annex F. It is zero if the
-element has no bits here. -/
-def gainStep (L : ℕ) (m : Fin 6) : ℚ :=
-  stepFactor (gainBit L m) * gainSpread.getD (m - 1) 0
 
 /-- The place of a higher order coefficient in the order of transmission. Equation (64) is
 `m = 6 + k + ∑ n < i, J n`, which counts the first coefficient of each block. The order in Section
@@ -240,22 +205,13 @@ private example : ∀ L ∈ List.range' 9 48, (List.finRange 6).flatMap (fun i =
 def higherBit (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℕ :=
   if (k : ℕ) = 0 then 0 else (higherBits L).getD (higherIndex L i k) 0
 
-/-- The step size of the coefficient `k` of the block `i`, with `k` from zero, from Tables 3 and 4.
-It is zero if the coefficient has no bits here. -/
-def higherStep (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℚ :=
-  stepFactor (higherBit L i k) * higherSpread.getD (k - 1) 0
+/-- The bits in Table 6, the example with 16 amplitudes. -/
+private example : (List.finRange 6).map (gainBit 16) = [0, 6, 6, 6, 5, 5] := by decide +kernel
 
-/-- Table 6: the example with 16 amplitudes. -/
-private example : (List.range 5).map (fun m => (gainBit 16 (Fin.ofNat 6 (m + 1)),
-    gainStep 16 (Fin.ofNat 6 (m + 1)))) =
-      [(6, 0.04650), (6, 0.03015), (6, 0.02520), (5, 0.04060), (5, 0.03696)] := by decide +kernel
-
-/-- Table 7: the example with 16 amplitudes. -/
+/-- The bits in Table 7, the example with 16 amplitudes. -/
 private example : (List.finRange 6).flatMap (fun i =>
-    ((List.finRange (blockLength 16 i)).filter fun k => k.val ≠ 0).map fun k =>
-      (higherBit 16 i k, higherStep 16 i k)) =
-      [(6, 0.04605), (6, 0.04605), (5, 0.08596), (4, 0.09640), (4, 0.12280), (3, 0.15665),
-        (3, 0.19955), (3, 0.15665), (3, 0.19955), (2, 0.20485)] := by decide +kernel
+    ((List.finRange (blockLength 16 i)).filter fun k => k.val ≠ 0).map (higherBit 16 i)) =
+      [6, 6, 5, 4, 4, 3, 3, 3, 3, 2] := by decide +kernel
 
 /-- The places of the higher order coefficients in a block: all but the first. -/
 def higherIndices (L : ℕ) (i : Fin 6) : Finset (Fin (blockLength L i)) :=
