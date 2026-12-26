@@ -76,11 +76,11 @@ register_result "narrow-sense-alternant-dimension" where
   theorems := [Cslib.Code.sub_le_finrank_alternantCode_narrow]
   corollaries := [Cslib.Code.mem_alternantCode_narrow_iff]
   review := .agentReviewed
-  reviewNote := "Independent non-author agent source check (Codex, roth5_qary_source, \
-    separate context) against Roth 2006 (DOI 10.1017/CBO9780511808968.006), p. 148 \
-    (5.1 and Proposition 5.1), p. 150 (narrow-sense multipliers), pp. 157–158 \
-    (subfield restriction and basis expansion), and p. 174 (Problem 5.26). The reviewer \
-    visually verified the ceiling and that it multiplies the extension degree."
+  reviewNote := "Independent non-author Codex source check at e61b206455 against Roth 2006, \
+    pp. 148, 150, 157–158, and 174. The six-point record gives the edition, verifies the \
+    ceiling and the extension factor, and records accepted extensions and unchecked items. \
+    No human review was performed. \
+    https://github.com/cslib-community/cslib-frontier/pull/22957#issuecomment-8100079363"
   scope := "For a finite base field of cardinality q and an extension of degree m, the \
     narrow-sense alternant code has dimension at least n − ceil((q − 1)(D − 1)/q)m. \
     Its checks at exponents divisible by q follow from the q-power Frobenius applied to \
