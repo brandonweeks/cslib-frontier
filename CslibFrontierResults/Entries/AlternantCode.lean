@@ -8,7 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
-import CslibFrontier.Foundations.Data.Code.AlternantCode
+import CslibFrontier.Foundations.Data.Code.NarrowSenseAlternantCode
 
 /-!
 # Alternant codes and conventional Reed–Solomon codes
@@ -66,3 +66,25 @@ register_result "conventional-reed-solomon-mds" where
     locators α^(j−1), multipliers α^(b(j−1)) and canonical parity-check matrix H_RS. \
     Roth works over GF(q) with n | q − 1; here any field. b is a natural number; Roth's \
     integer b is covered by its representative modulo n."
+
+register_result "narrow-sense-alternant-dimension" where
+  title := "Frobenius redundancy gives the narrow-sense alternant dimension bound"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problem 5.26", locator := "Ch. 5, §5.5, p. 174" }
+  ]
+  theorems := [Cslib.Code.sub_le_finrank_alternantCode_narrow]
+  corollaries := [Cslib.Code.mem_alternantCode_narrow_iff]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent source check (Codex, roth5_qary_source, \
+    separate context) against Roth 2006 (DOI 10.1017/CBO9780511808968.006), p. 148 \
+    (5.1 and Proposition 5.1), p. 150 (narrow-sense multipliers), pp. 157–158 \
+    (subfield restriction and basis expansion), and p. 174 (Problem 5.26). The reviewer \
+    visually verified the ceiling and that it multiplies the extension degree."
+  scope := "For a finite base field of cardinality q and an extension of degree m, the \
+    narrow-sense alternant code has dimension at least n − ceil((q − 1)(D − 1)/q)m. \
+    Its checks at exponents divisible by q follow from the q-power Frobenius applied to \
+    smaller exponents. The statements concern the parity-check kernel and allow repeated \
+    or zero locators and every natural D, with no rows when D ≤ 1. The membership result \
+    holds for an arbitrary extension. The existing distance bound applies in the \
+    source regime of distinct nonzero locators."
