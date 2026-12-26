@@ -37,7 +37,7 @@ register_result "imbe-voiced-synthesis" where
     values of Annex I with the formula of the window, and tested the theorems numerically with \
     its own implementation. Accepted deviations: real numbers, a formula for the window, no \
     limits on the parameters, and harmonics that a frame lacks are only unvoiced. Evidence: \
-    EVIDENCE"
+    https://github.com/cslib-community/cslib-frontier/pull/22815#issuecomment-8089372185"
   scope := "The definitions are those of the standard, which does not state the results. The \
     theorem says that the formula of the voiced signal of one frame, continued to its end, \
     gives the first sample of the next frame, for any parameters of the three frames involved: \
