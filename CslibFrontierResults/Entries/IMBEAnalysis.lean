@@ -48,7 +48,9 @@ register_result "imbe-harmonic-fit" where
     amplitudes have the least error, for a nonnegative window that is supported on the 221 \
     samples of the standard and not zero, and for bands at least one bin wide. The window of \
     Annex C and the fundamental frequencies of the standard satisfy this, which was checked \
-    outside Lean. The second says that the voicing measure is between 0 and 1. The spectrum is \
+    outside Lean. The second says that the voicing measure is between 0 and 1. Correction: the \
+    denominator of equation (36) is printed with the spectrum at the frequency ω, in a sum over \
+    the bins m. It is read as the spectrum at m, as in (35). The spectrum is \
     an arbitrary sequence, so the transform (29) of the speech is not used. The estimation of \
     the pitch, the threshold for the voicing measure and the estimation of the spectral \
     amplitudes that are coded are not included."

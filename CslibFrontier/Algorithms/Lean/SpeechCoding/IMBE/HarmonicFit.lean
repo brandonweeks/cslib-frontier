@@ -255,8 +255,9 @@ theorem eq_amplitude_of_window_nonneg (h0 : ∀ n, 0 ≤ w n) (hw : w ≠ 0)
   eq_amplitude_of_fitError_le ha hl (sum_norm_shape_sq_pos h0 hw hs hω l)
 
 /-- The voicing measure of the harmonics from `p` to `q - 1`: equation (35) for `p = 3 k - 2` and
-`q = 3 k + 1`, and equation (36) for `p = 3 K - 2` and `q = L + 1`. It is zero if the
-spectrum is zero in these bands. -/
+`q = 3 k + 1`, and equation (36) for `p = 3 K - 2` and `q = L + 1`. The denominator of (36) is
+printed with the spectrum at `ω`, in a sum over the bins `m`. It is read here as the spectrum at
+`m`, as in (35). The measure is zero if the spectrum is zero in these bands. -/
 @[expose] noncomputable def voicing (w : ℤ → ℝ) (ω : ℝ) (S : ℤ → ℂ) (p q : ℕ) : ℝ :=
   fitError w ω S p q (amplitude w ω S) / ∑ m ∈ bins ω p q, ‖S m‖ ^ 2
 
