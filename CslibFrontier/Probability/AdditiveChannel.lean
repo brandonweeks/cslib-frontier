@@ -98,6 +98,16 @@ theorem infoCapacity_le_log_card_output {Y : Type*} [Fintype Y] (W : α → PMF 
       · simp
       · exact Real.logb_nonneg one_lt_two (by simp))
 
+/-- An input alphabet of size `m` conveys at most `log₂ m` bits per use. -/
+theorem infoCapacity_le_log_card_input [Fintype α] (W : α → PMF β) :
+    infoCapacity W ≤ Real.logb 2 (Fintype.card α) :=
+  Real.sSup_le (by
+    rintro _ ⟨p, rfl⟩
+    exact (mutualInfo_le_entropy_map_fst _).trans (entropy_le_log_card _)) (by
+      rcases Fintype.card α with _ | n
+      · simp
+      · exact Real.logb_nonneg one_lt_two (by simp))
+
 /-- An upper bound attained by one prior is the information capacity. -/
 theorem infoCapacity_eq_of_isGreatest {W : α → PMF β} (μ : PMF α) {c : ℝ}
     (upper : ∀ p, mutualInfo (channelJoint p W) ≤ c)

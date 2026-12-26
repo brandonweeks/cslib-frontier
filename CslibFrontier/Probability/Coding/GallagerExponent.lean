@@ -10,9 +10,11 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.AdditiveChannel
 import CslibFrontier.Probability.PMF.Marginal
+import CslibFrontier.Probability.PMF.Simplex
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 
 /-!
 # Gallager's single-letter exponent
@@ -166,6 +168,81 @@ theorem exists_pos_gallagerExponent_sub_of_lt_capacity [Nonempty X] (W : X → P
   obtain ⟨ρ, hρ, hρ₁, hpos⟩ :=
     (eventually_mem_nhdsWithin.and (hnear.and hslope)).exists
   exact ⟨P, ρ, hρ, hρ₁, pos_of_mul_pos_right hpos (inv_nonneg.mpr hρ.le)⟩
+
+/-- The sum inside Gallager's logarithm is positive on the parameter interval. -/
+theorem gallagerSum_pos (W : X → PMF Y) (P : PMF X) {ρ : ℝ} :
+    0 < ∑ y, (∑ x, (P x).toReal * (W x y).toReal ^ (1 / (1 + ρ))) ^ (1 + ρ) := by
+  obtain ⟨x, hx⟩ := P.support_nonempty
+  obtain ⟨y, hy⟩ := (W x).support_nonempty
+  have hx' := ENNReal.toReal_pos ((PMF.mem_support_iff _ _).mp hx) (P.apply_ne_top x)
+  have hy' := ENNReal.toReal_pos ((PMF.mem_support_iff _ _).mp hy) ((W x).apply_ne_top y)
+  apply (sum_pos_iff_of_nonneg fun i _ => by positivity).2
+  refine ⟨y, mem_univ _, Real.rpow_pos_of_pos ?_ _⟩
+  exact (sum_pos_iff_of_nonneg fun i _ => by positivity).2
+    ⟨x, mem_univ _, mul_pos hx' (Real.rpow_pos_of_pos hy' _)⟩
+
+/-- Gallager's random coding exponent optimized over input laws and the Gallager parameter,
+with the rate and the resulting exponent expressed in nats per channel use. -/
+@[expose] noncomputable def gallagerRateExponent (W : X → PMF Y) (R : ℝ) : ℝ :=
+  sSup {e : ℝ | ∃ (P : PMF X) (ρ : ℝ), ρ ∈ Set.Icc 0 1 ∧
+    e = gallagerExponent W P ρ - ρ * R}
+
+private theorem continuous_gallagerExponent_simplex (W : X → PMF Y) :
+    Continuous (fun z : Convexity.StdSimplex ℝ X × Set.Icc (0 : ℝ) 1 =>
+      gallagerExponent W (ofStdSimplex z.1) z.2) := by
+  let S := Convexity.StdSimplex ℝ X × Set.Icc (0 : ℝ) 1
+  have hρ : Continuous (fun z : S => (z.2 : ℝ)) := continuous_subtypeVal.comp continuous_snd
+  have hbase : Continuous (fun z : S => 1 + (z.2 : ℝ)) := continuous_const.add hρ
+  have hbasepos (z : S) : 0 < 1 + (z.2 : ℝ) := by linarith [z.2.property.1]
+  have hpow : Continuous (fun z : S => 1 / (1 + (z.2 : ℝ))) :=
+    continuous_const.div hbase (fun z => (hbasepos z).ne')
+  have hinner (y : Y) : Continuous (fun z : S =>
+      ∑ x, z.1.weights x * (W x y).toReal ^ (1 / (1 + (z.2 : ℝ)))) := by
+    apply continuous_finsetSum
+    intro x _
+    exact ((Convexity.StdSimplex.continuous_weights_apply ℝ x).comp continuous_fst).mul
+      (continuous_const.rpow hpow (fun z => Or.inr (one_div_pos.2 (hbasepos z))))
+  have hsum : Continuous (fun z : S =>
+      ∑ y, (∑ x, z.1.weights x * (W x y).toReal ^ (1 / (1 + (z.2 : ℝ)))) ^ (1 + (z.2 : ℝ))) :=
+    continuous_finsetSum _ fun y _ => (hinner y).rpow hbase fun z => Or.inr (hbasepos z)
+  unfold gallagerExponent
+  simp only [toReal_ofStdSimplex]
+  refine (hsum.log fun z => ?_).neg
+  simpa only [toReal_ofStdSimplex] using (gallagerSum_pos W (ofStdSimplex z.1) (ρ := z.2)).ne'
+
+/-- A finite channel with a nonempty input alphabet attains the optimized Gallager exponent. -/
+theorem exists_gallagerRateExponent_eq [Nonempty X] (W : X → PMF Y) (R : ℝ) :
+    ∃ (P : PMF X) (ρ : ℝ), ρ ∈ Set.Icc 0 1 ∧
+      gallagerRateExponent W R = gallagerExponent W P ρ - ρ * R ∧
+      ∀ (Q : PMF X) (τ : ℝ), τ ∈ Set.Icc 0 1 →
+        gallagerExponent W Q τ - τ * R ≤ gallagerRateExponent W R := by
+  let S := Convexity.StdSimplex ℝ X × Set.Icc (0 : ℝ) 1
+  let : Nonempty S := ⟨toStdSimplex (PMF.pure (Classical.arbitrary X)), ⟨0, le_rfl, zero_le_one⟩⟩
+  let : CompactSpace (Set.Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have hρ : Continuous (fun z : S => (z.2 : ℝ)) := continuous_subtypeVal.comp continuous_snd
+  have hcont : Continuous (fun z : S =>
+      gallagerExponent W (ofStdSimplex z.1) z.2 - z.2 * R) :=
+    (continuous_gallagerExponent_simplex W).sub (hρ.mul continuous_const)
+  obtain ⟨z, _, hz⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hcont.continuousOn
+  rw [isMaxOn_univ_iff] at hz
+  have hmax : IsGreatest
+      {e : ℝ | ∃ (P : PMF X) (ρ : ℝ), ρ ∈ Set.Icc 0 1 ∧
+        e = gallagerExponent W P ρ - ρ * R}
+      (gallagerExponent W (ofStdSimplex z.1) z.2 - z.2 * R) := by
+    refine ⟨⟨ofStdSimplex z.1, z.2, z.2.property, rfl⟩, ?_⟩
+    rintro e ⟨P, ρ, hρ, rfl⟩
+    simpa only [ofStdSimplex_toStdSimplex] using hz (toStdSimplex P, ⟨ρ, hρ⟩)
+  refine ⟨ofStdSimplex z.1, z.2, z.2.property, hmax.csSup_eq, ?_⟩
+  intro Q τ hτ
+  rw [gallagerRateExponent, hmax.csSup_eq]
+  exact hmax.2 ⟨Q, τ, hτ, rfl⟩
+
+/-- The optimized Gallager exponent is positive below finite-channel capacity. -/
+theorem gallagerRateExponent_pos_of_lt_capacity [Nonempty X] (W : X → PMF Y) {R : ℝ}
+    (hR : R < Real.log 2 * infoCapacity W) : 0 < gallagerRateExponent W R := by
+  obtain ⟨P, ρ, hρ, hρ₁, hpos⟩ := exists_pos_gallagerExponent_sub_of_lt_capacity W hR
+  obtain ⟨_, _, _, _, hmax⟩ := exists_gallagerRateExponent_eq W R
+  exact hpos.trans_le (hmax P ρ ⟨hρ.le, hρ₁⟩)
 
 -- The noiseless binary channel with a uniform input has one bit of mutual information.
 private example :
