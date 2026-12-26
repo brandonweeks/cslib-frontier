@@ -74,20 +74,20 @@ private theorem states (s : Fin 2 → ZMod 2) (hs : s ≠ 0) :
 private theorem next₀₁ : ![0, 1] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![1, 1] ∧
     ![0, 1] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![1, 0] := by decide
 
-private theorem norm₀₁ : hammingNorm (![0, 1] ᵥ* sevenFive.Q + ![0] ᵥ* sevenFive.D) = 1 ∧
-    hammingNorm (![0, 1] ᵥ* sevenFive.Q + ![1] ᵥ* sevenFive.D) = 1 := by decide
+private theorem norm₀₁ : hammingNorm (sevenFive.label ![0, 1] ![0]) = 1 ∧
+    hammingNorm (sevenFive.label ![0, 1] ![1]) = 1 := by decide
 
 private theorem next₁₀ : ![1, 0] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![0, 1] ∧
     ![1, 0] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![0, 0] := by decide
 
-private theorem norm₁₀ : hammingNorm (![1, 0] ᵥ* sevenFive.Q + ![0] ᵥ* sevenFive.D) = 0 ∧
-    hammingNorm (![1, 0] ᵥ* sevenFive.Q + ![1] ᵥ* sevenFive.D) = 2 := by decide
+private theorem norm₁₀ : hammingNorm (sevenFive.label ![1, 0] ![0]) = 0 ∧
+    hammingNorm (sevenFive.label ![1, 0] ![1]) = 2 := by decide
 
 private theorem next₁₁ : ![1, 1] ᵥ* sevenFive.P + ![0] ᵥ* sevenFive.B = ![1, 0] ∧
     ![1, 1] ᵥ* sevenFive.P + ![1] ᵥ* sevenFive.B = ![1, 1] := by decide
 
-private theorem norm₁₁ : hammingNorm (![1, 1] ᵥ* sevenFive.Q + ![0] ᵥ* sevenFive.D) = 1 ∧
-    hammingNorm (![1, 1] ᵥ* sevenFive.Q + ![1] ᵥ* sevenFive.D) = 1 := by decide
+private theorem norm₁₁ : hammingNorm (sevenFive.label ![1, 1] ![0]) = 1 ∧
+    hammingNorm (sevenFive.label ![1, 1] ![1]) = 1 := by decide
 
 /-- The enumerator sum of the (7, 5) code is at most `3 g ^ 5 (1 - g) / (1 - 2 g) ^ 2`. -/
 private theorem tsum_cycleSum_sevenFive_le {g : ℝ} (h₀ : 0 ≤ g) (h₁ : g < 1 / 2) :
@@ -98,7 +98,7 @@ private theorem tsum_cycleSum_sevenFive_le {g : ℝ} (h₀ : 0 ≤ g) (h₁ : g 
   have hv := v_nonneg h₀ h₁
   have hl := l_nonneg h₀ h₁
   have w (s a) : sevenFive.edgeWeight (ENNReal.ofReal g) s a =
-      ENNReal.ofReal (g ^ hammingNorm (s ᵥ* sevenFive.Q + a ᵥ* sevenFive.D)) := by
+      ENNReal.ofReal (g ^ hammingNorm (sevenFive.label s a)) := by
     rw [edgeWeight, ENNReal.ofReal_pow h₀]
   have pair (i j : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
       ENNReal.ofReal (g ^ i) * .ofReal x + ENNReal.ofReal (g ^ j) * .ofReal y =
@@ -143,7 +143,7 @@ private theorem tsum_cycleSum_sevenFive_le {g : ℝ} (h₀ : 0 ≤ g) (h₁ : g 
       ring
   · have ht : (univ.filter fun a : Fin 1 → ZMod 2 => a ≠ 0) = {![1]} := by decide
     rw [ht, sum_singleton, w, show ![1] ᵥ* sevenFive.B = ![0, 1] by decide,
-      show hammingNorm ((0 : Fin 2 → ZMod 2) ᵥ* sevenFive.Q + ![1] ᵥ* sevenFive.D) = 2 by decide,
+      show hammingNorm (sevenFive.label 0 ![1]) = 2 by decide,
       ← ENNReal.ofReal_add (hv _) (hl _), ← ENNReal.ofReal_mul (by positivity), vA, lA]
     refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
     field_simp

@@ -138,7 +138,7 @@ private theorem zero_of_delay [Finite F] (h : G.encoder.Lossless) {u : ℕ → F
     have hw (i : ℕ) : G.output 0 v i = 0 := by
       rw [output, hs]
       by_cases hi : i < d
-      · simp [v, hi, show i - d = 0 by omega, state]
+      · simp [v, hi, show i - d = 0 by omega, state, label]
       rw [show v i = u (i - d) from ite_eq_right hi]
       exact hz _
     have e := G.encoder_lossless_iff.mp h 0 v u b (by rw [hs, show b - d = a by omega, he])
@@ -214,8 +214,7 @@ private example [Finite F] :
     simp [delay, rationalResponse, Matrix.map_one _ (map_zero RatFunc.C) (map_one RatFunc.C),
       rank_smul_of_mem_nonZeroDivisors _ hx]
   · intro h
-    have e := h 0 (show 0 ᵥ* delay.Q + (0 : Fin 1 → F) ᵥ* delay.D =
-        0 ᵥ* delay.Q + (1 : Fin 1 → F) ᵥ* delay.D by simp [delay])
+    have e := h 0 (show delay.label 0 0 = delay.label 0 1 by simp [delay, label])
     exact zero_ne_one (congrFun e 0)
 
 -- A one-state machine which erases its input admits distinct parallel edges.

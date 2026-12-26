@@ -247,7 +247,7 @@ theorem lossless_and_noCatastrophicCycle_iff [Finite F]
 -- When each label equals its tag, the zero-labelled loop at zero has only zero tags.
 private example : (⟨0, 1, 0, 1⟩ : LinearStateMachine F 1 1 1).NoCatastrophicCycle := by
   intro s u l _ h t ht
-  simpa [output] using h t ht
+  simpa [output, label] using h t ht
 
 -- With label equal to tag minus state, the loop at state one carries a nonzero tag.
 private example : ¬ (⟨0, 1, -1, 1⟩ : LinearStateMachine F 1 1 1).NoCatastrophicCycle := by
@@ -255,7 +255,7 @@ private example : ¬ (⟨0, 1, -1, 1⟩ : LinearStateMachine F 1 1 1).NoCatastro
   have he := h 1 (fun _ => 1) 1 (by simp [state]) (by
     intro i hi
     rw [Nat.lt_one_iff.mp hi]
-    simp [output, state, Matrix.vecMul_neg]) 0 (by decide)
+    simp [output, label, state, Matrix.vecMul_neg]) 0 (by decide)
   exact one_ne_zero (congrFun he 0)
 
 end Cslib.Code.LinearStateMachine

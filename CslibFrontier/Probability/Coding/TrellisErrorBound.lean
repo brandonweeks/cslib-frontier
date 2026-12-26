@@ -22,7 +22,7 @@ of the transmission.
 
 If the decoded path is off at time `i`, its difference from the sent path contains a fundamental
 cycle around `i`: a path from the zero state to itself that starts with a nonzero tag and has no
-zero state in between.
+zero state strictly in between.
 A likeliest path is at least as likely with this detour as without it, so the detour alone already
 makes the sent path no less likely. The Bhattacharyya bound limits the probability of that for each
 detour, and a cycle of length `h` has at most `h` places around `i`.
@@ -103,7 +103,7 @@ private theorem state_burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t :
 private theorem output_burst {h : ℕ} (a : ℕ) (c : Fin h → Fin k → F) (t : ℕ) :
     G.output 0 (burst a c) (a + t) = G.output 0 (burst 0 c) t := by
   rw [output, output, state_burst]
-  congr 2
+  congr 1
   simp [burst]
 
 /-- A burst that returns to zero at its end stays there. -/
@@ -120,7 +120,7 @@ private theorem output_burst_eq_zero {h a t : ℕ} {c : Fin h → Fin k → F}
     · exact G.state_burst_of_le c h'
     · exact G.state_burst_of_end_le hz (by omega)
   rw [output, hs, burst_eq_zero c ht]
-  simp
+  simp [label]
 
 /-! ### Fundamental cycles -/
 
@@ -382,7 +382,7 @@ variable [DecidableEq F]
 
 /-- The weight of the edge with tag `a` out of state `s`. -/
 @[expose] noncomputable def edgeWeight (γ : ℝ≥0∞) (s : Fin m → F) (a : Fin k → F) : ℝ≥0∞ :=
-  γ ^ hammingNorm (s ᵥ* G.Q + a ᵥ* G.D)
+  γ ^ hammingNorm (G.label s a)
 
 open scoped Classical in
 /-- Paths of length `h` from `s` that reach zero for the first time at their end. -/

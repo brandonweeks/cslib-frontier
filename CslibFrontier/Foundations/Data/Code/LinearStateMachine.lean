@@ -99,14 +99,18 @@ theorem state_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
     simp only [state, ih, Pi.add_apply, add_vecMul]
     abel
 
+/-- The label of the edge with tag `a` out of state `s`, as in [Roth2006], (14.16). -/
+@[expose] def label (s : Fin m → F) (a : Fin k → F) : Fin n → F :=
+  s ᵥ* G.Q + a ᵥ* G.D
+
 /-- Sequence of labels along the path starting at `s₀`, as in [Roth2006], (14.18). -/
 @[expose] def output (s₀ : Fin m → F) (u : ℕ → Fin k → F) (t : ℕ) : Fin n → F :=
-  G.state s₀ u t ᵥ* G.Q + u t ᵥ* G.D
+  G.label (G.state s₀ u t) (u t)
 
 /-- The labels are additive in the initial state and the tags. -/
 theorem output_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
     G.output (s + s') (u + v) t = G.output s u t + G.output s' v t := by
-  simp only [output, state_add, Pi.add_apply, add_vecMul]
+  simp only [output, label, state_add, Pi.add_apply, add_vecMul]
   abel
 
 /-- Generating series of a vector sequence, with time zero as constant term. -/
@@ -199,7 +203,7 @@ theorem series_output (s₀ : Fin m → F) (u : ℕ → Fin k → F) :
     funext i
     apply PowerSeries.ext
     intro t
-    simp [coeff_vecMul_map_C, output]
+    simp [coeff_vecMul_map_C, output, label]
   rw [h, G.series_state, add_vecMul, add_vecMul, response, vecMul_add,
     ← vecMul_vecMul, ← vecMul_vecMul, add_right_comm]
 
@@ -265,7 +269,7 @@ private example (H : LinearStateMachine F k n 0) : H.response = H.D.map C := by
 private example (s : Fin 1 → F) (u : ℕ → Fin 1 → F) :
     let H : LinearStateMachine F 1 1 1 := ⟨0, 1, 1, 0⟩
     H.output s u 0 = s ∧ ∀ t, H.output s u (t + 1) = u t := by
-  simp [output, state]
+  simp [output, label, state]
 
 end LinearStateMachine
 
