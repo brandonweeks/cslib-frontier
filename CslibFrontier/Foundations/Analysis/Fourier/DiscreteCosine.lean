@@ -86,7 +86,8 @@ theorem sum_dctCos_mul_dctCos (k l : Fin n) :
     rw [zero (by omega) (by rw [abs_lt]; omega), zero (by omega) (by rw [abs_lt]; omega)]
     simp
 
-private theorem dctWeight_pos (k : Fin n) : 0 < dctWeight k := by
+/-- The weights are positive. -/
+theorem dctWeight_pos (k : Fin n) : 0 < dctWeight k := by
   unfold dctWeight; split <;> norm_num
 
 /-- The transform undoes its inverse. -/
