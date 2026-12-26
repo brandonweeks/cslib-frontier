@@ -24,6 +24,7 @@ before taking their product counts each conjugacy class exactly once.
 
 ## Main results
 
+* `rootGenerator_self_eq_prod` gives the linear factors for roots in the base field.
 * `rootGenerator_monic` needs integrality only at the prescribed points.
 * `rootGenerator_dvd_X_pow_sub_one` handles prescribed roots of unity.
 * `natDegree_rootGenerator_le` bounds the degree by the number of classes
