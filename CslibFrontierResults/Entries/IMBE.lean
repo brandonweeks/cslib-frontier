@@ -154,7 +154,7 @@ register_result "imbe-pitch-code" where
     the error correction are not included."
 
 register_result "imbe-bit-order" where
-  title := "The Project 25 IMBE decoder finds the quantizer values from the ordered bits of a frame"
+  title := "The Project 25 IMBE decoder finds the quantizer values from the ordered uncoded bits"
   topic := "signal processing"
   sources := [
     { paper := TIA102BABA,
@@ -170,17 +170,20 @@ register_result "imbe-bit-order" where
     Cslib.IMBE.perm_bitOrder,
     Cslib.IMBE.length_bitOrder
   ]
-  review := .agentReviewed
-  reviewNote := "Independent non-author agent fable-source-checker-163 (Claude Fable 5.2, \
-    authoring fleet, not human review), in a context separate from the code review, checked the \
-    statements and definitions on 2026-12-26 against TIA-102.BABA. It wrote the order again from \
-    the text of Section 7.1 and compared it with the Lean order for all 48 values of L, and \
-    compared the order for L = 16 with all labels of Figure 22. Accepted deviation: the decoder \
-    is given L. Evidence: \
+  review := .externalAgentReviewed
+  reviewNote := "Outside-fleet non-author agent codex-22941-imbe-bit-order-source, in a context \
+    separate from the code review, checked the definitions and the entry at commit 4d6bc04a8c \
+    against TIA-102.BABA. It assigned the positions again for all 48 values of L and compared all \
+    labels of Figure 22. Not human review. It asked for the name uncoded for the 88 bits, which \
+    was a change of wording only. The tables of the bit allocation were checked in selected rows. \
+    Accepted deviation: the decoder is given L. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22941#pullrequestreview-6516267518 \
+    The authoring side made the same comparisons at commit f1b90968f3: \
     https://github.com/cslib-community/cslib-frontier/pull/22941#issuecomment-8099122691"
   scope := "For a frame with 9 to 56 amplitudes, the decoder finds each quantizer value that fits \
-    in its number of bits from the 88 bits in the order of the standard. The decoder knows the \
-    number of amplitudes. The order contains each bit of the values exactly once. In the other \
-    direction, the encoder gives any 88 bits back from the decoded values; this is not in the \
-    standard. The encryption, the error correction, the bit modulation and the interleaving are \
-    not included."
+    in its number of bits from the 88 uncoded bits in the order of the standard. The transmitted \
+    frame has 144 bits, after the error correction. The decoder knows the number of amplitudes. \
+    The order contains each bit of the values exactly once. In the other direction, for a fixed \
+    number of amplitudes, the encoder gives any 88 uncoded bits back from the decoded values; \
+    this is not in the standard. The encryption, the error correction, the bit modulation and \
+    the interleaving are not included."

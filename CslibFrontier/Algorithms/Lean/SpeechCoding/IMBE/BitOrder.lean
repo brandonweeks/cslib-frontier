@@ -11,33 +11,36 @@ public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.Tables
 import Batteries.Data.Nat.Lemmas
 
 /-!
-# The order of the bits in a frame of the IMBE vocoder
+# The order of the uncoded bits in a frame of the IMBE vocoder
 
 The encoder of the Project 25 vocoder has `L + 3` quantizer values for a frame with `L` amplitudes.
-It puts their 88 bits in the order of their importance, so that the error correction protects the
-first bits best. This order depends on `L`, by the bit allocation. This file defines the order and
-proves that it contains each bit exactly once, for the frames of the standard, `9 ≤ L ≤ 56`. The
-decoder then finds the values. The standard says without a proof that a frame has 88 bits and
-that the decoder rearranges them into the values.
+They have 88 bits, the uncoded payload of the frame. The error correction adds 56 bits later, so
+that the transmitted frame has 144 bits. The encoder puts the 88 bits in the order of their
+importance, so that the error correction protects the first bits best. This order depends on `L`,
+by the bit allocation. This file defines the order and proves that it contains each bit of the
+values exactly once, for the frames of the standard, `9 ≤ L ≤ 56`. The decoder then finds the
+values. The standard says without a proof that the values have 88 bits and that the decoder
+rearranges them into the values.
 
-The decoder must know `L`. It finds this number from the first six bits of the frame, which are the
-most significant bits of the pitch code. That result is not in this file. The encryption, the
+The decoder must know `L`. It finds this number from the first six bits of the payload, which are
+the most significant bits of the pitch code. That result is not in this file. The encryption, the
 error correction, the bit modulation and the interleaving are not included.
 
 ## Main definitions
 
 * `Cslib.IMBE.valueBits`: the number of bits of a value.
-* `Cslib.IMBE.bitOrder`: the order of the bits.
+* `Cslib.IMBE.bitOrder`: the order of the uncoded bits.
 * `Cslib.IMBE.packBits`, `Cslib.IMBE.unpackBits`: the encoder and the decoder.
 
 ## Main results
 
-For `9 ≤ L ≤ 56`:
+For a fixed `L` with `9 ≤ L ≤ 56`:
 
 * `Cslib.IMBE.perm_bitOrder`: the order contains each bit of the values exactly once.
-* `Cslib.IMBE.length_bitOrder`: a frame has 88 bits.
+* `Cslib.IMBE.length_bitOrder`: the uncoded payload has 88 bits.
 * `Cslib.IMBE.unpackBits_packBits`: the decoder finds each value that fits in its number of bits.
-* `Cslib.IMBE.packBits_unpackBits`: the encoder gives any 88 bits back from the decoded values.
+* `Cslib.IMBE.packBits_unpackBits`: the encoder gives any payload of 88 bits back from the
+  decoded values.
 
 ## References
 
@@ -58,19 +61,18 @@ is meant for the frames of the standard, `9 ≤ L ≤ 56`. -/
 def valueBits (L i : ℕ) : ℕ :=
   (8 :: bandCount L :: 6 :: (gainBits L ++ higherBits L ++ [1])).getD i 0
 
-/-- The scan of Figure 22: the bits of `b 3, …, b (L + 1)`, row by row from bit 10 down to bit 0,
-and from left to right in a row. The pair `(i, j)` is bit `j` of `b i`. -/
-def amplitudeScan (L : ℕ) : List (ℕ × ℕ) :=
-  (List.range 11).reverse.flatMap fun j =>
-    ((List.range' 3 (L - 1)).filter fun i => j < valueBits L i).map (·, j)
+/-- The uncoded bits of a frame in the order of Section 7.1. The pair `(i, j)` is bit `j` of `b i`.
+The list is the vectors `u 0, …, u 7` one after the other, each from its most significant bit. The
+first 48 places are `u 0` to `u 3`.
 
-/-- The bits of a frame in the order of Section 7.1. The pair `(i, j)` is bit `j` of `b i`. The list
-is the vectors `u 0, …, u 7` one after the other, each from its most significant bit. The first 48
-places are `u 0` to `u 3`. -/
+The scan is that of Figure 22: the bits of `b 3, …, b (L + 1)`, row by row from bit 10 down to
+bit 0, and from left to right in a row. -/
 def bitOrder (L : ℕ) : List (ℕ × ℕ) :=
+  let scan := (List.range 11).reverse.flatMap fun j =>
+    ((List.range' 3 (L - 1)).filter fun i => j < valueBits L i).map (·, j)
   [(0, 7), (0, 6), (0, 5), (0, 4), (0, 3), (0, 2), (2, 5), (2, 4), (2, 3)] ++
-    (amplitudeScan L).take 39 ++ (List.range (bandCount L)).reverse.map (1, ·) ++
-    [(2, 2), (2, 1)] ++ (amplitudeScan L).drop 39 ++ [(2, 0), (0, 1), (0, 0), (L + 2, 0)]
+    scan.take 39 ++ (List.range (bandCount L)).reverse.map (1, ·) ++
+    [(2, 2), (2, 1)] ++ scan.drop 39 ++ [(2, 0), (0, 1), (0, 0), (L + 2, 0)]
 
 /-- The heights of the columns of Figure 22, `L = 16`, are the values at 3 to 17. -/
 private example : (List.range 19).map (valueBits 16) =
@@ -91,7 +93,7 @@ theorem perm_bitOrder {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) :
       (List.range (valueBits L i)).map (i, ·)) = true := by decide +kernel
   exact List.isPerm_iff.1 (this L (by simp; omega))
 
-/-- A frame of the standard, `9 ≤ L ≤ 56`, has 88 bits. -/
+/-- The uncoded payload of a frame of the standard, `9 ≤ L ≤ 56`, has 88 bits. -/
 theorem length_bitOrder {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) : (bitOrder L).length = 88 := by
   have : ∀ L ∈ List.range' 9 48, (bitOrder L).length = 88 := by decide +kernel
   exact this L (by simp; omega)
@@ -123,11 +125,12 @@ theorem nodup_bitOrder {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) : (bitOrder L).
 
 /-! ### The encoder and the decoder -/
 
-/-- The encoder: the bits of the values `b 0, …, b (L + 2)` in the order of Section 7.1. -/
+/-- The encoder of the uncoded payload: the bits of the values `b 0, …, b (L + 2)` in the order of
+Section 7.1. -/
 def packBits (L : ℕ) (b : ℕ → ℕ) : List Bool := (bitOrder L).map fun p => (b p.1).testBit p.2
 
-/-- The decoder: bit `j` of `b i` is read at its place in the order. A missing bit is read as
-zero. -/
+/-- The decoder of the uncoded payload: bit `j` of `b i` is read at its place in the order. A
+missing bit is read as zero. -/
 def unpackBits (L : ℕ) (u : List Bool) (i : ℕ) : ℕ :=
   Nat.ofBits fun j : Fin (valueBits L i) => u.getD ((bitOrder L).idxOf (i, j.val)) false
 
@@ -136,7 +139,7 @@ theorem unpackBits_lt (L : ℕ) (u : List Bool) (i : ℕ) : unpackBits L u i < 2
   Nat.ofBits_lt_two_pow _
 
 /-- **The decoder finds the values.** For `9 ≤ L ≤ 56`, if a value fits in its number of bits, the
-decoder reads it from the frame. -/
+decoder reads it from the uncoded payload. -/
 theorem unpackBits_packBits {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) {b : ℕ → ℕ} {i : ℕ}
     (hb : b i < 2 ^ valueBits L i) :
     unpackBits L (packBits L b) i = b i := by
@@ -148,9 +151,10 @@ theorem unpackBits_packBits {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) {b : ℕ �
   · rw [unpackBits, Nat.testBit_ofBits_ge _ _ hj,
       Nat.testBit_lt_two_pow (hb.trans_le (Nat.pow_le_pow_right Nat.two_pos hj))]
 
-/-- **Every frame is a frame of values.** For `9 ≤ L ≤ 56`, the encoder gives any 88 bits back from
-the values that the decoder reads. With `unpackBits_packBits` and `unpackBits_lt`, the frames of 88
-bits are in bijection with the values that fit. -/
+/-- **Every payload is a payload of values.** For a fixed `L` with `9 ≤ L ≤ 56`, the encoder gives
+any uncoded payload of 88 bits back from the values that the decoder reads for this `L`. With
+`unpackBits_packBits` and `unpackBits_lt`, these payloads are in bijection with the values that fit.
+The pitch value of such a payload need not agree with `L`. -/
 theorem packBits_unpackBits {L : ℕ} (h9 : 9 ≤ L) (h56 : L ≤ 56) {u : List Bool}
     (hu : u.length = 88) : packBits L (unpackBits L u) = u := by
   have hl := length_bitOrder h9 h56
