@@ -77,18 +77,18 @@ private theorem pathWeight_branchWeight : ∀ {n : ℕ} (p : Fin n → PMF α) (
     rw [mul_mul_mul_comm]
     rfl
 
-variable [Fintype α] (T : Set σ)
+variable (T : Set σ)
 
 /-- The joint law of the received word and the tag at time `i`. The tags are independent with laws
 `p`, conditioned on the path from `s` ending in `T`, and the labels of the path are sent over the
 memoryless channel `W`. -/
-@[expose] noncomputable def symbolLaw
+@[expose] noncomputable def symbolLaw [Finite α]
     (h : ∃ u ∈ {u : Fin n → α | G.mtr s (List.ofFn u) ∈ T}, u ∈ (PMF.pi p).support) (i : Fin n) :
     PMF ((Fin n → Y) × α) :=
   ((PMF.pi p).filter _ h).bind fun u =>
     (PMF.pi (W ∘ G.encodeBlock s (List.Vector.ofFn u))).map (·, u i)
 
-variable [Fintype σ] [DecidableEq σ]
+variable [Fintype α] [Fintype σ] [DecidableEq σ]
 
 /-- The weight that the algorithm gives to tag `a` at time `i`, [ProakisSalehi2008], (8.8–9). The
 forward recursion starts in state `s` and the backward recursion in the states of `T`. -/
