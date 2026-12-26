@@ -201,11 +201,21 @@ theorem card_mul_sum_choose_le_of_two_mul_lt_minDist {q : ℕ}
     prod_const, card_univ] at h
 
 /-- The distance-five binary sphere-packing specialization in [Roth2006], Example 4.3.
-A length-`2^m-1` code with `2^k` words requires `k + 2m ≤ 2^m`. -/
-theorem add_two_mul_le_of_binary_distance_five {m k : ℕ} (hm : 1 < m)
-    {C : Finset (Fin (2 ^ m - 1) → Bool)} (hcard : C.card = 2 ^ k)
+A length-`2^m-1` code with at least `2^k` words requires `k + 2m ≤ 2^m`. -/
+theorem add_two_mul_le_of_binary_distance_five {m k : ℕ}
+    {C : Finset (Fin (2 ^ m - 1) → Bool)} (hcard : 2 ^ k ≤ C.card)
     (hd : 5 ≤ minDist (C : Set (Fin (2 ^ m - 1) → Bool))) : k + 2 * m ≤ 2 ^ m := by
   let n := 2 ^ m - 1
+  have hpack := card_mul_sum_choose_le_of_two_mul_lt_minDist
+    (β := fun _ : Fin n => Bool) (q := 2) (C := C) (r := 2)
+    (fun _ => Fintype.card_bool) ((by norm_num : (2 : ℕ∞) * 2 < 5).trans_le hd)
+  simp only [Fintype.card_fin, Nat.reduceSub, one_pow, mul_one, Nat.reduceAdd,
+    sum_range_succ, sum_range_zero, Nat.choose_zero_right, Nat.choose_one_right, zero_add] at hpack
+  have hpack := (Nat.mul_le_mul_right (1 + n + n.choose 2) hcard).trans hpack
+  by_cases hm : m = 0
+  · subst m
+    have hk : k ≤ 0 := (Nat.pow_le_pow_iff_right Nat.one_lt_two).mp (by simpa [n] using hpack)
+    omega
   let j := 2 ^ (m - 1)
   have hj : 0 < j := by dsimp only [j]; positivity
   have hpow : 2 ^ m = 2 * j := by
@@ -226,12 +236,6 @@ theorem add_two_mul_le_of_binary_distance_five {m k : ℕ} (hm : 1 < m)
         _ = n * (n - 1) + n * 1 := by rw [Nat.two_mul_choose_two, Nat.mul_one]
         _ = _ := by rw [← Nat.mul_add, Nat.sub_add_cancel (by omega : 1 ≤ n)]
     omega
-  have hpack := card_mul_sum_choose_le_of_two_mul_lt_minDist
-    (β := fun _ : Fin n => Bool) (q := 2) (C := C) (r := 2)
-    (fun _ => Fintype.card_bool) ((by norm_num : (2 : ℕ∞) * 2 < 5).trans_le hd)
-  simp only [hcard, Fintype.card_fin, Nat.reduceSub, one_pow, mul_one, Nat.reduceAdd,
-    sum_range_succ,
-    sum_range_zero, Nat.choose_zero_right, Nat.choose_one_right, zero_add] at hpack
   have hjexp : j * j = 2 ^ (2 * (m - 1)) := by
     rw [two_mul, pow_add]
   by_contra! hk
