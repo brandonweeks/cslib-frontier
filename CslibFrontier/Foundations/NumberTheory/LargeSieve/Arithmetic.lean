@@ -15,10 +15,10 @@ public import Mathlib.Data.Nat.Squarefree
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Basic
 
-import CslibFrontier.Foundations.Analysis.Fourier.DiscreteTime
+import CslibFrontier.Foundations.Analysis.Fourier.ZMod
 import CslibFrontier.Foundations.Data.ZMod.CRTUnits
 import CslibFrontier.Foundations.NumberTheory.LargeSieve.Additive
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -68,50 +68,40 @@ open Cslib.ForMathlib.ZMod
 
 /-! ### Per-modulus Parseval identity and CRT product reduction -/
 
+private lemma fourierChar_div_mul_eq_stdAddChar {q : ℕ} [NeZero q] (r : ZMod q) (n : ℤ) :
+    (Real.fourierChar ((r.val : ℝ) / q * n) : ℂ) = ZMod.stdAddChar (r * (n : ZMod q)) := by
+  rw [show r * (n : ZMod q) = (((r.val : ℤ) * n : ℤ) : ZMod q) by simp,
+    ZMod.stdAddChar_coe, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  ring
+
 private lemma sum_range_fourierChar_norm_sq_eq {q : ℕ} [NeZero q] (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
     ∑ r ∈ Finset.range q,
         ‖∑ n ∈ Finset.Ioc M (M + N), a n * (Real.fourierChar ((r : ℝ) / q * n) : ℂ)‖ ^ 2 =
       (q : ℝ) * ∑ c : ZMod q,
         ‖∑ n ∈ (Finset.Ioc M (M + N)).filter (fun n : ℤ => (n : ZMod q) = c), a n‖ ^ 2 := by
-  have hq : (0 : ℤ) < q := by exact_mod_cast NeZero.pos q
-  have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
-  -- Group the terms by the residue of `n`, on which the character depends.
-  have hfib (r : ℤ) :
-      ∑ n ∈ Finset.Ioc M (M + N), a n * (Real.fourierChar ((r : ℝ) / q * n) : ℂ) =
-        ∑ m ∈ Finset.Ico 0 (0 + (q : ℤ)),
-          (∑ n ∈ (Finset.Ioc M (M + N)).filter (fun n : ℤ => (n : ZMod q) = m), a n) *
-          (Real.fourierChar (m * r / q) : ℂ) := by
-    rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.Ico 0 (0 + (q : ℤ))) (g := (· % (q : ℤ)))
-      fun n _ => by simpa using ⟨Int.emod_nonneg n hq.ne', Int.emod_lt_of_pos n hq⟩]
-    refine Finset.sum_congr rfl fun m hm => ?_
-    rw [Finset.mem_Ico, zero_add] at hm
-    have hmod (n : ℤ) : (n : ZMod q) = m ↔ n % (q : ℤ) = m := by
-      rw [ZMod.intCast_eq_intCast_iff, Int.ModEq, Int.emod_eq_of_lt hm.1 hm.2]
-    simp only [hmod, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun n hn => ?_
-    have hn : (n : ℝ) = m + q * (n / (q : ℤ) : ℤ) := by
-      rw [← (Finset.mem_filter.1 hn).2]
-      exact_mod_cast (Int.emod_add_mul_ediv n q).symm
-    rw [show (r : ℝ) / q * n = m * r / q + (r * (n / (q : ℤ)) : ℤ) by
-        rw [hn]; push_cast; field_simp,
-      DiscreteTime.coe_fourierChar_add, DiscreteTime.coe_fourierChar_intCast, mul_one]
-  have hP := DiscreteTime.sum_norm_sum_mul_fourierChar_sq (N := q)
-    (fun m => ∑ n ∈ (Finset.Ioc M (M + N)).filter (fun n : ℤ => (n : ZMod q) = m), a n) 0 0
-  simp only [← hfib] at hP
-  convert hP using 1
-  · exact Finset.sum_nbij' (fun r => (r : ℤ)) Int.toNat (by simp) (by simp; omega) (by simp)
-      (by simp; omega) (by simp)
-  · congr 1
-    exact Finset.sum_nbij' (fun c => (c.val : ℤ)) (fun m => (m : ZMod q))
-      (fun c _ => by
-        rw [Finset.mem_Ico, zero_add]
-        exact ⟨Int.natCast_nonneg _, Int.ofNat_lt.2 (ZMod.val_lt c)⟩)
-      (fun _ _ => Finset.mem_univ _)
-      (fun c _ => by rw [Int.cast_natCast, ZMod.natCast_zmod_val])
-      (fun m hm => by
-        rw [Finset.mem_Ico, zero_add] at hm
-        rw [ZMod.val_intCast, Int.emod_eq_of_lt hm.1 hm.2])
-      fun c _ => by rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+  classical
+  let B : ZMod q → ℂ := fun c =>
+    ∑ n ∈ (Finset.Ioc M (M + N)).filter (fun n : ℤ => (n : ZMod q) = c), a n
+  have hfib (r : ZMod q) :
+      ∑ n ∈ Finset.Ioc M (M + N), a n * (Real.fourierChar ((r.val : ℝ) / q * n) : ℂ) =
+        ∑ c : ZMod q, B c * ZMod.stdAddChar (r * c) :=
+    (Finset.sum_fiberwise_of_maps_to (t := Finset.univ) (g := fun n : ℤ => (n : ZMod q))
+      (fun _ _ => Finset.mem_univ _) _).symm.trans <| Finset.sum_congr rfl fun c _ =>
+      (Finset.sum_congr rfl fun n hn => by
+        rw [fourierChar_div_mul_eq_stdAddChar, (Finset.mem_filter.mp hn).2]).trans
+        (Finset.sum_mul ..).symm
+  rw [Finset.sum_nbij' (s := Finset.range q) (t := Finset.univ)
+    (g := fun r : ZMod q => ‖∑ c : ZMod q, B c * ZMod.stdAddChar (r * c)‖ ^ 2)
+    (fun r => (r : ZMod q)) ZMod.val (fun _ _ => Finset.mem_univ _)
+    (fun r _ => Finset.mem_range.mpr (ZMod.val_lt r))
+    (fun r hr => ZMod.val_natCast_of_lt (Finset.mem_range.mp hr))
+    (fun r _ => ZMod.natCast_zmod_val r)
+    fun r hr => by rw [← hfib (r : ZMod q), ZMod.val_natCast_of_lt (Finset.mem_range.mp hr)]]
+  change _ = (q : ℝ) * ∑ c : ZMod q, ‖B c‖ ^ 2
+  rw [← ZMod.sum_norm_sq_dft, ← Equiv.sum_comp (Equiv.neg (ZMod q)) fun k => ‖ZMod.dft B k‖ ^ 2]
+  simp only [Equiv.neg_apply, ZMod.dft_apply, mul_neg, neg_neg, smul_eq_mul, mul_comm]
 
 private lemma sum_coprime_fourierChar_sq_ge_of_avoiding {p : ℕ} (hp : p.Prime)
     (Ω : Finset (ZMod p)) (hΩ : Ω.card < p) (a : ℤ → ℂ) (M : ℤ) (N : ℕ)

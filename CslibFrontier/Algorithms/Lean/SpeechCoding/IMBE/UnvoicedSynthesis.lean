@@ -9,6 +9,9 @@ module
 
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.HarmonicFit
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.VoicedSynthesis
+public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.Data.ZMod.ValMinAbs
+import CslibFrontier.Foundations.Analysis.Fourier.ZMod
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Tactic.FieldSimp
@@ -30,7 +33,8 @@ undoes the window and is a least squares estimate.
 The noise `u` of a frame is any real sequence, so that the results do not depend on the generator.
 The standard moves its noise sequence by 160 samples in every frame. The coefficient `γ` is also
 arbitrary. The standard computes it in equation (121) from the synthesis window and the window of
-the pitch refinement. The samples are real numbers.
+the pitch refinement. The samples are real numbers. The inverse transform is Mathlib's, on the
+residues modulo 256, so the formula of a frame has a value for every integer `n`.
 
 ## Main definitions
 
@@ -60,7 +64,7 @@ public section
 namespace Cslib.IMBE
 
 open Finset ComplexConjugate Cslib.DiscreteTime
-open scoped FourierTransform
+open scoped ZMod
 
 /-! ### The noise -/
 
@@ -132,12 +136,13 @@ coefficient `γ` of the windows, equation (120). -/
 /-- **The level of a band is exact.** The mean square of the scaled noise over the bins of a band is
 the square of `γ` times the amplitude, whatever the noise is, as long as it is not zero there. -/
 theorem sum_norm_scaledNoise_sq {U : ℤ → ℂ} {ω : ℝ} {l : ℕ}
-    (hU : ∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2 ≠ 0) (γ M : ℝ) :
+    (hU : (bins ω l (l + 1)).Nonempty → ∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2 ≠ 0) (γ M : ℝ) :
     ∑ m ∈ bins ω l (l + 1), ‖scaledNoise U ω γ M l m‖ ^ 2 =
       #(bins ω l (l + 1)) * (γ * M) ^ 2 := by
-  have hc : (#(bins ω l (l + 1)) : ℝ) ≠ 0 := by
-    rw [Nat.cast_ne_zero, card_ne_zero]
-    exact nonempty_of_sum_ne_zero hU
+  rcases (bins ω l (l + 1)).eq_empty_or_nonempty with hb | hb
+  · simp [hb]
+  have hc : (#(bins ω l (l + 1)) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_ne_zero.2 hb)
+  have hU := hU hb
   have h0 : 0 ≤ (∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2) / (#(bins ω l (l + 1)) : ℝ) :=
     div_nonneg (sum_nonneg fun _ _ => sq_nonneg _) (Nat.cast_nonneg _)
   simp only [scaledNoise, norm_mul, Complex.norm_real, mul_pow, ← mul_sum, Real.norm_eq_abs, sq_abs,
@@ -152,65 +157,80 @@ the 209 samples of the sum there. -/
   dtft (fun n => (u n * synthesisWindow n : ℝ)) (m / 256)
 
 /-- The spectrum of the unvoiced speech, equations (119), (120) and (124): the scaled noise in the
-bands of the unvoiced harmonics up to `L`, and zero elsewhere. -/
-@[expose] noncomputable def unvoicedSpectrum (u : ℤ → ℝ) (ω γ : ℝ) (L : ℕ)
-    (h : ℕ → HarmonicParams) (m : ℤ) : ℂ :=
-  if |m| ∈ bins ω 1 (L + 1) ∧ (h (harmonic ω |m|)).voiced = false then
-    scaledNoise (noiseTransform u) ω γ (h (harmonic ω |m|)).amplitude (harmonic ω |m|) m
+bands of the unvoiced harmonics, and zero elsewhere. -/
+@[expose] noncomputable def unvoicedSpectrum (u : ℤ → ℝ) (γ : ℝ) (f : SynthesisFrame) (m : ℤ) : ℂ :=
+  let l := harmonic f.fundamental |m|
+  if |m| ∈ bins f.fundamental 1 (f.count + 1) ∧ f.voiced l = false then
+    scaledNoise (noiseTransform u) f.fundamental γ (f.amplitude l) l m
   else 0
 
-/-- One frame of unvoiced speech before overlap and add, equation (125), for `-128 ≤ n < 128`. -/
-@[expose] noncomputable def unvoicedFrame (u : ℤ → ℝ) (ω γ : ℝ) (L : ℕ)
-    (h : ℕ → HarmonicParams) (n : ℤ) : ℂ :=
-  (∑ m ∈ Ico (-128) 128, unvoicedSpectrum u ω γ L h m * 𝐞 (m * n / 256)) / 256
+/-- The bin from `-128` to `127` in a residue class. -/
+@[expose] def bin (k : ZMod 256) : ℤ := -(-k).valMinAbs
 
-variable {u : ℤ → ℝ} {ω γ : ℝ} {L : ℕ} {h : ℕ → HarmonicParams}
+/-- One frame of unvoiced speech before overlap and add, for `-128 ≤ n < 128`: the inverse transform
+of the spectrum in the bins from `-128` to `127`, equation (125). -/
+@[expose] noncomputable def unvoicedFrame (u : ℤ → ℝ) (γ : ℝ) (f : SynthesisFrame) (n : ℤ) : ℂ :=
+  𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k)) n
 
-private theorem conj_noiseTransform (m : ℤ) :
-    conj (noiseTransform u m) = noiseTransform u (-m) := by
-  simp only [noiseTransform, conj_dtft, Int.cast_neg, neg_div]
+variable {u : ℤ → ℝ} {γ ω : ℝ} {f : SynthesisFrame}
+
+private theorem coe_bin (k : ZMod 256) : (bin k : ZMod 256) = k := by
+  rw [bin, Int.cast_neg, ZMod.coe_valMinAbs, neg_neg]
+
+private theorem sum_Ico_eq_sum_bin (g : ℤ → ℝ) : ∑ m ∈ Ico (-128) 128, g m = ∑ k, g (bin k) := by
+  refine sum_nbij' (fun m => (m : ZMod 256)) bin (fun _ _ => mem_univ _) (fun k _ => ?_)
+    (fun m hm => ?_) (fun k _ => coe_bin k) fun m hm => ?_
+  · have := (-k).valMinAbs_mem_Ioc
+    simp only [Set.mem_Ioc, Nat.cast_ofNat] at this
+    rw [mem_Ico, bin]
+    omega
+  all_goals
+    have : bin m = m := by
+      rw [mem_Ico] at hm
+      rw [bin, neg_eq_iff_eq_neg, ZMod.valMinAbs_spec, Int.cast_neg, Set.mem_Ioc, Nat.cast_ofNat]
+      exact ⟨rfl, by omega, by omega⟩
+    simp only [this]
+
+private theorem noiseTransform_congr {m k : ℤ} (h : (m : ZMod 256) = k) :
+    noiseTransform u m = noiseTransform u k := by
+  obtain ⟨j, hj⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub m k 256).1 h
+  rw [noiseTransform, noiseTransform, ← dtft_add_intCast _ ((m : ℝ) / 256) j]
+  congr 1
+  have : (k : ℝ) = m + 256 * j := by exact_mod_cast sub_eq_iff_eq_add'.1 hj
+  rw [this]
+  ring
 
 private theorem conj_unvoicedSpectrum (m : ℤ) :
-    conj (unvoicedSpectrum u ω γ L h m) = unvoicedSpectrum u ω γ L h (-m) := by
+    conj (unvoicedSpectrum u γ f m) = unvoicedSpectrum u γ f (-m) := by
   simp only [unvoicedSpectrum, abs_neg, scaledNoise]
   split_ifs
-  · rw [map_mul, Complex.conj_ofReal, conj_noiseTransform]
+  · rw [map_mul, Complex.conj_ofReal]
+    simp only [noiseTransform, conj_dtft, Int.cast_neg, neg_div]
   · exact map_zero _
+
+private theorem unvoicedSpectrum_bin_neg (k : ZMod 256) :
+    unvoicedSpectrum u γ f (bin (-k)) = conj (unvoicedSpectrum u γ f (bin k)) := by
+  have habs : |bin (-k)| = |-bin k| := by
+    rw [bin, bin, neg_neg, neg_neg, abs_neg, Int.abs_eq_natAbs, Int.abs_eq_natAbs,
+      ZMod.natAbs_valMinAbs_neg]
+  have hU : noiseTransform u (bin (-k)) = noiseTransform u (-bin k) :=
+    noiseTransform_congr (by rw [Int.cast_neg, coe_bin, coe_bin])
+  rw [conj_unvoicedSpectrum]
+  simp only [unvoicedSpectrum, scaledNoise, habs, hU]
+
+/-- **The samples of a frame are real.** -/
+theorem conj_unvoicedFrame (n : ℤ) : conj (unvoicedFrame u γ f n) = unvoicedFrame u γ f n := by
+  rw [unvoicedFrame, ZMod.invDFT_apply]
+  simp only [smul_eq_mul, map_mul, map_sum, map_inv₀, Complex.conj_natCast,
+    ← AddChar.map_neg_eq_conj, ← unvoicedSpectrum_bin_neg, ← neg_mul]
+  exact congrArg _ <| Equiv.sum_comp (Equiv.neg (ZMod 256)) fun k =>
+    ZMod.stdAddChar (k * (n : ZMod 256)) * unvoicedSpectrum u γ f (bin k)
 
 private theorem pos_of_mem_bins (hω : 0 < ω) {m : ℤ} {q : ℕ} (hm : m ∈ bins ω 1 q) : 0 < m := by
   refine lt_of_lt_of_le ?_ (mem_Ico.1 hm).1
   rw [Int.ceil_pos, bandEdge]
   norm_num
   positivity
-
-private theorem unvoicedSpectrum_neg_nyquist :
-    unvoicedSpectrum u ω γ L h (-128) = unvoicedSpectrum u ω γ L h 128 := by
-  have : noiseTransform u 128 = noiseTransform u (-128) := by
-    rw [noiseTransform, noiseTransform, ← dtft_add_intCast _ (((-128 : ℤ) : ℝ) / 256) 1]
-    norm_num
-  simp only [unvoicedSpectrum, abs_neg, scaledNoise, this]
-
-/-- **The samples of a frame are real.** -/
-theorem conj_unvoicedFrame (n : ℤ) :
-    conj (unvoicedFrame u ω γ L h n) = unvoicedFrame u ω γ L h n := by
-  have hc (m : ℤ) : conj (unvoicedSpectrum u ω γ L h m * 𝐞 (m * n / 256)) =
-      unvoicedSpectrum u ω γ L h (-m) * 𝐞 ((-m : ℤ) * n / 256) := by
-    rw [map_mul, conj_unvoicedSpectrum, ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv]
-    congr 4
-    push_cast
-    ring
-  have hs : Ico (-128 : ℤ) 128 = insert (-128) (Ioo (-128) 128) :=
-    (insert_left_Ioo (by norm_num)).symm
-  have hq : (𝐞 ((-(-128) : ℤ) * n / 256) : ℂ) = 𝐞 ((-128 : ℤ) * n / 256) := by
-    rw [show ((-(-128) : ℤ) : ℝ) * n / 256 = (-128 : ℤ) * n / 256 + n by push_cast; ring,
-      coe_fourierChar_add, coe_fourierChar_intCast, mul_one]
-  rw [unvoicedFrame, map_div₀, map_sum, sum_congr rfl fun m _ => hc m, hs,
-    sum_insert (by simp), sum_insert (by simp), hq, neg_neg, ← unvoicedSpectrum_neg_nyquist]
-  congr 2
-  · refine sum_nbij' (- ·) (- ·) ?_ ?_ (fun m _ => neg_neg m) (fun m _ => neg_neg m)
-      fun m _ => rfl
-    all_goals intro m hm; rw [mem_Ioo] at hm ⊢; omega
-  · exact Complex.conj_ofNat 256
 
 /-- The sum of an even function that is zero outside a set of positive bins and its mirror image. -/
 private theorem sum_Ico_eq_two_mul {B : Finset ℤ} {f : ℤ → ℝ} (hB : ∀ m ∈ B, 0 < m ∧ m < 128)
@@ -241,14 +261,16 @@ private theorem sum_Ico_eq_two_mul {B : Finset ℤ} {f : ℤ → ℝ} (hB : ∀ 
     · exact .inr ⟨-m, e ▸ h', neg_neg m⟩
 
 /-- The energy of the spectrum in the band of one harmonic. -/
-private theorem sum_norm_unvoicedSpectrum_sq (hω : 0 < ω) {l : ℕ} (hl : l ∈ Icc 1 L)
-    (hu : (h l).voiced = false → ∑ k ∈ bins ω l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
-    ∑ m ∈ bins ω l (l + 1), ‖unvoicedSpectrum u ω γ L h m‖ ^ 2 =
-      if (h l).voiced = false then #(bins ω l (l + 1)) * (γ * (h l).amplitude) ^ 2 else 0 := by
-  have hS (m : ℤ) (hm : m ∈ bins ω l (l + 1)) : unvoicedSpectrum u ω γ L h m =
-      if (h l).voiced = false then
-        scaledNoise (noiseTransform u) ω γ (h l).amplitude l m else 0 := by
-    have h1 : m ∈ bins ω 1 (L + 1) := bins_subset ω hl hm
+private theorem sum_norm_unvoicedSpectrum_sq (hω : 0 < f.fundamental) {l : ℕ}
+    (hl : l ∈ Icc 1 f.count) (hu : f.voiced l = false → (bins f.fundamental l (l + 1)).Nonempty →
+      ∑ k ∈ bins f.fundamental l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
+    ∑ m ∈ bins f.fundamental l (l + 1), ‖unvoicedSpectrum u γ f m‖ ^ 2 =
+      if f.voiced l = false then
+        #(bins f.fundamental l (l + 1)) * (γ * f.amplitude l) ^ 2 else 0 := by
+  have hS (m : ℤ) (hm : m ∈ bins f.fundamental l (l + 1)) : unvoicedSpectrum u γ f m =
+      if f.voiced l = false then
+        scaledNoise (noiseTransform u) f.fundamental γ (f.amplitude l) l m else 0 := by
+    have h1 : m ∈ bins f.fundamental 1 (f.count + 1) := bins_subset _ hl hm
     have h2 : |m| = m := abs_of_pos (pos_of_mem_bins hω h1)
     simp only [unvoicedSpectrum, h2, harmonic_eq_of_mem_bins hm, h1, true_and]
   rw [sum_congr rfl fun m hm => by rw [hS m hm]]
@@ -257,31 +279,37 @@ private theorem sum_norm_unvoicedSpectrum_sq (hω : 0 < ω) {l : ℕ} (hl : l �
   · simp
 
 /-- **The energy of a frame is exact.** It is that of the unvoiced harmonics, each with its squared
-amplitude times the number of its bins, whatever the noise is, as long as it is not zero in a whole
-band. The last band must end below bin 128. -/
-theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge ω (L + 1)⌉ ≤ 128)
-    (hu : ∀ l ∈ Icc 1 L, (h l).voiced = false →
-      ∑ k ∈ bins ω l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
-    ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u ω γ L h n‖ ^ 2 =
-      (∑ l ∈ Icc 1 L with (h l).voiced = false,
-        #(bins ω l (l + 1)) * (γ * (h l).amplitude) ^ 2) / 128 := by
-  rcases le_or_gt ω 0 with hω | hω
-  · have hS (m : ℤ) : unvoicedSpectrum u ω γ L h m = 0 := by
-      simp [unvoicedSpectrum, bins_eq_empty_of_nonpos hω (Nat.le_add_left 1 L)]
-    simp [unvoicedFrame, hS, bins_eq_empty_of_nonpos hω (Nat.le_succ _)]
-  have hhalf := sum_Ico_eq_two_mul (B := bins ω 1 (L + 1))
-    (f := fun m => ‖unvoicedSpectrum u ω γ L h m‖ ^ 2)
+amplitude times the number of its bins, whatever the noise is, as long as it is not zero in all the
+bins of a band. The last band must end below bin 128. -/
+theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge f.fundamental (f.count + 1)⌉ ≤ 128)
+    (hu : ∀ l ∈ Icc 1 f.count, f.voiced l = false → (bins f.fundamental l (l + 1)).Nonempty →
+      ∑ k ∈ bins f.fundamental l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
+    ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =
+      (∑ l ∈ Icc 1 f.count with f.voiced l = false,
+        #(bins f.fundamental l (l + 1)) * (γ * f.amplitude l) ^ 2) / 128 := by
+  have hP := ZMod.sum_norm_sq_dft (𝓕⁻ fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k))
+  rw [LinearEquiv.apply_symm_apply, ← sum_Ico_eq_sum_bin fun m => ‖unvoicedSpectrum u γ f m‖ ^ 2]
+    at hP
+  have hn : ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u γ f n‖ ^ 2 =
+      ∑ k, ‖𝓕⁻ (fun k : ZMod 256 => unvoicedSpectrum u γ f (bin k)) k‖ ^ 2 := by
+    rw [sum_Ico_eq_sum_bin fun n => ‖unvoicedFrame u γ f n‖ ^ 2]
+    simp only [unvoicedFrame, coe_bin]
+  rw [hn]
+  rcases le_or_gt f.fundamental 0 with hω | hω
+  · have hS (m : ℤ) : unvoicedSpectrum u γ f m = 0 := by
+      simp [unvoicedSpectrum, bins_eq_empty_of_nonpos hω (Nat.le_add_left 1 f.count)]
+    simp only [hS, norm_zero, zero_pow two_ne_zero, sum_const_zero] at hP
+    simp only [hS, bins_eq_empty_of_nonpos hω (Nat.le_succ _)]
+    simpa using hP.symm
+  have hhalf := sum_Ico_eq_two_mul (B := bins f.fundamental 1 (f.count + 1))
+    (f := fun m => ‖unvoicedSpectrum u γ f m‖ ^ 2)
     (fun m hm => ⟨pos_of_mem_bins hω hm, by rw [bins, mem_Ico] at hm; omega⟩)
     (fun m => by rw [← conj_unvoicedSpectrum, RCLike.norm_conj])
-    (fun m hm => by rw [unvoicedSpectrum, ite_eq_right fun h => hm h.1]; simp)
-  have e : (-128 : ℤ) + 256 = 128 := by norm_num
-  have hP := sum_norm_sum_mul_fourierChar_sq (N := 256) (unvoicedSpectrum u ω γ L h) (-128) (-128)
-  simp only [Nat.cast_ofNat, e] at hP
-  simp only [unvoicedFrame, norm_div, div_pow, ← Finset.sum_div]
-  rw [hP, hhalf, sum_bins hω.le, sum_filter,
-    ← sum_congr rfl fun l hl => sum_norm_unvoicedSpectrum_sq hω hl (hu l hl),
-    show Ico 1 (L + 1) = Icc 1 L from rfl, Complex.norm_ofNat]
-  ring
+    (fun m hm => by simp [unvoicedSpectrum, hm])
+  rw [hhalf, sum_bins hω.le, show Ico 1 (f.count + 1) = Icc 1 f.count from rfl,
+    sum_congr rfl fun l hl => sum_norm_unvoicedSpectrum_sq hω hl (hu l hl), ← sum_filter] at hP
+  push_cast at hP
+  linarith
 
 /-- The condition on the noise can hold: the transform of a single impulse is one in every bin. -/
 example (m : ℤ) : noiseTransform (Pi.single 0 1) m = 1 := by
