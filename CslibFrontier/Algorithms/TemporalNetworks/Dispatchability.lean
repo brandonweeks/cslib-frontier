@@ -198,7 +198,9 @@ Either part may be empty. -/
         (distanceGraph D).walkWeight (p ++ q) ≤ (distanceGraph D).walkWeight r
 
 /-- Every strong dispatch sequence is a prefix of an execution sequence of all time-points
-([Morris2016], Theorem 2 (ii)). -/
+([Morris2016], Theorem 2 (ii)). Despite the name, this asks no more than `IsDispatchable`, since
+strong dispatch sequences are dispatch sequences; `isDispatchable_iff_strong` shows that the two are
+equivalent. -/
 @[expose] def IsStronglyDispatchable (D : V → V → WithTop G) : Prop :=
   ∀ s l, IsStrongDispatch D s l → ∃ s' r, (∀ i ∈ l, s' i = s i) ∧
     IsExecution D s' (l ++ r) ∧ ∀ v, v ∈ l ++ r

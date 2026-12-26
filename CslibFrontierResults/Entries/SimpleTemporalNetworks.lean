@@ -136,7 +136,12 @@ register_result "morris-stn-dispatchability" where
     (https://github.com/cslib-community/cslib-frontier/pull/21195#issuecomment-7979220895). It \
     read pp. 244-251 and the top of p. 252, with pp. 246-251 as page images, and compared the \
     definitions, the theorem and the example about condition (iii) with the source. It did not \
-    build the code."
+    build the code. A check by a non-author agent of the authoring fleet, Claude (Opus 5.6), \
+    2026-12-26, at commit 9ddd88860cd43e8fc29ba3b4badb809f2efd4fc0, recorded on #22968 \
+    (https://github.com/cslib-community/cslib-frontier/pull/22968#issuecomment-8100638702), \
+    compared conditions (ii) and (iii) with Definitions 5 and 12, Lemma 1 and Theorem 2 with its \
+    proof, and worked the example about condition (iii) by hand. It did not build the code or \
+    check the proofs."
   scope := "Distance matrices over WithTop G for a linearly ordered commutative group G and \
     finitely many time-points (the source uses the reals). Consistency is not assumed: an \
     inconsistent network has none of the properties. Conditions (i), (ii) and (iv) of Theorem 2 \
