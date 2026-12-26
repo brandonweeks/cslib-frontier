@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.GilbertVarshamov
 public import CslibFrontier.Probability.Coding.GallagerExponent
 public import CslibFrontier.Probability.Coding.SymmetricChannel
-import CslibFrontier.Probability.BinaryKL
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.UniformEval
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
@@ -117,6 +116,39 @@ theorem gallagerExponent_qarySymmetric_uniform (hp : p ∈ Set.Icc 0 1) {ρ : �
   field_simp
   ring
 
+private theorem gallagerExponent_qarySymmetric_uniform_endpoint (hp : p ∈ Set.Icc 0 1)
+    (hend : p = 0 ∨ p = 1) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    gallagerExponent (qarySymmetric (F := F) hp) (uniformOfFintype F) ρ =
+      ρ * (Real.log (Fintype.card F) - Real.qaryEntropy (Fintype.card F) p) := by
+  let q : ℝ := Fintype.card F
+  have hq : 1 < q := by
+    change 1 < (Fintype.card F : ℝ)
+    exact_mod_cast (Fintype.one_lt_card (α := F))
+  have hq0 := zero_lt_one.trans hq
+  have hqm := sub_pos.mpr hq
+  have hρ1 : 0 < 1 + ρ := by linarith
+  have hs : 0 < 1 / (1 + ρ) := div_pos zero_lt_one hρ1
+  rw [gallagerExponent_qarySymmetric_uniform]
+  change -Real.log (q *
+    (((1 - p) ^ (1 / (1 + ρ)) + (q - 1) * (p / (q - 1)) ^ (1 / (1 + ρ))) / q) ^
+      (1 + ρ)) = _
+  rcases hend with rfl | rfl
+  · simp only [sub_zero, zero_div, one_rpow, zero_rpow hs.ne', mul_zero, add_zero,
+      Real.qaryEntropy_zero]
+    rw [Real.log_mul hq0.ne' (rpow_pos_of_pos (div_pos zero_lt_one hq0) _).ne',
+      Real.log_rpow (div_pos zero_lt_one hq0), Real.log_div one_ne_zero hq0.ne', Real.log_one]
+    ring
+  · simp only [sub_self, zero_rpow hs.ne', zero_add, Real.qaryEntropy_one, Int.cast_sub,
+      Int.cast_natCast, Int.cast_one]
+    have ha := mul_pos hqm (rpow_pos_of_pos (div_pos zero_lt_one hqm) (1 / (1 + ρ)))
+    rw [Real.log_mul hq0.ne' (rpow_pos_of_pos (div_pos ha hq0) _).ne',
+      Real.log_rpow (div_pos ha hq0), Real.log_div ha.ne' hq0.ne',
+      Real.log_mul hqm.ne' (rpow_pos_of_pos (div_pos zero_lt_one hqm) _).ne',
+      Real.log_rpow (div_pos zero_lt_one hqm), Real.log_div one_ne_zero hqm.ne', Real.log_one]
+    change _ = ρ * (Real.log q - Real.log (q - 1))
+    field_simp
+    ring
+
 /-- The rate-optimized value for a q-ary symmetric channel is attained with a uniform
 input. Only the maximization over the scalar Gallager parameter remains. -/
 private theorem exists_gallagerRateExponent_qarySymmetric_eq_uniform
@@ -214,6 +246,16 @@ theorem gallagerCriticalCrossover_eq {q : ℕ} (hq : 2 ≤ q) {p : ℝ} (hp : 0 
   norm_num only [one_add_one_eq_two, ← Real.sqrt_eq_rpow]
   rw [mul_sqrt_div_eq_sqrt_mul hp (sub_pos.mpr hq')]
 
+private theorem gallagerCriticalCrossover_eq_of_endpoint {q : ℕ} (hq : 2 ≤ q)
+    {p : ℝ} (hp : p ∈ Set.Icc 0 1) (hend : p = 0 ∨ p = 1) :
+    gallagerCriticalCrossover q p = p := by
+  rw [gallagerCriticalCrossover_eq hq hp.1]
+  rcases hend with rfl | rfl
+  · simp
+  · have hq' : (1 : ℝ) < q := by exact_mod_cast (show 1 < q from hq)
+    simp only [sub_self, sqrt_zero, one_mul, zero_add]
+    exact div_self (Real.sqrt_pos.2 (sub_pos.mpr hq')).ne'
+
 private theorem continuousOn_tiltedCrossover {q : ℕ} (hq : 2 ≤ q) {p : ℝ}
     (hp : p ∈ Set.Ioo 0 1) : ContinuousOn (tiltedCrossover q p) (Set.Icc 0 1) := by
   have hq' : 1 < (q : ℝ) := by exact_mod_cast (show 1 < q from hq)
@@ -239,7 +281,7 @@ private theorem tiltedCrossover_zero {q : ℕ} (hq : 2 ≤ q) (p : ℝ) :
 
 /-- Below the critical rate, the optimized q-ary symmetric-channel exponent is
 its single-letter value at parameter one minus the rate. Units are nats. -/
-private theorem gallagerRateExponent_qarySymmetric_of_le_critical
+private theorem gallagerRateExponent_qarySymmetric_of_le_critical_interior
     (hp : p ∈ Set.Ioo 0 1) (R : ℝ)
     (hR : R ≤ Real.log (Fintype.card F) -
       Real.qaryEntropy (Fintype.card F) (gallagerCriticalCrossover (Fintype.card F) p)) :
@@ -267,6 +309,27 @@ private theorem gallagerRateExponent_qarySymmetric_of_le_critical
   rw [hρeq, hρv, h1, h1kl]
   dsimp only [q] at hm h0
   have hn := mul_nonneg (show 0 ≤ 1 + ρ by linarith [hρ.1]) h0
+  linarith
+
+private theorem gallagerRateExponent_qarySymmetric_of_le_critical
+    (hp : p ∈ Set.Icc 0 1) (R : ℝ)
+    (hR : R ≤ Real.log (Fintype.card F) -
+      Real.qaryEntropy (Fintype.card F) (gallagerCriticalCrossover (Fintype.card F) p)) :
+    gallagerRateExponent (qarySymmetric (F := F) hp) R =
+      gallagerExponent (qarySymmetric hp) (uniformOfFintype F) 1 - R := by
+  by_cases h : p ∈ Set.Ioo 0 1
+  · exact gallagerRateExponent_qarySymmetric_of_le_critical_interior h R hR
+  have hend : p = 0 ∨ p = 1 := by
+    by_contra! hne
+    exact h ⟨lt_of_le_of_ne hp.1 hne.1.symm, lt_of_le_of_ne hp.2 hne.2⟩
+  rw [gallagerCriticalCrossover_eq_of_endpoint Fintype.one_lt_card hp hend] at hR
+  obtain ⟨ρ, hρ, hρeq⟩ := exists_gallagerRateExponent_qarySymmetric_eq_uniform (F := F) hp R
+  obtain ⟨_, _, _, _, hmax⟩ := exists_gallagerRateExponent_eq (qarySymmetric (F := F) hp) R
+  refine le_antisymm ?_
+    (by simpa only [one_mul] using hmax (uniformOfFintype F) 1 ⟨zero_le_one, le_rfl⟩)
+  rw [hρeq, gallagerExponent_qarySymmetric_uniform_endpoint hp hend hρ.1,
+    gallagerExponent_qarySymmetric_uniform_endpoint hp hend zero_le_one]
+  have hm := mul_le_mul_of_nonneg_right hρ.2 (sub_nonneg.mpr hR)
   linarith
 
 /-- At a rate whose entropy parameter is between the actual and critical crossovers,
@@ -337,12 +400,12 @@ private theorem tiltedCrossover_le_entropy_peak {q : ℕ} (hq : 2 ≤ q) {p : �
 optimized Gallager exponent is the divergence at the inverse-entropy crossover.
 Both rate and exponent are expressed in nats, as in the rate theorem. -/
 theorem gallagerRateExponent_qarySymmetric_of_critical_le
-    (hp : p ∈ Set.Ioo 0 (1 - 1 / (Fintype.card F : ℝ))) {R : ℝ}
+    (hp : p ∈ Set.Icc 0 (1 - 1 / (Fintype.card F : ℝ))) {R : ℝ}
     (hcrit : Real.log (Fintype.card F) -
       Real.qaryEntropy (Fintype.card F) (gallagerCriticalCrossover (Fintype.card F) p) ≤ R)
     (hcap : R ≤ Real.log (Fintype.card F) - Real.qaryEntropy (Fintype.card F) p) :
-    gallagerRateExponent (qarySymmetric (F := F) ⟨hp.1.le,
-      hp.2.le.trans (sub_le_self _ (by positivity))⟩) R =
+    gallagerRateExponent (qarySymmetric (F := F) ⟨hp.1,
+      hp.2.trans (sub_le_self _ (by positivity))⟩) R =
       Cslib.Probability.binaryKL
         (invQaryEntropy (Fintype.card F) (1 - R / Real.log (Fintype.card F))) p := by
   let q := Fintype.card F
@@ -351,9 +414,27 @@ theorem gallagerRateExponent_qarySymmetric_of_critical_le
     change 1 < (Fintype.card F : ℝ)
     exact_mod_cast (show 1 < Fintype.card F from Fintype.one_lt_card)
   have hlog := Real.log_pos hq'
-  have hp1 : p < 1 := hp.2.trans_le (sub_le_self _ (by positivity))
-  have hHp : 0 ≤ Real.qaryEntropy q p := Real.qaryEntropy_nonneg hp.1.le hp1.le
-  have hcritC := tiltedCrossover_mem q hq ⟨hp.1, hp1⟩ 1
+  rcases eq_or_lt_of_le hp.1 with rfl | hp0
+  · have hcrit0 := gallagerCriticalCrossover_eq_of_endpoint hq
+      (p := 0) ⟨le_rfl, zero_le_one⟩ (Or.inl rfl)
+    rw [hcrit0, Real.qaryEntropy_zero, sub_zero] at hcrit
+    rw [Real.qaryEntropy_zero, sub_zero] at hcap
+    have hreq := le_antisymm hcap hcrit
+    subst R
+    have hinv : invQaryEntropy q 0 = 0 :=
+      (invQaryEntropy_eq_iff hq ⟨le_rfl, zero_le_one⟩).2
+        ⟨⟨le_rfl, hp.2⟩, by simp⟩
+    have hdiv : Real.log (Fintype.card F) / Real.log (Fintype.card F) = 1 :=
+      div_self hlog.ne'
+    have h0 : (0 : ℝ) ∈ Set.Icc 0 1 := ⟨le_rfl, zero_le_one⟩
+    rw [hdiv, sub_self, hinv, Cslib.Probability.binaryKL_self,
+      gallagerRateExponent_qarySymmetric_of_le_critical h0 _ (by rw [hcrit0,
+        Real.qaryEntropy_zero, sub_zero]),
+      gallagerExponent_qarySymmetric_uniform_endpoint h0 (Or.inl rfl) zero_le_one]
+    simp
+  have hp1 : p < 1 := hp.2.trans_lt (sub_lt_self _ (by positivity))
+  have hHp : 0 ≤ Real.qaryEntropy q p := Real.qaryEntropy_nonneg hp.1 hp1.le
+  have hcritC := tiltedCrossover_mem q hq ⟨hp0, hp1⟩ 1
   have hcritH := Cslib.qaryEntropy_le_log hq hcritC.1.le hcritC.2.le
   have hR0 : 0 ≤ R := (sub_nonneg.mpr hcritH).trans hcrit
   have hs : 1 - R / Real.log q ∈ Set.Icc (0 : ℝ) 1 :=
@@ -364,35 +445,36 @@ theorem gallagerRateExponent_qarySymmetric_of_critical_le
   have hθR : Real.qaryEntropy q θ = Real.log q - R := by
     have hh := (div_eq_iff hlog.ne').1 hθ.2
     rwa [sub_mul, one_mul, div_mul_cancel₀ _ hlog.ne'] at hh
-  have hpc : p ∈ Set.Icc (0 : ℝ) (1 - 1 / (q : ℝ)) := ⟨hp.1.le, hp.2.le⟩
   have hct : gallagerCriticalCrossover q p ∈ Set.Icc (0 : ℝ) (1 - 1 / (q : ℝ)) :=
-    ⟨(tiltedCrossover_mem q hq ⟨hp.1, hp1⟩ 1).1.le,
-      tiltedCrossover_le_entropy_peak hq ⟨hp.1, hp1⟩ hp.2.le zero_le_one⟩
+    ⟨(tiltedCrossover_mem q hq ⟨hp0, hp1⟩ 1).1.le,
+      tiltedCrossover_le_entropy_peak hq ⟨hp0, hp1⟩ hp.2 zero_le_one⟩
   have hmono := Real.qaryEntropy_strictMonoOn hq
   have hθc : θ ∈ Set.Icc p (gallagerCriticalCrossover q p) :=
-    ⟨(hmono.le_iff_le hpc hθ.1).1 (by linarith),
+    ⟨(hmono.le_iff_le hp hθ.1).1 (by linarith),
       (hmono.le_iff_le hθ.1 hct).1 (by linarith)⟩
-  have h := gallagerRateExponent_qarySymmetric_of_entropy_rate (F := F) ⟨hp.1, hp1⟩ hθc
+  have h := gallagerRateExponent_qarySymmetric_of_entropy_rate (F := F) ⟨hp0, hp1⟩ hθc
   rwa [hθR, sub_sub_cancel] at h
 
 /-- The linear branch of the optimized q-ary symmetric-channel exponent from
 [Roth2006], Example 4.7, p. 146, in nats per use. -/
 theorem gallagerRateExponent_qarySymmetric_eq_linear
-    (hp : p ∈ Set.Ioo 0 1) {R : ℝ}
+    (hp : p ∈ Set.Icc 0 1) {R : ℝ}
     (hR : R ≤ Real.log (Fintype.card F) -
       Real.qaryEntropy (Fintype.card F) (gallagerCriticalCrossover (Fintype.card F) p)) :
-    gallagerRateExponent (qarySymmetric (F := F) ⟨hp.1.le, hp.2.le⟩) R =
+    gallagerRateExponent (qarySymmetric (F := F) hp) R =
       Real.log (Fintype.card F) -
         2 * Real.log (Real.sqrt (1 - p) + Real.sqrt (p * (Fintype.card F - 1))) - R := by
   have hq : (1 : ℝ) < Fintype.card F := by exact_mod_cast (Fintype.one_lt_card (α := F))
   have hq0 := zero_lt_one.trans hq
   have hm := sub_pos.mpr hq
-  have hs : 0 < Real.sqrt (1 - p) + Real.sqrt (p * (Fintype.card F - 1)) :=
-    add_pos (Real.sqrt_pos.2 (sub_pos.mpr hp.2)) (Real.sqrt_pos.2 (mul_pos hp.1 hm))
+  have hs : 0 < Real.sqrt (1 - p) + Real.sqrt (p * (Fintype.card F - 1)) := by
+    rcases eq_or_lt_of_le hp.1 with rfl | hp0
+    · simp
+    · exact add_pos_of_nonneg_of_pos (sqrt_nonneg _) (sqrt_pos.2 (mul_pos hp0 hm))
   rw [gallagerRateExponent_qarySymmetric_of_le_critical hp R hR,
     gallagerExponent_qarySymmetric_uniform]
   norm_num only [one_add_one_eq_two, ← Real.sqrt_eq_rpow, Real.rpow_two]
-  rw [mul_sqrt_div_eq_sqrt_mul hp.1.le hm, Real.log_mul hq0.ne' (pow_pos (div_pos hs hq0) 2).ne',
+  rw [mul_sqrt_div_eq_sqrt_mul hp.1 hm, Real.log_mul hq0.ne' (pow_pos (div_pos hs hq0) 2).ne',
     Real.log_pow, Real.log_div hs.ne' hq0.ne']
   ring
 
