@@ -27,7 +27,13 @@ register_result "imbe-bit-allocation" where
     Cslib.IMBE.amplitude_bits,
     Cslib.IMBE.eq_blockLength_iff
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-98 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements and tables on 2026-12-25 against TIA-102.BABA. It compared all entries of Annexes \
+    F, G and J with the Lean definitions, by text extraction with samples read as page images. \
+    Accepted deviation: the corrected order of the coefficients. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22730#issuecomment-8083734266"
   scope := "Frames of 9 to 56 spectral amplitudes. The first theorem is Table 1: the bits that \
     Annexes F and G give to the coefficients, with 6 bits for the first gain, are exactly 79 - K \
     in every frame, where K is the number of voicing decisions. The second says that the block \
@@ -51,7 +57,15 @@ register_result "imbe-spectral-amplitudes" where
     Cslib.IMBE.sum_sq_decode_encode_sub_le,
     Cslib.IMBE.quantize_dequantize
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-98 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked the \
+    statements, tables and equations on 2026-12-25 against TIA-102.BABA. It compared all entries \
+    of Annexes E, F and G and of Tables 3 and 4 with the Lean definitions, by text extraction \
+    with samples read as page images, and read the equations as page images. Accepted deviations: \
+    real arithmetic, any nearest level for the first gain, the inferred factors of the gain step \
+    sizes, and the corrected order of the coefficients. Evidence: \
+    https://github.com/cslib-community/cslib-frontier/pull/22730#issuecomment-8083734266"
   scope := "The coder of the prediction residuals of the log spectral amplitudes, as real \
     numbers. The theorem says that the inverse transforms (69) and (73) recover the residuals \
     from the coefficients (60) and (61). The source calls them inverse transforms, without a \
