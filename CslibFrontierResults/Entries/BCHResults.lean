@@ -8,11 +8,27 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
-import CslibFrontier.Foundations.Data.Code.BCHCode
+import CslibFrontier.Foundations.Data.Code.BCHExamples
+import CslibFrontier.Foundations.FieldTheory.Finite.ExponentSplittingField
 
 /-!
 # BCH codes and their redundancy
 -/
+
+register_result "binary-bch-length-eighty-five" where
+  title := "The length-85 binary BCH code has dimension at least 61 and distance at least seven"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Example 5.8", locator := "Ch. 5, §5.6, p. 163" }
+  ]
+  theorems := [Cslib.Code.exists_bchCode_binary_length_eighty_five]
+  corollaries := [Cslib.finrank_splittingField_X_pow_85_sub_one]
+  review := .recorded
+  scope := "The splitting field of X^85 − 1 over GF(2) has degree eight. An element of order 85 \
+    in GF(256) gives the narrow-sense BCH code with designed distance seven. The binary \
+    redundancy estimate gives dimension at least 61, and the BCH bound gives distance at \
+    least seven. The parity-check matrix can be obtained using the existing odd-exponent \
+    membership and basis-expansion results."
 
 register_result "bch-code-dimension" where
   title := "BCH construction, excess roots and redundancy bounds"
