@@ -53,7 +53,7 @@ register_result "imbe-voiced-synthesis" where
     of the amplitudes."
 
 register_result "imbe-unvoiced-synthesis" where
-  title := "The energy of the unvoiced speech in the Project 25 IMBE vocoder"
+  title := "The energy of a frame of unvoiced speech in the Project 25 IMBE vocoder"
   topic := "signal processing"
   original := true
   sources := [
@@ -66,16 +66,17 @@ register_result "imbe-unvoiced-synthesis" where
   ]
   corollaries := [
     Cslib.IMBE.conj_unvoicedFrame,
-    Cslib.IMBE.minimalPeriod_noiseStep,
-    Cslib.IMBE.overlapAdd_window,
-    Cslib.IMBE.sq_add_sq_eq_overlapAdd
+    Cslib.IMBE.noise_eq_iff,
+    Cslib.IMBE.overlapAdd_error_eq
   ]
-  scope := "The unvoiced speech of the decoder, made from noise. The definitions are those of the \
-    standard, which does not state the results. The theorem gives the energy of the 256 samples \
-    of a frame before overlap and add: the sum over the unvoiced harmonics of the number of bins \
-    times the squared scaled amplitude, divided by 128. It holds for every noise sequence that is \
-    not zero in a whole band, and if the last band ends below bin 128. The other results are that \
-    the samples are real, that the noise generator has the period 53125, and that overlap and add \
-    recovers a signal from its windowed frames and is the least squares estimate from any two \
-    frames. The samples are real numbers. The coefficient of the windows, equation (121), is a \
-    parameter. That the last band of the standard ends below bin 128 is not checked in Lean."
+  scope := "The unvoiced speech of the decoder, made from noise. The definitions are those \
+    of the standard, which does not state the results. The theorem gives the energy of the 256 \
+    samples of a frame before overlap and add: the sum over the unvoiced harmonics of the number \
+    of bins times the squared scaled amplitude, divided by 128. It holds for every noise \
+    sequence that is not zero in a whole band, and if the last band ends below bin 128. The \
+    other results are that the samples are real, that the noise generator has the full period \
+    53125, which is an instance of the criterion of Hull and Dobell (1962), and that overlap and \
+    add is the least squares estimate from two frames, a method for which the standard refers to \
+    Griffin and Lim (1984). These two papers were not checked. The samples are real numbers. The \
+    coefficient of the windows, equation (121), is a parameter. That the last band of the \
+    standard ends below bin 128 is not checked in Lean."

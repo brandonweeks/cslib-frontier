@@ -3,6 +3,7 @@ Copyright (c) 2026 Brandon Weeks. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brandon Weeks
 -/
+
 module
 -- upstream: candidate
 
@@ -12,7 +13,6 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Unvoiced speech synthesis in the IMBE vocoder
@@ -41,15 +41,18 @@ the pitch refinement. The samples are real numbers.
 
 ## Main results
 
-* `Cslib.IMBE.minimalPeriod_noiseStep`: the noise repeats after 53125 samples and not before.
+* `Cslib.IMBE.noise_eq_iff`: the noise repeats after 53125 samples and not before.
 * `Cslib.IMBE.conj_unvoicedFrame`: the samples of a frame are real.
 * `Cslib.IMBE.sum_norm_unvoicedFrame_sq`: the energy of a frame.
 * `Cslib.IMBE.overlapAdd_window`: overlap and add undoes the window.
-* `Cslib.IMBE.sq_add_sq_eq_overlapAdd`: overlap and add is the least squares estimate.
+* `Cslib.IMBE.overlapAdd_error_eq`: overlap and add is the least squares estimate.
 
 ## References
 
 * [TIA, *Project 25 Vocoder Description*][TIA102BABA], §11.2, pp. 58–59
+* [D. W. Griffin and J. S. Lim, *Signal Estimation from Modified Short-Time Fourier
+  Transform*][GriffinLim1984], for the least squares estimate
+* [T. E. Hull and A. R. Dobell, *Random Number Generators*][HullDobell1962], for the period
 -/
 
 public section
@@ -96,8 +99,7 @@ private theorem noise_eq_start_iff (n : ℕ) :
     have := Nat.ModEq.mul_left_cancel' (by norm_num) h
     exact this.eq_of_lt_of_lt (noise_lt n) (by norm_num)
 
-/-- **The noise has the full period**: it takes each of its 53125 values once before it repeats. -/
-theorem minimalPeriod_noiseStep : Function.minimalPeriod noiseStep 3147 = 53125 := by
+private theorem minimalPeriod_noiseStep : Function.minimalPeriod noiseStep 3147 = 53125 := by
   have hd : Function.minimalPeriod noiseStep 3147 ∣ 53125 :=
     Function.IsPeriodicPt.minimalPeriod_dvd ((noise_eq_start_iff 53125).2 (by decide +kernel))
   have hn (k : ℕ) (hk : noise k ≠ 3147) : ¬ Function.minimalPeriod noiseStep 3147 ∣ k :=
@@ -110,6 +112,16 @@ theorem minimalPeriod_noiseStep : Function.minimalPeriod noiseStep 3147 = 53125 
   have : ∀ p ∈ Nat.divisors 53125, ¬ p ∣ 10625 → ¬ p ∣ 3125 → p = 53125 := by decide +kernel
   exact this p hm h5 h17
 
+/-- **The noise has the full period**: it takes 53125 different values and then repeats them. This
+is an instance of the criterion of Hull and Dobell for linear congruential generators. -/
+theorem noise_eq_iff (m n : ℕ) : noise m = noise n ↔ m ≡ n [MOD 53125] := by
+  have hmod (k : ℕ) : noise k = noiseStep^[k % 53125] 3147 := by
+    rw [← minimalPeriod_noiseStep, Function.iterate_mod_minimalPeriod_eq, noise]
+  have hlt (k : ℕ) : k % 53125 < Function.minimalPeriod noiseStep 3147 := by
+    rw [minimalPeriod_noiseStep]; exact Nat.mod_lt _ (by norm_num)
+  rw [hmod m, hmod n, Function.iterate_eq_iterate_iff_of_lt_minimalPeriod (hlt m) (hlt n),
+    Nat.ModEq]
+
 /-! ### The level of a band -/
 
 /-- The transform `U` of the noise in the band of harmonic `l`, scaled to the amplitude `M` with the
@@ -121,8 +133,8 @@ coefficient `γ` of the windows, equation (120). -/
 the square of `γ` times the amplitude, whatever the noise is, as long as it is not zero there. -/
 theorem sum_norm_scaledNoise_sq {U : ℤ → ℂ} {ω : ℝ} {l : ℕ}
     (hU : ∑ k ∈ bins ω l (l + 1), ‖U k‖ ^ 2 ≠ 0) (γ M : ℝ) :
-    (∑ m ∈ bins ω l (l + 1), ‖scaledNoise U ω γ M l m‖ ^ 2) / #(bins ω l (l + 1)) =
-      (γ * M) ^ 2 := by
+    ∑ m ∈ bins ω l (l + 1), ‖scaledNoise U ω γ M l m‖ ^ 2 =
+      #(bins ω l (l + 1)) * (γ * M) ^ 2 := by
   have hc : (#(bins ω l (l + 1)) : ℝ) ≠ 0 := by
     rw [Nat.cast_ne_zero, card_ne_zero]
     exact nonempty_of_sum_ne_zero hU
@@ -156,7 +168,7 @@ variable {u : ℤ → ℝ} {ω γ : ℝ} {L : ℕ} {h : ℕ → HarmonicParams}
 
 private theorem conj_noiseTransform (m : ℤ) :
     conj (noiseTransform u m) = noiseTransform u (-m) := by
-  rw [noiseTransform, conj_dtft, noiseTransform, Int.cast_neg, neg_div]
+  simp only [noiseTransform, conj_dtft, Int.cast_neg, neg_div]
 
 private theorem conj_unvoicedSpectrum (m : ℤ) :
     conj (unvoicedSpectrum u ω γ L h m) = unvoicedSpectrum u ω γ L h (-m) := by
@@ -164,6 +176,12 @@ private theorem conj_unvoicedSpectrum (m : ℤ) :
   split_ifs
   · rw [map_mul, Complex.conj_ofReal, conj_noiseTransform]
   · exact map_zero _
+
+private theorem pos_of_mem_bins (hω : 0 < ω) {m : ℤ} {q : ℕ} (hm : m ∈ bins ω 1 q) : 0 < m := by
+  refine lt_of_lt_of_le ?_ (mem_Ico.1 hm).1
+  rw [Int.ceil_pos, bandEdge]
+  norm_num
+  positivity
 
 private theorem unvoicedSpectrum_neg_nyquist :
     unvoicedSpectrum u ω γ L h (-128) = unvoicedSpectrum u ω γ L h 128 := by
@@ -181,7 +199,8 @@ theorem conj_unvoicedFrame (n : ℤ) :
     congr 4
     push_cast
     ring
-  have hs : Ico (-128 : ℤ) 128 = insert (-128) (Ioo (-128) 128) := by decide +kernel
+  have hs : Ico (-128 : ℤ) 128 = insert (-128) (Ioo (-128) 128) :=
+    (insert_left_Ioo (by norm_num)).symm
   have hq : (𝐞 ((-(-128) : ℤ) * n / 256) : ℂ) = 𝐞 ((-128 : ℤ) * n / 256) := by
     rw [show ((-(-128) : ℤ) : ℝ) * n / 256 = (-128 : ℤ) * n / 256 + n by push_cast; ring,
       coe_fourierChar_add, coe_fourierChar_intCast, mul_one]
@@ -193,72 +212,87 @@ theorem conj_unvoicedFrame (n : ℤ) :
     all_goals intro m hm; rw [mem_Ioo] at hm ⊢; omega
   · exact Complex.conj_ofNat 256
 
+/-- The sum of an even function that is zero outside a set of positive bins and its mirror image. -/
+private theorem sum_Ico_eq_two_mul {B : Finset ℤ} {f : ℤ → ℝ} (hB : ∀ m ∈ B, 0 < m ∧ m < 128)
+    (hf : ∀ m, f (-m) = f m) (h0 : ∀ m, |m| ∉ B → f m = 0) :
+    ∑ m ∈ Ico (-128) 128, f m = 2 * ∑ m ∈ B, f m := by
+  rw [two_mul, ← sum_subset (s₁ := B ∪ B.image (- ·)), sum_union,
+    sum_image neg_injective.injOn]
+  · simp only [hf]
+  · rw [disjoint_left]
+    intro m h1 h2
+    obtain ⟨k, hk, rfl⟩ := mem_image.1 h2
+    have := hB _ h1
+    have := hB _ hk
+    omega
+  · intro m h
+    rw [mem_union, mem_image] at h
+    rw [mem_Ico]
+    rcases h with h | ⟨k, hk, rfl⟩
+    · have := hB _ h
+      omega
+    · have := hB _ hk
+      omega
+  · intro m _ h
+    refine h0 m fun h' => h ?_
+    rw [mem_union, mem_image]
+    rcases abs_choice m with e | e
+    · exact .inl (e ▸ h')
+    · exact .inr ⟨-m, e ▸ h', neg_neg m⟩
+
+/-- The energy of the spectrum in the band of one harmonic. -/
+private theorem sum_norm_unvoicedSpectrum_sq (hω : 0 < ω) {l : ℕ} (hl : l ∈ Icc 1 L)
+    (hu : (h l).voiced = false → ∑ k ∈ bins ω l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
+    ∑ m ∈ bins ω l (l + 1), ‖unvoicedSpectrum u ω γ L h m‖ ^ 2 =
+      if (h l).voiced = false then #(bins ω l (l + 1)) * (γ * (h l).amplitude) ^ 2 else 0 := by
+  have hS (m : ℤ) (hm : m ∈ bins ω l (l + 1)) : unvoicedSpectrum u ω γ L h m =
+      if (h l).voiced = false then
+        scaledNoise (noiseTransform u) ω γ (h l).amplitude l m else 0 := by
+    have h1 : m ∈ bins ω 1 (L + 1) := bins_subset ω hl hm
+    have h2 : |m| = m := abs_of_pos (pos_of_mem_bins hω h1)
+    simp only [unvoicedSpectrum, h2, harmonic_eq_of_mem_bins hm, h1, true_and]
+  rw [sum_congr rfl fun m hm => by rw [hS m hm]]
+  split_ifs with hv
+  · exact sum_norm_scaledNoise_sq (hu hv) _ _
+  · simp
+
 /-- **The energy of a frame is exact.** It is that of the unvoiced harmonics, each with its squared
 amplitude times the number of its bins, whatever the noise is, as long as it is not zero in a whole
 band. The last band must end below bin 128. -/
-theorem sum_norm_unvoicedFrame_sq (hω : 0 < ω) (hL : ⌈bandEdge ω (L + 1)⌉ ≤ 128)
+theorem sum_norm_unvoicedFrame_sq (hL : ⌈bandEdge ω (L + 1)⌉ ≤ 128)
     (hu : ∀ l ∈ Icc 1 L, (h l).voiced = false →
       ∑ k ∈ bins ω l (l + 1), ‖noiseTransform u k‖ ^ 2 ≠ 0) :
     ∑ n ∈ Ico (-128) 128, ‖unvoicedFrame u ω γ L h n‖ ^ 2 =
       (∑ l ∈ Icc 1 L with (h l).voiced = false,
         #(bins ω l (l + 1)) * (γ * (h l).amplitude) ^ 2) / 128 := by
-  set S := unvoicedSpectrum u ω γ L h with hS
-  have hpos : 0 < ⌈bandEdge ω 1⌉ := by
-    rw [Int.ceil_pos, bandEdge]; norm_num; positivity
-  have hneg (m : ℤ) : ‖S (-m)‖ = ‖S m‖ := by rw [hS, ← conj_unvoicedSpectrum, RCLike.norm_conj]
-  have hzero (m : ℤ) (hm : |m| ∉ bins ω 1 (L + 1)) : S m = 0 := by
-    rw [hS, unvoicedSpectrum, ite_eq_right fun h => hm h.1]
-  have hband (l : ℕ) (hl : l ∈ Icc 1 L) : ∑ m ∈ bins ω l (l + 1), ‖S m‖ ^ 2 =
-      if (h l).voiced = false then #(bins ω l (l + 1)) * (γ * (h l).amplitude) ^ 2 else 0 := by
-    have hm (m : ℤ) (hm : m ∈ bins ω l (l + 1)) : S m = if (h l).voiced = false then
-        scaledNoise (noiseTransform u) ω γ (h l).amplitude l m else 0 := by
-      have h1 : m ∈ bins ω 1 (L + 1) := bins_subset hω.le hl hm
-      have h2 : |m| = m := abs_of_pos (hpos.trans_le (mem_Ico.1 h1).1)
-      simp only [hS, unvoicedSpectrum, h2, harmonic_eq_of_mem_bins hm, h1, true_and]
-    rw [sum_congr rfl fun m h => by rw [hm m h]]
-    split_ifs with hv
-    · have h0 := hu l hl hv
-      rw [← sum_norm_scaledNoise_sq h0, mul_div_cancel₀]
-      rw [Nat.cast_ne_zero, card_ne_zero]
-      exact nonempty_of_sum_ne_zero h0
-    · simp
-  have hhalf : ∑ m ∈ Ico (-128) 128, ‖S m‖ ^ 2 = 2 * ∑ m ∈ bins ω 1 (L + 1), ‖S m‖ ^ 2 := by
-    have hm (m : ℤ) (hm : m ∈ bins ω 1 (L + 1)) : 0 < m ∧ m < 128 := by
-      rw [bins, mem_Ico] at hm; omega
-    rw [two_mul, ← sum_subset (s₁ := bins ω 1 (L + 1) ∪ (bins ω 1 (L + 1)).image (- ·)),
-      sum_union, sum_image neg_injective.injOn]
-    · simp only [hneg]
-    · rw [disjoint_left]
-      intro m h1 h2
-      obtain ⟨k, hk, rfl⟩ := mem_image.1 h2
-      have := hm _ h1; have := hm _ hk; omega
-    · intro m h
-      rw [mem_union, mem_image] at h
-      rw [mem_Ico]
-      rcases h with h | ⟨k, hk, rfl⟩
-      · have := hm _ h; omega
-      · have := hm _ hk; omega
-    · intro m _ h
-      rw [hzero m, norm_zero, zero_pow two_ne_zero]
-      intro h'
-      apply h
-      rw [mem_union, mem_image]
-      rcases abs_choice m with e | e
-      · exact .inl (e ▸ h')
-      · exact .inr ⟨-m, e ▸ h', neg_neg m⟩
-  have hP : ∑ n ∈ Ico (-128 : ℤ) 128, ‖∑ m ∈ Ico (-128 : ℤ) 128, S m * 𝐞 (m * n / 256)‖ ^ 2 =
-      256 * ∑ m ∈ Ico (-128 : ℤ) 128, ‖S m‖ ^ 2 := by
-    have e : (-128 : ℤ) + 256 = 128 := by norm_num
-    simpa only [Nat.cast_ofNat, e] using
-      sum_norm_sum_mul_fourierChar_sq (N := 256) S (-128) (-128)
-  simp only [unvoicedFrame, norm_div, div_pow, ← Finset.sum_div, ← hS]
-  rw [hP, hhalf, sum_bins hω.le, sum_filter, ← sum_congr rfl hband,
+  rcases le_or_gt ω 0 with hω | hω
+  · have hS (m : ℤ) : unvoicedSpectrum u ω γ L h m = 0 := by
+      simp [unvoicedSpectrum, bins_eq_empty_of_nonpos hω (Nat.le_add_left 1 L)]
+    simp [unvoicedFrame, hS, bins_eq_empty_of_nonpos hω (Nat.le_succ _)]
+  have hhalf := sum_Ico_eq_two_mul (B := bins ω 1 (L + 1))
+    (f := fun m => ‖unvoicedSpectrum u ω γ L h m‖ ^ 2)
+    (fun m hm => ⟨pos_of_mem_bins hω hm, by rw [bins, mem_Ico] at hm; omega⟩)
+    (fun m => by rw [← conj_unvoicedSpectrum, RCLike.norm_conj])
+    (fun m hm => by rw [unvoicedSpectrum, ite_eq_right fun h => hm h.1]; simp)
+  have e : (-128 : ℤ) + 256 = 128 := by norm_num
+  have hP := sum_norm_sum_mul_fourierChar_sq (N := 256) (unvoicedSpectrum u ω γ L h) (-128) (-128)
+  simp only [Nat.cast_ofNat, e] at hP
+  simp only [unvoicedFrame, norm_div, div_pow, ← Finset.sum_div]
+  rw [hP, hhalf, sum_bins hω.le, sum_filter,
+    ← sum_congr rfl fun l hl => sum_norm_unvoicedSpectrum_sq hω hl (hu l hl),
     show Ico 1 (L + 1) = Icc 1 L from rfl, Complex.norm_ofNat]
   ring
 
+/-- The condition on the noise can hold: the transform of a single impulse is one in every bin. -/
+example (m : ℤ) : noiseTransform (Pi.single 0 1) m = 1 := by
+  rw [noiseTransform, dtft_eq_sum (s := {0}) fun n hn => by
+    simp [Pi.single_eq_of_ne (notMem_singleton.1 hn)]]
+  norm_num [synthesisWindow]
+
 /-! ### Overlap and add -/
 
-/-- The unvoiced speech from the previous frame `p` and the current frame `c`, equation (126). -/
+/-- The unvoiced speech from the previous frame `p` and the current frame `c`, equation (126). The
+frames are real by `conj_unvoicedFrame`. -/
 @[expose] noncomputable def overlapAdd (p c : ℤ → ℝ) (n : ℤ) : ℝ :=
   (synthesisWindow n * p n + synthesisWindow (n - frameLength) * c (n - frameLength)) /
     (synthesisWindow n ^ 2 + synthesisWindow (n - frameLength) ^ 2)
@@ -278,18 +312,21 @@ theorem overlapAdd_window (s : ℤ → ℝ) {n : ℤ} (h₀ : 0 ≤ n) (h : n �
 
 /-- **Overlap and add is the least squares estimate.** The squared distance of the two frames from
 the windowed values of a sample `x` exceeds that of `overlapAdd p c n` by a multiple of the squared
-difference. So no other value of the sample fits the two frames as well. -/
-theorem sq_add_sq_eq_overlapAdd (p c : ℤ → ℝ) (x : ℝ) {n : ℤ} (h₀ : 0 ≤ n)
-    (h : n ≤ frameLength) :
+difference. So where a window is not zero, no other value of the sample fits the two frames as well.
+The estimate is due to Griffin and Lim, to whom the standard refers. -/
+theorem overlapAdd_error_eq (p c : ℤ → ℝ) (x : ℝ) (n : ℤ) :
     (synthesisWindow n * x - p n) ^ 2 +
         (synthesisWindow (n - frameLength) * x - c (n - frameLength)) ^ 2 =
       (synthesisWindow n * overlapAdd p c n - p n) ^ 2 +
         (synthesisWindow (n - frameLength) * overlapAdd p c n - c (n - frameLength)) ^ 2 +
       (synthesisWindow n ^ 2 + synthesisWindow (n - frameLength) ^ 2) *
         (x - overlapAdd p c n) ^ 2 := by
-  have e : overlapAdd p c n * (synthesisWindow n ^ 2 + synthesisWindow (n - frameLength) ^ 2) =
-      synthesisWindow n * p n + synthesisWindow (n - frameLength) * c (n - frameLength) :=
-    div_mul_cancel₀ _ (synthesisWindow_sq_add_pos h₀ h).ne'
-  linear_combination 2 * (x - overlapAdd p c n) * e
+  by_cases h : synthesisWindow n ^ 2 + synthesisWindow (n - frameLength) ^ 2 = 0
+  · obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h
+    simp [pow_eq_zero_iff two_ne_zero |>.1 h₁, pow_eq_zero_iff two_ne_zero |>.1 h₂]
+  · have e : overlapAdd p c n * (synthesisWindow n ^ 2 + synthesisWindow (n - frameLength) ^ 2) =
+        synthesisWindow n * p n + synthesisWindow (n - frameLength) * c (n - frameLength) :=
+      div_mul_cancel₀ _ h
+    linear_combination 2 * (x - overlapAdd p c n) * e
 
 end Cslib.IMBE
