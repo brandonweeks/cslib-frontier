@@ -174,8 +174,9 @@ theorem gallagerSum_pos (W : X → PMF Y) (P : PMF X) {ρ : ℝ} :
     ⟨x, mem_univ _, mul_pos hx' (Real.rpow_pos_of_pos hy' _)⟩
 
 /-- Gallager's random coding exponent optimized over input laws and the Gallager parameter,
-with the rate and the resulting exponent expressed in nats per channel use. -/
-noncomputable def gallagerRateExponent [Nonempty X] (W : X → PMF Y) (R : ℝ) : ℝ :=
+with the rate and the resulting exponent expressed in nats per channel use.
+For an empty input alphabet the feasible set is empty and the real supremum is zero. -/
+noncomputable def gallagerRateExponent (W : X → PMF Y) (R : ℝ) : ℝ :=
   sSup {e : ℝ | ∃ (P : PMF X) (ρ : ℝ), ρ ∈ Set.Icc 0 1 ∧
     e = gallagerExponent W P ρ - ρ * R}
 
