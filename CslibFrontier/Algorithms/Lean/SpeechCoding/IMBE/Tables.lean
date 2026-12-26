@@ -41,7 +41,7 @@ quantized coefficient. This module has the tables of the standard for these numb
 * [TIA, *Project 25 Vocoder Description*, ANSI/TIA-102.BABA][TIA102BABA], Section 5.2 (p. 18),
   Sections 6.1 and 6.3 (pp. 23-32), Annexes F and G (pp. 71-93), Annex J (p. 97) and the example
   in Section 10 (pp. 51-53). Equation (64) does not agree with the order of the coefficients in
-  Section 6.3.2 and Annex G, as explained at `higherIndex`.
+  Section 6.3.2 and Annex G, as explained at `higherBit`.
 -/
 
 @[expose] public section
@@ -185,25 +185,21 @@ def higherBits (L : ℕ) : List ℕ := if 9 ≤ L then higherBitsTable.getD (L -
 first element has a quantizer of its own, with 6 bits. -/
 def gainBit (L : ℕ) (m : Fin 6) : ℕ := if m = 0 then 0 else (gainBits L).getD (m - 1) 0
 
-/-- The place of a higher order coefficient in the order of transmission. Equation (64) is
-`m = 6 + k + ∑ n < i, J n`, which counts the first coefficient of each block. The order in Section
-6.3.2 and in Annex G does not, so that `m = 7 + k - i + ∑ n < i, J n`. This is `m - 8`, with `i`
-and `k` from zero. Table 7 also follows this order. The first coefficient of a block,
-`k = 0`, is not a higher order coefficient. The value for it has no meaning, and `higherBit` does
-not use it. -/
-def higherIndex (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℕ :=
-  ∑ n with n < i, (blockLength L n - 1) + (k - 1)
-
-/-- The index goes through the higher order coefficients in order, and each has one place. -/
-private example : ∀ L ∈ List.range' 9 48, (List.finRange 6).flatMap (fun i =>
-    ((List.finRange (blockLength L i)).filter fun k => k.val ≠ 0).map (higherIndex L i)) =
-      List.range (L - 6) ∧
-      (higherBits L).length = L - 6 := by decide +kernel
-
 /-- The bits of the coefficient `k` of the block `i`, with `k` from zero, Annex G. It is zero for
-`k = 0`: the first coefficient of a block is coded with the gains. -/
+`k = 0`: the first coefficient of a block is coded with the gains.
+
+Equation (64) gives the number of a coefficient in the order of transmission as
+`m = 6 + k + ∑ n < i, J n`, which counts the first coefficient of each block. The order in Section
+6.3.2 and in Annex G does not, so that `m = 7 + k - i + ∑ n < i, J n`. Table 7 also follows this
+order. The place in the list is `m - 8`, with `i` and `k` from zero. -/
 def higherBit (L : ℕ) (i : Fin 6) (k : Fin (blockLength L i)) : ℕ :=
-  if (k : ℕ) = 0 then 0 else (higherBits L).getD (higherIndex L i k) 0
+  if (k : ℕ) = 0 then 0 else
+    (higherBits L).getD (∑ n with n < i, (blockLength L n - 1) + (k - 1)) 0
+
+/-- The higher order coefficients, block by block, have the bits of the list in its order. -/
+private example : ∀ L ∈ List.range' 9 48, (List.finRange 6).flatMap (fun i =>
+    ((List.finRange (blockLength L i)).filter fun k => k.val ≠ 0).map (higherBit L i)) =
+      higherBits L := by decide +kernel
 
 /-- The bits in Table 6, the example with 16 amplitudes. -/
 private example : (List.finRange 6).map (gainBit 16) = [0, 6, 6, 6, 5, 5] := by decide +kernel
