@@ -53,7 +53,7 @@ the frequency response of the filter.
 @[expose] public section
 
 open scoped DiscreteConvolution FourierTransform
-open Finset
+open Finset ComplexConjugate
 
 namespace Cslib.DiscreteTime
 
@@ -72,7 +72,8 @@ variable {h x : ℤ → ℂ} {M : ℕ}
 theorem coe_fourierChar_add (a b : ℝ) : (𝐞 (a + b) : ℂ) = 𝐞 a * 𝐞 b := by
   rw [AddChar.map_add_eq_mul, Circle.coe_mul]
 
-private theorem char_intCast (n : ℤ) : (𝐞 (n : ℝ) : ℂ) = 1 := by
+/-- The character `𝐞` is one at whole numbers. -/
+theorem coe_fourierChar_intCast (n : ℤ) : (𝐞 (n : ℝ) : ℂ) = 1 := by
   rw [Real.fourierChar_apply, Complex.exp_eq_one_iff]
   exact ⟨n, by push_cast; ring⟩
 
@@ -172,7 +173,7 @@ theorem dtft_convolution (hh : Summable h) (hx : Summable x) (f : ℝ) :
 theorem dtft_add_intCast (x : ℤ → ℂ) (f : ℝ) (j : ℤ) : dtft x (f + j) = dtft x f := by
   refine tsum_congr fun n => ?_
   rw [show -((n : ℝ) * (f + j)) = -(n * f) + ((-(n * j) : ℤ) : ℝ) by push_cast; ring,
-    coe_fourierChar_add, char_intCast, mul_one]
+    coe_fourierChar_add, coe_fourierChar_intCast, mul_one]
 
 /-- The `M` characters that agree on the multiples of `M` cancel elsewhere. -/
 private theorem sum_char_div (hM : M ≠ 0) (n : ℤ) :
@@ -186,6 +187,60 @@ private theorem sum_char_div (hM : M ≠ 0) (n : ℤ) :
   rw [sum_congr rfl fun i _ => root i,
     ForMathlib.IsPrimitiveRoot.geom_sum_zpow (Complex.isPrimitiveRoot_exp M hM)]
   simp only [dvd_neg]
+
+/-- The characters of `N` consecutive samples cancel unless the frequency is zero. -/
+private theorem sum_Ico_char_div {N : ℕ} (a : ℤ) {k : ℤ} (hk : |k| < N) :
+    ∑ n ∈ Ico a (a + N), (𝐞 (k * n / N) : ℂ) = if k = 0 then (N : ℂ) else 0 := by
+  have hN : N ≠ 0 := by rintro rfl; exact absurd hk (not_lt.2 (by simp))
+  have e : ∑ n ∈ Ico a (a + N), (𝐞 (k * n / N) : ℂ) =
+      𝐞 (k * a / N) * ∑ i ∈ range N, (𝐞 (-((-k : ℤ) * i / N)) : ℂ) := by
+    rw [mul_sum]
+    refine (sum_nbij (fun i : ℕ => a + i) ?_ ?_ ?_ ?_).symm
+    · intro i hi; have := mem_range.1 hi; simp only [mem_Ico]; omega
+    · intro i _ j _ h; simpa using h
+    · intro n hn
+      have := mem_Ico.1 (mem_coe.1 hn)
+      exact ⟨(n - a).toNat, by simp only [coe_range, Set.mem_Iio]; omega, by simp only; omega⟩
+    · intro i _
+      rw [← coe_fourierChar_add]
+      congr 3
+      push_cast
+      ring
+  rw [e, sum_char_div hN]
+  by_cases h : k = 0
+  · simp [h]
+  · rw [ite_eq_right h, ite_eq_right, mul_zero]
+    rw [dvd_neg]
+    exact fun hd => h (Int.eq_zero_of_abs_lt_dvd hd hk)
+
+/-- **Parseval's theorem** for sums of `N` consecutive harmonics of the frequency `1 / N` over `N`
+consecutive samples. -/
+theorem sum_norm_sum_mul_fourierChar_sq {N : ℕ} (F : ℤ → ℂ) (a b : ℤ) :
+    ∑ n ∈ Ico a (a + N), ‖∑ m ∈ Ico b (b + N), F m * 𝐞 (m * n / N)‖ ^ 2 =
+      N * ∑ m ∈ Ico b (b + N), ‖F m‖ ^ 2 := by
+  have term (n m k : ℤ) : F m * 𝐞 (m * n / N) * conj (F k * 𝐞 (k * n / N)) =
+      F m * conj (F k) * 𝐞 ((m - k : ℤ) * n / N) := by
+    rw [show ((m - k : ℤ) : ℝ) * n / N = m * n / N + -(k * n / N) by push_cast; ring,
+      coe_fourierChar_add, AddChar.map_neg_eq_inv, Circle.coe_inv_eq_conj, map_mul]
+    ring
+  rw [← Complex.ofReal_inj]
+  push_cast
+  simp only [← Complex.mul_conj', map_sum, sum_mul_sum, term]
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl fun m hm => ?_
+  rw [sum_comm]
+  have hk (k : ℤ) (h : k ∈ Ico b (b + N)) : |m - k| < N := by
+    rw [mem_Ico] at hm h; rw [abs_lt]; omega
+  rw [sum_congr rfl fun k h => by rw [← mul_sum, sum_Ico_char_div a (hk k h)],
+    sum_eq_single_of_mem m hm fun k _ h => by rw [ite_eq_right (sub_ne_zero.2 h.symm), mul_zero]]
+  rw [ite_eq_left (sub_self m), mul_comm]
+
+/-- The transform of a real signal has conjugate values at opposite frequencies. -/
+theorem conj_dtft (x : ℤ → ℝ) (f : ℝ) :
+    conj (dtft (fun n => x n) f) = dtft (fun n => x n) (-f) := by
+  rw [dtft, Complex.conj_tsum, dtft]
+  refine tsum_congr fun n => ?_
+  rw [map_mul, Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
 
 /-- **Decimation folds the spectrum.** Keeping every `M`th sample averages the `M` parts of the
 spectrum that fall on the same frequency at the lower rate. The source shifts by `-i / M` where this

@@ -98,6 +98,12 @@ theorem harmonic_eq_of_mem_bins {ω : ℝ} {l : ℕ} {m : ℤ} (hm : m ∈ bins 
 private theorem monotone_ceil_bandEdge {ω : ℝ} (hω : 0 ≤ ω) : Monotone fun l => ⌈bandEdge ω l⌉ :=
   fun k l h => Int.ceil_mono <| by unfold bandEdge; gcongr
 
+/-- The band of a harmonic is part of the bands of any range with that harmonic. -/
+theorem bins_subset {ω : ℝ} (hω : 0 ≤ ω) {p q l : ℕ} (hl : l ∈ Ico p q) :
+    bins ω l (l + 1) ⊆ bins ω p q :=
+  Ico_subset_Ico (monotone_ceil_bandEdge hω (mem_Ico.1 hl).1)
+    (monotone_ceil_bandEdge hω (mem_Ico.1 hl).2)
+
 /-- The bands of consecutive harmonics cover their bins once. -/
 theorem sum_bins {ω : ℝ} (hω : 0 ≤ ω) {M : Type*} [AddCommMonoid M] (p q : ℕ)
     (f : ℤ → M) : ∑ m ∈ bins ω p q, f m = ∑ l ∈ Ico p q, ∑ m ∈ bins ω l (l + 1), f m := by
