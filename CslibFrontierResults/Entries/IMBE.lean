@@ -118,25 +118,28 @@ register_result "imbe-pitch-code" where
   topic := "signal processing"
   sources := [
     { paper := TIA102BABA,
-      theorem := "Section 6.1: the statement after equation (48), with equations (31) and (45) \
-        to (47)",
-      locator := "Section 5.2, p. 18; Section 6.1, pp. 23-24" }
+      theorem := "The statement after equation (48), with equations (31) and (45) to (47); the \
+        voicing decisions of the harmonics, equations (49) to (51)",
+      locator := "Section 5.1.5, p. 18; Section 6.1, pp. 23-24; Section 6.2, pp. 25-26" }
   ]
   theorems := [
-    Cslib.IMBE.harmonicCount_decodePitch_of_div_eq
+    Cslib.IMBE.harmonicCount_decodePitch_of_div_eq,
+    Cslib.IMBE.decodeVoicing_encodeVoicing
   ]
   corollaries := [
+    Cslib.IMBE.harmonicCount_decodePitch_mem_Icc,
     Cslib.IMBE.encodePitch_le,
     Cslib.IMBE.abs_period_sub_le,
-    Cslib.IMBE.encodePitch_decodePitch,
-    Cslib.IMBE.decodeVoicing_encodeVoicing
+    Cslib.IMBE.encodePitch_decodePitch
   ]
   scope := "The number of harmonics that the decoder computes from the pitch code is the number \
     that the encoder computes from the frequency before it is quantized, if the six most \
-    significant bits of the code are right. The standard says this without a proof, also for the \
-    number of voicing decisions, which is a function of the number of harmonics. The period must \
-    be at least 19.5 samples; the shortest in the standard is 19.875. The second result is the \
-    range of the codes in Section 6.1. The others are not in the standard: the decoded period is \
-    within a quarter of a sample, encoding a decoded frequency gives the same code, and each \
-    harmonic gets the voicing decision of its band, equations (49) to (51). The frequencies are \
-    exact real numbers. The estimate of the pitch and the error correction are not included."
+    significant bits of the code are right and the period is at least 19.5 samples. The \
+    shortest period in the standard is 19.875. The number of voicing decisions, a function of \
+    the number of harmonics, is then right too. The second theorem says that each harmonic gets \
+    the voicing decision of its band. The standard says both without a proof, and also that \
+    there are 9 to 56 harmonics and that the codes are at most 207, for periods of at most \
+    123.125 samples. Two results are not in the standard: the decoded period is within a \
+    quarter of a sample, for periods of at least 19.5 samples, and encoding a decoded frequency \
+    gives the same code. The frequencies are exact real numbers. The estimate of the pitch and \
+    the error correction are not included."
