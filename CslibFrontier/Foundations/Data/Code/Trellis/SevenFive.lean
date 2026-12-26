@@ -77,6 +77,12 @@ theorem sevenFiveState_tr (s : Bool × Bool) (u : Bool) :
       LinearStateMachine.sevenFive.encoder.tr (sevenFiveState s) (sevenFiveTag s u) := by
   revert s u; decide
 
+/-- The encoder has the labels of the linear machine. -/
+theorem toNat_sevenFive_label (s : Bool × Bool) (u : Bool) (i : Fin 2) :
+    ((sevenFive.label s u i).toNat : ZMod 2) =
+      LinearStateMachine.sevenFive.encoder.label (sevenFiveState s) (sevenFiveTag s u) i := by
+  revert s u i; decide
+
 /-- In every state, every tag of the linear machine belongs to exactly one input. -/
 theorem sevenFiveTag_bijective (s : Bool × Bool) : Function.Bijective (sevenFiveTag s) := by
   revert s; decide
