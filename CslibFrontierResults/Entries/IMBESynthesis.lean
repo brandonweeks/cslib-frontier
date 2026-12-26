@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.UnvoicedSynthesis
 import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.VoicedSynthesis
 
 /-!
@@ -50,3 +51,31 @@ register_result "imbe-voiced-synthesis" where
     outside Lean. The samples are real numbers. The phases are parameters, so the noise \
     sequence (141) is not included, and neither are the unvoiced synthesis and the enhancement \
     of the amplitudes."
+
+register_result "imbe-unvoiced-synthesis" where
+  title := "The energy of the unvoiced speech in the Project 25 IMBE vocoder"
+  topic := "signal processing"
+  original := true
+  sources := [
+    { paper := TIA102BABA,
+      theorem := "Equations (117) to (120) and (122) to (126) (definitions)",
+      locator := "Section 11.2, pp. 58-59; Annex I, pp. 95-96" }
+  ]
+  theorems := [
+    Cslib.IMBE.sum_norm_unvoicedFrame_sq
+  ]
+  corollaries := [
+    Cslib.IMBE.conj_unvoicedFrame,
+    Cslib.IMBE.minimalPeriod_noiseStep,
+    Cslib.IMBE.overlapAdd_window,
+    Cslib.IMBE.sq_add_sq_eq_overlapAdd
+  ]
+  scope := "The unvoiced speech of the decoder, made from noise. The definitions are those of the \
+    standard, which does not state the results. The theorem gives the energy of the 256 samples \
+    of a frame before overlap and add: the sum over the unvoiced harmonics of the number of bins \
+    times the squared scaled amplitude, divided by 128. It holds for every noise sequence that is \
+    not zero in a whole band, and if the last band ends below bin 128. The other results are that \
+    the samples are real, that the noise generator has the period 53125, and that overlap and add \
+    recovers a signal from its windowed frames and is the least squares estimate from any two \
+    frames. The samples are real numbers. The coefficient of the windows, equation (121), is a \
+    parameter. That the last band of the standard ends below bin 128 is not checked in Lean."

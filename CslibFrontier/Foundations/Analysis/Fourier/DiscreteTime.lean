@@ -39,6 +39,8 @@ the frequency response of the filter.
   spectrum.
 * `Cslib.DiscreteTime.dtft_decimate_of_bandLimited`: a signal with no spectrum from half the new
   sampling rate upwards is decimated without aliasing.
+* `Cslib.DiscreteTime.sum_norm_sum_mul_fourierChar_sq`: Parseval's theorem for `N` samples of a sum
+  of `N` harmonics.
 
 ## References
 

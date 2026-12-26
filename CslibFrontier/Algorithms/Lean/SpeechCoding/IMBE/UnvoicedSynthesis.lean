@@ -15,9 +15,41 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Prime
 
 /-!
-# Synthesis of the unvoiced speech in the IMBE vocoder
+# Unvoiced speech synthesis in the IMBE vocoder
 
-DRAFT.
+IMBE is the full-rate speech coder of Project 25 digital radio. Its decoder makes the unvoiced part
+of the speech from noise. It takes the transform of a windowed piece of a noise sequence, scales it
+in the band of every unvoiced harmonic to the amplitude of the harmonic, and sets it to zero
+elsewhere. The inverse transform is one frame. Two consecutive frames overlap and are added with
+weights from the window.
+
+This file proves that the noise has the longest possible period, that a frame is real and has
+exactly the energy that the amplitudes ask for, whatever the noise is, and that overlap and add
+undoes the window and is a least squares estimate.
+
+The noise `u` of a frame is any real sequence, so that the results do not depend on the generator.
+The standard moves its noise sequence by 160 samples in every frame. The coefficient `γ` is also
+arbitrary. The standard computes it in equation (121) from the synthesis window and the window of
+the pitch refinement. The samples are real numbers.
+
+## Main definitions
+
+* `Cslib.IMBE.noise`: the noise sequence, equation (117) of the standard.
+* `Cslib.IMBE.unvoicedSpectrum`: the scaled spectrum of a frame, equations (119), (120) and (124).
+* `Cslib.IMBE.unvoicedFrame`: its inverse transform, equation (125).
+* `Cslib.IMBE.overlapAdd`: the unvoiced speech from two consecutive frames, equation (126).
+
+## Main results
+
+* `Cslib.IMBE.minimalPeriod_noiseStep`: the noise repeats after 53125 samples and not before.
+* `Cslib.IMBE.conj_unvoicedFrame`: the samples of a frame are real.
+* `Cslib.IMBE.sum_norm_unvoicedFrame_sq`: the energy of a frame.
+* `Cslib.IMBE.overlapAdd_window`: overlap and add undoes the window.
+* `Cslib.IMBE.sq_add_sq_eq_overlapAdd`: overlap and add is the least squares estimate.
+
+## References
+
+* [TIA, *Project 25 Vocoder Description*][TIA102BABA], §11.2, pp. 58–59
 -/
 
 public section
