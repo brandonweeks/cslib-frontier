@@ -222,11 +222,14 @@ variable {V E W : Type*}
   ∀ e, p e → π (G.dst e) ≤ π (G.src e) + G.weight e
 
 /-- The pointwise minimum of two feasible potentials for the same active arcs is feasible. -/
-theorem IsFeasiblePotential.min [AddMonoid W] [LinearOrder W] [AddRightMono W]
+theorem IsFeasiblePotential.min [AddMonoid W] [LinearOrder W]
     {G : ArcGraph V E W} {p : E → Prop} {s t : V → W}
     (hs : G.IsFeasiblePotential p s) (ht : G.IsFeasiblePotential p t) :
-    G.IsFeasiblePotential p (fun v => min (s v) (t v)) := fun e he =>
-  (min_le_min (hs e he) (ht e he)).trans_eq (min_add_add_right _ _ _)
+    G.IsFeasiblePotential p (fun v => min (s v) (t v)) := by
+  intro e he
+  rcases min_choice (s (G.src e)) (t (G.src e)) with h | h
+  · simpa only [h] using (min_le_left (s (G.dst e)) (t (G.dst e))).trans (hs e he)
+  · simpa only [h] using (min_le_right (s (G.dst e)) (t (G.dst e))).trans (ht e he)
 
 /-- The pointwise maximum of two feasible potentials for the same active arcs is feasible. -/
 theorem IsFeasiblePotential.max [AddMonoid W] [LinearOrder W] [AddRightMono W]
