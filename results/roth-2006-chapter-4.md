@@ -89,7 +89,7 @@ worked instances without a separate formalization. New exercise endpoints are re
 | 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Partial | Parts 2–8 are in `CoveringRadius.lean` and `CoveringRadiusBounds.lean`. Part 1 (the exact repetition- and Hamming-code radii) remains open. |
 | 4.14 · 123 | Finite ternary covering example for a betting form. | Covered | `isLeast_card_coveringRadius_one_ternary_length_thirteen` proves that 59,049 forms are necessary and sufficient. |
 | 4.15 · 123 | Bad-code fraction for systematic parity-check matrices. | Open | Theorem 4.5 counts the full linear-code ensemble. The prescribed systematic ensemble needs its own counting argument. |
-| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Covered | `Polynomial.eval_krawtchoukPoly_natCast_alternative` derives the formula from the generating function. |
+| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Covered | `Cslib.ForMathlib.Polynomial.eval_krawtchoukPoly_natCast_alternative` derives the formula from the generating function. |
 | 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Open | Classify the exact endpoints against `pless_binomial_moment` and the weight-count transform. The alternate form should be derived from the same API. |
 | 4.18 · 125 | Uniqueness and inversion of the MDS weight equations. | Partial | The library has `weightCount_of_isMDSCode`. Abstract uniqueness of the triangular equations is a separate clause. |
 | 4.19 · 125 | Bhattacharyya bound for maximum-likelihood decoding on the q-ary symmetric channel. | Covered | `memorylessError_qarySymmetric_le_bhattacharyya` yields the weight-enumerator bound per transmitted codeword. |

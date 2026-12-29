@@ -286,7 +286,8 @@ private theorem coeff_krawtchoukPoly_genfun (q : K) {n w : ℕ} (hw : w ≤ n) (
 
 /-- Roth's alternative binomial formula for the Krawtchouk values [Roth2006],
 Chapter 4, Problem 4.16, p. 124. -/
-theorem eval_krawtchoukPoly_natCast_alternative (q : K) {n w : ℕ} (hw : w ≤ n) (k : ℕ) :
+theorem _root_.Cslib.ForMathlib.Polynomial.eval_krawtchoukPoly_natCast_alternative
+    (q : K) {n w : ℕ} (hw : w ≤ n) (k : ℕ) :
     (krawtchoukPoly K q n k).eval (w : K) =
       ∑ j ∈ Finset.range (k + 1),
         (w.choose j : K) * ((n - j).choose (k - j) : K) * (-q) ^ j * (q - 1) ^ (k - j) := by

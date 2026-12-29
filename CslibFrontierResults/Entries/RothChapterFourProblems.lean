@@ -137,7 +137,7 @@ register_result "krawtchouk-alternative-binomial-form" where
   title := "Alternative binomial formula for the Krawtchouk values"
   topic := "coding theory"
   sources := [{ paper := Roth2006, theorem := "Problem 4.16", locator := "Ch. 4, p. 124" }]
-  theorems := [Polynomial.eval_krawtchoukPoly_natCast_alternative]
+  theorems := [Cslib.ForMathlib.Polynomial.eval_krawtchoukPoly_natCast_alternative]
   review := .agentReviewed
   reviewNote := "Separate primary-source check by source_check. The two binomial \
     coefficients and both powers agree term by term with the printed formula."
