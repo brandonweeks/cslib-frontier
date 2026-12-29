@@ -37,7 +37,8 @@ private theorem card_symbols_for_update_weight {α : Type*} [DecidableEq α] [Fi
           (if i = codeWordWeight c then Fintype.card α - 2 else 0) := by
   classical
   have hupdate (a : α) : codeWordWeight (Function.update c j a) + (if c j ≠ 0 then 1 else 0) =
-      codeWordWeight c + (if a ≠ 0 then 1 else 0) := hammingNorm_update c j a
+      codeWordWeight c + (if a ≠ 0 then 1 else 0) :=
+    Cslib.ForMathlib.hammingNorm_update c j a
   by_cases h : c j = 0
   · simp only [h, ne_eq, not_true, ite_false, Nat.add_zero] at hupdate
     have hsym : (univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i) =
@@ -93,7 +94,7 @@ theorem card_filter_weight_eq_dist_le_one {α : Type*} [DecidableEq α] [Fintype
       have ha : a ≠ c j := (mem_filter.mp (mem_sigma.mp hp).2).2.1
       have hb : b ≠ c k := (mem_filter.mp (mem_sigma.mp hq).2).2.1
       obtain rfl : j = k := singleton_injective <| by
-        rw [← filter_update_ne (x := c) ha, ← filter_update_ne (x := c) hb]
+        rw [← ForMathlib.filter_update_ne (x := c) ha, ← ForMathlib.filter_update_ne (x := c) hb]
         exact congrArg (fun y : Fin n → α => univ.filter fun l => y l ≠ c l) h
       exact congrArg _ (Function.update_injective c j h)
     · intro y hy
