@@ -267,8 +267,8 @@ private theorem row_injective_of_lt [Fintype A] (hI : 0 < Fintype.card I)
   exact row_injective hsum (ne_of_mem_erase hb).symm
     (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero hbne)
 
-/-- A composition of `M` with `r` nonzero letters whose counts are `s` or `s + 1`. The sum of
-its squared counts is affine in `r`. -/
+/-- A composition of `M` with `r` nonzero letters, each nonzero letter occurring at most `s + 1`
+times, whose sum of squared counts has the balanced value determined by `M`, `r` and `s`. -/
 theorem exists_composition_sum_sq [Fintype A] [Zero A] {M r s : ℕ} (hrM : r ≤ M)
     (hlo : (Fintype.card A - 1) * s ≤ r)
     (hhi : r ≤ (Fintype.card A - 1) * (s + 1)) :

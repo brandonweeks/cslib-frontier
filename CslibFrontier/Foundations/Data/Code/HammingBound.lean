@@ -164,7 +164,7 @@ theorem card_filter_comp_inl_ne_zero_hammingNorm_le {κ α : Type*} [Fintype κ]
       #{v : κ → α | hammingNorm v ≤ s} := by
     refine card_nbij' (· ∘ Sum.inr) (Sum.elim 0) ?_ ?_ ?_ fun _ _ => rfl
     · intro y hy
-      obtain ⟨h, hz⟩ := (mem_filter.mp hy).2
+      obtain ⟨h, -⟩ := (mem_filter.mp hy).2
       rw [hammingNorm_sum_type] at h
       exact mem_filter.mpr ⟨mem_univ _, (Nat.le_add_left _ _).trans h⟩
     · intro v hv

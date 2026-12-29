@@ -37,6 +37,7 @@ import CslibFrontier.Probability.BinaryKL
 import CslibFrontier.Probability.Coding.DistanceMargin
 import CslibFrontier.Probability.Coding.ErasureAchievability
 import CslibFrontier.Probability.Coding.ErasureChannel
+import CslibFrontier.Probability.Coding.ErasureConverse
 import CslibFrontier.Probability.Coding.ErasureConverseBounds
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
 import CslibFrontier.Probability.Coding.ErrorDetection
@@ -551,6 +552,7 @@ register_result "full-support-code-low-weight-counts" where
   theorems := [Cslib.Code.MacWilliamsGleason.sum_vecHammingWeight_of_forall_coord_nonzero,
     Cslib.Code.MacWilliamsGleason.eval_one_derivative_weightPoly_of_forall_coord_nonzero,
     Cslib.Code.MacWilliamsGleason.card_weight_le_sInf_weightPoly,
+    Cslib.Code.MacWilliamsGleason.exists_weightPoly_lowWeight_root_of_lt_mean,
     Cslib.Code.MacWilliamsGleason.exists_weightPoly_lowWeight_root]
   review := .agentReviewed
   reviewNote := "Six-point source review by source_check, independent agent. \
