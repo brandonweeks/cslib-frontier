@@ -49,8 +49,9 @@ The algorithm and the proofs about it are for any weighted graph, in
   matrix are a schedule.
 * `Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr`: path
   consistency through every time-point decides whether a network has a schedule.
-* `Cslib.Algorithms.TemporalNetworks.integerSchedules_closed_of_nonempty`: a nonempty set of
-  integer schedules is closed under pointwise minimum, pointwise maximum, and integer shifts.
+* `Cslib.Algorithms.TemporalNetworks.integerSchedules_closed_of_nonempty`: the nonempty set of
+  feasible integer schedules of a network is closed under pointwise minimum, pointwise maximum,
+  and integer shifts.
 
 ## References
 
