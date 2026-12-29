@@ -158,11 +158,10 @@ private theorem lateness_slope (target : ℤ) :
 private theorem absoluteDeviation_slope (target : ℤ) :
     Monotone fun z : ℤ => |((z + 1 : ℤ) : ℝ) - target| - |(z : ℝ) - target| := by
   have hval (z : ℤ) : |(z : ℝ) - target| = 2 * lateness target z - ((z : ℝ) - target) := by
-    rcases le_total 0 ((z : ℝ) - target) with h | h
-    · rw [abs_of_nonneg h, lateness, max_eq_right h]
-      linarith
-    · rw [abs_of_nonpos h, lateness, max_eq_left h]
-      linarith
+    apply eq_sub_of_add_eq
+    rw [add_comm, lateness, two_mul, max_comm]
+    simpa only [posPart_def, two_nsmul] using
+      add_abs_eq_two_nsmul_posPart ((z : ℝ) - target)
   intro a b hab
   have hs : lateness target (a + 1) - lateness target a ≤
       lateness target (b + 1) - lateness target b := lateness_slope target hab
