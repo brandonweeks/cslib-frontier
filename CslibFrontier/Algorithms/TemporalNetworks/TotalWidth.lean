@@ -278,7 +278,7 @@ private def twoEventEndpointDistances : Option (Fin 2 ⊕ Fin 2) → Option (Fin
 private def twoEventCrossCosts (i j : Fin 2) : ℤ := if i = j then 2 else 1
 
 -- Both events lie outside the reference component, but the cross costs are finite.
-private theorem twoEventDisconnected_crossCosts :
+private example :
     (∀ i, twoEventEndpointDistances (some (.inl i)) none = ⊤ ∧
       twoEventEndpointDistances none (some (.inr i)) = ⊤) ∧
     (∀ i j, twoEventEndpointDistances (some (.inl i)) (some (.inr j)) =
@@ -290,7 +290,7 @@ private theorem twoEventDisconnected_crossCosts :
 #eval weightedWidthFromConstraints id twoEventDisconnectedCosts (fun _ => 2)
 
 -- Giving both disconnected events the same owner leaves no lower-to-upper path.
-private theorem twoEventDisconnected_missingCrossCosts :
+private example :
     (close (windowNetwork (fun _ => ()) twoEventDisconnectedCosts) (windowEndpoints 2)).isRight =
       true ∧ weightedWidthFromConstraints (fun _ => ()) twoEventDisconnectedCosts (fun _ => 2) =
       none := by decide
