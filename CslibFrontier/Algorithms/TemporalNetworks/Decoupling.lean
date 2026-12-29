@@ -187,11 +187,10 @@ theorem isDecoupling_iff_merge (hC : ∀ i j, C i j ≠ ⊤ → IsLocalPair z ow
     · choose t ht using hne
       exact ⟨_, isFeasiblePotential_merge hC (t := fun a v => t a v + -t a z)
         fun a => ⟨add_neg_cancel _, fun i j hi hj => coe_add_le_iff.mpr (ht a i j hi hj)⟩⟩
-    · rw [isFeasiblePotential_distanceGraph_iff] at hs ⊢
-      intro i j
-      exact coe_add_le_iff.mp (isFeasiblePotential_distanceGraph_iff.mp
-        (hmerge (fun _ v => s v + -s z)
-          fun a => ⟨add_neg_cancel _, fun i j _ _ => coe_add_le_iff.mpr (hs i j)⟩) i j)
+    · have hs' := (ArcGraph.isFeasiblePotential_add_const_iff (-s z)).mpr hs
+      exact (ArcGraph.isFeasiblePotential_add_const_iff (-s z)).mp
+        (hmerge (fun _ v => s v + -s z) fun _ =>
+          ⟨add_neg_cancel _, fun i j _ _ => isFeasiblePotential_distanceGraph_iff.mp hs' i j⟩)
 
 /-- Across different owners, the gap between two independently chosen times, each measured from
 its own schedule's reference time, satisfies the original bound. Each schedule need only meet
@@ -451,7 +450,7 @@ theorem exists_isDecoupling_iff :
       · norm_cast
         rw [add_sub_cancel]
       · simp
-    · rw [isFeasiblePotential_distanceGraph_iff] at hs ht ⊢
+    · rw [isFeasiblePotential_distanceGraph_iff] at ht
       have key : ∀ v, t v = s v + (t z - s z) := fun v => by
         have h₁ := ht z v
         have h₂ := ht v z
@@ -459,9 +458,8 @@ theorem exists_isDecoupling_iff :
         norm_cast at h₁ h₂
         refine le_antisymm (h₁.trans_eq (by abel)) ?_
         exact (add_le_add_right h₂ (s v - s z)).trans_eq' (by abel) |>.trans_eq (by abel)
-      intro i j
-      rw [key i, key j]
-      exact coe_add_le_iff.mpr (hs i j)
+      rw [funext key]
+      exact (ArcGraph.isFeasiblePotential_add_const_iff (t z - s z)).mpr hs
 
 /-! ### The program -/
 
