@@ -49,6 +49,8 @@ The algorithm and the proofs about it are for any weighted graph, in
   matrix are a schedule.
 * `Cslib.Algorithms.TemporalNetworks.exists_isFeasiblePotential_iff_close_eq_inr`: path
   consistency through every time-point decides whether a network has a schedule.
+* `Cslib.Algorithms.TemporalNetworks.integerSchedules_closed_of_nonempty`: a nonempty set of
+  integer schedules is closed under pointwise minimum, pointwise maximum, and integer shifts.
 
 ## References
 
@@ -156,6 +158,21 @@ theorem exists_isFeasiblePotential_iff_close_eq_inr [IsOrderedCancelAddMonoid G]
     have := Fintype.ofList ks hks
     exact ⟨_, isFeasiblePotential_schedule hks h⟩
 
+/-- The nonempty set of feasible integer schedules is closed under pointwise min, max, and
+shifts by any common integer. For a list of pivots containing
+every time-point, `exists_isFeasiblePotential_iff_close_eq_inr` supplies the witness from a
+successful closure and recovers successful closure from the witness. -/
+theorem integerSchedules_closed_of_nonempty {D : V → V → WithTop ℤ}
+    (h : ∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s) :
+    let S := {s | (distanceGraph D).IsFeasiblePotential (fun _ => True) s}
+    S.Nonempty ∧
+      (∀ ⦃s t⦄, s ∈ S → t ∈ S → (fun v => min (s v) (t v)) ∈ S ∧
+        (fun v => max (s v) (t v)) ∈ S) ∧
+      (∀ ⦃s⦄, s ∈ S → ∀ c : ℤ, (fun v => s v + c) ∈ S) :=
+  ⟨h, fun {_ _} hs ht => ⟨ArcGraph.IsFeasiblePotential.min hs ht,
+      ArcGraph.IsFeasiblePotential.max hs ht⟩,
+    fun {_} hs c => (ArcGraph.isFeasiblePotential_add_const_iff c).mpr hs⟩
+
 /-! A negative self-loop stops the run at once; two constraints that agree close the matrix, and
 two that contradict each other stop it at the second pivot, once the round through the
 first has found the cycle. Without that second pivot the run closes the matrix of the same
@@ -166,10 +183,54 @@ private def selfLoop : Fin 2 → Fin 2 → WithTop ℤ := fun i j => if i = 0 �
 
 private example : (close selfLoop [0, 1]).isLeft = true := by decide
 
+private example : ¬ ∃ s, (distanceGraph selfLoop).IsFeasiblePotential (fun _ => True) s := by
+  rintro ⟨s, hs⟩
+  have h := isFeasiblePotential_distanceGraph_iff.mp hs 0 0
+  have h' : s 0 ≤ s 0 + (-1) := by
+    simpa only [selfLoop, eq_self, and_self, ite_true, ← WithTop.coe_add, WithTop.coe_le_coe]
+      using h
+  omega
+
 private def agree : Fin 2 → Fin 2 → WithTop ℤ := fun i j =>
   if i = 0 ∧ j = 1 then 5 else if i = 1 ∧ j = 0 then ((-3 : ℤ) : WithTop ℤ) else ⊤
 
 private example : (close agree [0, 1]).isRight = true := by decide
+
+/-! The two schedules of `agree` below attain opposite finite bounds, with the diagonal entries
+absent. Fixing time-point `0` at zero preserves min and max but excludes a common shift by one. -/
+
+private def agreeSchedule (t : ℤ) (i : Fin 2) : ℤ := if i = 0 then 0 else t
+
+private theorem agreeSchedule_feasible :
+    (distanceGraph agree).IsFeasiblePotential (fun _ => True) (agreeSchedule 3) ∧
+      (distanceGraph agree).IsFeasiblePotential (fun _ => True) (agreeSchedule 5) := by
+  rw [isFeasiblePotential_distanceGraph_iff, isFeasiblePotential_distanceGraph_iff]
+  decide
+
+private example : agreeSchedule 3 ≠ agreeSchedule 5 := by
+  intro h
+  have := congrFun h 1
+  simp [agreeSchedule] at this
+
+private example (s t : Fin 2 → ℤ)
+    (hs : (distanceGraph agree).IsFeasiblePotential (fun _ => True) s ∧ s 0 = 0)
+    (ht : (distanceGraph agree).IsFeasiblePotential (fun _ => True) t ∧ t 0 = 0) :
+    ((distanceGraph agree).IsFeasiblePotential (fun _ => True) (fun v => min (s v) (t v)) ∧
+      min (s 0) (t 0) = 0) ∧
+    ((distanceGraph agree).IsFeasiblePotential (fun _ => True) (fun v => max (s v) (t v)) ∧
+      max (s 0) (t 0) = 0) := by
+  obtain ⟨hmin, hmax⟩ := (integerSchedules_closed_of_nonempty ⟨s, hs.1⟩).2.1 hs.1 ht.1
+  exact ⟨⟨hmin, by simp [hs.2, ht.2]⟩, ⟨hmax, by simp [hs.2, ht.2]⟩⟩
+
+private example :
+    (distanceGraph agree).IsFeasiblePotential (fun _ => True) (fun v => agreeSchedule 3 v + 1) ∧
+      agreeSchedule 3 0 = 0 ∧ agreeSchedule 3 0 + 1 ≠ 0 :=
+  ⟨(integerSchedules_closed_of_nonempty ⟨_, agreeSchedule_feasible.1⟩).2.2
+    agreeSchedule_feasible.1 1, by decide, by decide⟩
+
+private example (s : V → ℤ) :
+    (distanceGraph (fun _ _ : V => ⊤)).IsFeasiblePotential (fun _ => True) s := by
+  simp [isFeasiblePotential_distanceGraph_iff]
 
 private def contradict : Fin 2 → Fin 2 → WithTop ℤ := fun i j =>
   if i = 0 ∧ j = 1 then 2 else if i = 1 ∧ j = 0 then ((-3 : ℤ) : WithTop ℤ) else ⊤
