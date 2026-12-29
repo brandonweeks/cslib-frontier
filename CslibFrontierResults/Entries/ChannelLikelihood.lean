@@ -76,7 +76,8 @@ register_result "maximum-likelihood-union-bhattacharyya" where
   review := .agentReviewed
   reviewNote := "An independent Claude agent compared the statements with \
     Roth (2006), pp. 20–21, \
-    on 2026-12-29 (0 human reviews)."
+    on 2026-12-29 (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/pull/24415#issuecomment-8201938438"
   scope := "Any finite code on a memoryless channel with finite output, for every message and \
     every tie-breaking rule. Part 2 is stated by decoding region and part 3 as a product over \
     the coordinates that differ. The distance forms take an upper bound on the affinity of \
@@ -98,7 +99,8 @@ register_result "maximum-likelihood-decoding-criteria" where
   review := .agentReviewed
   reviewNote := "An independent Claude agent compared the statements with \
     Roth (2006), pp. 8–9 and 19–20, \
-    on 2026-12-29 (0 human reviews)."
+    on 2026-12-29 (0 human reviews). \
+    https://github.com/cslib-community/cslib-frontier/pull/24415#issuecomment-8201938438"
   scope := "The equivalence on the q-ary symmetric channel needs 0 < p < 1 - 1/q. Example 1.6 \
     prints p < 1/2, which fails at p = 0. The log-likelihood criterion needs positive \
     transition probabilities and a finite output alphabet."
