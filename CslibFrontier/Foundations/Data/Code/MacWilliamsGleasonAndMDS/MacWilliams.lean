@@ -474,23 +474,12 @@ theorem macwilliams_weightCount_krawtchouk {F : Type u} [Field F] [Fintype F] [D
 private theorem coeff_linear_pow_int (a b : ℤ) (m j : ℕ) :
     ((Polynomial.C a + Polynomial.C b * Polynomial.X) ^ m).coeff j =
       (m.choose j : ℤ) * a ^ (m - j) * b ^ j := by
-  rw [add_comm, add_pow, Polynomial.finsetSum_coeff]
-  have hterm (k : ℕ) :
-      (((Polynomial.C b * Polynomial.X) ^ k) * Polynomial.C a ^ (m - k) *
-        (m.choose k : Polynomial ℤ)).coeff j =
-        if k = j then (m.choose k : ℤ) * a ^ (m - k) * b ^ k else 0 := by
-    rw [mul_pow, ← map_pow, ← map_pow, ← Polynomial.C_eq_natCast]
-    rw [show Polynomial.C (b ^ k) * Polynomial.X ^ k * Polynomial.C (a ^ (m - k)) *
-        Polynomial.C (m.choose k : ℤ) =
-        Polynomial.C ((m.choose k : ℤ) * a ^ (m - k) * b ^ k) * Polynomial.X ^ k by
-          simp only [map_mul]
-          ring]
-    rw [Polynomial.coeff_C_mul_X_pow]
-    split_ifs <;> simp_all
-  simp only [hterm, sum_ite_eq', mem_range]
-  by_cases hj : j ≤ m
-  · simp [show j < m + 1 by omega]
-  · simp [show ¬ j < m + 1 by omega, Nat.choose_eq_zero_of_lt (by omega : m < j)]
+  rw [show (Polynomial.C a + Polynomial.C b * Polynomial.X : Polynomial ℤ) ^ m =
+      ((Polynomial.X + Polynomial.C a) ^ m).comp (Polynomial.C b * Polynomial.X) by
+        rw [Polynomial.pow_comp, Polynomial.add_comp, Polynomial.X_comp,
+          Polynomial.C_comp, add_comm],
+    Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_X_add_C_pow]
+  ring
 
 /-- Roth's alternative binomial-moment identity [Roth2006], Problem 4.17, p. 124.
 The formula is written with integer coefficients, with the dual code cardinality

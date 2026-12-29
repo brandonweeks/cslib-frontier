@@ -14,6 +14,7 @@ import CslibFrontier.Probability.Entropy.Fano
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Bool
 import CslibFrontier.Probability.PMF.Coin
+import CslibFrontier.Probability.PMF.Erasure
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.RealExpect
 import CslibFrontier.Probability.PMF.ToReal
@@ -177,7 +178,7 @@ private lemma bind_noisyBitChannel_true_toReal (p : PMF Bool)
 probability `1 - η`. -/
 noncomputable def erasureBitChannel (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 1) (b : Bool) :
     PMF (Option Bool) :=
-  (coin ⟨η, hη⟩).map (fun keep => if keep then some b else none)
+  erasureChannel ⟨η, hη⟩ b
 
 lemma erasureBitChannel_apply_toReal (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 1)
     (b : Bool) (z : Option Bool) :
@@ -185,10 +186,8 @@ lemma erasureBitChannel_apply_toReal (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 
       match z with
       | none => 1 - η
       | some c => if c = b then η else 0 := by
-  rw [erasureBitChannel, PMF.map_apply, tsum_fintype, Fintype.sum_bool]
-  cases z with
-  | none => simp [coin_apply_toReal]
-  | some c => cases b <;> cases c <;> simp [coin_apply_toReal]
+  rw [erasureBitChannel]
+  cases z <;> exact erasureChannel_apply_toReal ⟨η, hη⟩ b _
 
 end ChannelDefs
 
@@ -346,7 +345,7 @@ theorem mutualInfo_erasureBit_eq [Finite υ] (ν : PMF (υ × Bool))
     ν.map fun p => (p.1, if keep then some p.2 else none)
   have hpair : (jointZ.map fun ω => (ω.2.isSome, ω)) =
       (coin ⟨η, hη⟩).bind fun keep => (K keep).map (keep, ·) := by
-    dsimp only [jointZ, erasureBitChannel, K]
+    dsimp only [jointZ, erasureBitChannel, erasureChannel, K]
     pmf_swap with keep p
     cases keep <;> rfl
   have hB : (jointZ.map fun ω => ω.2.isSome) = coin ⟨η, hη⟩ := by
@@ -354,7 +353,7 @@ theorem mutualInfo_erasureBit_eq [Finite υ] (ν : PMF (υ × Bool))
       congrArg (PMF.map Prod.fst) hpair
   have hAB : (jointZ.map fun ω => (ω.1, ω.2.isSome)) =
       (ν.map Prod.fst).bind fun u => (coin ⟨η, hη⟩).map (u, ·) := by
-    dsimp [jointZ, erasureBitChannel]
+    dsimp [jointZ, erasureBitChannel, erasureChannel]
     simp only [PMF.map_bind, PMF.bind_map, PMF.map_comp, Function.comp_def]
     refine bind_congr_on_support ν _ _ fun p _ =>
       congrArg (PMF.map · (coin ⟨η, hη⟩)) (funext fun keep => by cases keep <;> rfl)

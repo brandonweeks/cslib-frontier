@@ -32,8 +32,29 @@ namespace Cslib.ForMathlib
 open Finset
 
 /-- The squared distances from `v` attainable by `m` integers whose total is `s`. -/
-def integerSquareCosts (m : ℕ) (s : ℤ) (v : ℝ) : Set ℝ :=
+@[expose] def integerSquareCosts (m : ℕ) (s : ℤ) (v : ℝ) : Set ℝ :=
   {b | ∃ z : Fin m → ℤ, ∑ i, z i = s ∧ b = ∑ i, ((z i : ℝ) - v) ^ 2}
+
+/-- Assigning `c-1` on `J` and `c` elsewhere gives total `mc-|J|` and
+the balanced quadratic cost in Roth's Problem 4.26(1). -/
+theorem sum_and_cost_balanced_integer_tuple {m : ℕ} (J : Finset (Fin m)) (c : ℤ) (v : ℝ) :
+    let z (i : Fin m) : ℤ := c - if i ∈ J then 1 else 0
+    (∑ i, z i) = (m : ℤ) * c - J.card ∧
+      (∑ i, ((z i : ℝ) - v) ^ 2) =
+        (m : ℝ) * ((c : ℝ) - v) ^ 2 + 2 * (v - c) * (J.card : ℝ) + J.card := by
+  dsimp only
+  constructor
+  · rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
+      ← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul, mul_one]
+  · have hcard : J.card ≤ m := by simpa using card_le_univ J
+    calc
+      _ = ∑ i : Fin m, if i ∈ J then ((c : ℝ) - 1 - v) ^ 2 else ((c : ℝ) - v) ^ 2 := by
+        refine sum_congr rfl fun i _ => ?_
+        by_cases hi : i ∈ J <;> simp [hi]
+      _ = _ := by
+        rw [sum_ite, filter_mem_eq_inter, univ_inter, sum_const, sum_const, nsmul_eq_mul,
+          nsmul_eq_mul, ← sdiff_eq_filter, card_univ_sdiff, Fintype.card_fin, Nat.cast_sub hcard]
+        ring
 
 /-- A finite collection of integers with a given sum minimizes the quadratic cost
 at a balanced vector. For total `m * c - t` and `t ≤ m`, exactly `t` entries can
@@ -63,16 +84,9 @@ theorem isLeast_sum_sq_sub_of_sum_eq {m t : ℕ} (ht : t ≤ m) (c : ℤ) (v : �
     linear_combination 2 * (v - (c : ℝ)) * h
   constructor
   · obtain ⟨J, -, hJ⟩ := exists_subset_card_eq (s := (univ : Finset (Fin m))) (by simpa using ht)
-    let z (i : Fin m) : ℤ := c - if i ∈ J then 1 else 0
-    have htotal : ∑ i, z i = (m : ℤ) * c - t := by
-      simp only [z, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, hJ, nsmul_eq_mul, mul_one]
-    refine ⟨z, htotal, ?_⟩
-    have hzero (i : Fin m) : ((c : ℝ) - z i) ^ 2 - ((c : ℝ) - z i) = 0 := by
-      by_cases hi : i ∈ J <;> simp [z, hi]
-    have hc := hcost z htotal
-    rw [sum_eq_zero fun i _ => hzero i] at hc
-    exact (sub_eq_zero.mp hc).symm
+    have hz := sum_and_cost_balanced_integer_tuple J c v
+    rw [hJ] at hz
+    exact ⟨_, hz.1, hz.2.symm⟩
   · rintro _ ⟨z, hz, rfl⟩
     apply sub_nonneg.mp
     rw [hcost z hz]
@@ -84,9 +98,28 @@ theorem isLeast_sum_sq_sub_of_sum_eq {m t : ℕ} (ht : t ≤ m) (c : ℤ) (v : �
     have hδ' : ((c : ℝ) - z i) * ((c : ℝ) - z i - 1) ≥ 0 := by exact_mod_cast hδ
     nlinarith
 
+/-- The alternative expression for the minimum in Roth's integer quadratic
+problem, writing `s=mc-t` and expanding the quadratic in `v`. -/
+theorem isLeast_sum_sq_sub_of_sum_eq_alternative {m t : ℕ} (ht : t ≤ m) (c : ℤ) (v : ℝ) :
+    IsLeast (integerSquareCosts m ((m : ℤ) * c - t) v)
+      ((m : ℝ) * v ^ 2 - (m : ℝ) * c * (c - 1) -
+        2 * ((m : ℝ) * c - t) * (v - c + 1 / 2)) := by
+  convert isLeast_sum_sq_sub_of_sum_eq ht c v using 1
+  ring
+
+/-- Rounding up before dividing by a positive integer does not change the
+result after a second round up, [Roth2006], Problem 4.27(1), pp. 129–130. -/
+theorem ceil_ceil_div_natCast (x : ℝ) {d : ℕ} (hd : 0 < d) :
+    ⌈(⌈x⌉ : ℝ) / d⌉ = ⌈x / d⌉ := by
+  have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
+  apply eq_of_forall_ge_iff
+  intro j
+  simp only [Int.ceil_le, div_le_iff₀ hd']
+  rw [← Int.cast_natCast (R := ℝ) d, ← Int.cast_mul, Int.cast_le, Int.ceil_le]
+
 /-- The two adjacent minima in Roth's integer balancing problem differ by
 `2(c-v)-1`, where `s=m*c-t` and `0≤t<m`. -/
-theorem sub_isLeast_integerSquareCosts {m t : ℕ} (ht : t < m) (c : ℤ) (v : ℝ)
+private theorem sub_isLeast_integerSquareCosts {m t : ℕ} (ht : t < m) (c : ℤ) (v : ℝ)
     {b b' : ℝ} (hb : IsLeast (integerSquareCosts m ((m : ℤ) * c - t) v) b)
     (hb' : IsLeast (integerSquareCosts m ((m : ℤ) * c - t - 1) v) b') :
     b - b' = 2 * ((c : ℝ) - v) - 1 := by
@@ -115,5 +148,48 @@ theorem isLeast_integerSquareCosts_le_pred_iff {m t : ℕ} (ht : t < m) (c : ℤ
     have ht' : (t : ℤ) < m := by exact_mod_cast ht
     rw [mul_add, mul_one] at hmul
     omega
+
+/-- Among all possible prescribed totals the largest one attaining the global
+minimum is `m*⌊v+1/2⌋`. The cost shown is a lower bound at every total. -/
+theorem greatest_sum_attaining_least_integerSquareCost (m : ℕ) (v : ℝ) :
+    let c := ⌊v + 1 / 2⌋
+    let b := (m : ℝ) * ((c : ℝ) - v) ^ 2
+    (∀ s, ∀ a ∈ integerSquareCosts m s v, b ≤ a) ∧
+      IsGreatest {s | b ∈ integerSquareCosts m s v} ((m : ℤ) * c) := by
+  dsimp only
+  let c := ⌊v + 1 / 2⌋
+  have hc1 : (c : ℝ) ≤ v + 1 / 2 := Int.floor_le _
+  have hc2 : v + 1 / 2 < (c : ℝ) + 1 := Int.lt_floor_add_one _
+  have hgt {z : ℤ} (hz : c < z) : ((c : ℝ) - v) ^ 2 < ((z : ℝ) - v) ^ 2 := by
+    have hcz : (c : ℝ) + 1 ≤ z := by exact_mod_cast Int.add_one_le_iff.mpr hz
+    have hprod : 0 < ((z : ℝ) - c) * ((z : ℝ) + c - 2 * v) :=
+      mul_pos (by linarith) (by linarith)
+    nlinarith
+  have hle (z : ℤ) : ((c : ℝ) - v) ^ 2 ≤ ((z : ℝ) - v) ^ 2 := by
+    rcases lt_trichotomy z c with hz | rfl | hz
+    · have hzc : (z : ℝ) + 1 ≤ c := by exact_mod_cast Int.add_one_le_iff.mpr hz
+      have hprod : 0 ≤ ((c : ℝ) - z) * (2 * v - (z : ℝ) - c) :=
+        mul_nonneg (by linarith) (by linarith)
+      nlinarith
+    · rfl
+    · exact (hgt hz).le
+  constructor
+  · rintro s _ ⟨z, _, rfl⟩
+    simpa only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] using
+      (sum_le_sum fun i (_ : i ∈ (univ : Finset (Fin m))) => hle (z i))
+  · constructor
+    · change (m : ℝ) * ((c : ℝ) - v) ^ 2 ∈ integerSquareCosts m ((m : ℤ) * c) v
+      exact ⟨fun _ => c, by simp, by simp [nsmul_eq_mul]⟩
+    · rintro s ⟨z, hsum, hcost⟩
+      rw [← hsum]
+      have hweights : ∀ i, z i ≤ c := by
+        intro i
+        by_contra! hi
+        have hstrict := sum_lt_sum (fun j (_ : j ∈ (univ : Finset (Fin m))) => hle (z j))
+          ⟨i, mem_univ i, hgt hi⟩
+        simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hstrict
+        exact (ne_of_lt hstrict) hcost
+      simpa only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] using
+        (sum_le_sum fun i (_ : i ∈ (univ : Finset (Fin m))) => hweights i)
 
 end Cslib.ForMathlib

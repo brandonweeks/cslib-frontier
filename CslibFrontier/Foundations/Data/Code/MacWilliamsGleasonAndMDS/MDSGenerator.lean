@@ -80,27 +80,13 @@ theorem isMDSCode_range_vecMulLinear_iff {F : Type*} [Field F] [DecidableEq F]
     · rintro h _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hxy
       exact congrArg G.vecMulLinear (h ((hres x).trans (hxy.trans (hres y).symm)))
   rw [hinj]
-  have hf : ∀ {a b : Type} [Fintype a] (f : (a → F) →ₗ[F] (b → F)),
-      Function.Injective f ↔ Module.finrank F (LinearMap.range f) = Fintype.card a := by
-    intro a b _ f
-    have hcard : Module.finrank F (a → F) = Fintype.card a := by
-      simp
-    constructor
-    · intro h
-      exact (LinearMap.finrank_range_of_inj h).trans hcard
-    · intro h
-      have hdim := f.finrank_range_add_finrank_ker
-      rw [h, hcard] at hdim
-      exact LinearMap.ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by omega))
+  have hdim : Module.finrank F (Fin k → F) = Module.finrank F (S → F) := by
+    simp [hS]
   change Function.Injective T.vecMulLinear ↔ LinearIndependent F T.col
-  have h1 : Function.Injective T.vecMulLinear ↔
-      Module.finrank F (LinearMap.range T.vecMulLinear) = k := by
-    simpa only [Fintype.card_fin] using hf (a := Fin k) (b := S) T.vecMulLinear
-  have h2 : Function.Injective T.mulVecLin ↔
-      Module.finrank F (LinearMap.range T.mulVecLin) = k := by
-    simpa only [Fintype.card_coe, hS] using hf (a := S) (b := Fin k) T.mulVecLin
-  rw [← Matrix.mulVec_injective_iff, ← Matrix.coe_mulVecLin, h1, h2,
-    ← Matrix.mulVecLin_transpose, Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
-    Matrix.rank_transpose]
+  rw [← Matrix.mulVec_injective_iff, ← Matrix.coe_mulVecLin,
+    LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim,
+    LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim.symm,
+    Matrix.coe_vecMulLinear, Matrix.coe_mulVecLin, Matrix.vecMul_surjective_iff_rank_eq_card,
+    Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_fin, Fintype.card_coe, hS]
 
 end Cslib.Code.MacWilliamsGleason

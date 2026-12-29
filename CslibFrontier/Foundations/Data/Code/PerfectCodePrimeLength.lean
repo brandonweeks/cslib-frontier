@@ -61,17 +61,13 @@ theorem orderOf_dvd_sub_of_isPerfectCode_prime_length {A : Type*} [Fintype A] [D
 
 /-- The binary length-23 divisibility condition in [Roth2006], Problem 4.7(2a). -/
 theorem orderOf_two_zmod_twenty_three : orderOf (2 : ZMod 23) = 11 := by
-  rcases (Nat.dvd_prime (by decide : Nat.Prime 11)).mp
-      (orderOf_dvd_of_pow_eq_one (by decide : (2 : ZMod 23) ^ 11 = 1)) with h | h
-  · exact False.elim ((by decide : (2 : ZMod 23) ≠ 1) (orderOf_eq_one_iff.mp h))
-  · exact h
+  let : Fact (Nat.Prime 11) := ⟨by decide⟩
+  exact orderOf_eq_prime (by decide) (by decide)
 
 /-- The ternary length-11 divisibility condition in [Roth2006], Problem 4.7(2b). -/
 theorem orderOf_three_zmod_eleven : orderOf (3 : ZMod 11) = 5 := by
-  rcases (Nat.dvd_prime (by decide : Nat.Prime 5)).mp
-      (orderOf_dvd_of_pow_eq_one (by decide : (3 : ZMod 11) ^ 5 = 1)) with h | h
-  · exact False.elim ((by decide : (3 : ZMod 11) ≠ 1) (orderOf_eq_one_iff.mp h))
-  · exact h
+  let : Fact (Nat.Prime 5) := ⟨by decide⟩
+  exact orderOf_eq_prime (by decide) (by decide)
 
 /-- The dimensions that satisfy the necessary order condition at binary length 23. -/
 theorem orderOf_two_zmod_twenty_three_dvd_sub_iff {k : ℕ} (hk : k ≤ 23) :
