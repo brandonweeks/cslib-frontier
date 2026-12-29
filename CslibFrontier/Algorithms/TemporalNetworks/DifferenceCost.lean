@@ -12,6 +12,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.ShortestPaths.DistanceMatrix
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+import CslibFrontier.Foundations.Analysis.Convex.IntegerDifferences
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (ordered additive monoid instance on ℤ)
@@ -24,8 +25,6 @@ meta import Mathlib.Tactic.Linarith
   takes the value `⊤` elsewhere. The equations `differenceCost_of_feasible` and
   `differenceCost_of_not_feasible` evaluate the two cases.
 * `differenceCost_lConvex` proves properness, submodularity and uniform shift invariance.
-  The component laws are `differenceCost_ne_top_iff`, `differenceCost_submodular` and
-  `differenceCost_add_const`.
 
 ## References
 
@@ -76,40 +75,9 @@ theorem differenceCost_of_not_feasible {s : V → ℤ}
     differenceCost D src dst penalty s = ⊤ :=
   ite_eq_right hs
 
-/-- Finite cost is equivalent to meeting the hard difference bounds. -/
-theorem differenceCost_ne_top_iff (s : V → ℤ) :
-    differenceCost D src dst penalty s ≠ ⊤ ↔
-      (distanceGraph D).IsFeasiblePotential (fun _ => True) s := by
-  by_cases hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s
-  · simp [differenceCost_of_feasible src dst penalty hs, hs]
-  · simp [differenceCost_of_not_feasible src dst penalty hs, hs]
-
-private theorem penalty_increment_mono {ψ : ℤ → ℝ}
-    (hψ : Monotone fun z => ψ (z + 1) - ψ z) {a b : ℤ} (hab : a ≤ b) (n : ℕ) :
-    ψ (a + n) - ψ a ≤ ψ (b + n) - ψ b := by
-  have telescope (x : ℤ) :
-      (∑ k ∈ Finset.range n, (ψ (x + k + 1) - ψ (x + k))) = ψ (x + n) - ψ x := by
-    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_assoc, add_zero] using
-      (Finset.sum_range_sub (fun k => ψ (x + (k : ℤ))) n)
-  rw [← telescope a, ← telescope b]
-  exact Finset.sum_le_sum fun k _ => hψ (add_le_add_left hab (k : ℤ))
-
-private theorem penalty_min_max {ψ : ℤ → ℝ}
-    (hψ : Monotone fun z => ψ (z + 1) - ψ z) (a b c d : ℤ) :
-    ψ (min c d - min a b) + ψ (max c d - max a b) ≤ ψ (c - a) + ψ (d - b) := by
-  wlog hab : a ≤ b generalizing a b c d
-  · simpa only [min_comm, max_comm, add_comm] using this b a d c (le_of_not_ge hab)
-  rcases le_total c d with hcd | hdc
-  · simp only [min_eq_left hab, max_eq_right hab, min_eq_left hcd, max_eq_right hcd, le_rfl]
-  rw [min_eq_left hab, max_eq_right hab, min_eq_right hdc, max_eq_left hdc]
-  have h := penalty_increment_mono hψ (show d - b ≤ d - a by omega) (c - d).toNat
-  rw [Int.toNat_of_nonneg (sub_nonneg.mpr hdc),
-    show d - b + (c - d) = c - b by omega, show d - a + (c - d) = c - a by omega] at h
-  linarith
-
 /-- Nondecreasing first differences give the global submodular inequality, including at
 infeasible schedules. -/
-theorem differenceCost_submodular
+private theorem differenceCost_submodular
     (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) (s t : V → ℤ) :
     differenceCost D src dst penalty (s ⊓ t) + differenceCost D src dst penalty (s ⊔ t) ≤
       differenceCost D src dst penalty s + differenceCost D src dst penalty t := by
@@ -123,12 +91,13 @@ theorem differenceCost_submodular
         differenceCost_of_feasible src dst penalty ht]
       simp only [← WithTop.coe_add, WithTop.coe_le_coe, ← Finset.sum_add_distrib]
       exact Finset.sum_le_sum fun i _ =>
-        penalty_min_max (hpenalty i) (s (src i)) (t (src i)) (s (dst i)) (t (dst i))
+        Cslib.ForMathlib.min_max_sub_add_le_of_monotone_first_differences
+          (hpenalty i) (s (src i)) (t (src i)) (s (dst i)) (t (dst i))
     · simp [differenceCost_of_not_feasible src dst penalty ht]
   · simp [differenceCost_of_not_feasible src dst penalty hs]
 
 /-- Adding the same integer to all time-points leaves the cost unchanged. -/
-theorem differenceCost_add_const (s : V → ℤ) (c : ℤ) :
+private theorem differenceCost_add_const (s : V → ℤ) (c : ℤ) :
     differenceCost D src dst penalty (fun v => s v + c) = differenceCost D src dst penalty s := by
   have hshift :
       (distanceGraph D).IsFeasiblePotential (fun _ => True) (fun v => s v + c) ↔
@@ -152,7 +121,9 @@ theorem differenceCost_lConvex
           differenceCost D src dst penalty s + differenceCost D src dst penalty t) ∧
       (∀ (s : V → ℤ) (c : ℤ),
         differenceCost D src dst penalty (fun v => s v + c) = differenceCost D src dst penalty s) :=
-  ⟨hfeasible.imp fun s => (differenceCost_ne_top_iff D src dst penalty s).mpr,
+  ⟨hfeasible.imp fun _ hs => by
+      rw [differenceCost_of_feasible src dst penalty hs]
+      exact WithTop.coe_ne_top,
     differenceCost_submodular D src dst penalty hpenalty,
     differenceCost_add_const D src dst penalty⟩
 
@@ -261,6 +232,17 @@ private example :
     differenceCost exampleBounds (fun _ : Unit => none) (fun _ => none)
       (fun _ _ => 0) exampleSchedule = (0 : ℝ) := by
   rw [differenceCost_of_feasible _ _ _ exampleSchedule_feasible, Finset.sum_const_zero]
+
+-- A negative hard self-bound forbids even a singleton schedule with no penalties.
+private example :
+    differenceCost (fun _ _ : Unit => ((-1 : ℤ) : WithTop ℤ))
+      (fun i : Fin 0 => i.elim0) (fun i => i.elim0) (fun i => i.elim0) (fun _ => 0) = ⊤ := by
+  apply differenceCost_of_not_feasible
+  intro hs
+  have h := isFeasiblePotential_distanceGraph_iff.mp hs () ()
+  change ((0 : ℤ) : WithTop ℤ) ≤ (↑(0 : ℤ) + ↑(-1 : ℤ)) at h
+  rw [← WithTop.coe_add, WithTop.coe_le_coe] at h
+  omega
 
 end Examples
 

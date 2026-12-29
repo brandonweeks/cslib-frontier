@@ -145,8 +145,10 @@ register_result "murota-integer-stn-difference-cost" where
         Section 3.4, equation (3.68), p. 95 (univariate convexity)" }
   ]
   theorems := [Cslib.Algorithms.TemporalNetworks.differenceCost_lConvex]
-  review := .recorded
-  reviewNote := "Independent non-author source verification pending."
+  review := .agentReviewed
+  reviewNote := "Independent Codex source review at d6c2d62492f0 against Murota (SIAM, 2003), \
+    printed pp. 95, 177, 183–184. Evidence \
+    https://github.com/brandonweeks/cslib-frontier/commit/c891aa62fc4eaba44a9a88cfd01421e676b05fbe."
   scope := "The source correspondence is for finite time-point sets. The hard difference bounds \
     admit an integer schedule. The real penalties are finite everywhere on the integers with \
     nondecreasing first differences. The cost is proper, is \
