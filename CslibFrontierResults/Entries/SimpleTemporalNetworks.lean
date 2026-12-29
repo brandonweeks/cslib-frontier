@@ -123,9 +123,10 @@ register_result "murota-integer-schedule-distance-representation" where
     Cslib.Algorithms.TemporalNetworks.exists_isLUB_scheduleDifferences,
     Cslib.Algorithms.TemporalNetworks.mem_iff_isFeasiblePotential_of_isLUB_scheduleDifferences
   ]
-  review := .recorded
-  reviewNote := "Author checked the page image, printed p. 124 (PDF p. 143), including equation \
-    (5.8), against the printed proposition and proof. Independent source check pending."
+  review := .agentReviewed
+  reviewNote := "Independent Codex source check at 4b488a5d2780 against Murota (SIAM, 2003), \
+    p. 124 (PDF p. 143), Proposition 5.3, equation (5.8), and its proof. Evidence: \
+    https://github.com/brandonweeks/cslib-frontier/commit/8ae7bec5460aefbeb112205971c95f902ce49ebc."
   scope := "For every nonempty family of integer schedules, the least upper bounds of the \
     target-minus-source differences in WithTop ℤ have zero diagonal and satisfy the directed \
     triangle inequality. On a finite vertex type, pointwise min and max closure and uniform \
