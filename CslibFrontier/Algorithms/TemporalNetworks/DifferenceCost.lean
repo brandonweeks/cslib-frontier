@@ -12,6 +12,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.ShortestPaths.DistanceMatrix
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (ordered additive monoid instance on ℤ)
 meta import Mathlib.Tactic.Linarith
@@ -33,9 +34,13 @@ p. 183. On a finite set of time-points this is the specialization to an integer 
 feasible schedule, real penalties finite everywhere on ℤ, and translation increment zero.
 For finite penalties, the midpoint inequality in equation (3.68), p. 95, is equivalent to
 nondecreasing first differences by subtracting adjacent values and chaining the inequalities.
-In (7.14), group penalties with the same ordered pair of endpoints and use zero for unused
-pairs. Terms with coincident endpoints contribute constants, which can be set aside and added
-back. Proposition 7.9(2) and Theorem 7.10(6), pp. 183–184, give the single-difference and sum
+In (7.14), the term for a source `u` and destination `v` uses the difference `z = s v - s u`.
+For distinct endpoints, sum the soft penalties on that pair (zero for an empty sum) and add
+the indicator of `z ≤ D u v`. This indicator is zero when the bound holds and `⊤` otherwise,
+so it also represents hard bounds on pairs without soft penalties. An infinite bound gives
+the zero indicator. Feasibility ensures that hard self-bounds hold at zero, and soft terms
+with coincident endpoints contribute constants that can be set aside and added back.
+Proposition 7.9(2) and Theorem 7.10(6), pp. 183–184, give the single-difference and sum
 principles behind the construction.
 -/
 
@@ -136,8 +141,8 @@ theorem differenceCost_add_const (s : V → ℤ) (c : ℤ) :
       differenceCost_of_not_feasible src dst penalty hs]
 
 /-- A feasible integer STN with nondecreasing first differences for every real penalty has a
-proper, submodular cost invariant under uniform integer shifts (Murota (2003), equation (7.14),
-with translation increment zero). -/
+proper, submodular cost invariant under uniform integer shifts. On a finite set of time-points,
+this specializes Murota (2003), equation (7.14), to translation increment zero. -/
 theorem differenceCost_lConvex
     (hfeasible : ∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
     (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) :
@@ -226,6 +231,16 @@ private example :
   refine ⟨lateness_slope (-3), ?_⟩
   rw [differenceCost_of_feasible _ _ _ exampleSchedule_feasible]
   norm_num [exampleSchedule, lateness, max_eq_right]
+
+-- Parallel penalties contribute 3 and 1 at duration -2, and the self-loop contributes 5 at zero.
+private example :
+    differenceCost exampleBounds
+      (fun i : Fin 3 => if i = 2 then none else some false)
+      (fun i => if i = 2 then none else some true)
+      (fun i z => if i = 0 then |(z : ℝ) - 1| else if i = 1 then lateness (-3) z else (z : ℝ) + 5)
+      exampleSchedule = (9 : ℝ) := by
+  rw [differenceCost_of_feasible _ _ _ exampleSchedule_feasible]
+  norm_num [Fin.sum_univ_three, exampleSchedule, lateness, max_eq_right]
 
 private example :
     differenceCost exampleBounds (fun _ : Unit => some false) (fun _ => some true)
