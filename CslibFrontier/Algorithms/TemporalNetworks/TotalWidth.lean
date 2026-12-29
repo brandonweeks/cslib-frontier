@@ -14,6 +14,7 @@ meta import CslibFrontier.Algorithms.ShortestPaths.Closure
 import CslibFrontier.Algorithms.ShortestPaths.PotentialAssignment
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (ordered additive monoid instance on ℤ)
+import Mathlib.Data.FinEnum.Option
 
 /-!
 # Greatest total width of integer time windows
@@ -160,17 +161,15 @@ theorem weightedWidthValue_correct {ι : Type*} [DecidableEq ι] {n : ℕ}
     le_antisymm (hopt X hX) (hmin _ hplan)
   rwa [← hvalue, ← weightedWidths_eq owner D w] at hbest
 
-private def windowEndpoints (n : ℕ) : List (Option (Fin n ⊕ Fin n)) :=
-  none :: ((List.finRange n).map (some ∘ Sum.inl) ++ (List.finRange n).map (some ∘ Sum.inr))
+@[instance_reducible]
+private def windowEndpointEnum (n : ℕ) : FinEnum (Option (Fin n ⊕ Fin n)) :=
+  -- The default Fin and Sum instances go through `ofList`, which deduplicates.
+  letI : FinEnum (Fin (n + n)) := ⟨n + n, Equiv.refl _⟩
+  letI := FinEnum.ofEquiv (Fin (n + n)) finSumFinEquiv
+  FinEnum.insertNone (Fin n ⊕ Fin n) 0
 
-private theorem mem_windowEndpoints {n : ℕ} (v : Option (Fin n ⊕ Fin n)) :
-    v ∈ windowEndpoints n := by
-  rcases v with _ | (i | i)
-  · exact List.mem_cons_self
-  · exact List.mem_cons_of_mem _
-      (List.mem_append_left _ (List.mem_map_of_mem (List.mem_finRange i)))
-  · exact List.mem_cons_of_mem _
-      (List.mem_append_right _ (List.mem_map_of_mem (List.mem_finRange i)))
+private def windowEndpoints (n : ℕ) : List (Option (Fin n ⊕ Fin n)) :=
+  @FinEnum.toList _ (windowEndpointEnum n)
 
 /-- Compute the greatest attained weighted width of integer decoupling windows by closing the
 window network and sending its lower-to-upper distances to `weightedWidthValue`. Return `none`
@@ -202,7 +201,8 @@ theorem weightedWidthFromConstraints_correct {ι : Type*} [DecidableEq ι] {n : 
     split at h
     · cases h
       exact weightedWidthValue_correct owner w
-        (isShortestDistanceMatrix_zeroDiag_of_close_eq_inr mem_windowEndpoints he) _
+        (isShortestDistanceMatrix_zeroDiag_of_close_eq_inr
+          (@FinEnum.mem_toList _ (windowEndpointEnum n)) he) _
         (fun _ _ => (WithTop.coe_untop _ _).symm)
     · contradiction
 
@@ -224,7 +224,7 @@ theorem weightedWidthFromConstraints_some {ι : Type*} [DecidableEq ι] {n : ℕ
       (exists_isShortestDistanceMatrix_iff_walkWeight_nonneg.mp ⟨e, he⟩ k p hp) hneg).elim
   · rename_i e' he'
     have hdist := he.unique (isShortestDistanceMatrix_zeroDiag_of_close_eq_inr
-      mem_windowEndpoints he')
+      (@FinEnum.mem_toList _ (windowEndpointEnum n)) he')
     have hfinite (i j : Fin n) : zeroDiag e' (some (.inl i)) (some (.inr j)) ≠ ⊤ := by
       rw [← hdist, hc i j]
       exact WithTop.coe_ne_top
@@ -265,6 +265,9 @@ private theorem twoEvent_totalWidth :
   rwa [le_antisymm hupper hlower] at hbest
 
 private def twoEventWeights (i : Fin 2) : ℕ := if i = 0 then 2 else 1
+
+private example : windowEndpoints 2 =
+    [none, some (.inl 0), some (.inl 1), some (.inr 0), some (.inr 1)] := by decide
 
 private def twoEventDisconnectedCosts (i j : Option (Fin 2)) : WithTop ℤ :=
   if i = none ∨ j = none then if i = j then 0 else ⊤ else twoEventCosts i j
