@@ -16,11 +16,8 @@ public import Mathlib.Topology.Algebra.Order.Field
 import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
 import CslibFrontier.Foundations.Data.Code.JohnsonConstructions
 import CslibFrontier.Foundations.Data.Code.Plotkin
-import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
@@ -47,15 +44,6 @@ noncomputable def refinedJohnsonBound (M q : ℕ) (θ : ℝ) : ℝ :=
   let σ : ℝ := (⌈x / ((q : ℝ) - 1)⌉ : ℤ)
   (((M : ℝ) - ρ - σ + 1) * x + ρ * (ρ - 1) / 2 +
     ((q : ℝ) - 1) * σ * (σ - 1) / 2) / ((M : ℝ) * ((M : ℝ) - 1) / 2)
-
-private theorem sq_ge_affine_int (z c : ℤ) :
-    (2 * (c : ℝ) - 1) * z - c * (c - 1) ≤ (z : ℝ) ^ 2 := by
-  have hz : 0 ≤ (z - c) * (z - c + 1) := by
-    have h := Cslib.ForMathlib.int_mul_sub_one_nonneg (z - c + 1)
-    convert h using 1
-    ring
-  have hz' : 0 ≤ ((z : ℝ) - c) * ((z : ℝ) - c + 1) := by exact_mod_cast hz
-  nlinarith only [hz']
 
 variable {ι A : Type*} [Fintype ι] [Fintype A] [DecidableEq A]
 
@@ -88,14 +76,15 @@ private theorem sum_pair_hammingDist_le_affine
       Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨w i⟩), Nat.cast_one]
   have hσ (i : ι) : (2 * (σ : ℝ) - 1) * N i - (q - 1) * σ * (σ - 1) ≤
       ∑ a ∈ univ.erase (w i), (f i a : ℝ) ^ 2 := by
-    have h := sum_le_sum (s := univ.erase (w i)) (fun a _ => sq_ge_affine_int (f i a : ℤ) σ)
+    have h := sum_le_sum (s := univ.erase (w i)) fun a _ =>
+      Cslib.ForMathlib.affine_le_int_sq (f i a : ℤ) σ
     simp only [Int.cast_natCast, sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul,
       hf, hcard] at h
     linarith
   have hcol (i : ι) : M ^ 2 - (∑ a : A, (f i a : ℝ) ^ 2) ≤
       2 * (M - ρ - σ + 1) * N i + ((ρ : ℝ) * (ρ - 1) + (q - 1) * σ * (σ - 1)) := by
     rw [← add_sum_erase _ _ (mem_univ (w i)), hM]
-    have hρ := sq_ge_affine_int (N i : ℤ) ρ
+    have hρ := Cslib.ForMathlib.affine_le_int_sq (N i : ℤ) ρ
     push_cast at hρ
     nlinarith only [hρ, hσ i]
   have hsumN : (∑ i, (N i : ℝ)) = ∑ x ∈ C, (hammingDist x w : ℝ) := by
@@ -656,73 +645,6 @@ section Attainment
 
 variable {A : Type*} [Fintype A] [DecidableEq A] [Zero A]
 
-private theorem exists_refinedComposition {M r s : ℕ} (hrM : r ≤ M)
-    (hlo : (Fintype.card A - 1) * s ≤ r)
-    (hhi : r ≤ (Fintype.card A - 1) * (s + 1)) :
-    ∃ b : A → ℕ,
-      (∑ a, b a) = M ∧
-      (∑ a ∈ (univ : Finset A).erase 0, b a) = r ∧
-      (∑ a, (b a : ℝ) ^ 2) =
-        ((M : ℝ) - r) ^ 2 + (2 * (s : ℝ) + 1) * r -
-          ((Fintype.card A : ℝ) - 1) * (s + 1) * s ∧
-      b 0 = M - r ∧ ∀ a ≠ 0, b a ≤ s + 1 := by
-  let U := (univ : Finset A).erase 0
-  have hU : U.card = Fintype.card A - 1 := by
-    simp [U]
-  have hUA : (U.card : ℝ) = (Fintype.card A : ℝ) - 1 := by
-    rw [hU, Nat.cast_sub Fintype.card_pos]
-    norm_num
-  let e := r - U.card * s
-  have he : e ≤ U.card := by
-    dsimp [e]
-    rw [← hU, mul_add, mul_one] at hhi
-    omega
-  obtain ⟨T, hTU, hT⟩ := exists_subset_card_eq he
-  let b : A → ℕ := fun a => if a = 0 then M - r else s + if a ∈ T then 1 else 0
-  have hb0 : b 0 = M - r := ite_eq_left rfl
-  have hb (a : A) (ha : a ∈ U) : b a = s + if a ∈ T then 1 else 0 :=
-    ite_eq_right (ne_of_mem_erase ha)
-  have hind : (∑ a ∈ U, if a ∈ T then 1 else 0) = T.card := by
-    rw [← card_filter]
-    congr 1
-    ext a
-    exact mem_filter.trans (and_iff_right_of_imp fun h => hTU h)
-  have hs : (∑ a ∈ U, b a) = r := by
-    rw [sum_congr rfl hb, sum_add_distrib, sum_const, smul_eq_mul, hind, hT]
-    exact Nat.add_sub_of_le (hU ▸ hlo)
-  refine ⟨b, ?_, hs, ?_, hb0, ?_⟩
-  · rw [← sum_erase_add _ _ (mem_univ 0), hs, hb0]
-    exact Nat.add_sub_of_le hrM
-  · rw [← sum_erase_add _ _ (mem_univ 0), hb0, Nat.cast_sub hrM]
-    have hsq (a : A) (ha : a ∈ U) :
-        (b a : ℝ) ^ 2 = (2 * (s : ℝ) + 1) * (b a : ℝ) -
-          ((s : ℝ) + 1) * s := by
-      rw [hb a ha]
-      by_cases h : a ∈ T <;> simp only [h, ite_true, ite_false, Nat.cast_add, Nat.cast_one,
-        Nat.cast_zero] <;> ring
-    rw [sum_congr rfl hsq, sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul, hUA,
-      ← Nat.cast_sum, hs]
-    ring
-  · intro a ha
-    rw [hb a (mem_erase.mpr ⟨ha, mem_univ _⟩)]
-    split <;> omega
-
-private theorem rational_mix (y : ℚ) (hy : 0 < y) (hy' : y ≤ 1) :
-    ∃ u v : ℕ, 0 < v ∧ (v : ℝ) = (y : ℝ) * ((u : ℝ) + (v : ℝ)) := by
-  have hnum : 0 < y.num := Rat.num_pos.mpr hy
-  have hden : 0 < y.den := y.den_pos
-  have hnum_cast : (y.num.natAbs : ℝ) = (y.num : ℝ) := by
-    rw [← Int.cast_natCast, Int.natAbs_of_nonneg hnum.le]
-  have hprod : (y : ℝ) * (y.den : ℝ) = y.num := by
-    rw [Rat.cast_def, div_mul_cancel₀ _ (by positivity)]
-  have hle : y.num.natAbs ≤ y.den := by
-    have : (y : ℝ) ≤ 1 := by exact_mod_cast hy'
-    exact_mod_cast (show (y.num.natAbs : ℝ) ≤ (y.den : ℝ) by
-      rw [hnum_cast, ← hprod]
-      nlinarith only [this, show 0 < (y.den : ℝ) by positivity])
-  refine ⟨y.den - y.num.natAbs, y.num.natAbs, Int.natAbs_pos.mpr hnum.ne', ?_⟩
-  rw [Nat.cast_sub hle, sub_add_cancel, hprod, hnum_cast]
-
 /-- Every positive rational radius in the Johnson range is attained by an
 equidistant code with all codewords at that relative weight.
 [Roth2006], Problem 4.28, p. 131. -/
@@ -780,9 +702,10 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
     rw [hs, Nat.cast_mul, mul_comm]
     exact (div_le_iff₀ hQpos).mp (Nat.le_ceil (x / (Q : ℝ))))
   obtain ⟨b₀, hsum₀, hw₀, hsq₀, -, -⟩ :=
-    exists_refinedComposition (A := A) (by omega : r ≤ M) hlos (by omega : r ≤ Q * (s + 1))
+    CompositionColumn.exists_composition_sum_sq (A := A) (by omega : r ≤ M) hlos
+      (by omega : r ≤ Q * (s + 1))
   obtain ⟨b₁, hsum₁, hw₁, hsq₁, hb₁z, hb₁nz⟩ :=
-    exists_refinedComposition (A := A) hρM (by omega : Q * s ≤ ρ) hhis
+    CompositionColumn.exists_composition_sum_sq (A := A) hρM (by omega : Q * s ≤ ρ) hhis
   -- The numerator and denominator of the rational interpolation coefficient
   -- determine the multiplicities of the two column ensembles.
   let y : ℚ := (M : ℚ) * θ - r
@@ -792,16 +715,15 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
   have hy₁ : (y : ℝ) ≤ 1 := by
     rw [hy]
     linarith only [Nat.le_ceil x, hrR]
-  obtain ⟨u, v, hv, huv⟩ := rational_mix y (by exact_mod_cast hy₀) (by exact_mod_cast hy₁)
+  obtain ⟨v, hyv⟩ := Int.eq_ofNat_of_zero_le (Rat.num_pos.mpr (Rat.cast_pos.mp hy₀)).le
+  have hv : 0 < v := by have := Rat.num_pos.mpr (Rat.cast_pos.mp hy₀); omega
+  have hvy : (v : ℝ) = (y : ℝ) * y.den := by
+    exact_mod_cast (congrArg (Int.cast (R := ℚ)) hyv).symm.trans (Rat.mul_den_eq_num y).symm
+  obtain ⟨u, hu⟩ := Nat.exists_eq_add_of_le' (show v ≤ y.den by
+    exact_mod_cast hvy.trans_le (mul_le_of_le_one_left (Nat.cast_nonneg _) hy₁))
+  rw [hu, Nat.cast_add] at hvy
   have havg : (u : ℝ) * r + (v : ℝ) * ρ = ((u : ℝ) + v) * x := by
-    calc
-      _ = ((u : ℝ) + v) * r + v := by
-        rw [← hrR]
-        ring
-      _ = ((u : ℝ) + v) * r + (y : ℝ) * ((u : ℝ) + v) := congrArg (_ + ·) huv
-      _ = _ := by
-        rw [hy]
-        ring
+    linear_combination hvy - (v : ℝ) * hrR + ((u : ℝ) + v) * hy
   -- The exact squared counts at the endpoints evaluate the refined affine bound.
   let D : ℝ := (M : ℝ) * ((M : ℝ) - 1)
   let f (z : ℝ) : ℝ :=

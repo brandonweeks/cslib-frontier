@@ -7,11 +7,13 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.ErasureDistance
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.BinaryKL
 public import CslibFrontier.Probability.Coding.Concatenation
-public import CslibFrontier.Probability.Coding.ErasureConverse
+public import CslibFrontier.Probability.Coding.ErasureChannel
 import CslibFrontier.Foundations.Combinatorics.BinomialTail
+import CslibFrontier.Probability.Coding.ErasureConverse
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
 import CslibFrontier.Probability.PMF.ToReal
 

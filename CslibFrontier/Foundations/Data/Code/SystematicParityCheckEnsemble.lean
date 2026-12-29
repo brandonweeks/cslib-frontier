@@ -12,10 +12,7 @@ public import CslibFrontier.Foundations.Data.Code.ParityCheck
 public import Mathlib.Data.Matrix.Block
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Foundations.Data.Code.HammingBound
-import CslibFrontier.Foundations.Data.Hamming
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # Minimum distance of systematic parity-check codes
@@ -31,57 +28,6 @@ public section
 namespace Cslib.Code
 
 open Finset Matrix
-
-private theorem card_split_hammingBall {F : Type*} [Field F] [Fintype F] [DecidableEq F]
-    (k r s : ℕ) :
-    #{y : Fin k ⊕ Fin r → F | y ∘ Sum.inl ≠ 0 ∧ hammingNorm y ≤ s} =
-      (∑ j ∈ range (s + 1), (k + r).choose j * (Fintype.card F - 1) ^ j) -
-        ∑ j ∈ range (s + 1), r.choose j * (Fintype.card F - 1) ^ j := by
-  classical
-  let B : Finset (Fin k ⊕ Fin r → F) := {y | hammingNorm y ≤ s}
-  have hp := card_filter_add_card_filter_not (s := B) (fun y => y ∘ Sum.inl = 0)
-  have hfirst : #(B.filter fun y => y ∘ Sum.inl = 0) =
-      #{v : Fin r → F | hammingNorm v ≤ s} := by
-    refine card_nbij' (fun y => y ∘ Sum.inr) (Sum.elim 0) ?_ ?_ ?_ ?_
-    · intro y hy
-      have h := (mem_filter.mp hy).1
-      have hz := (mem_filter.mp hy).2
-      change y ∘ Sum.inl = 0 at hz
-      simp only [B, mem_filter, mem_univ, true_and] at h
-      rw [hammingNorm_sum_type] at h
-      change hammingNorm (y ∘ Sum.inl) + hammingNorm (y ∘ Sum.inr) ≤ s at h
-      rw [hz, hammingNorm_zero, zero_add] at h
-      exact mem_filter.mpr ⟨mem_univ _, h⟩
-    · intro v hv
-      have h := (mem_filter.mp hv).2
-      exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, by
-        rw [hammingNorm_sum_type]
-        change hammingNorm ((0 : Fin k → F)) + hammingNorm v ≤ s
-        rwa [hammingNorm_zero, zero_add]⟩, Sum.elim_comp_inl (0 : Fin k → F) v⟩
-    · intro y hy
-      have hz := (mem_filter.mp hy).2
-      funext i
-      cases i with
-      | inl i => exact (congrFun hz i).symm
-      | inr i => rfl
-    · intro v _
-      rfl
-  have hsecond : #(B.filter fun y => ¬ y ∘ Sum.inl = 0) =
-      #{y : Fin k ⊕ Fin r → F | y ∘ Sum.inl ≠ 0 ∧ hammingNorm y ≤ s} := by
-    dsimp only [B]
-    rw [filter_filter, filter_congr (fun _ _ => and_comm)]
-  rw [hfirst, hsecond] at hp
-  have hV : #{v : Fin r → F | hammingNorm v ≤ s} =
-      ∑ j ∈ range (s + 1), r.choose j * (Fintype.card F - 1) ^ j := by
-    simpa only [hammingDist_zero_left, Fintype.card_fin] using
-      card_filter_hammingDist_le_eq_sum_choose_mul_pow (β := fun _ : Fin r => F) (fun _ => rfl) 0 s
-  have hB : #B = ∑ j ∈ range (s + 1), (k + r).choose j * (Fintype.card F - 1) ^ j := by
-    simpa only [B, hammingDist_zero_left, Fintype.card_sum, Fintype.card_fin] using
-      card_filter_hammingDist_le_eq_sum_choose_mul_pow (β := fun _ : Fin k ⊕ Fin r => F)
-        (fun _ => rfl) 0 s
-  rw [hB] at hp
-  rw [hV] at hp
-  omega
 
 open Classical in
 /-- The systematic parity-check ensemble bound [Roth2006], Problem 4.15(2), p. 124.
@@ -151,7 +97,8 @@ theorem card_filter_systematic_minDist_le_mul_le {F : Type*} [Field F] [Fintype 
   calc
     _ ≤ (∑ y ∈ X, #(univ.bipartiteAbove R y)) * q ^ r := Nat.mul_le_mul_right _ hcount
     _ = #X * q ^ (k * r) := by rw [sum_mul, sum_congr rfl hone, sum_const, smul_eq_mul]
-    _ = _ := by rw [card_split_hammingBall]
+    _ = _ := by rw [card_filter_comp_inl_ne_zero_hammingNorm_le, Fintype.card_fin,
+        Fintype.card_fin]
 
 open Classical in
 /-- The fraction bound of Roth's Problem 4.15(2) for the event as phrased in the

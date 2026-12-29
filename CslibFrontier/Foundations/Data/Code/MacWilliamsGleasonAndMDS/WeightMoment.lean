@@ -7,14 +7,13 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MacWilliams
+public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.SelfDual
 public import CslibFrontier.Init
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
 import CslibFrontier.Foundations.Data.Code.LinearWeight
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -36,25 +35,18 @@ open Finset Polynomial
 
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] {n : ℕ}
 
-/-- The ordinary weight enumerator is the homogeneous weight enumerator specialized at
-`(1,X)`, with coefficients mapped into the reals. -/
-noncomputable def weightEnumerator (C : Submodule F (Fin n → F))
-    [DecidablePred (· ∈ C)] : ℝ[X] :=
-  MvPolynomial.eval₂ (Int.castRingHom ℝ[X]) ![1, X] (homWeightEnum C)
+/-- The univariate weight enumerator with real coefficients. -/
+local notation "W[" C "]" => Polynomial.map (Int.castRingHom ℝ) (weightPoly C)
 
-/-- The ordinary weight enumerator has a monomial for each codeword. -/
-theorem weightEnumerator_eq_sum (C : Submodule F (Fin n → F))
-    [DecidablePred (· ∈ C)] :
-    weightEnumerator C = ∑ c : C, X ^ vecHammingWeight c.val := by
-  rw [weightEnumerator, homWeightEnum_eq_sum_monomials, MvPolynomial.eval₂_sum]
-  simp only [MvPolynomial.eval₂_mul, MvPolynomial.eval₂_pow, MvPolynomial.eval₂_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, one_mul]
+private theorem map_weightPoly_eq_sum (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)] :
+    W[C] = ∑ c : C, X ^ vecHammingWeight c.val := by
+  simp only [weightPoly_eq_sum, Polynomial.map_sum, Polynomial.map_pow, map_X]
 
 /-- The derivative of the weight enumerator at one is the sum of codeword weights. -/
-theorem eval_one_derivative_weightEnumerator (C : Submodule F (Fin n → F))
+theorem eval_one_derivative_weightPoly (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] :
-    (weightEnumerator C).derivative.eval 1 = ∑ c : C, (vecHammingWeight c.val : ℝ) := by
-  rw [weightEnumerator_eq_sum, derivative_sum, eval_finsetSum]
+    W[C].derivative.eval 1 = ∑ c : C, (vecHammingWeight c.val : ℝ) := by
+  rw [map_weightPoly_eq_sum, derivative_sum, eval_finsetSum]
   simp [derivative_X_pow]
 
 /-- The first weight moment of a code with no identically zero coordinate,
@@ -86,22 +78,22 @@ theorem sum_vecHammingWeight_of_forall_coord_nonzero (C : Submodule F (Fin n →
 
 /-- The derivative at one of a full-support linear code's weight enumerator is
 `n * (q - 1) * q ^ (k - 1)`, [Roth2006], Chapter 4, Problem 4.22(1), p. 126. -/
-theorem eval_one_derivative_weightEnumerator_of_forall_coord_nonzero
+theorem eval_one_derivative_weightPoly_of_forall_coord_nonzero
     (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)]
     (hC : ∀ i, ∃ c : C, c.val i ≠ 0) :
-    (weightEnumerator C).derivative.eval 1 =
+    W[C].derivative.eval 1 =
       ((n * (Fintype.card F - 1) * Fintype.card F ^ (Module.finrank F C - 1) : ℕ) : ℝ) := by
-  rw [eval_one_derivative_weightEnumerator, ← Nat.cast_sum,
+  rw [eval_one_derivative_weightPoly, ← Nat.cast_sum,
     sum_vecHammingWeight_of_forall_coord_nonzero C hC]
 
 /-- A positive evaluation at most one bounds the number of codewords of weight
 at most `t`, [Roth2006], Chapter 4, Problem 4.22(2), p. 126. -/
-theorem card_weight_le_div_weightEnumerator (C : Submodule F (Fin n → F))
+theorem card_weight_le_div_weightPoly (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] (t : ℕ) {z : ℝ} (hz : z ∈ Set.Ioc 0 1) :
-    (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ (weightEnumerator C).eval z / z ^ t := by
+    (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ W[C].eval z / z ^ t := by
   classical
   apply (le_div_iff₀ (pow_pos hz.1 t)).mpr
-  rw [weightEnumerator_eq_sum, eval_finsetSum, card_filter]
+  rw [map_weightPoly_eq_sum, eval_finsetSum, card_filter]
   push_cast
   rw [sum_mul]
   refine sum_le_sum fun c _ => ?_
@@ -112,19 +104,19 @@ theorem card_weight_le_div_weightEnumerator (C : Submodule F (Fin n → F))
     exact pow_nonneg hz.1.le _
 
 /-- The infimum of the positive evaluation bounds also bounds the low-weight count. -/
-theorem card_weight_le_sInf_weightEnumerator (C : Submodule F (Fin n → F))
+theorem card_weight_le_sInf_weightPoly (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] (t : ℕ) :
     (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤
-      sInf ((fun z : ℝ => (weightEnumerator C).eval z / z ^ t) '' Set.Ioc 0 1) := by
+      sInf ((fun z : ℝ => W[C].eval z / z ^ t) '' Set.Ioc 0 1) := by
   refine le_csInf ((Set.nonempty_Ioc.mpr zero_lt_one).image _) ?_
   rintro _ ⟨z, hz, rfl⟩
-  exact card_weight_le_div_weightEnumerator C t hz
+  exact card_weight_le_div_weightPoly C t hz
 
-private theorem eval_weightEnumeratorMoment (C : Submodule F (Fin n → F))
+private theorem eval_weightPolyMoment (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] (t : ℕ) (z : ℝ) :
-    (X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C).eval z =
+    (X * W[C].derivative - Polynomial.C (t : ℝ) * W[C]).eval z =
       ∑ c : C, ((vecHammingWeight c.val : ℝ) - t) * z ^ vecHammingWeight c.val := by
-  rw [weightEnumerator_eq_sum, derivative_sum]
+  rw [map_weightPoly_eq_sum, derivative_sum]
   simp only [eval_sub, eval_mul, eval_X, eval_C, eval_finsetSum, derivative_X_pow, eval_pow,
     mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun c _ => ?_
@@ -134,146 +126,85 @@ private theorem eval_weightEnumeratorMoment (C : Submodule F (Fin n → F))
       rw [Nat.add_sub_cancel, pow_succ]
       ring
 
-private theorem strictMonoOn_evalMoment_div (C : Submodule F (Fin n → F))
-    [DecidablePred (· ∈ C)] {t : ℕ} (ht : 0 < t) :
-    StrictMonoOn (fun z : ℝ =>
-      (X * (weightEnumerator C).derivative -
-        Polynomial.C (t : ℝ) * weightEnumerator C).eval z / z ^ t) (Set.Ioi 0) := by
-  classical
-  intro x hx y hy hxy
-  have hx' : 0 < x := hx
-  have hy' : 0 < y := hy
-  simp only [eval_weightEnumeratorMoment, div_eq_mul_inv, sum_mul]
-  simp only [← div_eq_mul_inv]
-  have hterm (z : ℝ) (hz : 0 < z) (w : ℕ) :
-      ((w : ℝ) - t) * z ^ w / z ^ t =
-        ((w : ℝ) - t) * z ^ ((w : ℤ) - t) := by
-    rw [zpow_sub₀ hz.ne', zpow_natCast, zpow_natCast, mul_div_assoc]
-  simp only [hterm x hx', hterm y hy']
-  refine sum_lt_sum (fun c _ => ?_) ⟨0, mem_univ _, ?_⟩
-  · let w := vecHammingWeight c.val
-    by_cases hwt : t ≤ w
-    · have he : 0 ≤ (w : ℤ) - t := sub_nonneg.mpr (by exact_mod_cast hwt)
-      exact mul_le_mul_of_nonneg_left (zpow_le_zpow_left₀ he hx'.le hxy.le)
-        (sub_nonneg.mpr (by exact_mod_cast hwt))
-    · have he : 0 < -((w : ℤ) - t) := by omega
-      have hp : 0 < x ^ (-((w : ℤ) - t)) := zpow_pos hx' _
-      have hp' : 0 < y ^ (-((w : ℤ) - t)) := zpow_pos hy' _
-      have hpow := zpow_le_zpow_left₀ he.le hx'.le hxy.le
-      have hinv := (inv_le_inv₀ hp' hp).mpr hpow
-      rw [← zpow_neg, ← zpow_neg, neg_neg] at hinv
-      exact mul_le_mul_of_nonpos_left hinv (sub_nonpos.mpr (by exact_mod_cast (not_le.mp hwt).le))
-  · have hwt : vecHammingWeight ((0 : C).val) = 0 := by
-      exact (vecHammingWeight_eq_zero_iff _).mpr rfl
-    simp only [hwt, Nat.cast_zero, zero_sub, zpow_neg, zpow_natCast]
-    exact mul_lt_mul_of_neg_left
-      ((inv_lt_inv₀ (pow_pos hy' t) (pow_pos hx' t)).mpr (pow_lt_pow_left₀ hxy hx'.le ht.ne'))
-      (neg_neg_of_pos (by exact_mod_cast ht))
-
-private theorem isMinOn_div_weightEnumerator_of_evalMoment_eq_zero
-    (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)] {t : ℕ} (ht : 0 < t)
-    {z : ℝ} (hz : 0 < z)
-    (hroot : (X * (weightEnumerator C).derivative -
-      Polynomial.C (t : ℝ) * weightEnumerator C).eval z = 0) :
-    IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z := by
-  let W := weightEnumerator C
-  let Q := X * W.derivative - Polynomial.C (t : ℝ) * W
-  let f (x : ℝ) := W.eval x / x ^ t
-  have hf (x : ℝ) (hx : 0 < x) : HasDerivAt f (Q.eval x / x ^ (t + 1)) x := by
-    have h := (W.hasDerivAt x).div (hasDerivAt_pow t x) (pow_ne_zero _ hx.ne')
-    refine h.congr_deriv ?_
-    simp only [Q, eval_sub, eval_mul, eval_X, eval_C]
-    obtain ⟨u, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
-    simp only [Nat.succ_sub_one, pow_succ]
+/-- A positive root of `z W'(z) - t W(z)` is the strict global minimizer of `W(x) / x ^ t`
+on the positive reals. Each term `x ^ (w - t)` lies above its tangent in `log x` at the root,
+and the tangent terms sum to zero there. -/
+private theorem eval_weightPoly_div_pow_lt (C : Submodule F (Fin n → F))
+    [DecidablePred (· ∈ C)] {t : ℕ} (ht : 0 < t) {x z : ℝ} (hz : 0 < z) (hx : 0 < x)
+    (hne : x ≠ z) (hroot : (X * W[C].derivative -
+      Polynomial.C (t : ℝ) * W[C]).eval z = 0) :
+    W[C].eval z / z ^ t < W[C].eval x / x ^ t := by
+  let L := Real.log (x / z)
+  have hL : L ≠ 0 := Real.log_ne_zero_of_pos_of_ne_one (div_pos hx hz)
+    fun h => hne ((div_eq_one_iff_eq hz.ne').mp h)
+  have hterm (w : ℕ) :
+      x ^ w / x ^ t = z ^ w / z ^ t * Real.exp (((w : ℝ) - t) * L) := by
+    rw [sub_mul, Real.exp_sub, Real.exp_natCast_mul, Real.exp_natCast_mul,
+      Real.exp_log (div_pos hx hz), div_pow, div_pow]
     field_simp
-  have hmono : StrictMonoOn (fun x : ℝ => Q.eval x / x ^ t) (Set.Ioi 0) :=
-    strictMonoOn_evalMoment_div C ht
-  have hQz : Q.eval z / z ^ t = 0 := by rw [show Q.eval z = 0 from hroot, zero_div]
-  have hleft : AntitoneOn f (Set.Ioc 0 z) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioc 0 z)
-      (fun x hx => (hf x hx.1).continuousAt.continuousWithinAt)
-      (fun x hx => (hf x (interior_subset hx).1).hasDerivWithinAt) fun x hx => ?_
-    have hx' : x ∈ Set.Ioc (0 : ℝ) z := interior_subset hx
-    have h := hmono.monotoneOn hx'.1 hz hx'.2
-    rw [hQz] at h
-    have hQ := (div_le_iff₀ (pow_pos hx'.1 t)).mp h
-    rw [zero_mul] at hQ
-    exact div_nonpos_of_nonpos_of_nonneg hQ (pow_pos hx'.1 _).le
-  have hright : MonotoneOn f (Set.Ici z) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici z)
-      (fun x hx => (hf x (hz.trans_le hx)).continuousAt.continuousWithinAt)
-      (fun x hx => (hf x (hz.trans_le (interior_subset hx))).hasDerivWithinAt) fun x hx => ?_
-    have hx' : z ≤ x := interior_subset hx
-    have hpos := hz.trans_le hx'
-    have h := hmono.monotoneOn hz hpos hx'
-    rw [hQz] at h
-    have hQ := (le_div_iff₀ (pow_pos hpos t)).mp h
-    rw [zero_mul] at hQ
-    exact div_nonneg hQ (pow_pos hpos _).le
-  apply isMinOn_iff.mpr
-  intro x hx
-  rcases le_total x z with h | h
-  · exact hleft ⟨hx.1, h⟩ ⟨hz, le_rfl⟩ h
-  · exact hright (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr h) h
+  have hpos (w : ℕ) : 0 < z ^ w / z ^ t := div_pos (pow_pos hz _) (pow_pos hz _)
+  rw [eval_weightPolyMoment] at hroot
+  calc
+    _ = ∑ c : C, z ^ vecHammingWeight c.val / z ^ t *
+        (((vecHammingWeight c.val : ℝ) - t) * L + 1) := by
+      rw [map_weightPoly_eq_sum, eval_finsetSum, sum_div, ← sub_eq_zero, ← sum_sub_distrib,
+        ← mul_zero (-(L / z ^ t)), ← hroot, mul_sum]
+      refine sum_congr rfl fun c _ => ?_
+      rw [eval_pow, eval_X]
+      ring
+    _ < ∑ c : C, x ^ vecHammingWeight c.val / x ^ t := by
+      simp only [hterm]
+      refine sum_lt_sum (fun c _ => mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (hpos _).le)
+        ⟨0, mem_univ _, mul_lt_mul_of_pos_left (Real.add_one_lt_exp (mul_ne_zero ?_ hL)) (hpos _)⟩
+      rw [(vecHammingWeight_eq_zero_iff _).mpr (rfl : (0 : C).val = 0), Nat.cast_zero, zero_sub]
+      exact neg_ne_zero.mpr (by exact_mod_cast ht.ne')
+    _ = _ := by simp only [map_weightPoly_eq_sum, eval_finsetSum, sum_div, eval_pow, eval_X]
 
-/-- The polynomial `z W'(z) - t W(z)` has exactly one positive root when `t`
-is positive and below the mean weight. The root is strictly between zero and
-one, minimizes the evaluation bound, and gives the low-weight bound from Problem 4.22(4).
-The mean-weight hypothesis follows from the full coordinate support condition
-by Problem 4.22(1). -/
-private theorem existsUnique_pos_root_weightEnumeratorMoment (C : Submodule F (Fin n → F))
+/-- When `t` is positive and below the mean codeword weight, `z W'(z) - t W(z)` has exactly
+one positive root. The root is strictly between zero and one, minimizes the evaluation bound,
+and gives the low-weight bound from [Roth2006], Chapter 4, Problem 4.22(3–4), p. 127. -/
+theorem exists_weightPoly_lowWeight_root_of_lt_mean (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] {t : ℕ} (ht : 0 < t)
-    (hmean : (t : ℝ) * Fintype.card C < (weightEnumerator C).derivative.eval 1) :
-    let Q := X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C
+    (hmean : (t : ℝ) * Fintype.card C < W[C].derivative.eval 1) :
+    let Q := X * W[C].derivative - Polynomial.C (t : ℝ) * W[C]
     ∃ z ∈ Set.Ioo (0 : ℝ) 1, Q.eval z = 0 ∧
       (∀ y > 0, Q.eval y = 0 → y = z) ∧
-      IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z ∧
-      (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ (weightEnumerator C).eval z / z ^ t := by
-  classical
-  let Q : ℝ[X] :=
-    X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C
-  have hW0 : (weightEnumerator C).eval 0 = 1 := by
-    rw [weightEnumerator_eq_sum, eval_finsetSum]
-    simp only [eval_pow, eval_X, zero_pow_eq, vecHammingWeight_eq_zero_iff]
-    rw [sum_eq_single 0]
-    · simp
-    · intro c _ hc
-      have hc' : c.val ≠ 0 := fun h => hc (Subtype.ext h)
-      simp [hc']
-    · simp
-  have hW1 : (weightEnumerator C).eval 1 = Fintype.card C := by
-    simp [weightEnumerator_eq_sum, eval_finsetSum]
+      IsMinOn (fun x : ℝ => W[C].eval x / x ^ t) (Set.Ioc 0 1) z ∧
+      (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ W[C].eval z / z ^ t := by
+  intro Q
   have hQ0 : Q.eval 0 < 0 := by
-    simp only [Q, eval_sub, eval_mul, eval_X, zero_mul, eval_C, hW0, mul_one, zero_sub]
-    exact neg_neg_of_pos (by exact_mod_cast ht)
+    have h : W[C].eval 0 = 1 := by
+      rw [← coeff_zero_eq_eval_zero, coeff_map, coeff_weightPoly_le C (Nat.zero_le _),
+        weightCount_zero, Nat.cast_one, map_one]
+    simpa [Q, h] using ht
   have hQ1 : 0 < Q.eval 1 := by
-    simp only [Q, eval_sub, eval_mul, eval_X, one_mul, eval_C, hW1]
-    exact sub_pos.mpr hmean
-  obtain ⟨z, hz, hz0⟩ := intermediate_value_Icc zero_le_one Q.continuous.continuousOn
-    ⟨hQ0.le, hQ1.le⟩
-  change Q.eval z = 0 at hz0
-  have hz' : 0 < z := lt_of_le_of_ne hz.1 fun h => hQ0.ne (h ▸ hz0)
-  have hz1 : z < 1 := lt_of_le_of_ne hz.2 fun h => hQ1.ne' (h ▸ hz0)
-  refine ⟨z, ⟨hz', hz1⟩, hz0, (fun y hy hy0 => ?_),
-    isMinOn_div_weightEnumerator_of_evalMoment_eq_zero C ht hz' hz0,
-    card_weight_le_div_weightEnumerator C t ⟨hz', hz1.le⟩⟩
-  apply (strictMonoOn_evalMoment_div C ht).injOn hy hz'
-  change Q.eval y / _ = Q.eval z / _
-  rw [hy0, hz0, zero_div, zero_div]
+    have h : W[C].eval 1 = Fintype.card C := by
+      simp [map_weightPoly_eq_sum, eval_finsetSum]
+    simpa only [Q, eval_sub, eval_mul, eval_X, one_mul, eval_C, h, sub_pos] using hmean
+  obtain ⟨z, hz, hz0⟩ := intermediate_value_Ioo zero_le_one Q.continuous.continuousOn
+    ⟨hQ0, hQ1⟩
+  refine ⟨z, hz, hz0, fun y hy hy0 => ?_, isMinOn_iff.mpr fun x hx => ?_,
+    card_weight_le_div_weightPoly C t ⟨hz.1, hz.2.le⟩⟩
+  · by_contra h
+    exact (eval_weightPoly_div_pow_lt C ht hz.1 hy h hz0).asymm
+      (eval_weightPoly_div_pow_lt C ht hy hz.1 (Ne.symm h) hy0)
+  · rcases eq_or_ne x z with rfl | h
+    · exact le_rfl
+    · exact (eval_weightPoly_div_pow_lt C ht hz.1 hx.1 h hz0).le
 
 /-- For a code with no identically zero coordinate, the weight moment polynomial has a
 unique positive root in `(0,1)` for every positive threshold below `(1 - 1/q)n`.
 This root minimizes the evaluation bound on the number of low-weight words,
 [Roth2006], Chapter 4, Problem 4.22(3–4), p. 127. -/
-theorem exists_weightEnumerator_lowWeight_root (C : Submodule F (Fin n → F))
+theorem exists_weightPoly_lowWeight_root (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] (hC : ∀ i, ∃ c : C, c.val i ≠ 0) {t : ℕ}
     (ht : 0 < t) (ht' : (t : ℝ) < (1 - 1 / (Fintype.card F : ℝ)) * n) :
-    let Q := X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C
+    let Q := X * W[C].derivative - Polynomial.C (t : ℝ) * W[C]
     ∃ z ∈ Set.Ioo (0 : ℝ) 1, Q.eval z = 0 ∧
       (∀ y > 0, Q.eval y = 0 → y = z) ∧
-      IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z ∧
-      (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ (weightEnumerator C).eval z / z ^ t := by
-  refine existsUnique_pos_root_weightEnumeratorMoment C ht ?_
+      IsMinOn (fun x : ℝ => W[C].eval x / x ^ t) (Set.Ioc 0 1) z ∧
+      (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ W[C].eval z / z ^ t := by
+  refine exists_weightPoly_lowWeight_root_of_lt_mean C ht ?_
   let q := Fintype.card F
   let k := Module.finrank F C
   have hn : 0 < n := by
@@ -290,7 +221,7 @@ theorem exists_weightEnumerator_lowWeight_root (C : Submodule F (Fin n → F))
     rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_of_lt hk)]
   have hcard : (Fintype.card C : ℝ) = (q : ℝ) ^ k := by
     exact_mod_cast (Module.card_eq_pow_finrank (K := F) (V := C))
-  have hs := eval_one_derivative_weightEnumerator_of_forall_coord_nonzero C hC
+  have hs := eval_one_derivative_weightPoly_of_forall_coord_nonzero C hC
   change _ = ((n * (q - 1) * q ^ (k - 1) : ℕ) : ℝ) at hs
   push_cast [Nat.cast_sub hq1] at hs
   rw [hs, hcard, hpow]

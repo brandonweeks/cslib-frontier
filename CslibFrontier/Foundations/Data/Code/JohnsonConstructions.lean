@@ -267,6 +267,59 @@ private theorem row_injective_of_lt [Fintype A] (hI : 0 < Fintype.card I)
   exact row_injective hsum (ne_of_mem_erase hb).symm
     (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero hbne)
 
+/-- A composition of `M` with `r` nonzero letters whose counts are `s` or `s + 1`. The sum of
+its squared counts is affine in `r`. -/
+theorem exists_composition_sum_sq [Fintype A] [Zero A] {M r s : ℕ} (hrM : r ≤ M)
+    (hlo : (Fintype.card A - 1) * s ≤ r)
+    (hhi : r ≤ (Fintype.card A - 1) * (s + 1)) :
+    ∃ b : A → ℕ,
+      (∑ a, b a) = M ∧
+      (∑ a ∈ (univ : Finset A).erase 0, b a) = r ∧
+      (∑ a, (b a : ℝ) ^ 2) =
+        ((M : ℝ) - r) ^ 2 + (2 * (s : ℝ) + 1) * r -
+          ((Fintype.card A : ℝ) - 1) * (s + 1) * s ∧
+      b 0 = M - r ∧ ∀ a ≠ 0, b a ≤ s + 1 := by
+  let U := (univ : Finset A).erase 0
+  have hU : U.card = Fintype.card A - 1 := by
+    simp [U]
+  have hUA : (U.card : ℝ) = (Fintype.card A : ℝ) - 1 := by
+    rw [hU, Nat.cast_sub Fintype.card_pos]
+    norm_num
+  let e := r - U.card * s
+  have he : e ≤ U.card := by
+    dsimp [e]
+    rw [← hU, mul_add, mul_one] at hhi
+    omega
+  obtain ⟨T, hTU, hT⟩ := exists_subset_card_eq he
+  let b : A → ℕ := fun a => if a = 0 then M - r else s + if a ∈ T then 1 else 0
+  have hb0 : b 0 = M - r := ite_eq_left rfl
+  have hb (a : A) (ha : a ∈ U) : b a = s + if a ∈ T then 1 else 0 :=
+    ite_eq_right (ne_of_mem_erase ha)
+  have hind : (∑ a ∈ U, if a ∈ T then 1 else 0) = T.card := by
+    rw [← card_filter]
+    congr 1
+    ext a
+    exact mem_filter.trans (and_iff_right_of_imp fun h => hTU h)
+  have hs : (∑ a ∈ U, b a) = r := by
+    rw [sum_congr rfl hb, sum_add_distrib, sum_const, smul_eq_mul, hind, hT]
+    exact Nat.add_sub_of_le (hU ▸ hlo)
+  refine ⟨b, ?_, hs, ?_, hb0, ?_⟩
+  · rw [← sum_erase_add _ _ (mem_univ 0), hs, hb0]
+    exact Nat.add_sub_of_le hrM
+  · rw [← sum_erase_add _ _ (mem_univ 0), hb0, Nat.cast_sub hrM]
+    have hsq (a : A) (ha : a ∈ U) :
+        (b a : ℝ) ^ 2 = (2 * (s : ℝ) + 1) * (b a : ℝ) -
+          ((s : ℝ) + 1) * s := by
+      rw [hb a ha]
+      by_cases h : a ∈ T <;> simp only [h, ite_true, ite_false, Nat.cast_add, Nat.cast_one,
+        Nat.cast_zero] <;> ring
+    rw [sum_congr rfl hsq, sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul, hUA,
+      ← Nat.cast_sum, hs]
+    ring
+  · intro a ha
+    rw [hb a (mem_erase.mpr ⟨ha, mem_univ _⟩)]
+    split <;> omega
+
 /-- Mix two column compositions in relative proportions `u` and `v`. Repeating each
 family by the size of the other realizes those proportions. Weighted nonzero counts
 give the relative weight, and weighted squared counts give the relative distance. -/

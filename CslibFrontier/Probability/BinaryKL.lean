@@ -33,6 +33,7 @@ there, so Jensen's inequality is stated for pairs with `q = p` wherever `p ∈ {
 * `Cslib.Probability.binaryKL_nonneg`, `Cslib.Probability.binaryKL_self`: nonnegativity and
   vanishing on the diagonal.
 * `Cslib.Probability.binaryKL_eq_mul_log`: the closed form for `p ∈ (0, 1)`.
+* `Cslib.Probability.binaryKL_complement`: symmetry under exchanging the two outcomes.
 * `Cslib.Probability.hasDerivAt_binaryKL_left`: the `q`-derivative on `(0, 1)`.
 * `Cslib.Probability.binaryKL_tangent_lt`: strict convexity in tangent form.
 * `Cslib.Probability.convexOn_binaryKL`, `Cslib.Probability.convexOn_exp_mul_binaryKL`: for fixed
@@ -104,6 +105,10 @@ theorem binaryKL_eq_mul_log {q p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
   rw [binaryKL_def, klFun_apply, klFun_apply]
   field_simp
   ring
+
+/-- Exchanging the two outcomes in both parameters leaves the relative entropy unchanged. -/
+theorem binaryKL_complement (q p : ℝ) : binaryKL (1 - q) (1 - p) = binaryKL q p := by
+  simp only [binaryKL, sub_sub_cancel, add_comm]
 
 /-- Relative entropy is cross-entropy minus Shannon entropy for interior reference parameters. -/
 theorem binaryKL_eq_neg_binEntropy_sub {q p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :

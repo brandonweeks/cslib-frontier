@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.BinaryKL
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Balancing the two exponents in the erasure-channel converse
@@ -25,7 +24,7 @@ public section
 namespace Cslib.Code
 
 open Real Set
-open Cslib.Probability (binaryKL binaryKL_self continuous_binaryKL_left
+open Cslib.Probability (binaryKL binaryKL_complement binaryKL_self continuous_binaryKL_left
   hasDerivAt_binaryKL_left two_mul_sq_le_binaryKL)
 
 /-- At rate `R` strictly below erasure capacity `1-p`, there is a unique
@@ -67,12 +66,6 @@ theorem existsUnique_erasureAchievability_threshold {q p R : ℝ}
   refine ⟨θ, ⟨hθ', hθf⟩, fun t ht => ?_⟩
   exact hmono.injOn ⟨ht.1.1.le, ht.1.2.le⟩ hθ (ht.2.trans hθf.symm)
 
-private theorem binaryKL_complement {θ p : ℝ} (hp : p ∈ Ioo (0 : ℝ) 1) :
-    binaryKL (1 - θ) (1 - p) = binaryKL θ p := by
-  rw [Cslib.Probability.binaryKL_eq_mul_log (sub_pos.mpr hp.2)
-      (sub_lt_self _ hp.1), Cslib.Probability.binaryKL_eq_mul_log hp.1 hp.2,
-    sub_sub_cancel, sub_sub_cancel, add_comm]
-
 /-- At rate `R` strictly above erasure capacity `1-p`, there is a unique
 threshold in `(1-R,p)` which balances the two exponents in Roth's q-ary
 erasure converse [Roth2006], Problem 4.32(5), p. 135. -/
@@ -84,14 +77,14 @@ theorem existsUnique_erasureConverse_threshold {q p R : ℝ}
   obtain ⟨u, hu, huniq⟩ := existsUnique_erasureAchievability_threshold hq hp' hR'
   rw [sub_sub_cancel] at hu
   have hdu : binaryKL u (1 - p) = binaryKL (1 - u) p := by
-    rw [← binaryKL_complement (θ := 1 - u) hp, sub_sub_cancel]
+    rw [← binaryKL_complement (1 - u), sub_sub_cancel]
   refine ⟨1 - u, ⟨⟨by linarith [hu.1.2], by linarith [hu.1.1]⟩, ?_⟩, ?_⟩
   · rw [← hdu]
     linarith only [hu.2]
   · intro θ hθ
     have hcomp : 1 - θ = u := huniq (1 - θ)
       ⟨⟨by linarith [hθ.1.2], by linarith [hθ.1.1]⟩, by
-        rw [binaryKL_complement hp]
+        rw [binaryKL_complement]
         linarith only [hθ.2]⟩
     linarith
 

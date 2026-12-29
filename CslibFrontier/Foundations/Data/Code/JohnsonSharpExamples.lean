@@ -220,11 +220,11 @@ private theorem johnson_shortenedFirstOrder_parameters (F : Type*) [Field F]
   linear_combination ((Fintype.card F : ℝ) - 1) * hd
 
 private theorem hammingDist_shortenedFirstOrderEncode {F : Type*} [Field F]
-    [Fintype F] [DecidableEq F] {k : ℕ} (hk : 0 < k) {x y : Fin k → F} (hxy : x ≠ y) :
+    [Fintype F] [DecidableEq F] {k : ℕ} {x y : Fin k → F} (hxy : x ≠ y) :
     hammingDist (shortenedFirstOrderEncode F k x) (shortenedFirstOrderEncode F k y) =
       Fintype.card F ^ (k - 1) * (Fintype.card F - 1) := by
   rw [← ForMathlib.hammingNorm_sub, ← map_sub,
-    hammingNorm_shortenedFirstOrderEncode (sub_ne_zero.mpr hxy) hk]
+    hammingNorm_shortenedFirstOrderEncode (sub_ne_zero.mpr hxy)]
 
 /-- The nonzero shortened first-order Reed–Muller codewords have common Hamming weight
 and common pairwise distance. Their common weight gives equality in the Johnson
@@ -244,8 +244,8 @@ theorem shortenedFirstOrder_nonzero_johnson_eq (F : Type*) [Field F] [Fintype F]
     (q - 1) / q < d / M := by
   obtain ⟨hq, hM, hd⟩ := johnson_shortenedFirstOrder_parameters F hk
   have h := johnson_eq_of_mul hq hM hM (by rw [hd]; ring)
-  exact ⟨fun x => hammingNorm_shortenedFirstOrderEncode x.prop hk,
-    fun _ _ hxy => hammingDist_shortenedFirstOrderEncode hk (fun h => hxy (Subtype.ext h)), h⟩
+  exact ⟨fun x => hammingNorm_shortenedFirstOrderEncode x.prop,
+    fun _ _ hxy => hammingDist_shortenedFirstOrderEncode (fun h => hxy (Subtype.ext h)), h⟩
 
 /-- Over an alphabet with more than two elements, no integer radius within the
 ceiling gives exact Johnson equality for the nonzero shortened first-order
@@ -298,7 +298,7 @@ theorem shortenedFirstOrder_nonzero_johnson_binary (F : Type*) [Field F]
     exact_mod_cast (show (d : ℝ) ≤ M by linarith)
   refine ⟨fun x => ?_, johnson_binary_eq_of_params hM hM rfl hd' ?_⟩
   · rw [hammingDist_one_eq_card_sub_hammingNorm hq,
-      hammingNorm_shortenedFirstOrderEncode x.prop hk]
+      hammingNorm_shortenedFirstOrderEncode x.prop]
   · exact Nat.cast_sub hdM
 
 end Cslib.Code

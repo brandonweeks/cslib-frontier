@@ -11,10 +11,8 @@ public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Foundations.Data.Code.ReedMuller
 public import CslibFrontier.Init
 public import Mathlib.Algebra.Order.Floor.Div
-import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.MvPolynomial.ShiftDerivatives
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
-import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # Reed–Muller codes attaining the Griesmer bound
@@ -185,10 +183,13 @@ private theorem shortenedFirstOrderEncode_injective (F : Type*) [Field F] (m : �
 /-- Every nonzero homogeneous linear function has the same weight on the nonzero inputs. -/
 theorem hammingNorm_shortenedFirstOrderEncode
     {F : Type*} [Field F] [Fintype F] [DecidableEq F] {m : ℕ}
-    {a : Fin m → F} (ha : a ≠ 0) (hm : 1 ≤ m) :
+    {a : Fin m → F} (ha : a ≠ 0) :
     hammingNorm (shortenedFirstOrderEncode F m a) =
       Fintype.card F ^ (m - 1) * (Fintype.card F - 1) := by
   classical
+  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr fun h => by
+    subst h
+    exact ha (Subsingleton.elim _ _)
   let q := Fintype.card F
   have hnorm : hammingNorm (shortenedFirstOrderEncode F m a) =
       #{x : Fin m → F | a ⬝ᵥ x ≠ 0} := by
@@ -236,11 +237,11 @@ theorem finrank_and_minDist_shorten_reedMuller_firstOrder
     calc
       minDist (L.range : Set ({x : Fin m → F // x ≠ 0} → F)) ≤ hammingDist (L a) 0 :=
         minDist_le_hammingDist ⟨a, rfl⟩ L.range.zero_mem hLa
-      _ = _ := by rw [hammingDist_zero_right, hammingNorm_shortenedFirstOrderEncode ha hm]
+      _ = _ := by rw [hammingDist_zero_right, hammingNorm_shortenedFirstOrderEncode ha]
   · refine (le_minDist_iff_hammingNorm _).2 ?_
     rintro _ ⟨a, rfl⟩ ha
     have ha₀ : a ≠ 0 := fun h => ha (congrArg L h |>.trans L.map_zero)
-    rw [hammingNorm_shortenedFirstOrderEncode ha₀ hm]
+    rw [hammingNorm_shortenedFirstOrderEncode ha₀]
 
 /-- The shortened first-order Reed–Muller code attains the Griesmer bound. -/
 theorem sum_ceilDiv_pow_shorten_reedMuller_firstOrder

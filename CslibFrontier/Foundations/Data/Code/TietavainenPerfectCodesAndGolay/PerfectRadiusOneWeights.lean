@@ -27,30 +27,6 @@ namespace Cslib.Code.TietavainenGolay
 
 open Finset
 
-private theorem differenceSupport_update {α : Type*} [DecidableEq α]
-    {n : ℕ} (c : Fin n → α) (j : Fin n) (a : α) (ha : a ≠ c j) :
-    (univ.filter fun i => Function.update c j a i ≠ c i) = {j} := by
-  ext i
-  by_cases h : i = j
-  · subst i
-    simp [ha]
-  · simp [h]
-
-private theorem codeWordWeight_update {α : Type*} [DecidableEq α] [Zero α]
-    {n : ℕ} (c : Fin n → α) (j : Fin n) (a : α) :
-    codeWordWeight (Function.update c j a) =
-      codeWordWeight c - (if c j ≠ 0 then 1 else 0) + (if a ≠ 0 then 1 else 0) := by
-  have h := hammingDist_update_update c (0 : Fin n → α) j a 0
-  rw [show Function.update (0 : Fin n → α) j 0 = 0 from Function.update_eq_self j 0] at h
-  change codeWordWeight (Function.update c j a) + (if c j ≠ 0 then 1 else 0) =
-    codeWordWeight c + (if a ≠ 0 then 1 else 0) at h
-  by_cases hj : c j ≠ 0
-  · have hw : codeWordWeight c ≠ 0 := fun hw => hj (congrFun (codeWordWeight_eq_zero.mp hw) j)
-    simp only [ite_eq_left hj] at h ⊢
-    omega
-  · simp only [ite_eq_right hj, Nat.add_zero, Nat.sub_zero] at h ⊢
-    exact h
-
 private theorem card_symbols_for_update_weight {α : Type*} [DecidableEq α] [Fintype α] [Zero α]
     {n : ℕ} (c : Fin n → α) (j : Fin n) (i : ℕ) :
     (univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i).card =
@@ -60,12 +36,15 @@ private theorem card_symbols_for_update_weight {α : Type*} [DecidableEq α] [Fi
         (if i + 1 = codeWordWeight c then 1 else 0) +
           (if i = codeWordWeight c then Fintype.card α - 2 else 0) := by
   classical
+  have hupdate (a : α) : codeWordWeight (Function.update c j a) + (if c j ≠ 0 then 1 else 0) =
+      codeWordWeight c + (if a ≠ 0 then 1 else 0) := hammingNorm_update c j a
   by_cases h : c j = 0
-  · have hsym : (univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i) =
+  · simp only [h, ne_eq, not_true, ite_false, Nat.add_zero] at hupdate
+    have hsym : (univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i) =
         if i = codeWordWeight c + 1 then univ.erase 0 else ∅ := by
       ext a
       by_cases ha : a = 0 <;> by_cases hi : i = codeWordWeight c + 1 <;>
-        simp [codeWordWeight_update, h, ha, hi, eq_comm]
+        simp [hupdate, h, ha, hi, eq_comm]
     rw [hsym, ite_eq_left h]
     split_ifs <;> simp [card_erase_of_mem (mem_univ _)]
   · rw [ite_eq_right h]
@@ -73,11 +52,9 @@ private theorem card_symbols_for_update_weight {α : Type*} [DecidableEq α] [Fi
       h (congrFun (codeWordWeight_eq_zero.mp hz) j)
     have hw (a : α) : codeWordWeight (Function.update c j a) =
         if a = 0 then codeWordWeight c - 1 else codeWordWeight c := by
-      rw [codeWordWeight_update, ite_eq_left h]
-      by_cases ha : a = 0
-      · simp [ha]
-      · rw [ite_eq_left ha, ite_eq_right ha]
-        omega
+      have := hupdate a
+      by_cases ha : a = 0 <;> simp only [h, ha, ne_eq, not_true, not_false_eq_true, ite_true,
+        ite_false] at this ⊢ <;> omega
     have hsym : (univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i) =
         (if i + 1 = codeWordWeight c then {0} else ∅) ∪
           (if i = codeWordWeight c then (univ.erase 0).erase (c j) else ∅) := by
@@ -102,71 +79,45 @@ theorem card_filter_weight_eq_dist_le_one {α : Type*} [DecidableEq α] [Fintype
         (if i = codeWordWeight c + 1 then
           (n - codeWordWeight c) * (Fintype.card α - 1) else 0) := by
   classical
-  let A (j : Fin n) : Finset α :=
+  let S (j : Fin n) : Finset α :=
     univ.filter fun a => a ≠ c j ∧ codeWordWeight (Function.update c j a) = i
-  let L (j : Fin n) := (A j).image (Function.update c j)
-  let S : Finset (Fin n) := univ.filter fun j => c j ≠ 0
-  let Z := ({c} : Finset (Fin n → α)).filter fun _ => i = codeWordWeight c
-  have hsupport {y} {j} (hy : y ∈ L j) :
-      (univ.filter fun k => y k ≠ c k) = {j} := by
-    obtain ⟨a, ha, rfl⟩ := mem_image.mp hy
-    exact differenceSupport_update c j a (mem_filter.mp ha).2.1
-  have hpartition : (univ.filter fun y => codeWordWeight y = i ∧ codeWordDist y c ≤ 1) =
-      Z ∪ univ.biUnion L := by
-    ext y
-    simp only [mem_filter, mem_univ, true_and, mem_union, mem_biUnion]
-    constructor
-    · rintro ⟨hy, hd⟩
-      by_cases heq : y = c
-      · subst y
-        exact Or.inl (by simp [Z, hy])
-      · right
-        have hd0 : hammingDist c y ≠ 0 := fun h => heq (hammingDist_eq_zero.mp h).symm
-        have hd' : hammingDist c y ≤ 1 := by
-          rw [hammingDist_comm]
-          exact hd
-        obtain ⟨j, hj, -⟩ := hammingDist_eq_one_iff.mp (show hammingDist c y = 1 by omega)
-        have hup := update_eq_of_hammingDist_le_one hd' hj
-        exact ⟨j, mem_image.mpr
-          ⟨y j, mem_filter.mpr ⟨mem_univ _, hj.symm, hup.symm ▸ hy⟩, hup⟩⟩
-    · rintro (hy | ⟨j, hj⟩)
-      · obtain ⟨rfl, h⟩ : y = c ∧ i = codeWordWeight c := by
-          simpa only [Z, mem_filter, mem_singleton] using hy
-        exact ⟨h.symm, by simp [codeWordDist]⟩
-      · have hdist : codeWordDist y c = 1 := by
-          change (univ.filter fun k => y k ≠ c k).card = 1
-          rw [hsupport hj, card_singleton]
-        obtain ⟨a, ha, rfl⟩ := mem_image.mp hj
-        exact ⟨(mem_filter.mp ha).2.2, hdist.le⟩
-  have hdisj : Set.PairwiseDisjoint (↑(univ : Finset (Fin n))) L := by
-    intro j _ k _ hne
-    exact disjoint_left.mpr fun _ hj hk => hne (singleton_injective ((hsupport hj).symm.trans
-      (hsupport hk)))
-  have hcenter : Disjoint Z (univ.biUnion L) := by
-    refine disjoint_left.mpr fun y hy hz => ?_
-    have heq : y = c := mem_singleton.mp (mem_filter.mp hy).1
-    subst y
-    obtain ⟨j, _, hj⟩ := mem_biUnion.mp hz
-    have hm : j ∈ univ.filter (fun k => c k ≠ c k) :=
-      (hsupport hj).symm ▸ mem_singleton_self j
-    exact (mem_filter.mp hm).2 rfl
-  have hcardZ : Z.card = if i = codeWordWeight c then 1 else 0 := by
-    by_cases h : i = codeWordWeight c <;> simp [Z, h]
-  have hcardL (j : Fin n) : (L j).card = (A j).card := by
-    refine card_image_of_injective _ fun a b hab => ?_
-    simpa using congrFun hab j
-  rw [hpartition, card_union_of_disjoint hcenter, card_biUnion hdisj, hcardZ]
-  simp only [hcardL, A, card_symbols_for_update_weight]
-  rw [sum_ite]
-  have heq : (univ.filter fun j => c j = 0) = univ \ S := by
-    ext j
-    simp [S]
-  rw [heq]
-  have hs : S.card = codeWordWeight c := rfl
-  have hS : (univ.filter fun j => ¬ c j = 0) = S := by
-    ext j
-    simp [S]
-  rw [sum_const, sum_const, smul_eq_mul, smul_eq_mul, card_univ_sdiff, Fintype.card_fin, hS, hs]
+  have hsphere : (univ.filter fun y => codeWordWeight y = i ∧ codeWordDist y c = 1).card =
+      ∑ j, (S j).card := by
+    rw [← card_sigma]
+    refine (card_bij (fun p _ => Function.update c p.1 p.2) ?_ ?_ ?_).symm
+    · rintro ⟨j, a⟩ hp
+      obtain ⟨ha, hw⟩ := (mem_filter.mp (mem_sigma.mp hp).2).2
+      exact mem_filter.mpr ⟨mem_univ _, hw,
+        (hammingDist_comm _ _).trans (hammingDist_update_of_ne ha.symm)⟩
+    · rintro ⟨j, a⟩ hp ⟨k, b⟩ hq h
+      have ha : a ≠ c j := (mem_filter.mp (mem_sigma.mp hp).2).2.1
+      have hb : b ≠ c k := (mem_filter.mp (mem_sigma.mp hq).2).2.1
+      obtain rfl : j = k := singleton_injective <| by
+        rw [← filter_update_ne (x := c) ha, ← filter_update_ne (x := c) hb]
+        exact congrArg (fun y : Fin n → α => univ.filter fun l => y l ≠ c l) h
+      exact congrArg _ (Function.update_injective c j h)
+    · intro y hy
+      obtain ⟨hw, hd⟩ := (mem_filter.mp hy).2
+      have hd' : hammingDist c y = 1 := (hammingDist_comm _ _).trans hd
+      obtain ⟨j, hj, -⟩ := hammingDist_eq_one_iff.mp hd'
+      have hup := update_eq_of_hammingDist_le_one hd'.le hj
+      exact ⟨⟨j, y j⟩, mem_sigma.mpr ⟨mem_univ _,
+        mem_filter.mpr ⟨mem_univ _, hj.symm, hup.symm ▸ hw⟩⟩, hup⟩
+  have hcenter : (univ.filter fun y => codeWordWeight y = i ∧ codeWordDist y c = 0).card =
+      if i = codeWordWeight c then 1 else 0 := by
+    have h (y : Fin n → α) : codeWordDist y c = 0 ↔ y = c := hammingDist_eq_zero
+    simp only [h, and_comm (a := codeWordWeight _ = i), ← filter_filter, filter_eq', mem_univ,
+      ite_true, filter_singleton, eq_comm (a := i)]
+    split_ifs <;> rfl
+  simp only [Nat.le_one_iff_eq_zero_or_eq_one, and_or_left, filter_or]
+  rw [card_union_of_disjoint (disjoint_filter.mpr fun _ _ h h' => by omega), hcenter, hsphere]
+  simp only [S, card_symbols_for_update_weight]
+  have hs : (univ.filter fun j => ¬ c j = 0).card = codeWordWeight c := rfl
+  have hz : (univ.filter fun j => c j = 0).card = n - codeWordWeight c := by
+    have h := card_filter_add_card_filter_not (s := univ) (fun j => c j = 0)
+    rw [hs, card_univ, Fintype.card_fin] at h
+    omega
+  rw [sum_ite, sum_const, sum_const, hs, hz, smul_eq_mul, smul_eq_mul]
   split_ifs <;> simp only [mul_zero, mul_one, mul_add] <;> omega
 
 /-- The weight histogram of words decoded to `c` by any nearest-codeword decoder of a

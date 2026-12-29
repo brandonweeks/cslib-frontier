@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.ParityCheck
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
-import Mathlib.FieldTheory.Finiteness
 
 /-!
 # The affine parity-code partition
@@ -70,7 +69,7 @@ private theorem hammingDist_add_single {ι F : Type*}
 /-- Every center with zero parity sum has exactly `|ι| (|F| - 1)`
 words in its radius-one neighborhood outside the parity code. -/
 theorem card_filter_parity_complement_hammingDist_le_one {ι F : Type*}
-    [Fintype ι] [DecidableEq ι] [Field F] [Fintype F] [DecidableEq F]
+    [Fintype ι] [DecidableEq ι] [AddCommGroup F] [Fintype F] [DecidableEq F]
     (c : ι → F) (hc : (∑ i, c i) = 0) :
     #{y : ι → F | (∑ i, y i) ≠ 0 ∧ hammingDist c y ≤ 1} =
       Fintype.card ι * (Fintype.card F - 1) := by

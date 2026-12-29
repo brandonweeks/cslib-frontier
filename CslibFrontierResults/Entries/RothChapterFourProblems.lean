@@ -549,9 +549,9 @@ register_result "full-support-code-low-weight-counts" where
     { paper := Roth2006, theorem := "Problem 4.22", locator := "Ch. 4, pp. 126–127" }
   ]
   theorems := [Cslib.Code.MacWilliamsGleason.sum_vecHammingWeight_of_forall_coord_nonzero,
-    Cslib.Code.MacWilliamsGleason.eval_one_derivative_weightEnumerator_of_forall_coord_nonzero,
-    Cslib.Code.MacWilliamsGleason.card_weight_le_sInf_weightEnumerator,
-    Cslib.Code.MacWilliamsGleason.exists_weightEnumerator_lowWeight_root]
+    Cslib.Code.MacWilliamsGleason.eval_one_derivative_weightPoly_of_forall_coord_nonzero,
+    Cslib.Code.MacWilliamsGleason.card_weight_le_sInf_weightPoly,
+    Cslib.Code.MacWilliamsGleason.exists_weightPoly_lowWeight_root]
   review := .agentReviewed
   reviewNote := "Six-point source review by source_check, independent agent. \
     Roth (Cambridge UP, 2006), Ch. 4, pp. 126–127. \

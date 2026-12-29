@@ -62,6 +62,14 @@ theorem int_mul_sub_one_nonneg (z : ℤ) : 0 ≤ z * (z - 1) := by
   · exact mul_nonneg_of_nonpos_of_nonpos h (by omega)
   · exact mul_nonneg h.le (by omega)
 
+/-- The square of an integer lies above the chord of the parabola through `c - 1` and `c`. -/
+theorem affine_le_int_sq (z c : ℤ) :
+    (2 * (c : ℝ) - 1) * z - c * (c - 1) ≤ (z : ℝ) ^ 2 := by
+  have h : (0 : ℝ) ≤ ((z - c + 1 : ℤ) : ℝ) * ((z - c + 1 : ℤ) - 1) := by
+    exact_mod_cast int_mul_sub_one_nonneg (z - c + 1)
+  push_cast at h
+  linarith only [h]
+
 /-- A finite collection of integers with a given sum minimizes the quadratic cost
 at a balanced vector. For total `m * c - t` and `t ≤ m`, exactly `t` entries can
 be chosen to be `c - 1` and the others `c`, as in [Roth2006], Problem 4.26(1). -/

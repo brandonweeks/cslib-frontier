@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Data.Code.Basic
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Nat.Choose.Sum
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -145,6 +146,41 @@ theorem card_filter_hammingDist_le_eq_sum_choose_mul_pow {q : ℕ}
       ∑ j ∈ range (r + 1), (Fintype.card ι).choose j * (q - 1) ^ j := by
   rw [card_filter_hammingDist_le_eq_sum]
   exact sum_congr rfl fun j _ => card_filter_hammingDist_eq_choose_mul_pow hq x j
+
+/-- The words of weight at most `s` on `ι ⊕ κ` that are nonzero on `ι`: the whole Hamming ball
+without the ball on `κ`. -/
+theorem card_filter_comp_inl_ne_zero_hammingNorm_le {κ α : Type*} [Fintype κ] [DecidableEq κ]
+    [Zero α] [Fintype α] [DecidableEq α] (s : ℕ) :
+    #{y : ι ⊕ κ → α | y ∘ Sum.inl ≠ 0 ∧ hammingNorm y ≤ s} =
+      (∑ j ∈ range (s + 1), (Fintype.card ι + Fintype.card κ).choose j *
+        (Fintype.card α - 1) ^ j) -
+        ∑ j ∈ range (s + 1), (Fintype.card κ).choose j * (Fintype.card α - 1) ^ j := by
+  have hU := card_filter_hammingDist_le_eq_sum_choose_mul_pow
+    (β := fun _ : ι ⊕ κ => α) (fun _ => rfl) 0 s
+  have hV := card_filter_hammingDist_le_eq_sum_choose_mul_pow
+    (β := fun _ : κ => α) (fun _ => rfl) 0 s
+  simp only [hammingDist_zero_left, Fintype.card_sum] at hU hV
+  have hzero : #{y : ι ⊕ κ → α | hammingNorm y ≤ s ∧ y ∘ Sum.inl = 0} =
+      #{v : κ → α | hammingNorm v ≤ s} := by
+    refine card_nbij' (· ∘ Sum.inr) (Sum.elim 0) ?_ ?_ ?_ fun _ _ => rfl
+    · intro y hy
+      obtain ⟨h, hz⟩ := (mem_filter.mp hy).2
+      rw [hammingNorm_sum_type] at h
+      exact mem_filter.mpr ⟨mem_univ _, (Nat.le_add_left _ _).trans h⟩
+    · intro v hv
+      refine mem_filter.mpr ⟨mem_univ _, ?_, Sum.elim_comp_inl _ _⟩
+      rw [hammingNorm_sum_type]
+      change hammingNorm (0 : ι → α) + hammingNorm v ≤ s
+      rw [hammingNorm_zero, zero_add]
+      exact (mem_filter.mp hv).2
+    · intro y hy
+      rw [← (mem_filter.mp hy).2.2]
+      exact Sum.elim_comp_inl_inr y
+  have h := card_filter_add_card_filter_not (s := {y : ι ⊕ κ → α | hammingNorm y ≤ s})
+    (fun y => y ∘ Sum.inl = 0)
+  rw [filter_filter, filter_filter, hzero, hU, hV] at h
+  simp only [ne_eq, and_comm (a := ¬ _)]
+  omega
 
 /-- A radius-one Hamming ball consists of its center and all single-symbol changes. -/
 theorem card_filter_hammingDist_le_one {q : ℕ} (hq : ∀ i, Fintype.card (β i) = q)
