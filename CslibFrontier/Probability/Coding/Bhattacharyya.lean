@@ -10,6 +10,9 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Coding.SymmetricChannel
 public import CslibFrontier.Probability.Hellinger
+import CslibFrontier.Foundations.Data.Hamming
+import CslibFrontier.Probability.PMF.Event
+import CslibFrontier.Probability.PMF.Union
 import Mathlib.Tactic.Ring
 
 /-!
@@ -45,6 +48,8 @@ theorem memoryless_likelihood_le_bhattacharyya [Finite Y] (W : F → PMF Y) (w w
   apply prod_filter_of_ne
   intro i _ h hi
   exact h (by rw [hi, PMF.bhattacharyya_self])
+
+section Symmetric
 
 variable [AddGroup F] [Fintype F] [Nontrivial F] {p : ℝ}
 
@@ -84,5 +89,49 @@ theorem qarySymmetric_likelihood_le (hp : p ∈ Set.Icc 0 1) (w w' : ι → F) :
   refine (memoryless_likelihood_le_bhattacharyya _ _ _).trans_eq ?_
   rw [hammingDist, ← prod_const]
   exact prod_congr rfl fun _ hi => bhattacharyya_qarySymmetric hp (mem_filter.mp hi).2
+
+end Symmetric
+
+/-- The q-ary symmetric-channel union bound for maximum-likelihood decoding of a
+linear code, [Roth2006], Chapter 4, Problem 4.19, p. 125. The sum over nonzero
+codewords is the ordinary weight enumerator at the Bhattacharyya coefficient
+with its constant term removed. The bound holds for each transmitted codeword. -/
+theorem memorylessError_qarySymmetric_le_bhattacharyya [Field F] [Fintype F]
+    {p : ℝ} (hp : p ∈ Set.Icc 0 1) (C : Submodule F (ι → F)) [Fintype C]
+    (D : (ι → F) → C) (hD : ∀ y (v : C),
+      PMF.pi (qarySymmetric hp ∘ (v : ι → F)) y ≤
+        PMF.pi (qarySymmetric hp ∘ (D y : ι → F)) y) (c : C) :
+    memorylessError (qarySymmetric hp) (c : ι → F) D c ≤
+      ∑ v ∈ univ.erase (0 : C), (2 * √(p * (1 - p) / (Fintype.card F - 1)) +
+        p * (Fintype.card F - 2) / (Fintype.card F - 1)) ^ hammingNorm (v : ι → F) := by
+  let μ : PMF (ι → F) := PMF.pi (qarySymmetric hp ∘ (c : ι → F))
+  let B (v : C) : Set (ι → F) := {y | μ y ≤ PMF.pi (qarySymmetric hp ∘ (v : ι → F)) y}
+  let b : ℝ := 2 * √(p * (1 - p) / (Fintype.card F - 1)) +
+    p * (Fintype.card F - 2) / (Fintype.card F - 1)
+  have hsub : {y | D y ≠ c} ⊆ ⋃ v ∈ univ.erase c, B v := by
+    intro y hy
+    exact Set.mem_iUnion₂.mpr ⟨D y, mem_erase.mpr ⟨hy, mem_univ _⟩, hD y c⟩
+  change (μ.toOuterMeasure {y | D y ≠ c}).toReal ≤ ∑ v ∈ univ.erase (0 : C),
+    b ^ hammingNorm (v : ι → F)
+  have hmono : (μ.toOuterMeasure {y | D y ≠ c}).toReal ≤
+      (μ.toOuterMeasure (⋃ v ∈ univ.erase c, B v)).toReal :=
+    ENNReal.toReal_mono (Cslib.Probability.PMF.toOuterMeasure_ne_top μ _)
+      (μ.toOuterMeasure.mono hsub)
+  have hpairwise (v : C) :
+      (μ.toOuterMeasure (B v)).toReal ≤ b ^ hammingDist (c : ι → F) (v : ι → F) :=
+    qarySymmetric_likelihood_le hp (c : ι → F) (v : ι → F)
+  have hsum : ∑ v ∈ univ.erase c, b ^ hammingDist (c : ι → F) (v : ι → F) =
+      ∑ v ∈ univ.erase (0 : C), b ^ hammingNorm (v : ι → F) := by
+    refine sum_equiv (Equiv.subRight c) ?_ ?_
+    · intro v
+      change v ∈ univ.erase c ↔ v - c ∈ univ.erase 0
+      simp only [mem_erase, mem_univ, and_true, sub_ne_zero]
+    · intro v _
+      change b ^ hammingDist (c : ι → F) (v : ι → F) =
+        b ^ hammingNorm ((v : ι → F) - (c : ι → F))
+      rw [ForMathlib.hammingNorm_sub, hammingDist_comm]
+  rw [← hsum]
+  exact hmono.trans ((PMF.toOuterMeasure_toReal_biUnion_finset_le μ (univ.erase c) B).trans
+    (sum_le_sum fun v _ => hpairwise v))
 
 end Cslib.Code

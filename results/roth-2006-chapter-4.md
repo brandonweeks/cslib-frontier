@@ -68,8 +68,9 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 ## Problems
 
 The table records one disposition per problem. Partial means a matching Lean route exists for
-some of the obligation. Open means this pass found no matching endpoint. Calculation and
-Not reusable identify worked instances and direct consequences omitted as standalone targets.
+some of the obligation. Open means this pass found no matching endpoint. Calculation identifies
+worked instances without a separate formalization. New exercise endpoints are recorded in the
+[Lean registry](../CslibFrontierResults/Entries/RothChapterFourProblems.lean).
 
 | Problem · printed page | Obligation | Disposition | Lean route or remaining work |
 |---|---|---|---|
@@ -79,20 +80,20 @@ Not reusable identify worked instances and direct consequences omitted as standa
 | 4.4 · 120 | Griesmer recurrence and bound, code lengths, and equality examples. | Partial | The library proves the Griesmer bound and simplex parameters. The complete table of minima and the other sharp instances are separate. |
 | 4.5 · 120 | Cardinality of a Hamming ball centered at an arbitrary word. | Covered | Use the exact ball count underlying the sphere-packing theorem 4.3. |
 | 4.6 · 120 | Odd minimum distance of perfect codes. | Covered | `minDist_of_isPerfectCode` gives the lower bound and `exists_codeWordDist_eq_of_isPerfectCode` exhibits equality for codes with at least two words. |
-| 4.7 · 120 | Order divisibility for perfect linear codes of prime length. | Open | Combine exact sphere packing with divisibility of the intermediate binomial coefficients. The binary and ternary instances are calculations. |
+| 4.7 · 120–121 | Order divisibility for perfect codes of prime length. | Covered | `orderOf_dvd_sub_of_isPerfectCode_prime_length` uses the exact packing identity with radius less than the length. The order condition gives dimensions 1, 12, 23 in the binary case and 1, 6, 11 in the ternary case. |
 | 4.8 · 121 | Hamming weight recurrence and weight-three count. | Open | Count the radius-one decoding fibers at a fixed weight. Example 4.5 gives a second route to the count. |
 | 4.9 · 121 | Minimum-weight count for a perfect code containing zero. | Open | Double-count words at weight t+1 covered by minimum-weight codewords. |
 | 4.10 · 121 | Constant-weight codes attaining distance equal to weight. | Open | Check the corrected statement before building a constant-weight construction. |
 | 4.11 · 122 | Partition the complement of the parity code by radius-one neighborhoods of a Reed–Muller dual. | Open | Reuse the check-matrix distance bound and count the affine columns and radius-one fibers. |
 | 4.12 · 122 | Sphere-packing restrictions and Singleton-type bounds for bursts. | Open | Use the corrected positive-dimension statement and distinguish detection from correction. The Chapter 8 burst-detection result does not establish the packing bounds. |
-| 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Open | A common covering-radius API would connect the eight parts and Chapter 5 Problem 5.5. |
-| 4.14 · 123 | Finite ternary covering example for a betting form. | Calculation | Use the covering-radius and sphere-covering results from Problem 4.13. |
+| 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Partial | Parts 2–8 are in `CoveringRadius.lean` and `CoveringRadiusBounds.lean`. Part 1 (the exact repetition- and Hamming-code radii) remains open. |
+| 4.14 · 123 | Finite ternary covering example for a betting form. | Covered | `isLeast_card_coveringRadius_one_ternary_length_thirteen` proves that 59,049 forms are necessary and sufficient. |
 | 4.15 · 123 | Bad-code fraction for systematic parity-check matrices. | Open | Theorem 4.5 counts the full linear-code ensemble. The prescribed systematic ensemble needs its own counting argument. |
-| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Open | Reuse the generating-function proof and compare coefficients after a change of variables. |
+| 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Covered | `Polynomial.eval_krawtchoukPoly_natCast_alternative` derives the formula from the generating function. |
 | 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Open | Classify the exact endpoints against `pless_binomial_moment` and the weight-count transform. The alternate form should be derived from the same API. |
 | 4.18 · 125 | Uniqueness and inversion of the MDS weight equations. | Partial | The library has `weightCount_of_isMDSCode`. Abstract uniqueness of the triangular equations is a separate clause. |
-| 4.19 · 125 | When maximum likelihood agrees with nearest or farthest Hamming distance. | Not reusable | A direct comparison of the two single-coordinate masses, including the uniform-output threshold. |
-| 4.20 · 125 | Error and undetected error for a decoder with an erasure option. | Open | Reuse weight counts, but give the erasure decision and misdetection event their own definitions. |
+| 4.19 · 125 | Bhattacharyya bound for maximum-likelihood decoding on the q-ary symmetric channel. | Covered | `memorylessError_qarySymmetric_le_bhattacharyya` yields the weight-enumerator bound per transmitted codeword. |
+| 4.20 · 125–126 | Undetected error for the decoder that erases words outside the code. | Covered | `qarySymmetric_toOuterMeasure_undetected_eq_weightCount` gives the homogeneous weight-enumerator formula for every transmitted codeword. |
 | 4.21 · 126 | ML decoding and error events for a q-ary erasure channel. | Open | Separate ambiguity from declared erasures. The existing binary channel is a related special case. |
 | 4.22 · 126 | Bounds on low-weight words using nonzero generator columns. | Open | Apply the corrected part 3 hint and count weight contributions coordinatewise. |
 | 4.23 · 127 | Plotkin bound, equality conditions, and equidistant constructions. | Partial | The finite averaging and Plotkin bounds have Lean routes. Classify the tightness and construction clauses separately. |

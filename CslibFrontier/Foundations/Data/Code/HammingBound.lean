@@ -244,6 +244,35 @@ theorem add_two_mul_le_of_binary_distance_five {m k : ℕ}
   rw [hjexp, ← pow_add] at hlt
   exact (not_lt_of_ge hpack) ((Nat.pow_le_pow_right (by decide) hle).trans_lt hlt)
 
+/-- The sphere-covering bound: if the balls of radius `r` around the codewords cover
+the ambient space, the size of the space is at most the sum of the ball sizes. -/
+theorem prod_le_card_mul_card_filter_hammingDist_le_of_cover {C : Finset (∀ i, β i)} {r : ℕ}
+    (hcover : ∀ y, ∃ x ∈ C, hammingDist x y ≤ r) (x₀ : ∀ i, β i) :
+    ∏ i, Fintype.card (β i) ≤ #C * #{y : ∀ i, β i | hammingDist x₀ y ≤ r} := by
+  classical
+  rw [← Fintype.card_pi, ← card_univ]
+  refine (card_le_card fun y _ => ?_).trans
+    (card_biUnion_le_card_mul C (fun x => {y | hammingDist x y ≤ r}) _ fun _ _ => by
+      simp only [card_filter_hammingDist_le_eq_sum, card_filter_hammingDist_eq, le_refl])
+  obtain ⟨x, hx, hxy⟩ := hcover y
+  exact mem_biUnion.2 ⟨x, hx, mem_filter.2 ⟨mem_univ y, hxy⟩⟩
+
+omit [DecidableEq ι] in
+/-- A code over a `q`-letter alphabet whose radius-`r` balls cover the ambient space
+has size at least `q ^ n / V_q(n,r)`. -/
+theorem pow_le_card_mul_sum_choose_of_cover {q : ℕ} (hq : ∀ i, Fintype.card (β i) = q)
+    {C : Finset (∀ i, β i)} {r : ℕ} (hcover : ∀ y, ∃ x ∈ C, hammingDist x y ≤ r) :
+    q ^ Fintype.card ι ≤ #C * ∑ j ∈ range (r + 1), (Fintype.card ι).choose j * (q - 1) ^ j := by
+  classical
+  have hprod : ∏ i, Fintype.card (β i) = q ^ Fintype.card ι := by
+    simp only [hq, prod_const, card_univ]
+  rcases isEmpty_or_nonempty (∀ i, β i) with hempty | hne
+  · simp only [← hprod, ← Fintype.card_pi, Fintype.card_of_isEmpty, Nat.zero_le]
+  obtain ⟨x₀⟩ := hne
+  have h := prod_le_card_mul_card_filter_hammingDist_le_of_cover hcover x₀
+  rwa [card_filter_hammingDist_le_eq_sum, sum_congr rfl fun j _ =>
+    card_filter_hammingDist_eq_choose_mul_pow hq x₀ j, hprod] at h
+
 /-- The balls of radius less than `d ≥ 1` all have the size of the ball of radius `d - 1`. -/
 private theorem card_filter_hammingDist_lt_eq_sum {d : ℕ} (hd : 0 < d) (x : ∀ i, β i) :
     #{y : ∀ i, β i | hammingDist x y < d} =
@@ -285,12 +314,8 @@ theorem exists_le_minDist_and_prod_le_card_mul_card_filter_hammingDist_lt {d : �
     (univ : Finset (∀ i, β i)) (d - 1)
   refine ⟨C, le_minDist_iff.2 fun x hx y hy hxy =>
       Nat.cast_le.2 (Nat.sub_add_cancel hd ▸ hCd hx hy hxy), ?_⟩
-  rw [← Fintype.card_pi, ← card_univ]
-  refine (card_le_card fun y _ => ?_).trans
-    (card_biUnion_le_card_mul C (fun x => {y | hammingDist x y < d}) _ fun _ _ => by
-      simp only [card_filter_hammingDist_lt_eq_sum hd, card_filter_hammingDist_eq, le_refl])
-  obtain ⟨x, hx, hxy⟩ := hcov y (mem_univ y)
-  exact mem_biUnion.2 ⟨x, hx, mem_filter.2 ⟨mem_univ y, by omega⟩⟩
+  simpa only [Nat.lt_iff_le_pred hd] using
+    prod_le_card_mul_card_filter_hammingDist_le_of_cover (fun y => hcov y (mem_univ y)) x₀
 
 omit [DecidableEq ι] in
 /-- **The Gilbert–Varshamov bound** [Gilbert1952] over a `q`-letter alphabet at each of `n`
