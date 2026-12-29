@@ -287,6 +287,22 @@ private example :
     (∀ i j, twoEventEndpointDistances (some (.inl i)) (some (.inr j)) =
       ↑(twoEventCrossCosts i j)) := by decide
 
+private example :
+    IsGreatest {a : ℤ | ∃ C L U, IsDecoupling none id twoEventDisconnectedCosts C ∧
+      HasTimeWindows none C L U ∧ (∑ i, (2 : ℕ) • (U (some i) - L (some i))) = a}
+      (weightedWidthValue (fun _ => 2) twoEventCrossCosts) := by
+  have hr : (close (windowNetwork id twoEventDisconnectedCosts) (windowEndpoints 2)).isRight =
+      true := by decide
+  have hd : IsShortestDistanceMatrix (windowNetwork id twoEventDisconnectedCosts)
+      twoEventEndpointDistances := by
+    cases hc : close (windowNetwork id twoEventDisconnectedCosts) (windowEndpoints 2) with
+    | inl k => simp [hc] at hr
+    | inr e =>
+      simp only [twoEventEndpointDistances, hc]
+      exact isShortestDistanceMatrix_zeroDiag_of_close_eq_inr
+        (@FinEnum.mem_toList _ (windowEndpointEnum 2)) hc
+  exact weightedWidthValue_correct id (fun _ => 2) hd twoEventCrossCosts (by decide)
+
 -- With equal priorities of two, the computed value uses the cheaper off-diagonal routes.
 /-- info: some 4 -/
 #guard_msgs in
