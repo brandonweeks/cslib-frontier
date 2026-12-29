@@ -14,8 +14,6 @@ public import Mathlib.Algebra.Polynomial.Derivative
 import CslibFrontier.Foundations.Data.Code.LinearWeight
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Polynomial
 

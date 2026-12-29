@@ -13,7 +13,6 @@ public import Mathlib.Algebra.Order.Floor.Div
 import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Zify
 
 /-!
 # The integer refinement of the Plotkin bound

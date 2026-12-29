@@ -13,7 +13,6 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Multiplicity
-import Mathlib.Tactic.NormNum
 
 /-!
 # Perfect codes of prime length
