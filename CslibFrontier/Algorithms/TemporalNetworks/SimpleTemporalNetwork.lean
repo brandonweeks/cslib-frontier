@@ -203,7 +203,7 @@ private example (s t : Fin 2 → ℤ)
     ((distanceGraph agree).IsFeasiblePotential (fun _ => True) (fun v => max (s v) (t v)) ∧
       max (s 0) (t 0) = 0) := by
   exact ⟨⟨ArcGraph.IsFeasiblePotential.min hs.1 ht.1, by simp [hs.2, ht.2]⟩,
-    ⟨ArcGraph.IsFeasiblePotential.max hs.1 ht.1, by simp [hs.2, ht.2]⟩⟩
+    ⟨ArcGraph.IsFeasiblePotential.sup hs.1 ht.1, by simp [hs.2, ht.2]⟩⟩
 
 private example :
     (distanceGraph agree).IsFeasiblePotential (fun _ => True) (fun v => agreeSchedule 3 v + 1) ∧

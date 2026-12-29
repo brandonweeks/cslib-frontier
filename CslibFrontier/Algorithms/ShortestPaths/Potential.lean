@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 
 /-!
 # Arc Graphs, Feasible Potentials, and Certifying Bellman–Ford
@@ -54,8 +53,8 @@ and vertex enumeration `vs : List V` for the executable algorithm).
 * `Cslib.Algorithms.ShortestPaths.ArcGraph.IsFeasiblePotential.le_add_walkWeight`: a feasible
   potential grows along a walk by at most the weight of the walk.
 * `Cslib.Algorithms.ShortestPaths.ArcGraph.IsFeasiblePotential.min`,
-  `ArcGraph.IsFeasiblePotential.max`, and `ArcGraph.isFeasiblePotential_add_const_iff`: feasible
-  potentials are closed under pointwise minimum, maximum, and constant shifts.
+  `ArcGraph.IsFeasiblePotential.sup`, and `ArcGraph.isFeasiblePotential_add_const_iff`: feasible
+  potentials are closed under pointwise minimum, supremum, and constant shifts.
 * `Cslib.Algorithms.ShortestPaths.ArcGraph.findNegCycleOrPotential_spec`: `findNegCycleOrPotential`
   returns either a negative-weight simple directed cycle or a feasible vertex potential.
 * `Cslib.Algorithms.ShortestPaths.ArcGraph.exists_isFeasiblePotential_iff_not_exists_negSimpleCycle`
@@ -231,12 +230,13 @@ theorem IsFeasiblePotential.min [AddMonoid W] [LinearOrder W]
   · simpa only [h] using (min_le_left (s (G.dst e)) (t (G.dst e))).trans (hs e he)
   · simpa only [h] using (min_le_right (s (G.dst e)) (t (G.dst e))).trans (ht e he)
 
-/-- The pointwise maximum of two feasible potentials for the same active arcs is feasible. -/
-theorem IsFeasiblePotential.max [AddMonoid W] [LinearOrder W] [AddRightMono W]
+/-- The pointwise supremum of two feasible potentials for the same active arcs is feasible. -/
+theorem IsFeasiblePotential.sup [AddMonoid W] [SemilatticeSup W] [AddRightMono W]
     {G : ArcGraph V E W} {p : E → Prop} {s t : V → W}
     (hs : G.IsFeasiblePotential p s) (ht : G.IsFeasiblePotential p t) :
-    G.IsFeasiblePotential p (fun v => max (s v) (t v)) := fun e he =>
-  (max_le_max (hs e he) (ht e he)).trans_eq (max_add_add_right _ _ _)
+    G.IsFeasiblePotential p (fun v => s v ⊔ t v) := fun e he =>
+  sup_le ((hs e he).trans (add_le_add_left le_sup_left _))
+    ((ht e he).trans (add_le_add_left le_sup_right _))
 
 /-- Adding a common constant to every vertex preserves and reflects feasibility. -/
 theorem isFeasiblePotential_add_const_iff [AddCommMonoid W] [LE W] [AddRightMono W]
