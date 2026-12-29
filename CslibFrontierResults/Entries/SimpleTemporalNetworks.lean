@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.Decoupling
+import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
 import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
 import CslibFrontier.Algorithms.TemporalNetworks.IncrementalPathConsistency
 import CslibFrontier.Algorithms.TemporalNetworks.LessGreedyDecoupling
@@ -133,6 +134,28 @@ register_result "murota-integer-schedule-distance-representation" where
     integer shift closure give equality of the family with the integer feasible potentials of \
     its distance graph. Closure under both unit shifts in the source gives all integer shifts \
     by iteration. Coverage of part (2) is restricted to integer membership."
+
+register_result "murota-integer-stn-difference-cost" where
+  title := "Convex difference penalties give an L-convex cost on integer STNs (Murota 2003)"
+  topic := "graph algorithms"
+  sources := [
+    { paper := Murota2003,
+      theorem := "Specialization of equation (7.14) to unanchored integer STNs",
+      locator := "Section 7.3, equation (7.14), p. 183; Section 7.1, p. 177 (L-convexity); \
+        Section 3.4, equation (3.68), p. 95 (univariate convexity)" }
+  ]
+  theorems := [Cslib.Algorithms.TemporalNetworks.differenceCost_lConvex]
+  review := .recorded
+  reviewNote := "Independent non-author source verification pending."
+  scope := "The hard difference bounds admit an integer schedule. The real penalties are finite \
+    everywhere on the integers with nondecreasing first differences. The cost is proper, is \
+    submodular on all integer schedules with infinite cost outside the feasible domain, and \
+    is invariant under uniform integer shifts (translation increment zero). An arbitrary finite \
+    index type permits parallel penalties. Group them by ordered endpoint pair in (7.14) with \
+    the destination first, assign zero to unused pairs, and set aside and restore the constant \
+    contributions of coincident endpoints. Proposition 7.9(2) and Theorem 7.10(6), pp. 183–184, \
+    explain the single difference and summation. Anchor restriction, optimality, algorithms, \
+    and extended-valued univariate penalties are outside this specialization."
 
 register_result "morris-stn-dispatchability" where
   title := "A simple temporal network is dispatchable iff joined time-points have vee-paths \
