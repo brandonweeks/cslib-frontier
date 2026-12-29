@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
+public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDS
+import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 public import CslibFrontier.Foundations.Data.Matrix.TotallyRegular
 import Mathlib.Data.Finset.Sum
 import Mathlib.Data.Matrix.ColumnRowPartitioned

@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
+import CslibFrontier.Foundations.Combinatorics.LineCode.Line
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Tactic.LinearCombination
 
@@ -61,11 +62,6 @@ private theorem johnson_reflected_root {q n M d e : ℝ}
     exact (not_lt_of_ge he) hlarge
   exact sub_eq_zero.mp ((mul_eq_zero.mp hfactor).resolve_left (sub_ne_zero.mpr hne))
 
-private theorem card_ne_zero_fun (F : Type*) [Field F] [Fintype F] [DecidableEq F] (k : ℕ) :
-    Fintype.card {x : Fin k → F // x ≠ 0} = Fintype.card F ^ k - 1 := by
-  rw [Fintype.card_subtype_compl (fun x : Fin k → F => x = 0),
-    Fintype.card_subtype_eq, Fintype.card_fun, Fintype.card_fin]
-
 private theorem johnson_simplex_parameters (F : Type*) [Field F] [Fintype F] [DecidableEq F]
     {k : ℕ} (hk : 0 < k) :
     let q : ℝ := Fintype.card F
@@ -80,7 +76,7 @@ private theorem johnson_simplex_parameters (F : Type*) [Field F] [Fintype F] [De
   have hq : 1 < q := Fintype.one_lt_card
   have hp : q * d = q ^ k := by
     rw [mul_comm, ← pow_succ, Nat.sub_add_cancel hk]
-  have hM : M = q ^ k - 1 := card_ne_zero_fun F k
+  have hM : M = q ^ k - 1 := Cslib.LineCode.card_subtype_ne_zero
   have hM₀ : 0 < M := by
     rw [hM]
     exact Nat.sub_pos_of_lt (one_lt_pow₀ hq hk.ne')

@@ -8,9 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.Johnson
+public import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Code.Plotkin
+import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.Sigma
+import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -64,13 +66,10 @@ theorem row_perm (e : Equiv.Perm I) (i : I) (w : CompositionColumn I A count) :
 omit [Fintype I] in
 private theorem exists_perm_two {i j k l : I} (hij : i ≠ j) (hkl : k ≠ l) :
     ∃ e : Equiv.Perm I, e i = k ∧ e j = l := by
-  classical
-  let p := Equiv.swap i k
-  have hi : p i = k := Equiv.swap_apply_left _ _
-  have hj : k ≠ p j := fun h => hij (p.injective (hi.trans h))
-  refine ⟨p.trans (Equiv.swap (p j) l), ?_, Equiv.swap_apply_left _ _⟩
-  change Equiv.swap (p j) l (p i) = k
-  rw [hi, Equiv.swap_apply_of_ne_of_ne hj hkl]
+  let f := Function.Embedding.embFinTwo hij
+  let g := Function.Embedding.embFinTwo hkl
+  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair f g f.injective g.injective
+  exact ⟨e, he 0, he 1⟩
 
 /-- Rows have a common Hamming weight by symmetry of the column ensemble. -/
 theorem hammingNorm_row_eq [Zero A] [Fintype A] (i j : I) :

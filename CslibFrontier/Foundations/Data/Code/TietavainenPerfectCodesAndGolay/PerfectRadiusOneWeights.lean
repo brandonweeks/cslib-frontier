@@ -39,16 +39,16 @@ private theorem codeWordWeight_update {α : Type*} [DecidableEq α] [Zero α]
     {n : ℕ} (c : Fin n → α) (j : Fin n) (a : α) :
     codeWordWeight (Function.update c j a) =
       codeWordWeight c - (if c j ≠ 0 then 1 else 0) + (if a ≠ 0 then 1 else 0) := by
-  have hsplit (x : Fin n → α) : codeWordWeight x =
-      ∑ i ∈ univ.erase j, (if x i ≠ 0 then 1 else 0) + (if x j ≠ 0 then 1 else 0) := by
-    rw [codeWordWeight, card_filter, sum_erase_add _ _ (mem_univ j)]
-  have hrest :
-      (∑ i ∈ univ.erase j, if Function.update c j a i ≠ 0 then 1 else (0 : ℕ)) =
-        ∑ i ∈ univ.erase j, if c i ≠ 0 then 1 else 0 := by
-    refine sum_congr rfl fun i hi => ?_
-    rw [Function.update_of_ne (mem_erase.mp hi).1]
-  rw [hsplit (Function.update c j a), hrest, Function.update_self, hsplit c,
-    Nat.add_sub_cancel]
+  have h := hammingDist_update_update c (0 : Fin n → α) j a 0
+  rw [show Function.update (0 : Fin n → α) j 0 = 0 from Function.update_eq_self j 0] at h
+  change codeWordWeight (Function.update c j a) + (if c j ≠ 0 then 1 else 0) =
+    codeWordWeight c + (if a ≠ 0 then 1 else 0) at h
+  by_cases hj : c j ≠ 0
+  · have hw : codeWordWeight c ≠ 0 := fun hw => hj (congrFun (codeWordWeight_eq_zero.mp hw) j)
+    simp only [ite_eq_left hj] at h ⊢
+    omega
+  · simp only [ite_eq_right hj, Nat.add_zero, Nat.sub_zero] at h ⊢
+    exact h
 
 private theorem card_symbols_for_update_weight {α : Type*} [DecidableEq α] [Fintype α] [Zero α]
     {n : ℕ} (c : Fin n → α) (j : Fin n) (i : ℕ) :

@@ -129,12 +129,20 @@ theorem card_filter_hammingDist_le_eq_sum (x : ∀ i, β i) (r : ℕ) :
     hij ((mem_filter.1 hi).2.symm.trans (mem_filter.1 hj).2)]
   exact congrArg card (Finset.ext fun y => by simp)
 
+/-- Over an alphabet of `q` letters at each of `n` positions, a closed Hamming ball of
+radius `r` has `∑_{j ≤ r} C(n, j) (q - 1) ^ j` words. -/
+theorem card_filter_hammingDist_le_eq_sum_choose_mul_pow {q : ℕ}
+    (hq : ∀ i, Fintype.card (β i) = q) (x : ∀ i, β i) (r : ℕ) :
+    #{y : ∀ i, β i | hammingDist x y ≤ r} =
+      ∑ j ∈ range (r + 1), (Fintype.card ι).choose j * (q - 1) ^ j := by
+  rw [card_filter_hammingDist_le_eq_sum]
+  exact sum_congr rfl fun j _ => card_filter_hammingDist_eq_choose_mul_pow hq x j
+
 /-- A radius-one Hamming ball consists of its center and all single-symbol changes. -/
 theorem card_filter_hammingDist_le_one {q : ℕ} (hq : ∀ i, Fintype.card (β i) = q)
     (x : ∀ i, β i) :
     #{y : ∀ i, β i | hammingDist x y ≤ 1} = Fintype.card ι * (q - 1) + 1 := by
-  rw [card_filter_hammingDist_le_eq_sum, sum_range_succ, sum_range_one,
-    card_filter_hammingDist_eq_choose_mul_pow hq, card_filter_hammingDist_eq_choose_mul_pow hq]
+  rw [card_filter_hammingDist_le_eq_sum_choose_mul_pow hq, sum_range_succ, sum_range_one]
   simp [add_comm]
 
 /-- Over an alphabet of `q` letters at each of `n` positions, a Hamming ball of radius `r` has at

@@ -31,6 +31,8 @@ import CslibFrontier.Foundations.Data.Code.SystematicParityCheckEnsemble
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.ConstantWeight
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectRadiusOneWeights
 import CslibFrontier.Probability.Coding.Bhattacharyya
+import CslibFrontier.Foundations.Probability.BinaryEntropy
+import CslibFrontier.Probability.BinaryKL
 import CslibFrontier.Probability.Coding.DistanceMargin
 import CslibFrontier.Probability.Coding.ErasureAchievability
 import CslibFrontier.Probability.Coding.ErasureChannel
@@ -666,9 +668,11 @@ register_result "symmetric-channel-distance-margin-tradeoff" where
   theorems := [Cslib.Code.sum_linearCodes_distanceMargin_light_div_bounds,
     Cslib.Code.sum_linearCodes_distanceMargin_error_div_lt,
     Cslib.Code.sum_linearCodes_distanceMargin_undetected_div_le,
-    Cslib.Code.qaryEntropy_lt_tangent, Cslib.Code.binaryKL_tangent_lt,
     Cslib.Code.qaryInnerExponent_exists_positive_slopes,
     Cslib.Code.sum_linearCodes_distanceMargin_tradeoff]
+  corollaries := [Cslib.Probability.qaryEntropy_lt_tangent, Cslib.Probability.binaryKL_tangent_lt,
+    Cslib.Code.memorylessError_qarySymmetric_distanceMarginDecode_eq,
+    Cslib.Code.qarySymmetric_toOuterMeasure_distanceMargin_undetected_le]
   review := .agentReviewed
   reviewNote := "Independent primary-source review by source_check."
   scope := "Uniform linear-code averages obey strict error and misdetection bounds with \

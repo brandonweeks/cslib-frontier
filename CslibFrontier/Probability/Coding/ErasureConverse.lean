@@ -122,6 +122,28 @@ theorem erasureChannel_toOuterMeasure_exact_mask [Finite A]
   rw [prod_congr rfl fun i _ => hp i, prod_ite, prod_const, prod_const,
     filter_mem_eq_inter, univ_inter, ← sdiff_eq_filter, card_univ_sdiff]
 
+/-- The fixed-mask observation has exactly its prescribed erasure positions. -/
+theorem erasedCoordinates_erasureObservation [DecidableEq ι] (J : Finset ι) (x : ι → A) :
+    erasedCoordinates (erasureObservation J x) = J := by
+  ext i
+  by_cases hi : i ∈ J <;> simp [erasureObservation_apply, hi]
+
+private theorem eq_observation_iff [DecidableEq ι] (J : Finset ι) (x : ι → A)
+    (y : ι → Option A) :
+    erasedCoordinates y = J ∧ erasureAgrees x y ↔ y = erasureObservation J x := by
+  constructor
+  · rintro ⟨hJ, ha⟩
+    funext i
+    by_cases hi : i ∈ J
+    · rw [erasureObservation_apply, ite_eq_left hi]
+      exact (mem_erasedCoordinates y i).1 (hJ ▸ hi)
+    · rw [erasureObservation_apply, ite_eq_right hi]
+      cases he : y i with
+      | none => exact (hi (hJ ▸ (mem_erasedCoordinates y i).2 he)).elim
+      | some a => rw [(erasureAgrees_iff.mp ha) _ _ he]
+  · rintro rfl
+    exact ⟨erasedCoordinates_erasureObservation J x, erasureAgrees_erasureObservation J x⟩
+
 open Classical in
 /-- A fixed erasure mask produces exactly one observation on the channel's support.
 An additional condition therefore either keeps all the mass of that mask or none. -/
@@ -136,14 +158,9 @@ theorem erasureChannel_toOuterMeasure_exact_mask_and [DecidableEq ι] [Finite A]
   let E : Set (ι → Option A) := {y | ∀ i, y i = none ↔ i ∈ J}
   have hy (y : ι → Option A) (hμ : y ∈ μ.support) (hJ : y ∈ E) :
       y = erasureObservation J x := by
-    have hagree := erasureAgrees_of_mem_support η hμ
-    funext i
-    by_cases hi : i ∈ J
-    · exact ((hJ i).mpr hi).trans (ite_eq_left hi).symm
-    · have hsome : y i ≠ none := fun h => hi ((hJ i).mp h)
-      cases he : y i with
-      | none => exact False.elim (hsome he)
-      | some a => rw [erasureObservation, ite_eq_right hi, (erasureAgrees_iff.mp hagree) _ _ he]
+    apply (eq_observation_iff J x y).mp
+    exact ⟨Finset.ext fun i => (mem_erasedCoordinates y i).trans (hJ i),
+      erasureAgrees_of_mem_support η hμ⟩
   by_cases hP : P (erasureObservation J x)
   · rw [ite_eq_left hP, ← erasureChannel_toOuterMeasure_exact_mask η x J]
     congr 1
@@ -154,12 +171,6 @@ theorem erasureChannel_toOuterMeasure_exact_mask_and [DecidableEq ι] [Finite A]
     rw [← μ.toOuterMeasure.empty]
     refine PMF.toOuterMeasure_congr_on_support μ fun y hμ => ?_
     exact ⟨fun h => (hP (hy y hμ h.1 ▸ h.2)).elim, False.elim⟩
-
-/-- The fixed-mask observation has exactly its prescribed erasure positions. -/
-theorem erasedCoordinates_erasureObservation [DecidableEq ι] (J : Finset ι) (x : ι → A) :
-    erasedCoordinates (erasureObservation J x) = J := by
-  ext i
-  by_cases hi : i ∈ J <;> simp [erasureObservation_apply, hi]
 
 open Classical in
 /-- The total probability of an event is the sum of its probabilities on the
@@ -301,22 +312,6 @@ theorem exists_mul_erasureTail_le_channel_joint_decode_ne [Fintype A]
     exact hsum.not_gt hlt
   obtain ⟨x, hx, hbound⟩ := havg
   exact ⟨x, hx, hT x ▸ hbound⟩
-
-private theorem eq_observation_iff [DecidableEq ι] (J : Finset ι) (x : ι → A)
-    (y : ι → Option A) :
-    erasedCoordinates y = J ∧ erasureAgrees x y ↔ y = erasureObservation J x := by
-  constructor
-  · rintro ⟨hJ, ha⟩
-    funext i
-    by_cases hi : i ∈ J
-    · rw [erasureObservation_apply, ite_eq_left hi]
-      exact (mem_erasedCoordinates y i).1 (hJ ▸ hi)
-    · rw [erasureObservation_apply, ite_eq_right hi]
-      cases he : y i with
-      | none => exact (hi (hJ ▸ (mem_erasedCoordinates y i).2 he)).elim
-      | some a => rw [(erasureAgrees_iff.mp ha) _ _ he]
-  · rintro rfl
-    exact ⟨erasedCoordinates_erasureObservation J x, erasureAgrees_erasureObservation J x⟩
 
 open Classical in
 /-- There are `q^(n - |J|)` possible observations erasing exactly `J`. -/

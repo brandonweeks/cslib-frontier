@@ -56,6 +56,12 @@ theorem sum_and_cost_balanced_integer_tuple {m : ℕ} (J : Finset (Fin m)) (c : 
           nsmul_eq_mul, ← sdiff_eq_filter, card_univ_sdiff, Fintype.card_fin, Nat.cast_sub hcard]
         ring
 
+/-- An integer lies outside the open interval between zero and one. -/
+theorem int_mul_sub_one_nonneg (z : ℤ) : 0 ≤ z * (z - 1) := by
+  rcases le_or_gt z 0 with h | h
+  · exact mul_nonneg_of_nonpos_of_nonpos h (by omega)
+  · exact mul_nonneg h.le (by omega)
+
 /-- A finite collection of integers with a given sum minimizes the quadratic cost
 at a balanced vector. For total `m * c - t` and `t ≤ m`, exactly `t` entries can
 be chosen to be `c - 1` and the others `c`, as in [Roth2006], Problem 4.26(1). -/
@@ -91,10 +97,7 @@ theorem isLeast_sum_sq_sub_of_sum_eq {m t : ℕ} (ht : t ≤ m) (c : ℤ) (v : �
     apply sub_nonneg.mp
     rw [hcost z hz]
     refine sum_nonneg fun i _ => ?_
-    have hδ : (c - z i) * (c - z i - 1) ≥ 0 := by
-      rcases le_or_gt (c - z i) 0 with h | h
-      · exact mul_nonneg_of_nonpos_of_nonpos h (by omega)
-      · exact mul_nonneg h.le (by omega)
+    have hδ := int_mul_sub_one_nonneg (c - z i)
     have hδ' : ((c : ℝ) - z i) * ((c : ℝ) - z i - 1) ≥ 0 := by exact_mod_cast hδ
     nlinarith
 

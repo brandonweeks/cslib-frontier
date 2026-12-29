@@ -143,27 +143,6 @@ theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
   rw [hevent, ← PMF.toOuterMeasure_map_apply, hlaw]
   exact qaryNoise_hammingNorm_le_le_exp hπmem hδ hδπ hπ
 
-private theorem pi_map_distinct_pair {α : Type*} [Finite α] {m : ℕ} (ν : PMF α)
-    {i j : Fin m} (hij : i ≠ j) :
-    (PMF.pi fun _ : Fin m => ν).map (fun x => (x i, x j)) =
-      ν.bind fun x => ν.map (x, ·) := by
-  let e : Fin 2 → Fin m := Fin.cons i (fun _ : Fin 1 => j)
-  have he : Function.Injective e := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> simp_all [e]
-  have h := PMF.pi_map_comp_injective (fun _ : Fin m => ν) he
-  have hpair := congrArg (fun d : PMF (Fin 2 → α) => d.map fun x => (x 0, x 1)) h
-  rw [PMF.map_comp, PMF.pi_fin_succ 1, PMF.map_bind] at hpair
-  change (PMF.pi fun _ : Fin m => ν).map (fun x => (x i, x j)) = _ at hpair
-  rw [hpair]
-  congr 1
-  funext a
-  rw [PMF.map_comp]
-  change (PMF.pi (fun _ : Fin 1 => ν)).map (fun f => (a, f 0)) = _
-  conv_rhs =>
-    rw [← PMF.pi_map_eval (fun _ : Fin 1 => ν) (0 : Fin 1), PMF.map_comp]
-  rfl
-
 /-- Roth's Problem 4.30(3), p. 132. If the sum of the upper bounds on all bad
 weight and pair-distance events is less than one, a code avoids them all. -/
 theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
@@ -214,7 +193,7 @@ theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
           {xy | (hammingDist xy.1 xy.2 : ℝ) ≤ δ * n}
         let law := ν.bind fun x => ν.map (x, ·)
         change μ.toOuterMeasure ((fun x => (x i, x j)) ⁻¹' E) ≤ _
-        rw [← PMF.toOuterMeasure_map_apply, pi_map_distinct_pair ν hij]
+        rw [← PMF.toOuterMeasure_map_apply, PMF.pi_map_distinct_pair ν hij]
         change law.toOuterMeasure E ≤ _
         have ht : law.toOuterMeasure E ≠ ⊤ := by
           rw [PMF.toOuterMeasure_apply]

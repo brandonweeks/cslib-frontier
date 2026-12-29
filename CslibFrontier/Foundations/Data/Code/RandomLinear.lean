@@ -295,11 +295,9 @@ private theorem card_filter_exists_hammingNorm_vecMul_lt_le {F : Type*} [Field F
   have hB : #B = ∑ i ∈ range d, n.choose i * (q - 1) ^ i := by
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · simp [B]
-    have h := card_filter_hammingDist_le_eq_sum (β := fun _ : Fin n => F) 0 (d - 1)
-    rw [Nat.sub_add_cancel hd, sum_congr rfl fun j _ =>
-      card_filter_hammingDist_eq_choose_mul_pow (β := fun _ : Fin n => F) (fun _ => rfl) 0 j,
-      Fintype.card_fin] at h
-    simpa [B, Nat.le_sub_one_iff_lt hd] using h
+    simpa only [B, hammingDist_zero_left, Nat.le_sub_one_iff_lt hd, Nat.sub_add_cancel hd,
+      Fintype.card_fin] using card_filter_hammingDist_le_eq_sum_choose_mul_pow
+        (β := fun _ : Fin n => F) (fun _ => rfl) 0 (d - 1)
   have hX : #X = q ^ k - 1 := by
     rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun, Fintype.card_fin]
   -- A fixed nonzero message is sent into `B` by a `#B / q ^ n` fraction of the matrices.

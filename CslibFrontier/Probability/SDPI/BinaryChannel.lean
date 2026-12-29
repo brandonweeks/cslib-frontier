@@ -63,17 +63,6 @@ variable {α β υ : Type*}
 
 section SingleBitSDPI
 
-private lemma binaryKL_eq_neg_binEntropy_sub {q p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    binaryKL q p = -Real.binEntropy q - q * Real.log p - (1 - q) * Real.log (1 - p) := by
-  rw [binaryKL_eq_mul_log hp0 hp1, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  have hlog_div {a b : ℝ} (hb : b ≠ 0) :
-      a * Real.log (a / b) = -Real.negMulLog a - a * Real.log b := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    · rw [Real.log_div ha hb, Real.negMulLog]; ring
-  rw [hlog_div hp0.ne', hlog_div (sub_pos.mpr hp1).ne']
-  ring
-
 private lemma hasDerivAt_logit {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
     HasDerivAt (fun t : ℝ => Real.log t - Real.log (1 - t)) (1 / (x * (1 - x))) x := by
   have h1x : 1 - x ≠ 0 := (sub_pos.mpr hx1).ne'

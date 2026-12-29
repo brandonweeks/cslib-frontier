@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Plotkin
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
 import CslibFrontier.Foundations.Data.Code.JohnsonConstructions
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -49,9 +50,9 @@ noncomputable def refinedJohnsonBound (M q : ℕ) (θ : ℝ) : ℝ :=
 private theorem sq_ge_affine_int (z c : ℤ) :
     (2 * (c : ℝ) - 1) * z - c * (c - 1) ≤ (z : ℝ) ^ 2 := by
   have hz : 0 ≤ (z - c) * (z - c + 1) := by
-    by_cases h : c ≤ z
-    · exact mul_nonneg (by omega) (by omega)
-    · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
+    have h := Cslib.ForMathlib.int_mul_sub_one_nonneg (z - c + 1)
+    convert h using 1
+    ring
   have hz' : 0 ≤ ((z : ℝ) - c) * ((z : ℝ) - c + 1) := by exact_mod_cast hz
   nlinarith only [hz']
 
@@ -639,28 +640,6 @@ private theorem exists_refinedComposition {M r s : ℕ} (hrM : r ≤ M)
     rw [hb a (mem_erase.mpr ⟨ha, mem_univ _⟩)]
     split <;> omega
 
-omit [DecidableEq A] [Zero A] in
-private theorem sum_sq_lt_of_lt {M : ℕ} (hM : 0 < M)
-    (b : A → ℕ) (hs : (∑ a, b a) = M) (hb : ∀ a, b a < M) :
-    (∑ a, (b a : ℝ) ^ 2) < (M : ℝ) ^ 2 := by
-  classical
-  have hsome : ∃ a, 0 < b a := by
-    by_contra! h
-    have hz : (∑ a, b a) = 0 := sum_eq_zero fun a _ => Nat.eq_zero_of_le_zero (h a)
-    omega
-  obtain ⟨a, ha⟩ := hsome
-  calc
-    _ < ∑ a, (M : ℝ) * (b a : ℝ) := by
-      apply sum_lt_sum
-      · intro c _
-        rw [sq]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast (hb c).le)
-          (Nat.cast_nonneg _)
-      · refine ⟨a, mem_univ _, ?_⟩
-        rw [sq]
-        exact mul_lt_mul_of_pos_right (by exact_mod_cast hb a) (by exact_mod_cast ha)
-    _ = _ := by rw [← mul_sum, ← Nat.cast_sum, hs, ← sq]
-
 omit [Fintype A] [Zero A] in
 private theorem hammingDist_repeat {I : Type*} [Fintype I] (N : ℕ) (x y : I → A) :
     hammingDist (fun p : Fin N × I => x p.2) (fun p => y p.2) = N * hammingDist x y := by
@@ -707,7 +686,7 @@ private theorem composition_hammingDist_real {M : ℕ} (hM : 1 < M)
 /- The two fixed-composition families are repeated using the size of the other
 family as a common factor. Their normalized distances are affine in the
 nonzero totals, so the two double counts give the desired weight and distance.
-The positive contribution from the upper family proves injectivity. -/
+An upper-family copy witnesses injectivity. -/
 private theorem mix_compositions {M : ℕ} (hM : 1 < M)
     {u v r ρ : ℕ} (hv : 0 < v) {θ δ a k : ℝ}
     (havg : (u : ℝ) * r + (v : ℝ) * ρ = ((u : ℝ) + v) * ((M : ℝ) * θ))
@@ -716,7 +695,7 @@ private theorem mix_compositions {M : ℕ} (hM : 1 < M)
     (hw₀ : (∑ c ∈ univ.erase 0, b₀ c) = r) (hw₁ : (∑ c ∈ univ.erase 0, b₁ c) = ρ)
     (hsq₀ : ((M : ℝ) ^ 2 - ∑ c, (b₀ c : ℝ) ^ 2) = a * r + k)
     (hsq₁ : ((M : ℝ) ^ 2 - ∑ c, (b₁ c : ℝ) ^ 2) = a * ρ + k)
-    (hfρ : 0 < a * (ρ : ℝ) + k) :
+    (hinj : Function.Injective (CompositionColumn.row (I := Fin M) (count := b₁))) :
     ∃ (n : ℕ) (encode : Fin M → Fin n → A),
       0 < n ∧ Function.Injective encode ∧
       (∀ i, (hammingNorm (encode i) : ℝ) = θ * n) ∧
@@ -807,21 +786,12 @@ private theorem mix_compositions {M : ℕ} (hM : 1 < M)
   · rw [hn]
     exact mul_pos (by omega) (mul_pos hc₀ hc₁)
   · intro i j heq
-    by_contra! hij
-    have h := composition_hammingDist_real hM hsum₁ hij
-    rw [hsq₁] at h
-    have hp : 0 < (hammingDist (CompositionColumn.row (count := b₁) i)
-        (CompositionColumn.row j) : ℝ) := by
-      apply pos_of_mul_pos_right _ hDpos.le
-      change (0 : ℝ) < (M : ℝ) * ((M : ℝ) - 1) * _
-      rw [h]
-      exact mul_pos (by exact_mod_cast hc₁) hfρ
-    have hmix := happend (CompositionColumn.row i) (CompositionColumn.row j)
-      (CompositionColumn.row i) (CompositionColumn.row j)
-    change hammingDist (T i) (T j) = _ at hmix
-    rw [heq, hammingDist_self] at hmix
-    have := Nat.mul_pos (Nat.mul_pos hv hc₀) (by exact_mod_cast hp)
-    omega
+    apply hinj
+    funext w
+    let p : V := Sum.inr (⟨0, Nat.mul_pos hv hc₀⟩, w)
+    have heval := congrFun heq (e.symm p)
+    change (append _ _ ∘ e.symm) p = (append _ _ ∘ e.symm) p at heval
+    simpa only [append, Function.comp_apply, Equiv.apply_symm_apply, p, Sum.elim_inr] using heval
 
 /-- Every positive rational radius in the Johnson range is attained by an
 equidistant code with all codewords at that relative weight.
@@ -921,18 +891,26 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
   have hsq₁' : ((M : ℝ) ^ 2 - ∑ a, (b₁ a : ℝ) ^ 2) = f ρ := by
     simp only [hsq₁, show (Fintype.card A : ℝ) - 1 = (Q : ℝ) from hQ.symm, f, ← hsR]
     ring
-  have hsum₁_lt : (∑ a, (b₁ a : ℝ) ^ 2) < (M : ℝ) ^ 2 := by
-    apply sum_sq_lt_of_lt (by omega) _ hsum₁
-    intro a
+  have hb₁_lt (a : A) : b₁ a < M := by
     by_cases ha : a = 0
     · rw [ha, hb₁z]
       omega
     · exact (hb₁nz a ha).trans_lt (by omega)
-  have hfρ : 0 < f ρ := hsq₁' ▸ sub_pos.mpr hsum₁_lt
+  obtain ⟨a, _, ha⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+    (show (∑ a, b₁ a) ≠ 0 by rw [hsum₁]; omega)
+  have hrest : (∑ c ∈ univ.erase a, b₁ c) ≠ 0 := by
+    have he := sum_erase_add univ b₁ (Finset.mem_univ a)
+    rw [hsum₁] at he
+    have := hb₁_lt a
+    omega
+  obtain ⟨b, hb, hbne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hrest
+  have hinj := CompositionColumn.row_injective (I := Fin M) (count := b₁)
+    (by simpa only [Fintype.card_fin] using hsum₁) (ne_of_mem_erase hb).symm
+    (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero hbne)
   exact mix_compositions hM hv
     (a := 2 * ((M : ℝ) - ρ - σ + 1))
     (k := (ρ : ℝ) * (ρ - 1) + (Q : ℝ) * σ * (σ - 1))
-    havg hfJ hsum₀ hsum₁ hw₀ hw₁ hsq₀' hsq₁' hfρ
+    havg hfJ hsum₀ hsum₁ hw₀ hw₁ hsq₀' hsq₁' hinj
 
 end Attainment
 

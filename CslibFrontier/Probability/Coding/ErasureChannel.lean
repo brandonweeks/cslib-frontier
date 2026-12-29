@@ -58,57 +58,6 @@ theorem erasureChannel_toOuterMeasure_all_erased
     ← prod_filter (s := univ) (fun i => i ∈ S) (fun _ => 1 - η.val),
     prod_const, filter_mem_eq_inter, univ_inter]
 
-/-- If only zeros and erasures are visible, every nonzero input symbol has
-been erased, and conversely. The probability is p to the word's Hamming weight. -/
-theorem erasureChannel_toOuterMeasure_zero_or_none [Zero A] [DecidableEq A]
-    (η : I) (x : ι → A) :
-    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
-      {y | ∀ i, y i = none ∨ y i = some 0}).toReal = (1 - η.val) ^ hammingNorm x := by
-  classical
-  have hpi := PMF.toOuterMeasure_pi_forall (erasureChannel η ∘ x)
-    (fun _ => {z | z = none ∨ z = some 0})
-  simp only [Set.mem_ofPred_eq] at hpi
-  rw [hpi, ENNReal.toReal_prod]
-  have hp (i : ι) :
-      (((erasureChannel η ∘ x) i).toOuterMeasure {z | z = none ∨ z = some 0}).toReal =
-        if x i ≠ 0 then 1 - η.val else 1 := by
-    change ((erasureChannel η (x i)).toOuterMeasure _).toReal = _
-    rw [erasureChannel, _root_.PMF.toOuterMeasure_map_apply]
-    by_cases hi : x i = 0
-    · rw [show (fun keep : Bool => if keep then some (x i) else none) ⁻¹'
-        {z | z = none ∨ z = some 0} = Set.univ by
-          ext b
-          cases b <;> simp [hi]]
-      have hu : (PMF.coin η).toOuterMeasure Set.univ = 1 :=
-        (_root_.PMF.toOuterMeasure_apply_eq_one_iff _ _).mpr (Set.subset_univ _)
-      simp only [hu, ENNReal.toReal_one, hi, ne_eq, not_true_eq_false, ite_false]
-    · rw [show (fun keep : Bool => if keep then some (x i) else none) ⁻¹'
-        {z | z = none ∨ z = some 0} = {false} by
-          ext b
-          cases b <;> simp [hi]]
-      rw [ite_eq_left hi, _root_.PMF.toOuterMeasure_apply_singleton]
-      exact PMF.coin_apply_toReal η false
-  rw [prod_congr rfl fun i _ => hp i,
-    ← prod_filter (s := univ) (fun i => x i ≠ 0) (fun _ => 1 - η.val), prod_const]
-  rfl
-
-/-- For a uniformly sampled codeword, the probability of seeing only zeros
-and erasures is the ordinary weight enumerator evaluated at the erasure
-probability and divided by the code size, [Roth2006], Problem 4.21(2), p. 126. -/
-theorem erasureChannel_uniform_codeword_zero_or_none {F : Type*} [Field F] [Fintype F]
-    [DecidableEq F] (η : I) (C : Submodule F (ι → F)) [Fintype C] :
-    (((PMF.uniformOfFintype C).bind fun c : C =>
-      PMF.pi (erasureChannel η ∘ (c : ι → F))).toOuterMeasure
-      {y | ∀ i, y i = none ∨ y i = some 0}).toReal =
-      (∑ c : C, (1 - η.val) ^ hammingNorm (c : ι → F)) /
-        (Fintype.card F : ℝ) ^ Module.finrank F C := by
-  rw [PMF.toOuterMeasure_bind_toReal]
-  simp only [erasureChannel_toOuterMeasure_zero_or_none, PMF.uniformOfFintype_apply,
-    ENNReal.toReal_inv, Module.card_eq_pow_finrank (K := F) (V := C), Nat.cast_pow,
-    ENNReal.toReal_pow,
-    ENNReal.toReal_natCast]
-  rw [← mul_sum, div_eq_mul_inv, mul_comm]
-
 /-- A codeword is compatible with an erasure-channel observation when it
 agrees at every coordinate that survived. -/
 def erasureAgrees (x : ι → A) (y : ι → Option A) : Prop :=
@@ -155,6 +104,48 @@ theorem erasureAgrees_of_mem_support (η : I) {x : ι → A} {y : ι → Option 
   rw [Function.comp_apply, erasureChannel, _root_.PMF.mem_support_map_iff] at hi
   obtain ⟨b, _, hb⟩ := hi
   cases b <;> simp_all
+
+/-- If only zeros and erasures are visible, every nonzero input symbol has
+been erased, and conversely. The probability is p to the word's Hamming weight. -/
+theorem erasureChannel_toOuterMeasure_zero_or_none [Zero A] [DecidableEq A]
+    (η : I) (x : ι → A) :
+    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
+      {y | ∀ i, y i = none ∨ y i = some 0}).toReal = (1 - η.val) ^ hammingNorm x := by
+  classical
+  rw [hammingNorm, ← erasureChannel_toOuterMeasure_all_erased η x (univ.filter fun i => x i ≠ 0)]
+  congr 1
+  refine PMF.toOuterMeasure_congr_on_support _ fun y hy => ?_
+  have ha := erasureAgrees_iff.mp (erasureAgrees_of_mem_support η hy)
+  constructor
+  · intro h i hi
+    rcases h i with hn | h0
+    · exact hn
+    · exact ((mem_filter.mp hi).2 (ha i 0 h0)).elim
+  · intro h i
+    cases hi : y i with
+    | none => exact Or.inl rfl
+    | some a =>
+      have hx : x i = 0 := by
+        by_contra hne
+        exact Option.some_ne_none _ (hi.symm.trans (h i (mem_filter.mpr ⟨mem_univ _, hne⟩)))
+      exact Or.inr (congrArg some ((ha i a hi).symm.trans hx))
+
+/-- For a uniformly sampled codeword, the probability of seeing only zeros
+and erasures is the ordinary weight enumerator evaluated at the erasure
+probability and divided by the code size, [Roth2006], Problem 4.21(2), p. 126. -/
+theorem erasureChannel_uniform_codeword_zero_or_none {F : Type*} [Field F] [Fintype F]
+    [DecidableEq F] (η : I) (C : Submodule F (ι → F)) [Fintype C] :
+    (((PMF.uniformOfFintype C).bind fun c : C =>
+      PMF.pi (erasureChannel η ∘ (c : ι → F))).toOuterMeasure
+      {y | ∀ i, y i = none ∨ y i = some 0}).toReal =
+      (∑ c : C, (1 - η.val) ^ hammingNorm (c : ι → F)) /
+        (Fintype.card F : ℝ) ^ Module.finrank F C := by
+  rw [PMF.toOuterMeasure_bind_toReal]
+  simp only [erasureChannel_toOuterMeasure_zero_or_none, PMF.uniformOfFintype_apply,
+    ENNReal.toReal_inv, Module.card_eq_pow_finrank (K := F) (V := C), Nat.cast_pow,
+    ENNReal.toReal_pow,
+    ENNReal.toReal_natCast]
+  rw [← mul_sum, div_eq_mul_inv, mul_comm]
 
 variable {F : Type*} [Field F]
 

@@ -13,13 +13,11 @@ import CslibFrontier.Foundations.Data.Code.BallVolume
 import CslibFrontier.Foundations.Data.Code.LinearCodeEnsemble
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
+import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.BinaryKL
 import CslibFrontier.Probability.Coding.ConcatenationExponent
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.FieldTheory.Finiteness
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -146,77 +144,6 @@ section Ensemble
 
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] {n k : ℕ}
 
-omit [Fintype F] [DecidableEq F] in
-private theorem exists_linearEquiv_apply_eq {x y : Fin n → F} (hx : x ≠ 0) (hy : y ≠ 0) :
-    ∃ e : (Fin n → F) ≃ₗ[F] (Fin n → F), e x = y := by
-  classical
-  have hf : ∃ f : (Fin n → F) →ₗ[F] F, f x ≠ 0 ∧ f y ≠ 0 := by
-    by_cases h : ∃ i, x i ≠ 0 ∧ y i ≠ 0
-    · obtain ⟨i, hxi, hyi⟩ := h
-      exact ⟨LinearMap.proj i, hxi, hyi⟩
-    · obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
-      obtain ⟨j, hj⟩ := Function.ne_iff.mp hy
-      change x i ≠ 0 at hi
-      change y j ≠ 0 at hj
-      have hyi : y i = 0 := not_ne_iff.mp fun h' => h ⟨i, hi, h'⟩
-      have hxj : x j = 0 := not_ne_iff.mp fun h' => h ⟨j, h', hj⟩
-      refine ⟨(LinearMap.proj i : (Fin n → F) →ₗ[F] F) + LinearMap.proj j, ?_, ?_⟩
-      · simpa only [LinearMap.add_apply, LinearMap.proj_apply, hxj, add_zero] using hi
-      · simpa only [LinearMap.add_apply, LinearMap.proj_apply, hyi, zero_add] using hj
-  obtain ⟨f, hfx, hfy⟩ := hf
-  let T : (Fin n → F) →ₗ[F] (Fin n → F) :=
-    LinearMap.id + (((f x)⁻¹ • f).smulRight (y - x))
-  have hT (z : Fin n → F) : T z = z + ((f x)⁻¹ * f z) • (y - x) := rfl
-  have hcomp (z : Fin n → F) : f (T z) = f z * f y / f x := by
-    rw [hT, map_add, map_smul, map_sub, smul_eq_mul]
-    field_simp
-    ring
-  have hTinj : Function.Injective T := by
-    intro a b hab
-    have h := congrArg f hab
-    rw [hcomp, hcomp] at h
-    have habf : f a = f b := mul_right_cancel₀ hfy ((div_left_inj₀ hfx).mp h)
-    rwa [hT, hT, habf, add_left_inj] at hab
-  refine ⟨LinearEquiv.ofBijective T ⟨hTinj, LinearMap.surjective_of_injective hTinj⟩, ?_⟩
-  change T x = y
-  rw [hT, inv_mul_cancel₀ hfx, one_smul, add_sub_cancel]
-
-omit [DecidableEq F] in
-open Classical in
-private theorem card_codes_containing_eq {x y : Fin n → F} (hx : x ≠ 0) (hy : y ≠ 0) :
-    ((linearCodes F n k).filter fun C => x ∈ C).card =
-      ((linearCodes F n k).filter fun C => y ∈ C).card := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_apply_eq hx hy
-  have hmap (f : (Fin n → F) ≃ₗ[F] (Fin n → F)) (C : Submodule F (Fin n → F)) :
-      C ∈ linearCodes F n k → C.map f.toLinearMap ∈ linearCodes F n k := by
-    simp only [mem_linearCodes]
-    rw [← (Submodule.equivMapOfInjective f.toLinearMap f.injective C).finrank_eq]
-    exact id
-  have hes : e.symm y = x := (e.symm_apply_eq).2 he.symm
-  refine card_bij' (fun C _ => C.map e.toLinearMap) (fun C _ => C.map e.symm.toLinearMap)
-    (fun C hC => ?_) (fun C hC => ?_) (fun C _ => ?_) (fun C _ => ?_)
-  · obtain ⟨hC, hmem⟩ := mem_filter.mp hC
-    exact mem_filter.mpr ⟨hmap e C hC, (C.mem_map_equiv (e := e)).2 (hes ▸ hmem)⟩
-  · obtain ⟨hC, hmem⟩ := mem_filter.mp hC
-    exact mem_filter.mpr ⟨hmap e.symm C hC, (C.mem_map_equiv (e := e.symm)).2 (he.symm ▸ hmem)⟩
-  · rw [← Submodule.map_comp, e.symm_comp, Submodule.map_id]
-  · rw [← Submodule.map_comp, e.comp_symm, Submodule.map_id]
-
-omit [DecidableEq F] in
-open Classical in
-private theorem card_codes_containing_mul {x : Fin n → F} (hx : x ≠ 0) :
-    (Fintype.card F ^ n - 1) * ((linearCodes F n k).filter fun C => x ∈ C).card =
-      (linearCodes F n k).card * (Fintype.card F ^ k - 1) := by
-  let W := (univ : Finset (Fin n → F)).erase 0
-  have hW : W.card = Fintype.card F ^ n - 1 := by
-    rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fun, Fintype.card_fin]
-  rw [← hW]
-  refine Finset.card_mul_eq_card_mul (fun y C => y ∈ C) (fun y hy => ?_) (fun C hC => ?_)
-  · exact card_codes_containing_eq (ne_of_mem_erase hy) hx
-  · change (W.filter fun y => y ∈ C).card = _
-    rw [filter_erase, card_erase_of_mem (mem_filter.mpr ⟨mem_univ _, C.zero_mem⟩),
-      ← Fintype.card_subtype, Module.card_eq_pow_finrank (K := F), mem_linearCodes.mp hC]
-
 open Classical in
 private theorem card_codes_meeting_div_le (hn : 0 < n) (hk : k ≤ n) (B : Finset (Fin n → F)) :
     (#{C ∈ linearCodes F n k | ∃ u ∈ C, u ≠ 0 ∧ u ∈ B} : ℝ) /
@@ -233,7 +160,7 @@ private theorem card_codes_meeting_div_le (hn : 0 < n) (hk : k ≤ n) (B : Finse
   let Cx (x : Fin n → F) := (linearCodes F n k).filter fun C => x ∈ C
   have hratio (x : Fin n → F) (hx : x ≠ 0) :
       (#(Cx x) : ℝ) = #(linearCodes F n k) * ((q ^ k - 1) / (q ^ n - 1)) := by
-    have h := congrArg (fun z : ℕ => (z : ℝ)) (card_codes_containing_mul (k := k) hx)
+    have h := congrArg (fun z : ℕ => (z : ℝ)) (card_filter_linearCodes_containing_mul (k := k) hx)
     have hqkNat : 1 ≤ Fintype.card F ^ k := Nat.one_le_pow _ _ Fintype.card_pos
     have hqnNat : 1 ≤ Fintype.card F ^ n := Nat.one_le_pow _ _ Fintype.card_pos
     push_cast [Nat.cast_sub hqkNat, Nat.cast_sub hqnNat] at h
@@ -567,47 +494,6 @@ section Slopes
 
 open Real Set
 
-/-- The q-ary entropy graph is strictly below any interior tangent at every other
-point of the probability interval [Roth2006], Problem 4.31(3), p. 133. -/
-theorem qaryEntropy_lt_tangent {q : ℕ} {θ x : ℝ} (hθ : θ ∈ Set.Ioo 0 1)
-    (hx : x ∈ Set.Icc 0 1) (hne : x ≠ θ) :
-    qaryEntropy q x < qaryEntropy q θ + deriv (qaryEntropy q) θ * (x - θ) := by
-  have hd := hasDerivAt_qaryEntropy (q := q) hθ.1.ne' hθ.2.ne
-  rw [hd.deriv]
-  rcases lt_or_gt_of_ne hne with h | h
-  · have hs := strictConcaveOn_qaryEntropy.lt_slope_of_hasDerivAt hx (Ioo_subset_Icc_self hθ) h hd
-    rw [slope_def_field, lt_div_iff₀ (sub_pos.mpr h)] at hs
-    linarith
-  · have hs := strictConcaveOn_qaryEntropy.slope_lt_of_hasDerivAt (Ioo_subset_Icc_self hθ) hx h hd
-    rw [slope_def_field, div_lt_iff₀ (sub_pos.mpr h)] at hs
-    linarith
-
-private theorem binaryKL_add_binEntropy {p x : ℝ} (hp : p ∈ Set.Ioo 0 1) :
-    binaryKL x p + binEntropy x = -x * log p - (1 - x) * log (1 - p) := by
-  rw [binaryKL_eq_mul_log hp.1 hp.2]
-  by_cases hx : x = 0
-  · subst x
-    simp only [binEntropy_zero, zero_mul, sub_zero, div_eq_mul_inv, one_mul, log_inv, add_zero,
-      zero_add, neg_zero, zero_sub]
-  by_cases hx' : x = 1
-  · subst x
-    simp only [binEntropy_one, one_mul, sub_self, zero_mul, add_zero, div_eq_mul_inv,
-      log_inv, sub_zero, neg_mul]
-  rw [log_div hx hp.1.ne', log_div (sub_ne_zero.mpr (Ne.symm hx')) (sub_pos.mpr hp.2).ne',
-    binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog, negMulLog]
-  ring
-
-/-- The binary relative entropy graph is strictly above any interior tangent at every other
-point of the probability interval [Roth2006], Problem 4.31(3), p. 133. -/
-theorem binaryKL_tangent_lt {p θ x : ℝ} (hp : p ∈ Set.Ioo 0 1) (hθ : θ ∈ Set.Ioo 0 1)
-    (hx : x ∈ Set.Icc 0 1) (hne : x ≠ θ) :
-    binaryKL θ p + deriv (fun z => binaryKL z p) θ * (x - θ) < binaryKL x p := by
-  have h := qaryEntropy_lt_tangent (q := 2) hθ hx hne
-  rw [qaryEntropy_two, deriv_binEntropy] at h
-  rw [(hasDerivAt_binaryKL_left hθ.1 hθ.2 hp.1 hp.2).deriv,
-    log_div hθ.1.ne' hp.1.ne', log_div (sub_pos.mpr hθ.2).ne' (sub_pos.mpr hp.2).ne']
-  nlinarith [binaryKL_add_binEntropy (x := x) hp, binaryKL_add_binEntropy (x := θ) hp]
-
 /-- The comparison point of the symmetric-channel random-coding exponent has positive
 entropy and divergence slopes. At that point the entropy gap and divergence both
 equal the exponent multiplied by `log q` [Roth2006], Problem 4.31(4), p. 134. -/
@@ -638,7 +524,7 @@ theorem qaryInnerExponent_exists_positive_slopes {q : ℕ} {p R : ℝ} (hq : 2 �
     field_simp [(log_pos hqR).ne']
     ring
   refine ⟨θ, hθ, hθeq, hA, hB, hbase, ?_⟩
-  have hkl := binaryKL_add_binEntropy (x := θ) (show p ∈ Set.Ioo 0 1 from ⟨hp.1, hp1⟩)
+  have hkl := binaryKL_eq_neg_binEntropy_sub (q := θ) hp.1 hp1
   rw [hbase, qaryEntropy_eq q hθ0.le hθ1.le]
   linarith [hkl, hθeq]
 
