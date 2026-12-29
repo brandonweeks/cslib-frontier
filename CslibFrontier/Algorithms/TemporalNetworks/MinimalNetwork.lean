@@ -13,7 +13,8 @@ import CslibFrontier.Algorithms.ShortestPaths.DistancePotential
 import CslibFrontier.Foundations.Algebra.Order.WithTop
 import Mathlib.Algebra.Order.Group.Int -- shake: keep (`IsOrderedAddMonoid ℤ`, by instance search)
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Order.Int.LeastGreatest
+import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 /-!
 # The minimal network of a simple temporal network
@@ -216,33 +217,6 @@ theorem le_of_forall_isFeasiblePotential_of_close_eq_inr [Nontrivial G]
 
 /-! ### Canonical bounds of an integer schedule family -/
 
-private theorem exists_scheduleDifference_bound {S : Set (V → ℤ)} (hS : S.Nonempty) (i j : V) :
-    ∃ d : WithTop ℤ, IsLUB ((fun s => ((s j - s i : ℤ) : WithTop ℤ)) '' S) d ∧
-      ∀ b : ℤ, (b : WithTop ℤ) ≤ d → ∃ s ∈ S, b ≤ s j - s i := by
-  let A : Set ℤ := (fun s => s j - s i) '' S
-  by_cases hbdd : BddAbove A
-  · obtain ⟨m, hm, hmax⟩ := Int.exists_greatest_of_bdd hbdd (hS.image _)
-    obtain ⟨s, hs, hsm⟩ := hm
-    refine ⟨m, ⟨?_, ?_⟩, ?_⟩
-    · rintro _ ⟨t, ht, rfl⟩
-      exact WithTop.coe_le_coe.mpr (hmax _ ⟨t, ht, rfl⟩)
-    · intro c hc
-      rw [← hsm]
-      exact hc ⟨s, hs, rfl⟩
-    · intro b hb
-      change s j - s i = m at hsm
-      exact ⟨s, hs, hsm.symm ▸ WithTop.coe_le_coe.mp hb⟩
-  · have exceeds (b : ℤ) : ∃ s ∈ S, b < s j - s i := by
-      obtain ⟨_, ⟨s, hs, rfl⟩, hlt⟩ := not_bddAbove_iff.mp hbdd b
-      exact ⟨s, hs, hlt⟩
-    refine ⟨⊤, ⟨fun _ _ => le_top, ?_⟩, fun b _ => (exceeds b).imp fun _ h => ⟨h.1, h.2.le⟩⟩
-    intro c hc
-    cases c with
-    | top => exact le_rfl
-    | coe b =>
-      obtain ⟨s, hs, hlt⟩ := exceeds b
-      exact (hlt.not_ge (WithTop.coe_le_coe.mp (hc ⟨s, hs, rfl⟩))).elim
-
 /-- The canonical bounds (equation (5.8) of [Murota2003], §5.3, p. 124) of a nonempty integer
 schedule family have zero diagonal and satisfy the directed triangle inequality
 (Proposition 5.3 (1)). Each bound is the least upper bound of the differences from its source
@@ -251,7 +225,9 @@ theorem exists_isLUB_scheduleDifferences {S : Set (V → ℤ)} (hS : S.Nonempty)
     ∃ D : V → V → WithTop ℤ,
       (∀ i j, IsLUB ((fun s => ((s j - s i : ℤ) : WithTop ℤ)) '' S) (D i j)) ∧
       (∀ i, D i i = 0) ∧ (∀ i j k, D i k ≤ D i j + D j k) := by
-  choose D hD _ using fun i j => exists_scheduleDifference_bound hS i j
+  let D (i j : V) : WithTop ℤ := sSup ((fun s => ((s j - s i : ℤ) : WithTop ℤ)) '' S)
+  have hD (i j : V) : IsLUB ((fun s => ((s j - s i : ℤ) : WithTop ℤ)) '' S) (D i j) :=
+    WithTop.isLUB_sSup' (hS.image _)
   refine ⟨D, hD, ?_, ?_⟩
   · intro i
     obtain ⟨s, hs⟩ := hS
@@ -288,8 +264,10 @@ theorem mem_iff_isFeasiblePotential_of_isLUB_scheduleDifferences [Finite V]
     let := Fintype.ofFinite V
     -- Align each pair's witness at its source, so that it dominates the candidate at its target.
     have pair (i j : V) : ∃ s ∈ S, s i = q i ∧ q j ≤ s j := by
-      obtain ⟨d, hd, hw⟩ := exists_scheduleDifference_bound hS i j
-      obtain ⟨s, hs, hle⟩ := hw _ ((hd.unique (hD i j)).symm ▸ hq i j)
+      have hlt : ((q j - q i - 1 : ℤ) : WithTop ℤ) < D i j :=
+        (WithTop.coe_lt_coe.mpr (by omega)).trans_le (hq i j)
+      obtain ⟨_, ⟨s, hs, rfl⟩, hlt⟩ := (lt_isLUB_iff (hD i j)).mp hlt
+      have hdiff : q j - q i - 1 < s j - s i := WithTop.coe_lt_coe.mp hlt
       refine ⟨fun v => s v + (q i - s i), hshift s hs _, ?_, ?_⟩
       · change s i + (q i - s i) = q i
         omega
@@ -365,13 +343,11 @@ private example :
     rintro _ ⟨s, hs, rfl⟩
     change s false + 2 ≤ s true at hs
     exact WithTop.coe_le_coe.mpr (by omega)
-  · cases he : D false true with
-    | top => rfl
-    | coe b =>
-      have hb := (hD false true).1 ⟨_, witness (max 2 (b + 1)) (le_max_left ..), rfl⟩
-      rw [he] at hb
-      have hle : max 2 (b + 1) ≤ b := by simpa using WithTop.coe_le_coe.mp hb
-      omega
+  · apply (hD false true).unique
+    refine WithTop.isLUB_top_iff.mpr (.inr (not_bddAbove_iff.mpr fun b => ?_))
+    refine ⟨max 2 (b + 1), ⟨_, witness (max 2 (b + 1)) (le_max_left ..), ?_⟩, ?_⟩
+    · simp
+    · omega
 
 /-!
 Three time-points with `t 1 ≤ t 0 + 5` and `t 0 ≤ t 1 - 3`, the third unconstrained. Closing leaves
