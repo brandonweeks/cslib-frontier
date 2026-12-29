@@ -11,12 +11,15 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.CoveringRadius
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
+public import CslibFrontier.Foundations.Data.Code.ProjectiveHamming
 public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
+public import Mathlib.Algebra.Order.Floor.Div
 public import Mathlib.Data.Matrix.Block
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.HammingAndRepetition
+import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -36,6 +39,7 @@ public section
 namespace Cslib.Code
 
 open Matrix
+open scoped Nat
 
 /-- The sphere-covering bound in [Roth2006], Problem 4.13(2), p. 123. A finite code
 of covering radius at most `r` has size times the volume of a radius-`r` ball
@@ -123,8 +127,7 @@ theorem hammingCoveringRadius_le_iff_exists_column_sum
         ∃ a : ι → F, ∑ i ∈ J, a i • H.transpose i = s := by
   classical
   have hσ (x y : ι → F) : H.mulVecLin x = H.mulVecLin y ↔ x - y ∈ parityCheckCode H := by
-    change H.mulVecLin x = H.mulVecLin y ↔ H.mulVecLin (x - y) = 0
-    rw [map_sub, sub_eq_zero]
+    exact (LinearMap.sub_mem_ker_iff (f := H.mulVecLin) (x := x) (y := y)).symm
   rw [hammingCoveringRadius_le_iff_exists_error hσ, hH.range_eq, Set.forall_mem_univ]
   refine forall_congr' fun s => ⟨?_, ?_⟩
   · rintro ⟨e, he, hw⟩
@@ -201,6 +204,107 @@ theorem hammingCoveringRadius_le_card_sub_finrank {ι F : Type*}
   rw [hC, show H.rank = Fintype.card ι - Module.finrank F C by omega] at hbound
   exact hbound
 
+/-- The q-ary repetition code of length n has covering radius n minus the ceiling
+of n/q, [Roth2006], Chapter 4, Problem 4.13(1), p. 123. -/
+theorem hammingCoveringRadius_repetition {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
+    (n : ℕ) :
+    hammingCoveringRadius (Set.range (fun a : A => fun _ : Fin n => a)) =
+      (↑(n - n ⌈/⌉ Fintype.card A : ℕ) : ℕ∞) := by
+  classical
+  let q := Fintype.card A
+  let m := n ⌈/⌉ q
+  have hq : 0 < q := Fintype.card_pos
+  have hn : n ≤ q * m := (ceilDiv_le_iff_le_mul hq).mp le_rfl
+  have hdist (y : Fin n → A) (a : A) :
+      hammingDist y (fun _ => a) = n - (Finset.univ.filter (fun i => y i = a)).card := by
+    have h := Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset (Fin n))) (fun i => y i = a)
+    rw [Finset.card_univ, Fintype.card_fin] at h
+    exact Nat.eq_sub_of_add_eq ((Nat.add_comm _ _).trans h)
+  apply le_antisymm
+  · apply hammingCoveringRadius_le_iff.mpr
+    intro y
+    have hcount : ∃ a, m ≤ (Finset.univ.filter (fun i => y i = a)).card := by
+      by_cases hm : 0 < m
+      · have hlt : q * (m - 1) < n := lt_of_not_ge fun h =>
+          (by omega : ¬ m ≤ m - 1) ((ceilDiv_le_iff_le_mul hq).mpr h)
+        obtain ⟨a, ha⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card (f := y)
+          (n := m - 1) (by simpa only [Fintype.card_fin] using hlt)
+        exact ⟨a, by omega⟩
+      · exact ⟨Classical.choice inferInstance, by omega⟩
+    obtain ⟨a, ha⟩ := hcount
+    exact ⟨fun _ => a, ⟨a, rfl⟩, (hdist y a).trans_le (Nat.sub_le_sub_left ha _)⟩
+  · by_cases hm : 0 < m
+    · let e := Fintype.equivFin A
+      let y (i : Fin n) := e.symm ⟨i.val / m, (Nat.div_lt_iff_lt_mul hm).mpr
+        (i.isLt.trans_le (by simpa only [q, mul_comm] using hn))⟩
+      apply le_hammingCoveringRadius_of_forall_le (y := y)
+      rintro _ ⟨a, rfl⟩
+      rw [hdist]
+      apply Nat.sub_le_sub_left
+      let rem (i : Fin n) : Fin m := ⟨i.val % m, Nat.mod_lt _ hm⟩
+      have hf (i : Fin n) (hi : i ∈ Finset.univ.filter (fun j => y j = a)) :
+          i.val / m = (e a).val := by
+        have h := congrArg e (Finset.mem_filter.mp hi).2
+        simpa only [y, Equiv.apply_symm_apply] using congrArg Fin.val h
+      have hcard := Finset.card_le_card_of_injOn rem
+        (t := Finset.univ) (fun _ _ => Finset.mem_univ _) (fun i hi j hj h => by
+          apply Fin.ext
+          have hd := (hf i hi).trans (hf j hj).symm
+          have hrem := congrArg Fin.val h
+          change i.val % m = j.val % m at hrem
+          calc
+            i.val = i.val % m + m * (i.val / m) := (Nat.mod_add_div _ _).symm
+            _ = j.val % m + m * (j.val / m) := by rw [hd, hrem]
+            _ = j.val := Nat.mod_add_div _ _)
+      simpa only [Finset.card_univ, Fintype.card_fin] using hcard
+    · have : n = 0 := by
+        have hm0 : m = 0 := by omega
+        simpa only [hm0, mul_zero, Nat.le_zero] using hn
+      simp [this]
+
+/-- A q-ary Hamming code with a positive number of check rows has covering
+radius one, [Roth2006], Chapter 4, Problem 4.13(1), p. 123. -/
+theorem hammingCoveringRadius_projectiveHamming {F : Type*}
+    [Field F] [DecidableEq F] {n k : ℕ} (hk : 0 < k)
+    (e : Fin n ≃ SimplexPoint F k) :
+    hammingCoveringRadius (parityCheckCode (projectiveCheckMatrix e) : Set (Fin n → F)) = 1 := by
+  classical
+  let H := projectiveCheckMatrix e
+  have hcol (j : Fin n) (c : F) : H.mulVecLin (Pi.single j c) = c • (e j).val := by
+    ext i
+    simp [H, projectiveCheckMatrix, Matrix.mulVec, dotProduct_single, mul_comm]
+  have hrepr (s : Fin k → F) (hs : s ≠ 0) :
+      ∃ (j : Fin n) (c : F), c • (e j).val = s := by
+    let b := simplexPointProdUnitsEquivNeZero F k
+    obtain ⟨⟨v, c⟩, h⟩ := b.surjective (⟨s, hs⟩ : {v : Fin k → F // v ≠ 0})
+    have hv : (c : F) • v.val = s := congrArg Subtype.val h
+    exact ⟨e.symm v, c, by simpa only [Equiv.apply_symm_apply] using hv⟩
+  have hH : Function.Surjective H.mulVecLin := by
+    intro s
+    by_cases hs : s = 0
+    · exact ⟨0, (map_zero _).trans hs.symm⟩
+    · obtain ⟨j, c, hc⟩ := hrepr s hs
+      exact ⟨Pi.single j c, (hcol j c).trans hc⟩
+  change hammingCoveringRadius (parityCheckCode H : Set (Fin n → F)) = 1
+  apply le_antisymm
+  · change hammingCoveringRadius (parityCheckCode H : Set (Fin n → F)) ≤ ((1 : ℕ) : ℕ∞)
+    refine (hammingCoveringRadius_le_iff_exists_column_sum H hH).mpr fun s => ?_
+    by_cases hs : s = 0
+    · exact ⟨∅, by simp, 0, by simp [hs]⟩
+    · obtain ⟨j, c, hc⟩ := hrepr s hs
+      refine ⟨{j}, by simp, fun _ => c, ?_⟩
+      rw [Finset.sum_singleton]
+      exact hc
+  · by_contra! hlt
+    have hzero : hammingCoveringRadius (parityCheckCode H : Set (Fin n → F)) ≤ ((0 : ℕ) : ℕ∞) :=
+      le_of_not_gt fun h => (not_le_of_gt hlt) (ENat.natCast_add_one_le_iff.mpr h)
+    let s : Fin k → F := fun _ => 1
+    obtain ⟨J, hJ, a, ha⟩ := (hammingCoveringRadius_le_iff_exists_column_sum H hH).mp hzero s
+    have hJ0 : J = ∅ := Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero hJ)
+    simp only [hJ0, Finset.sum_empty] at ha
+    exact zero_ne_one (congrFun ha ⟨0, hk⟩)
+
 /-- A code with minimum distance greater than `r` that is maximal for this
 distance constraint has covering radius at most `r`. -/
 theorem hammingCoveringRadius_le_of_maximal {ι A : Type*} [Fintype ι] [DecidableEq A]
@@ -227,8 +331,7 @@ theorem hammingCoveringRadius_le_of_append_column
         Set (ι ⊕ Unit → F)) ≤ ((r + 1 : ℕ) : ℕ∞)) :
     hammingCoveringRadius (parityCheckCode H : Set (ι → F)) ≤ r := by
   have hσ (x y : ι → F) : H.mulVecLin x = H.mulVecLin y ↔ x - y ∈ parityCheckCode H := by
-    change H.mulVecLin x = H.mulVecLin y ↔ H.mulVecLin (x - y) = 0
-    rw [map_sub, sub_eq_zero]
+    exact (LinearMap.sub_mem_ker_iff (f := H.mulVecLin) (x := x) (y := y)).symm
   refine (hammingCoveringRadius_le_iff_exists_error hσ).mpr fun s _ => ?_
   let K := H.fromCols (Matrix.of fun j (_ : Unit) => s j)
   have hfail := not_lt_of_ge (happend s)

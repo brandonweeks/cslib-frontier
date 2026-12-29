@@ -9,14 +9,28 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Algebra.Polynomial.Krawtchouk
+import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
+import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 import CslibFrontier.Foundations.Data.Code.CoveringRadiusBounds
 import CslibFrontier.Foundations.Data.Code.PerfectCodePrimeLength
+import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MacWilliams
 import CslibFrontier.Probability.Coding.Bhattacharyya
 import CslibFrontier.Probability.Coding.ErrorDetection
 
 /-!
 # Problems from Roth's Chapter 4
 -/
+
+register_result "mds-generator-column-independence" where
+  title := "Generator-column criterion for MDS codes"
+  topic := "coding theory"
+  sources := [{ paper := Roth2006, theorem := "Problem 4.1(1)", locator := "Ch. 4, p. 119" }]
+  theorems := [Cslib.Code.MacWilliamsGleason.isMDSCode_range_vecMulLinear_iff]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source check by source_check. Injectivity of the generator \
+    means full row rank, so k is the dimension of the code."
+  scope := "A linear code presented by an injective generator is MDS exactly when each \
+    selection of k generator columns is linearly independent."
 
 register_result "perfect-code-prime-length-order" where
   title := "Multiplicative order condition for perfect codes of prime length"
@@ -33,6 +47,18 @@ register_result "perfect-code-prime-length-order" where
     prime length n. For n coprime to q the order of q modulo n divides n−k. \
     The restriction on radius holds automatically for a perfect code with at \
     least two words."
+
+register_result "repetition-and-hamming-covering-radii" where
+  title := "Exact covering radii for repetition and Hamming codes"
+  topic := "coding theory"
+  sources := [{ paper := Roth2006, theorem := "Problem 4.13(1)", locator := "Ch. 4, p. 123" }]
+  theorems := [Cslib.Code.hammingCoveringRadius_repetition,
+    Cslib.Code.hammingCoveringRadius_projectiveHamming]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source check by source_check. The projective columns are \
+    those of the ordinary Hamming code in Example 2.9, p. 32."
+  scope := "For the repetition code the radius is n−ceil(n/q). For the projective Hamming \
+    code it is one, with a positive number of check rows."
 
 register_result "code-sphere-covering-bound" where
   title := "Sphere-covering bound for finite codes"
@@ -144,6 +170,17 @@ register_result "krawtchouk-alternative-binomial-form" where
   scope := "At integer positions w≤n, the value of the Krawtchouk polynomial has the \
     alternative expansion over any characteristic-zero field."
 
+register_result "macwilliams-alternative-binomial-moment" where
+  title := "Alternative MacWilliams binomial moment identity"
+  topic := "coding theory"
+  sources := [{ paper := Roth2006, theorem := "Problem 4.17", locator := "Ch. 4, p. 124" }]
+  theorems := [Cslib.Code.MacWilliamsGleason.macwilliams_weightCount_binomial_moment]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source check by source_check. The dual cardinality \
+    clears the source factor q^(k−r). The binomial coefficient vanishes beyond i=r."
+  scope := "The binomial moment of the weight distribution is given by a weighted moment \
+    of the dual distribution, with both sides expressed over the integers."
+
 register_result "qary-symmetric-linear-code-bhattacharyya" where
   title := "Bhattacharyya weight-enumerator bound for linear codes"
   topic := "coding theory"
@@ -168,3 +205,24 @@ register_result "qary-symmetric-linear-code-misdetection" where
   scope := "Over the memoryless q-ary symmetric channel the undetected-error \
     probability is the evaluated homogeneous weight enumerator minus the zero- \
     noise probability."
+
+register_result "balanced-integer-quadratic-cost" where
+  title := "Minimum quadratic cost at a prescribed integer sum"
+  topic := "coding theory"
+  sources := [{ paper := Roth2006, theorem := "Problem 4.26(1)", locator := "Ch. 4, p. 129" }]
+  theorems := [Cslib.ForMathlib.isLeast_sum_sq_sub_of_sum_eq]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source check by source_check. The minimum is in the first \
+    printed form. The proof constructs the balanced tuple."
+  scope := "For sum mc−t, the minimum quadratic cost is m(c−v)^2+2(v−c)t+t."
+
+register_result "balanced-integer-quadratic-cost-adjacent" where
+  title := "Adjacent prescribed sums for the minimum quadratic cost"
+  topic := "coding theory"
+  sources := [{ paper := Roth2006, theorem := "Problem 4.26(2)", locator := "Ch. 4, p. 129" }]
+  theorems := [Cslib.ForMathlib.isLeast_integerSquareCosts_le_pred_iff]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source check by source_check. The printed threshold includes \
+    a floor around v+1/2, which is also present in Lean."
+  scope := "The adjacent minimum cost is nonincreasing at the step to s exactly when \
+    s≤m⌊v+1/2⌋. The global largest-minimizer consequence is not part of this endpoint."

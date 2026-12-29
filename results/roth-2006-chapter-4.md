@@ -74,7 +74,7 @@ worked instances without a separate formalization. New exercise endpoints are re
 
 | Problem · printed page | Obligation | Disposition | Lean route or remaining work |
 |---|---|---|---|
-| 4.1 · 119 | Generator column criterion and dual MDS equivalence. | Partial | The duality endpoint is `isMDSCode_orthogonal_iff`. Check the generator criterion through the restriction to an information set. |
+| 4.1 · 119 | Generator column criterion and dual MDS equivalence. | Covered | `isMDSCode_range_vecMulLinear_iff` gives the generator criterion. The duality endpoint is `isMDSCode_orthogonal_iff`. |
 | 4.2 · 119 | Systematic MDS criterion through square minors. | Open | Derive from the generator-column criterion by expanding along identity columns. |
 | 4.3 · 119 | Residual code rank, fibers, and distance. | Partial | The Griesmer residual-code proof covers the distance and dimension reduction. The explicit fibers of size q need a separate correspondence. |
 | 4.4 · 120 | Griesmer recurrence and bound, code lengths, and equality examples. | Partial | The library proves the Griesmer bound and simplex parameters. The complete table of minima and the other sharp instances are separate. |
@@ -86,11 +86,11 @@ worked instances without a separate formalization. New exercise endpoints are re
 | 4.10 · 121 | Constant-weight codes attaining distance equal to weight. | Open | Check the corrected statement before building a constant-weight construction. |
 | 4.11 · 122 | Partition the complement of the parity code by radius-one neighborhoods of a Reed–Muller dual. | Open | Reuse the check-matrix distance bound and count the affine columns and radius-one fibers. |
 | 4.12 · 122 | Sphere-packing restrictions and Singleton-type bounds for bursts. | Open | Use the corrected positive-dimension statement and distinguish detection from correction. The Chapter 8 burst-detection result does not establish the packing bounds. |
-| 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Partial | Parts 2–8 are in `CoveringRadius.lean` and `CoveringRadiusBounds.lean`. Part 1 (the exact repetition- and Hamming-code radii) remains open. |
+| 4.13 · 123 | Covering radius, syndrome leaders and the sphere-covering bound. | Covered | Parts 1–8 are in `CoveringRadius.lean` and `CoveringRadiusBounds.lean`. Part 1 gives the exact radii of the repetition and projective Hamming codes. |
 | 4.14 · 123 | Finite ternary covering example for a betting form. | Covered | `isLeast_card_coveringRadius_one_ternary_length_thirteen` proves that 59,049 forms are necessary and sufficient. |
 | 4.15 · 123 | Bad-code fraction for systematic parity-check matrices. | Open | Theorem 4.5 counts the full linear-code ensemble. The prescribed systematic ensemble needs its own counting argument. |
 | 4.16 · 124 | Alternative binomial formula for the Krawtchouk polynomial. | Covered | `Cslib.ForMathlib.Polynomial.eval_krawtchoukPoly_natCast_alternative` derives the formula from the generating function. |
-| 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Open | Classify the exact endpoints against `pless_binomial_moment` and the weight-count transform. The alternate form should be derived from the same API. |
+| 4.17 · 124 | MacWilliams binomial moments for a code and its dual. | Covered | `macwilliams_weightCount_binomial_moment` derives the alternate form from the homogeneous transform, with powers cleared by the cardinality of the dual code. |
 | 4.18 · 125 | Uniqueness and inversion of the MDS weight equations. | Partial | The library has `weightCount_of_isMDSCode`. Abstract uniqueness of the triangular equations is a separate clause. |
 | 4.19 · 125 | Bhattacharyya bound for maximum-likelihood decoding on the q-ary symmetric channel. | Covered | `memorylessError_qarySymmetric_le_bhattacharyya` yields the weight-enumerator bound per transmitted codeword. |
 | 4.20 · 125–126 | Undetected error for the decoder that erases words outside the code. | Covered | `qarySymmetric_toOuterMeasure_undetected_eq_weightCount` gives the homogeneous weight-enumerator formula for every transmitted codeword. |
@@ -99,7 +99,7 @@ worked instances without a separate formalization. New exercise endpoints are re
 | 4.23 · 127 | Plotkin bound, equality conditions, and equidistant constructions. | Partial | The finite averaging and Plotkin bounds have Lean routes. Classify the tightness and construction clauses separately. |
 | 4.24 · 128 | Sharp Johnson examples from simplex and Hadamard codes. | Open | Check equality in the existing Johnson bound using the appropriate alphabet and distance conventions. |
 | 4.25 · 128 | Balanced-column construction attaining a Johnson configuration. | Open | The construction needs a multiset of balanced columns and exact double counting. |
-| 4.26 · 129 | Discrete minimization of a quadratic under an integer sum constraint. | Open | A balanced integer allocation lemma would be reusable for refined bounds. |
+| 4.26 · 129 | Discrete minimization of a quadratic under an integer sum constraint. | Partial | `isLeast_sum_sq_sub_of_sum_eq` gives the first explicit cost formula. `isLeast_integerSquareCosts_le_pred_iff` gives the adjacent-cost threshold. The largest-minimizer consequence and the second algebraic formula are not separate endpoints. |
 | 4.27 · 129 | Finite-integer refinements of the Johnson bound. | Open | Depends on the discrete minimization in 4.26. |
 | 4.28 · 131 | Constant-weight codes attaining the refined Johnson configuration. | Open | Depends on 4.25–4.27. |
 | 4.29 · 131 | Finite-integer improvements to the Plotkin bound and their relation to refined Johnson. | Open | Depends on 4.26–4.27. |
