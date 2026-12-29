@@ -7,10 +7,11 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.Plotkin
 public import Mathlib.Algebra.Order.Floor.Div
 import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
+import CslibFrontier.Foundations.Data.Code.Plotkin
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
 
@@ -75,10 +76,9 @@ private theorem le_add_sum_sq_of_ceilDiv {α : Type*} [Fintype α] [Nonempty α]
   nlinarith only [hb]
 
 /-- Roth's finite-alphabet refinement of the Plotkin bound, Problem 4.29, p. 131.
-The distances are compared after multiplying by the number of pairs, so the
-inequality also covers blocklength zero without division. -/
-theorem refined_plotkin_bound {ι α : Type*} [Fintype ι] [Fintype α] [Nonempty α]
-    [DecidableEq α] {C : Finset (ι → α)} {d : ℕ} (hC : 1 < C.card)
+The inequality is stated with the pair count and blocklength multiplied through. -/
+theorem refined_plotkin_bound {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
+    {C : Finset (ι → α)} {d : ℕ} (hC : 1 < C.card)
     (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → α))) :
     let r := C.card ⌈/⌉ Fintype.card α
     d * C.card.choose 2 ≤ Fintype.card ι *
@@ -90,7 +90,9 @@ theorem refined_plotkin_bound {ι α : Type*} [Fintype ι] [Fintype α] [Nonempt
   let r := M ⌈/⌉ q
   let B := (M - r + 1).choose 2 + (q - 1) * r.choose 2
   change d * M.choose 2 ≤ Fintype.card ι * B
+  obtain ⟨x, _⟩ := card_pos.mp (zero_lt_one.trans hC)
   have hcol (i : ι) : M ^ 2 ≤ 2 * B + ∑ a : α, #{x ∈ C | x i = a} ^ 2 := by
+    let : Nonempty α := ⟨x i⟩
     exact le_add_sum_sq_of_ceilDiv _ (by omega) (by
       symm
       exact card_eq_sum_card_fiberwise (f := fun x : ι → α => x i) (fun _ _ => mem_univ _))

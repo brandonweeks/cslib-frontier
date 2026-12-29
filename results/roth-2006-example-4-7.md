@@ -17,6 +17,7 @@ exponent round to 0.5310, 0.1887, and 0.3219 bits per channel use, respectively.
 
 ![Gallager exponent versus rate for a binary symmetric channel with crossover probability 0.1](roth-2006-example-4-7.svg)
 
-The numerical figure samples the two proved branches in bits. Run
-`uv run --python 3.13 tools/viz/plot_roth_binary_gallager.py` from the repository root to regenerate it.
-[Plot source](../tools/viz/plot_roth_binary_gallager.py)
+The numerical figure draws the linear branch from rate zero to the critical
+rate and samples the curved branch at 201 evenly spaced crossover values
+from 1/4 down to 1/10. Each curved-branch sample has coordinates
+`(1 − H₂(x), D₂(x ‖ 1/10))`, with binary entropy and divergence in bits.

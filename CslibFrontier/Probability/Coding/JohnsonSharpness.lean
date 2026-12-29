@@ -31,6 +31,19 @@ open Finset Cslib.Probability Real
 variable {F : Type*} [Fintype F] [DecidableEq F] [AddCommGroup F] [Nontrivial F]
   {p : ℝ}
 
+private theorem qaryNoise_difference_crossover_lt_one (q : ℕ) (hq : 2 ≤ q) (p : ℝ) :
+    2 * p - (q : ℝ) / (q - 1) * p ^ 2 < 1 := by
+  have hq' : 2 ≤ (q : ℝ) := by exact_mod_cast hq
+  have hq0 : 0 < (q : ℝ) := by linarith
+  have hq1 : 0 < (q - 1 : ℝ) := by linarith
+  have hs : 0 ≤ (q : ℝ) / (q - 1) * (p - ((q : ℝ) - 1) / q) ^ 2 :=
+    mul_nonneg (div_nonneg hq0.le hq1.le) (sq_nonneg _)
+  have heq : (q : ℝ) / (q - 1) * (p - ((q : ℝ) - 1) / q) ^ 2 =
+      1 - 1 / q - (2 * p - (q : ℝ) / (q - 1) * p ^ 2) := by
+    field_simp
+    ring
+  linarith only [hs, heq, one_div_pos.mpr hq0]
+
 /-- The crossover probability of the difference of two independent symmetric noises is
 `2p - q/(q-1) * p^2`, which belongs to `[0,1]`. -/
 theorem qaryNoise_difference_crossover_mem (q : ℕ) (hq : 2 ≤ q) (hp : p ∈ Set.Icc 0 1) :
@@ -42,8 +55,7 @@ theorem qaryNoise_difference_crossover_mem (q : ℕ) (hq : 2 ≤ q) (hp : p ∈ 
   · have h := mul_le_mul_of_nonneg_right hq2 (sq_nonneg p)
     have hp2 := mul_nonneg hp.1 (sub_nonneg.mpr hp.2)
     linarith
-  · have hq1 : 1 ≤ (q : ℝ) / (q - 1) := (le_div_iff₀ hq0).mpr (by linarith)
-    linarith [mul_le_mul_of_nonneg_right hq1 (sq_nonneg p), sq_nonneg (1 - p)]
+  · exact (qaryNoise_difference_crossover_lt_one q hq p).le
 
 /-- Subtracting two independent q-ary symmetric noises gives symmetric noise at the
 induced crossover, Roth's Problem 4.30(1), p. 132. -/
@@ -113,8 +125,7 @@ theorem qaryNoise_bind_map_sub (hp : p ∈ Set.Icc 0 1) :
 binary relative entropy at the induced crossover, Roth's Problem 4.30(2), p. 132. -/
 theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
     (hp : p ∈ Set.Icc 0 1) {δ : ℝ} (hδ : 0 ≤ δ)
-    (hδπ : δ ≤ 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2)
-    (hπ : 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2 < 1) :
+    (hδπ : δ ≤ 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2) :
     let ν := PMF.pi (fun _ : ι => qaryNoise (F := F) hp)
     ((ν.bind fun x => ν.map (x, ·)).toOuterMeasure
       {xy | (hammingDist xy.1 xy.2 : ℝ) ≤ δ * Fintype.card ι}).toReal ≤
@@ -141,7 +152,8 @@ theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
     simp only [Set.mem_ofPred_eq, Set.mem_preimage]
     rw [hammingDist_comm, hammingDist_eq_hammingNorm, add_comm, ← sub_eq_add_neg]
   rw [hevent, ← PMF.toOuterMeasure_map_apply, hlaw]
-  exact qaryNoise_hammingNorm_le_le_exp hπmem hδ hδπ hπ
+  exact qaryNoise_hammingNorm_le_le_exp hπmem hδ hδπ
+    (qaryNoise_difference_crossover_lt_one _ Fintype.one_lt_card p)
 
 /-- Roth's Problem 4.30(3), p. 132. If the sum of the upper bounds on all bad
 weight and pair-distance events is less than one, a code avoids them all. -/
@@ -149,7 +161,6 @@ theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
     (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p) (hpθ : p ≤ θ) (hθ1 : θ ≤ 1)
     (hδ : 0 ≤ δ)
     (hδπ : δ ≤ 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2)
-    (hπ : 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2 < 1)
     (hbound : (M : ℝ) * exp (-(n * binaryKL θ p)) +
       (M.choose 2 : ℝ) *
         exp (-(n * binaryKL δ (2 * p - (Fintype.card F : ℝ) /
@@ -201,7 +212,7 @@ theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
         rw [← ENNReal.ofReal_toReal ht]
         apply ENNReal.ofReal_le_ofReal
         simpa only [ε, Fintype.card_fin] using
-          qaryNoise_pair_hammingDist_le_le_exp (ι := Fin n) (F := F) hp hδ hδπ hπ)
+          qaryNoise_pair_hammingDist_le_le_exp (ι := Fin n) (F := F) hp hδ hδπ)
     rw [card_univ, Fintype.card_fin] at hu
     have hu' := ENNReal.toReal_mono
       (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top) hu
@@ -308,10 +319,7 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
       (pow_le_pow_left₀ hp0.le hpθ.le 2) (zero_le_one.trans ha)
     dsimp [crossover]
     linarith
-  have hπ1 : crossover < 1 := by
-    have := mul_le_mul_of_nonneg_right ha (sq_nonneg p)
-    dsimp [crossover]
-    nlinarith [sq_pos_of_pos (sub_pos.mpr hp1)]
+  have hπ1 : crossover < 1 := qaryNoise_difference_crossover_lt_one q Fintype.one_lt_card p
   have hA : 0 < binaryKL θ p := (mul_pos zero_lt_two (sq_pos_of_pos (sub_pos.mpr hpθ))).trans_le
     (two_mul_sq_le_binaryKL ⟨hθ.le, hθ1.le⟩ hp0 hp1)
   have hB : 0 < binaryKL δ crossover :=
@@ -321,7 +329,7 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
   refine ⟨r, hr, N, fun n hn => ?_⟩
   obtain ⟨M, hM, hbound⟩ := hN n hn
   obtain ⟨C, hcard, hw, hd⟩ := exists_code_of_johnson_union_bound (F := F) hp hp0 hpθ.le
-    hθ1.le hδ.le hδπ.le hπ1 hbound
+    hθ1.le hδ.le hδπ.le hbound
   exact ⟨C, hcard.symm ▸ hM, hw, hd⟩
 
 end Cslib.Code

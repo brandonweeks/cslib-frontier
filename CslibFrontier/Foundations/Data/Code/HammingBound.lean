@@ -121,6 +121,14 @@ theorem card_filter_hammingDist_eq_choose_mul_pow {q : ℕ} (hq : ∀ i, Fintype
     rw [prod_congr rfl fun i _ => by rw [hq i], prod_const, (mem_powersetCard.1 hS).2],
     sum_const, card_powersetCard, card_univ, smul_eq_mul]
 
+/-- The number of words of weight `r` over a finite alphabet with a zero symbol. -/
+theorem card_filter_hammingNorm_eq_choose_mul_pow {α : Type*} [Zero α] [Fintype α]
+    [DecidableEq α] (r : ℕ) :
+    #{y : ι → α | hammingNorm y = r} =
+      (Fintype.card ι).choose r * (Fintype.card α - 1) ^ r := by
+  simpa only [hammingDist_zero_left] using
+    card_filter_hammingDist_eq_choose_mul_pow (fun _ => rfl) (0 : ι → α) r
+
 /-- **The size of a Hamming ball** is the sum of the sizes of the spheres. -/
 theorem card_filter_hammingDist_le_eq_sum (x : ∀ i, β i) (r : ℕ) :
     #{y : ∀ i, β i | hammingDist x y ≤ r} =

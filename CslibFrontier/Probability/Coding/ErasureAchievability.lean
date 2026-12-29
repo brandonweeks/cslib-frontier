@@ -7,12 +7,14 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearCodeEnsemble
+public import CslibFrontier.Init
 public import CslibFrontier.Probability.BinaryKL
-public import CslibFrontier.Probability.Coding.ErasureConverse
+public import CslibFrontier.Probability.Coding.ErasureChannel
+import CslibFrontier.Foundations.Combinatorics.BinomialTail
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
+import CslibFrontier.Probability.Coding.ErasureMask
 import Mathlib.Algebra.Field.ZMod
 
 /-!
@@ -281,71 +283,56 @@ private theorem average_uniqueErasureDecode_failure_lt_two_mul_exp
   have hθ0 : 0 < θ := hp.trans hθ.1
   have hθ1 : θ ≤ 1 := hθ.2.le.trans (sub_le_self _ (by positivity))
   have hw (J) : 0 < w J := mul_pos (pow_pos hp _) (pow_pos hη.1 _)
+  have hmass (P : ℕ → Prop) :
+      (∑ J : Finset (Fin n), if P J.card then w J else 0) =
+      ∑ j ∈ range (n + 1) with P j, (n.choose j : ℝ) * p ^ j * (1 - p) ^ (n - j) := by
+    simpa only [erasureChannel_toOuterMeasure_sum_masks, erasedCoordinates_erasureObservation,
+      Fintype.card_fin, w, p, sub_sub_cancel] using
+      erasureChannel_toOuterMeasure_erasureCount η (0 : Fin n → F) P
   have hone : ∑ J : Finset (Fin n), w J = 1 := by
-    have h := erasureChannel_toOuterMeasure_sum_masks η (0 : Fin n → F) (fun _ => True)
-    rw [show {y : Fin n → Option F | True} = Set.univ by simp,
-      (_root_.PMF.toOuterMeasure_apply_eq_one_iff _ _).mpr (Set.subset_univ _),
-      ENNReal.toReal_one] at h
-    simpa only [w, p, Fintype.card_fin, ite_true] using h.symm
-  have htail : (∑ J : Finset (Fin n), if θ * n < J.card then w J else 0) ≤ E := by
-    have hcount := erasureChannel_toOuterMeasure_erasureCount η (0 : Fin n → F)
-      (fun j => θ * n < (j : ℝ))
-    rw [Fintype.card_fin] at hcount
-    rw [erasureChannel_toOuterMeasure_sum_masks] at hcount
-    simp only [erasedCoordinates_erasureObservation, Fintype.card_fin] at hcount
-    change (∑ J : Finset (Fin n), if θ * n < J.card then w J else 0) = _ at hcount
-    rw [hcount]
-    have hb := sum_filter_le_choose_mul_pow_le_exp_binaryKL' (n := n) hp hθ.1.le hθ1
-    have hηp : 1 - p = η.val := sub_sub_cancel _ _
-    rw [hηp] at hb
-    refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ (fun i _ _ => ?_)) hb
-    · intro j hj
-      exact mem_filter.mpr ⟨(mem_filter.mp hj).1, (mem_filter.mp hj).2.le⟩
-    · exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp.le _))
-        (pow_nonneg hη.1.le _)
+    have h := hmass (fun _ => True)
+    simp only [sum_filter, ite_true] at h
+    exact h.trans (Cslib.sum_choose_mul_pow_eq_one n p)
+  have htail : (∑ J : Finset (Fin n), if θ * n ≤ J.card then w J else 0) ≤ E :=
+    (hmass (fun j => θ * n ≤ (j : ℝ))).trans_le
+      (sum_filter_le_choose_mul_pow_le_exp_binaryKL' hp hθ.1.le hθ1)
   have hlow (J : Finset (Fin n)) (hJ : (J.card : ℝ) ≤ θ * n) : a J < E := by
     have hcard : J.card ≤ n := by simpa using card_le_univ J
     refine (linearCodes_erasureAmbiguity_fraction_lt (F := F) hk J).trans_le ?_
-    change q ^ k / q ^ (n - J.card) ≤ E
+    change q ^ k / q ^ (n - J.card) ≤ Real.exp (-(n * binaryKL θ p))
     have hlog := Real.log_pos hq
-    have he : (θ - (1 - (k : ℝ) / n)) * Real.log q = -binaryKL θ p := by
-      have he' : θ - (1 - (k : ℝ) / n) = -(binaryKL θ p / Real.log q) := by linarith
-      rw [he', neg_mul, div_mul_cancel₀ _ hlog.ne']
+    have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
+    have hbal : Real.log q * ((k : ℝ) - (n - θ * n)) = -(n * binaryKL θ p) := by
+      have h := congrArg (fun t : ℝ => t * Real.log q) heq
+      change (θ + binaryKL θ p / Real.log q) * Real.log q =
+        (1 - (k : ℝ) / n) * Real.log q at h
+      rw [add_mul, div_mul_cancel₀ _ hlog.ne'] at h
+      linear_combination (n : ℝ) * h - Real.log q * div_mul_cancel₀ (k : ℝ) hn0
     rw [← Real.rpow_natCast q k, ← Real.rpow_natCast q (n - J.card),
-      ← Real.rpow_sub hq0, Real.rpow_def_of_pos hq0, Nat.cast_sub hcard]
-    apply Real.exp_le_exp.mpr
-    rw [mul_comm (Real.log q)]
-    calc
-      ((k : ℝ) - (n - J.card)) * Real.log q
-          ≤ ((k : ℝ) - (n - θ * n)) * Real.log q :=
-            mul_le_mul_of_nonneg_right (by linarith) hlog.le
-      _ = (n : ℝ) * ((θ - (1 - (k : ℝ) / n)) * Real.log q) := by
-        have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
-        field_simp
-        ring
-      _ = -(n * binaryKL θ p) := by rw [he, mul_neg]
+      ← Real.rpow_sub hq0, Real.rpow_def_of_pos hq0, Nat.cast_sub hcard, ← hbal]
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith) hlog.le)
   have hterm (J : Finset (Fin n)) :
-      w J * a J ≤ (if θ * n < J.card then w J else 0) + w J * E := by
-    by_cases hj : θ * n < J.card
+      w J * a J ≤ (if θ * n ≤ J.card then w J else 0) + w J * E := by
+    by_cases hj : θ * n ≤ J.card
     · have ha : a J ≤ 1 := (div_le_one hN).mpr
         (by exact_mod_cast card_le_card (filter_subset (bad J) S))
       rw [ite_eq_left hj]
       exact (by simpa only [mul_one] using mul_le_mul_of_nonneg_left ha (hw J).le :
         w J * a J ≤ w J).trans (le_add_of_nonneg_right (mul_nonneg (hw J).le (Real.exp_pos _).le))
     · rw [ite_eq_right hj, zero_add]
-      exact mul_le_mul_of_nonneg_left (hlow J (le_of_not_gt hj)).le (hw J).le
-  have hempty : w ∅ * a ∅ < (if θ * n < (∅ : Finset (Fin n)).card then w ∅ else 0) + w ∅ * E := by
-    have hj : (↑(∅ : Finset (Fin n)).card : ℝ) ≤ θ * n := by
-      simpa only [card_empty, Nat.cast_zero] using mul_nonneg hθ0.le (Nat.cast_nonneg n)
-    rw [ite_eq_right (not_lt_of_ge hj), zero_add]
-    exact mul_lt_mul_of_pos_left (hlow ∅ hj) (hw ∅)
+      exact mul_le_mul_of_nonneg_left (hlow J (le_of_lt (not_le.mp hj))).le (hw J).le
+  have hempty : w ∅ * a ∅ < (if θ * n ≤ (∅ : Finset (Fin n)).card then w ∅ else 0) + w ∅ * E := by
+    have hj : (↑(∅ : Finset (Fin n)).card : ℝ) < θ * n := by
+      simpa only [card_empty, Nat.cast_zero] using mul_pos hθ0 (Nat.cast_pos.mpr hn)
+    rw [ite_eq_right (not_le_of_gt hj), zero_add]
+    exact mul_lt_mul_of_pos_left (hlow ∅ hj.le) (hw ∅)
   rw [average_uniqueErasureDecode_error_eq_sum_masks η _ c]
   change (∑ J : Finset (Fin n), w J * a J) < 2 * E
   calc
     (∑ J : Finset (Fin n), w J * a J) <
-        ∑ J : Finset (Fin n), ((if θ * n < J.card then w J else 0) + w J * E) :=
+        ∑ J : Finset (Fin n), ((if θ * n ≤ J.card then w J else 0) + w J * E) :=
       sum_lt_sum (fun J _ => hterm J) ⟨∅, mem_univ _, hempty⟩
-    _ = (∑ J : Finset (Fin n), if θ * n < J.card then w J else 0) + E := by
+    _ = (∑ J : Finset (Fin n), if θ * n ≤ J.card then w J else 0) + E := by
       rw [sum_add_distrib, ← sum_mul, hone, one_mul]
     _ ≤ 2 * E := by linarith
 

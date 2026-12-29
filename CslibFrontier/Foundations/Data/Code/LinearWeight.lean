@@ -7,8 +7,10 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Init
+public import Mathlib.InformationTheory.Hamming
+public import Mathlib.LinearAlgebra.Pi
+import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 
 /-!

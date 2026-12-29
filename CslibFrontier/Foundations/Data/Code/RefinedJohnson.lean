@@ -7,23 +7,24 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.Plotkin
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.Floor.Div
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.Algebra.Order.Field
 import CslibFrontier.Foundations.Combinatorics.BalancedIntegerSquares
 import CslibFrontier.Foundations.Data.Code.JohnsonConstructions
+import CslibFrontier.Foundations.Data.Code.Plotkin
 import CslibFrontier.Foundations.Data.Hamming
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-
-public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Topology.Algebra.Order.Field
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.FunProp
 
 /-!
 # The integer-refined Johnson bound
@@ -585,6 +586,72 @@ theorem refinedJohnsonBound_eq_of_mem_flat_interval {M q : ℕ} (hM : 1 < M) (hq
   rw [johnsonAffine_sub hM, show (r : ℝ) + c - 2 = (M : ℝ) - 1 by linarith,
     div_self (sub_pos.mpr hM').ne', sub_self, mul_zero, zero_mul]
 
+/-- Roth's Problem 4.29, p. 131. The left endpoint of the maximum plateau of
+the refined Johnson function attains the normalized refined Plotkin bound. -/
+theorem refinedJohnsonBound_maximum {M q : ℕ} (hM : 1 < M) (hq : 1 < q) :
+    let r := M ⌈/⌉ q
+    let θ := 1 - (r : ℝ) / M
+    θ ∈ Icc (0 : ℝ) 1 ∧
+      refinedJohnsonBound M q θ =
+        ((M - r + 1).choose 2 + (q - 1) * r.choose 2 : ℕ) / (M.choose 2 : ℝ) ∧
+      ∀ x ∈ Icc (0 : ℝ) 1, refinedJohnsonBound M q x ≤ refinedJohnsonBound M q θ := by
+  dsimp only
+  let r := M ⌈/⌉ q
+  let θ := 1 - (r : ℝ) / M
+  let s := M - r + 1
+  have hq₀ : 0 < q := by omega
+  have hq' : 1 < (q : ℝ) := by exact_mod_cast hq
+  have hM' : 0 < (M : ℝ) := by positivity
+  have hrM : r ≤ M := (ceilDiv_le_iff_le_mul hq₀).mpr (Nat.le_mul_of_pos_left _ hq₀)
+  have hMul : M ≤ q * r := (ceilDiv_le_iff_le_mul hq₀).mp le_rfl
+  have hr₀ : 1 ≤ r := by
+    by_contra! h
+    have hr : r = 0 := by omega
+    rw [hr, mul_zero] at hMul
+    omega
+  have hMul' : q * (r - 1) < M := by
+    by_contra! h
+    have := (ceilDiv_le_iff_le_mul hq₀).mpr h
+    omega
+  have hMl : (M : ℝ) ≤ q * r := by exact_mod_cast hMul
+  have hMr : (q : ℝ) * ((r : ℝ) - 1) + 1 ≤ M := by
+    have h : q * (r - 1) + 1 ≤ M := hMul'
+    have h' := (Nat.cast_le (α := ℝ)).mpr h
+    push_cast [Nat.cast_sub hr₀] at h'
+    exact h'
+  have hsM : s ≤ M := by dsimp [s]; omega
+  have hs₀ : 1 ≤ s := by dsimp [s]; omega
+  have hs : (s : ℝ) = (M : ℝ) - r + 1 := by simp [s, Nat.cast_sub hrM]
+  have hθprod : (M : ℝ) * θ = (M : ℝ) - r := by
+    dsimp [θ]
+    rw [mul_sub, mul_one, mul_div_cancel₀ _ hM'.ne']
+  have hθ : θ ∈ Icc (0 : ℝ) 1 := by
+    constructor
+    · apply nonneg_of_mul_nonneg_right _ hM'
+      rw [hθprod]
+      exact sub_nonneg.mpr (by exact_mod_cast hrM)
+    · exact sub_le_self _ (div_nonneg (Nat.cast_nonneg _) hM'.le)
+  have heq := refinedJohnsonBound_eq_johnsonAffine hq hθ hsM hrM
+    (by rw [hθprod, hs]; constructor <;> linarith)
+    (by rw [hθprod]; exact
+        ⟨(le_div_iff₀ (sub_pos.mpr hq')).mpr (by nlinarith only [hMr]),
+          (div_le_iff₀ (sub_pos.mpr hq')).mpr (by nlinarith only [hMl])⟩)
+  have hflat (x : ℝ) : johnsonAffine M q s r x =
+      ((s.choose 2 + (q - 1) * r.choose 2 : ℕ) : ℝ) / (M.choose 2 : ℝ) := by
+    have hchoose (n : ℕ) (hn : 1 ≤ n) :
+        (n.choose 2 : ℝ) = (n : ℝ) * (n - 1) / 2 := by
+      have h := congrArg (fun k : ℕ => (k : ℝ)) (Nat.two_mul_choose_two n)
+      push_cast [Nat.cast_sub hn] at h
+      linarith
+    unfold johnsonAffine
+    rw [show (M : ℝ) - s - r + 1 = 0 by linarith only [hs], zero_mul, zero_add]
+    push_cast [Nat.cast_sub (by omega : 1 ≤ q)]
+    rw [hchoose s hs₀, hchoose r hr₀, hchoose M (by omega)]
+    ring
+  refine ⟨hθ, heq.trans (hflat θ), fun x hx => ?_⟩
+  rw [heq, hflat θ]
+  exact (refinedJohnsonBound_le_johnsonAffine hM hq hsM hrM hx).trans_eq (hflat x)
+
 section Attainment
 
 variable {A : Type*} [Fintype A] [DecidableEq A] [Zero A]
@@ -640,12 +707,6 @@ private theorem exists_refinedComposition {M r s : ℕ} (hrM : r ≤ M)
     rw [hb a (mem_erase.mpr ⟨ha, mem_univ _⟩)]
     split <;> omega
 
-omit [Fintype A] [Zero A] in
-private theorem hammingDist_repeat {I : Type*} [Fintype I] (N : ℕ) (x y : I → A) :
-    hammingDist (fun p : Fin N × I => x p.2) (fun p => y p.2) = N * hammingDist x y := by
-  rw [Cslib.ForMathlib.hammingDist_prod_type]
-  simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-
 private theorem rational_mix (y : ℚ) (hy : 0 < y) (hy' : y ≤ 1) :
     ∃ u v : ℕ, 0 < v ∧ (v : ℝ) = (y : ℝ) * ((u : ℝ) + (v : ℝ)) := by
   have hnum : 0 < y.num := Rat.num_pos.mpr hy
@@ -661,137 +722,6 @@ private theorem rational_mix (y : ℚ) (hy : 0 < y) (hy' : y ≤ 1) :
       nlinarith only [this, show 0 < (y.den : ℝ) by positivity])
   refine ⟨y.den - y.num.natAbs, y.num.natAbs, Int.natAbs_pos.mpr hnum.ne', ?_⟩
   rw [Nat.cast_sub hle, sub_add_cancel, hprod, hnum_cast]
-
-omit [Zero A] in
-private theorem composition_hammingDist_real {M : ℕ} (hM : 1 < M)
-    {b : A → ℕ} (hb : (∑ a, b a) = M) {i j : Fin M} (hij : i ≠ j) :
-      (M : ℝ) * ((M : ℝ) - 1) *
-        hammingDist (CompositionColumn.row (count := b) i) (CompositionColumn.row j) =
-        (Fintype.card (CompositionColumn (Fin M) A b) : ℝ) *
-          ((M : ℝ) ^ 2 - ∑ a, (b a : ℝ) ^ 2) := by
-  have hsqle : (∑ a, b a ^ 2) ≤ M ^ 2 := by
-    rw [sq]
-    calc
-      _ ≤ ∑ a, M * b a := sum_le_sum fun a _ => by
-        have hba : b a ≤ M := hb ▸ single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ a)
-        exact sq (b a) ▸ Nat.mul_le_mul_right (b a) hba
-      _ = _ := by rw [← mul_sum, hb]
-  have hh := congrArg (Nat.cast : ℕ → ℝ)
-    (CompositionColumn.card_mul_pred_mul_hammingDist_row (count := b) hij)
-  rw [Fintype.card_fin, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ M),
-    Nat.cast_one, Nat.cast_mul, Nat.cast_sub hsqle] at hh
-  push_cast at hh
-  exact hh
-
-/- The two fixed-composition families are repeated using the size of the other
-family as a common factor. Their normalized distances are affine in the
-nonzero totals, so the two double counts give the desired weight and distance.
-An upper-family copy witnesses injectivity. -/
-private theorem mix_compositions {M : ℕ} (hM : 1 < M)
-    {u v r ρ : ℕ} (hv : 0 < v) {θ δ a k : ℝ}
-    (havg : (u : ℝ) * r + (v : ℝ) * ρ = ((u : ℝ) + v) * ((M : ℝ) * θ))
-    (hfJ : a * ((M : ℝ) * θ) + k = (M : ℝ) * ((M : ℝ) - 1) * δ)
-    {b₀ b₁ : A → ℕ} (hsum₀ : (∑ c, b₀ c) = M) (hsum₁ : (∑ c, b₁ c) = M)
-    (hw₀ : (∑ c ∈ univ.erase 0, b₀ c) = r) (hw₁ : (∑ c ∈ univ.erase 0, b₁ c) = ρ)
-    (hsq₀ : ((M : ℝ) ^ 2 - ∑ c, (b₀ c : ℝ) ^ 2) = a * r + k)
-    (hsq₁ : ((M : ℝ) ^ 2 - ∑ c, (b₁ c : ℝ) ^ 2) = a * ρ + k)
-    (hinj : Function.Injective (CompositionColumn.row (I := Fin M) (count := b₁))) :
-    ∃ (n : ℕ) (encode : Fin M → Fin n → A),
-      0 < n ∧ Function.Injective encode ∧
-      (∀ i, (hammingNorm (encode i) : ℝ) = θ * n) ∧
-      ∀ i j, i ≠ j → (hammingDist (encode i) (encode j) : ℝ) = δ * n := by
-  classical
-  let x : ℝ := (M : ℝ) * θ
-  let f (z : ℝ) : ℝ := a * z + k
-  let D : ℝ := (M : ℝ) * ((M : ℝ) - 1)
-  change (u : ℝ) * r + (v : ℝ) * ρ = ((u : ℝ) + v) * x at havg
-  change f x = D * δ at hfJ
-  change _ = f r at hsq₀
-  change _ = f ρ at hsq₁
-  have hM₂ : (2 : ℝ) ≤ M := by exact_mod_cast hM
-  have hDpos : 0 < D := mul_pos (by positivity) (by linarith only [hM₂])
-  let I₀ := CompositionColumn (Fin M) A b₀
-  let I₁ := CompositionColumn (Fin M) A b₁
-  let c₀ := Fintype.card I₀
-  let c₁ := Fintype.card I₁
-  have hc₀ : 0 < c₀ := by
-    apply Fintype.card_pos_iff.mpr
-    exact CompositionColumn.nonempty_of_sum_eq_card (by simpa only [Fintype.card_fin] using hsum₀)
-  have hc₁ : 0 < c₁ := by
-    apply Fintype.card_pos_iff.mpr
-    exact CompositionColumn.nonempty_of_sum_eq_card (by simpa only [Fintype.card_fin] using hsum₁)
-  let V := (Fin (u * c₁) × I₀) ⊕ (Fin (v * c₀) × I₁)
-  let n := Fintype.card V
-  have hn : n = (u + v) * (c₀ * c₁) := by
-    dsimp only [n, V, c₀, c₁]
-    simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-    ring
-  let e : Fin n ≃ V := (Fintype.equivFin V).symm
-  let append (z₀ : I₀ → A) (z₁ : I₁ → A) : Fin n → A :=
-    Sum.elim (fun p => z₀ p.2) (fun p => z₁ p.2) ∘ e
-  have happend (z₀ w₀ : I₀ → A) (z₁ w₁ : I₁ → A) :
-      hammingDist (append z₀ z₁) (append w₀ w₁) =
-        u * c₁ * hammingDist z₀ w₀ + v * c₀ * hammingDist z₁ w₁ := by
-    let Z : V → A := Sum.elim (fun p => z₀ p.2) (fun p => z₁ p.2)
-    let W : V → A := Sum.elim (fun p => w₀ p.2) (fun p => w₁ p.2)
-    have he : hammingDist (Z ∘ e) (W ∘ e) = hammingDist Z W := by
-      rw [hammingDist, hammingDist]
-      exact card_equiv e (fun _ => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply])
-    change hammingDist (Z ∘ e) (W ∘ e) = _
-    rw [he, hammingDist_sum_type]
-    change hammingDist (fun p : Fin (u * c₁) × I₀ => z₀ p.2) (fun p => w₀ p.2) +
-      hammingDist (fun p : Fin (v * c₀) × I₁ => z₁ p.2) (fun p => w₁ p.2) = _
-    rw [hammingDist_repeat, hammingDist_repeat]
-  -- Apply the same weighted double count to distance from zero and between rows.
-  have hnormalized {l l₀ l₁ d t₀ t₁ t : ℝ} (hd : d ≠ 0)
-      (hl : l = (u : ℝ) * c₁ * l₀ + (v : ℝ) * c₀ * l₁)
-      (h₀ : d * l₀ = (c₀ : ℝ) * t₀) (h₁ : d * l₁ = (c₁ : ℝ) * t₁)
-      (ht : (u : ℝ) * t₀ + (v : ℝ) * t₁ = ((u : ℝ) + v) * (d * t)) :
-      l = t * n := by
-    apply mul_left_cancel₀ hd
-    rw [hl, hn]
-    push_cast
-    linear_combination (u : ℝ) * c₁ * h₀ + (v : ℝ) * c₀ * h₁ + (c₀ : ℝ) * c₁ * ht
-  let T (i : Fin M) : Fin n → A := append (CompositionColumn.row i) (CompositionColumn.row i)
-  have hweight (i : Fin M) : (hammingNorm (T i) : ℝ) = θ * n := by
-    have h₀ := CompositionColumn.card_mul_hammingNorm_row (count := b₀) i
-    have h₁ := CompositionColumn.card_mul_hammingNorm_row (count := b₁) i
-    rw [Fintype.card_fin, hw₀] at h₀
-    rw [Fintype.card_fin, hw₁] at h₁
-    have hz : append 0 0 = 0 := by
-      funext j
-      change Sum.elim (fun _ => 0) (fun _ => 0) (e j) = 0
-      cases e j <;> rfl
-    have h := happend (CompositionColumn.row i) 0 (CompositionColumn.row i) 0
-    rw [hz, hammingDist_zero_right, hammingDist_zero_right, hammingDist_zero_right] at h
-    refine hnormalized (show (M : ℝ) ≠ 0 by positivity)
-      (l₀ := hammingNorm (CompositionColumn.row (count := b₀) i))
-      (l₁ := hammingNorm (CompositionColumn.row (count := b₁) i)) ?_ ?_ ?_ havg
-    · exact_mod_cast h
-    · exact_mod_cast h₀
-    · exact_mod_cast h₁
-  have hdist (i j : Fin M) (hij : i ≠ j) :
-      (hammingDist (T i) (T j) : ℝ) = δ * n := by
-    have h₀ := composition_hammingDist_real hM hsum₀ hij
-    have h₁ := composition_hammingDist_real hM hsum₁ hij
-    rw [hsq₀] at h₀
-    rw [hsq₁] at h₁
-    refine hnormalized hDpos.ne' ?_ h₀ h₁ ?_
-    · exact_mod_cast (happend (CompositionColumn.row i) (CompositionColumn.row j)
-        (CompositionColumn.row i) (CompositionColumn.row j))
-    · dsimp only [f] at hfJ ⊢
-      linear_combination a * havg + ((u : ℝ) + v) * hfJ
-  refine ⟨n, T, ?_, ?_, hweight, hdist⟩
-  · rw [hn]
-    exact mul_pos (by omega) (mul_pos hc₀ hc₁)
-  · intro i j heq
-    apply hinj
-    funext w
-    let p : V := Sum.inr (⟨0, Nat.mul_pos hv hc₀⟩, w)
-    have heval := congrFun heq (e.symm p)
-    change (append _ _ ∘ e.symm) p = (append _ _ ∘ e.symm) p at heval
-    simpa only [append, Function.comp_apply, Equiv.apply_symm_apply, p, Sum.elim_inr] using heval
 
 /-- Every positive rational radius in the Johnson range is attained by an
 equidistant code with all codewords at that relative weight.
@@ -816,14 +746,9 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
   let s := σ - 1
   have hM₂ : (2 : ℝ) ≤ M := by exact_mod_cast hM
   have hq₂ : (2 : ℝ) ≤ q := by exact_mod_cast hq
-  have hQ : (Q : ℝ) = (q : ℝ) - 1 := by
-    rw [show Q = q - 1 from rfl, Nat.cast_sub (by omega : 1 ≤ q), Nat.cast_one]
+  have hQ : (Q : ℝ) = (q : ℝ) - 1 := Nat.cast_pred (by omega : 0 < q)
   have hQpos : 0 < (Q : ℝ) := by linarith only [hQ, hq₂]
   have hx : 0 < x := mul_pos (by positivity) (by exact_mod_cast hθ)
-  have hx' : x ≤ (M : ℝ) * ((Q : ℝ) / q) := by
-    apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-    convert hθ' using 1
-    rw [hQ, sub_div, div_self (by positivity : (q : ℝ) ≠ 0)]
   have hθ_le : (θ : ℝ) ≤ 1 := hθ'.trans (sub_le_self _ (by positivity))
   have hρM : ρ ≤ M := (refinedJohnsonCeil_le (by omega : 1 < q) hθ_le).1
   have hρ : 0 < ρ := Nat.ceil_pos.mpr hx
@@ -833,30 +758,27 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
   have hrR : (r : ℝ) + 1 = ρ := by exact_mod_cast hr
   have hsR : (s : ℝ) + 1 = σ := by exact_mod_cast hs
   have hσM : σ ≤ M - 1 := by
+    have hqpos : (0 : ℝ) < q := by positivity
     apply Nat.ceil_le.mpr
-    rw [Nat.cast_sub (by omega : 1 ≤ M), Nat.cast_one, div_le_iff₀ hQpos]
-    have hm_q : (M : ℝ) / q ≤ (M : ℝ) - 1 := by
-      rw [div_le_iff₀ (by linarith only [hq₂])]
-      nlinarith only [mul_nonneg (show 0 ≤ (M : ℝ) - 1 by linarith only [hM₂])
-        (show 0 ≤ (q : ℝ) - 2 by linarith only [hq₂]), hM₂]
+    rw [Nat.cast_sub (by omega : 1 ≤ M), Nat.cast_one]
     calc
-      x ≤ (M : ℝ) * ((Q : ℝ) / q) := hx'
-      _ = ((M : ℝ) / q) * Q := by ring
-      _ ≤ ((M : ℝ) - 1) * Q := mul_le_mul_of_nonneg_right hm_q hQpos.le
+      x / (Q : ℝ) ≤ (M : ℝ) / q := by
+        rw [div_le_iff₀ hQpos, div_mul_eq_mul_div, mul_div_assoc]
+        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+        rwa [hQ, sub_div, div_self hqpos.ne']
+      _ ≤ (M : ℝ) - 1 := by
+        rw [div_le_iff₀ hqpos]
+        nlinarith only [mul_nonneg (show 0 ≤ (M : ℝ) - 1 by linarith only [hM₂])
+          (show 0 ≤ (q : ℝ) - 2 by linarith only [hq₂]), hM₂]
   have hlos : Q * s ≤ r := by
-    have hlt : (s : ℝ) < x / (Q : ℝ) := Nat.lt_ceil.mp (by omega : s < σ)
-    have : Q * s < ρ := by
-      apply Nat.lt_ceil.mpr
-      push_cast
-      rw [mul_comm]
-      exact (lt_div_iff₀ hQpos).mp hlt
+    have hlt := Nat.lt_ceil.mp (show s < ⌈x / (Q : ℝ)⌉₊ by omega)
+    have hlt' : Q * s < ρ := Nat.lt_ceil.mpr (by
+      rw [Nat.cast_mul, mul_comm]
+      exact (lt_div_iff₀ hQpos).mp hlt)
     omega
-  have hhis : ρ ≤ Q * (s + 1) := by
-    apply Nat.ceil_le.mpr
-    rw [hs]
-    push_cast
-    rw [mul_comm]
-    exact (div_le_iff₀ hQpos).mp (Nat.le_ceil (x / (Q : ℝ)))
+  have hhis : ρ ≤ Q * (s + 1) := Nat.ceil_le.mpr (by
+    rw [hs, Nat.cast_mul, mul_comm]
+    exact (div_le_iff₀ hQpos).mp (Nat.le_ceil (x / (Q : ℝ))))
   obtain ⟨b₀, hsum₀, hw₀, hsq₀, -, -⟩ :=
     exists_refinedComposition (A := A) (by omega : r ≤ M) hlos (by omega : r ≤ Q * (s + 1))
   obtain ⟨b₁, hsum₁, hw₁, hsq₁, hb₁z, hb₁nz⟩ :=
@@ -867,13 +789,19 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
   have hy : (y : ℝ) = x - r := by simp only [y, Rat.cast_sub, Rat.cast_mul, Rat.cast_natCast, x]
   have hrx : (r : ℝ) < x := Nat.lt_ceil.mp (by omega : r < ρ)
   have hy₀ : 0 < (y : ℝ) := hy.symm ▸ sub_pos.mpr hrx
-  have hy₁ : (y : ℝ) ≤ 1 := by rw [hy]; linarith only [Nat.le_ceil x, hrR]
+  have hy₁ : (y : ℝ) ≤ 1 := by
+    rw [hy]
+    linarith only [Nat.le_ceil x, hrR]
   obtain ⟨u, v, hv, huv⟩ := rational_mix y (by exact_mod_cast hy₀) (by exact_mod_cast hy₁)
   have havg : (u : ℝ) * r + (v : ℝ) * ρ = ((u : ℝ) + v) * x := by
     calc
-      _ = ((u : ℝ) + v) * r + v := by rw [← hrR]; ring
+      _ = ((u : ℝ) + v) * r + v := by
+        rw [← hrR]
+        ring
       _ = ((u : ℝ) + v) * r + (y : ℝ) * ((u : ℝ) + v) := congrArg (_ + ·) huv
-      _ = _ := by rw [hy]; ring
+      _ = _ := by
+        rw [hy]
+        ring
   -- The exact squared counts at the endpoints evaluate the refined affine bound.
   let D : ℝ := (M : ℝ) * ((M : ℝ) - 1)
   let f (z : ℝ) : ℝ :=
@@ -893,24 +821,17 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
     ring
   have hb₁_lt (a : A) : b₁ a < M := by
     by_cases ha : a = 0
-    · rw [ha, hb₁z]
-      omega
+    · simpa only [ha, hb₁z] using Nat.sub_lt (by omega : 0 < M) hρ
     · exact (hb₁nz a ha).trans_lt (by omega)
-  obtain ⟨a, _, ha⟩ := Finset.exists_ne_zero_of_sum_ne_zero
-    (show (∑ a, b₁ a) ≠ 0 by rw [hsum₁]; omega)
-  have hrest : (∑ c ∈ univ.erase a, b₁ c) ≠ 0 := by
-    have he := sum_erase_add univ b₁ (Finset.mem_univ a)
-    rw [hsum₁] at he
-    have := hb₁_lt a
-    omega
-  obtain ⟨b, hb, hbne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hrest
-  have hinj := CompositionColumn.row_injective (I := Fin M) (count := b₁)
-    (by simpa only [Fintype.card_fin] using hsum₁) (ne_of_mem_erase hb).symm
-    (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero hbne)
-  exact mix_compositions hM hv
-    (a := 2 * ((M : ℝ) - ρ - σ + 1))
-    (k := (ρ : ℝ) * (ρ - 1) + (Q : ℝ) * σ * (σ - 1))
-    havg hfJ hsum₀ hsum₁ hw₀ hw₁ hsq₀' hsq₁' hinj
+  refine CompositionColumn.exists_equidistant_rows_of_composition_mix
+    (I := Fin M) (u := u) (by simpa only [Fintype.card_fin] using hM) hv
+    (by simpa only [Fintype.card_fin] using hsum₀)
+    (by simpa only [Fintype.card_fin] using hsum₁)
+    (by simpa only [Fintype.card_fin] using hb₁_lt) ?_ ?_
+  · simpa only [Fintype.card_fin, hw₀, hw₁, x] using havg
+  · rw [Fintype.card_fin, hsq₀', hsq₁']
+    dsimp only [f, D] at hfJ ⊢
+    linear_combination (2 * ((M : ℝ) - ρ - σ + 1)) * havg + ((u : ℝ) + v) * hfJ
 
 end Attainment
 

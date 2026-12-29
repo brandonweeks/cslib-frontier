@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Hamming
+public import Mathlib.InformationTheory.Hamming
 import CslibFrontier.Foundations.Data.Code.Plotkin
+import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.Sigma
 import Mathlib.Logic.Equiv.Fintype
@@ -177,6 +178,161 @@ theorem card_mul_pred_mul_hammingDist_row [Fintype A] {i j : I} (hij : i ≠ j) 
       rw [sum_congr rfl fun u _ => sum_comm, sum_comm]
     _ = _ := by rw [sum_congr rfl (fun w _ => hcolumn w), sum_const, card_univ, smul_eq_mul]
 
+/-- The exact distance double count, with the normalization factors interpreted in `ℝ`. -/
+private theorem card_mul_pred_mul_hammingDist_row_real [Fintype A]
+    (hsum : (∑ a, count a) = Fintype.card I)
+    {i j : I} (hij : i ≠ j) :
+    (Fintype.card I : ℝ) * ((Fintype.card I : ℝ) - 1) *
+        hammingDist (row (count := count) i) (row j) =
+      (Fintype.card (CompositionColumn I A count) : ℝ) *
+        ((Fintype.card I : ℝ) ^ 2 - ∑ a, (count a : ℝ) ^ 2) := by
+  have hsqle : (∑ a, count a ^ 2) ≤ Fintype.card I ^ 2 := by
+    rw [sq]
+    calc
+      _ ≤ ∑ a, Fintype.card I * count a := sum_le_sum fun a _ => by
+        have ha : count a ≤ Fintype.card I :=
+          hsum ▸ single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ a)
+        exact sq (count a) ▸ Nat.mul_le_mul_right (count a) ha
+      _ = _ := by rw [← mul_sum, hsum]
+  have h := congrArg (Nat.cast : ℕ → ℝ) (card_mul_pred_mul_hammingDist_row (count := count) hij)
+  have : Nonempty I := ⟨i⟩
+  push_cast [Nat.cast_sub Fintype.card_pos, Nat.cast_sub hsqle] at h
+  exact h
+
+/-- Concatenate `u` repetitions of the columns of one composition and `v` of another.
+The norms and pairwise distances add with those multiplicities. A positive number of
+copies of an injective second family suffices to keep the combined rows distinct. -/
+private theorem exists_repeatedRows [Fintype A] [Zero A] (count₀ count₁ : A → ℕ) (u v : ℕ)
+    (hv : 0 < v) (hinj : Function.Injective (row (I := I) (count := count₁))) :
+    let I₀ := CompositionColumn I A count₀
+    let I₁ := CompositionColumn I A count₁
+    ∃ encode : I → Fin (u * Fintype.card I₀ + v * Fintype.card I₁) → A,
+      Function.Injective encode ∧
+      (∀ i, hammingNorm (encode i) =
+        u * hammingNorm (row (count := count₀) i) +
+          v * hammingNorm (row (count := count₁) i)) ∧
+      ∀ i j, hammingDist (encode i) (encode j) =
+        u * hammingDist (row (count := count₀) i) (row j) +
+          v * hammingDist (row (count := count₁) i) (row j) := by
+  classical
+  let I₀ := CompositionColumn I A count₀
+  let I₁ := CompositionColumn I A count₁
+  let V := (Fin u × I₀) ⊕ (Fin v × I₁)
+  have hn : Fintype.card V = u * Fintype.card I₀ + v * Fintype.card I₁ := by
+    simp only [V, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  let e := (finCongr hn).symm.trans (Fintype.equivFin V).symm
+  let combine (z₀ : I₀ → A) (z₁ : I₁ → A) : V → A :=
+    Sum.elim (fun p => z₀ p.2) (fun p => z₁ p.2)
+  have hcombine (z₀ w₀ : I₀ → A) (z₁ w₁ : I₁ → A) :
+      hammingDist (combine z₀ z₁ ∘ e) (combine w₀ w₁ ∘ e) =
+        u * hammingDist z₀ w₀ + v * hammingDist z₁ w₁ := by
+    have he : hammingDist (combine z₀ z₁ ∘ e) (combine w₀ w₁ ∘ e) =
+        hammingDist (combine z₀ z₁) (combine w₀ w₁) := by
+      rw [hammingDist, hammingDist]
+      exact card_equiv e fun _ => by
+        simp only [mem_filter, mem_univ, true_and, Function.comp_apply]
+    rw [he, hammingDist_sum_type]
+    change hammingDist (fun p : Fin u × I₀ => z₀ p.2) (fun p => w₀ p.2) +
+      hammingDist (fun p : Fin v × I₁ => z₁ p.2) (fun p => w₁ p.2) = _
+    rw [Cslib.ForMathlib.hammingDist_prod_type, Cslib.ForMathlib.hammingDist_prod_type]
+    simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+  refine ⟨fun i => combine (row i) (row i) ∘ e, ?_, ?_, fun i j => hcombine _ _ _ _⟩
+  · intro i j heq
+    apply hinj
+    funext w
+    let p : V := .inr (⟨0, hv⟩, w)
+    have h := congrFun heq (e.symm p)
+    simpa only [Function.comp_apply, Equiv.apply_symm_apply, combine, p, Sum.elim_inr] using h
+  · intro i
+    have hz : combine 0 0 ∘ e = 0 := by
+      funext j
+      change combine 0 0 (e j) = 0
+      cases e j <;> rfl
+    have h := hcombine (row i) 0 (row i) 0
+    rw [hz, hammingDist_zero_right, hammingDist_zero_right, hammingDist_zero_right] at h
+    exact h
+
+/-- A composition with at least two occupied symbols has distinct rows.
+If every count is smaller than the total, removing any occupied symbol leaves
+another occupied symbol. -/
+private theorem row_injective_of_lt [Fintype A] (hI : 0 < Fintype.card I)
+    (hsum : (∑ a, count a) = Fintype.card I) (hlt : ∀ a, count a < Fintype.card I) :
+    Function.Injective (row (I := I) (count := count)) := by
+  classical
+  obtain ⟨a, _, ha⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.symm ▸ hI.ne')
+  have hrest : (∑ c ∈ univ.erase a, count c) ≠ 0 := by
+    have he := sum_erase_add univ count (mem_univ a)
+    exact fun hz => (hlt a).ne (by simpa only [hz, zero_add, hsum] using he)
+  obtain ⟨b, hb, hbne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hrest
+  exact row_injective hsum (ne_of_mem_erase hb).symm
+    (Nat.pos_of_ne_zero ha) (Nat.pos_of_ne_zero hbne)
+
+/-- Mix two column compositions in relative proportions `u` and `v`. Repeating each
+family by the size of the other realizes those proportions. Weighted nonzero counts
+give the relative weight, and weighted squared counts give the relative distance. -/
+theorem exists_equidistant_rows_of_composition_mix [Fintype A] [Zero A]
+    (hI : 1 < Fintype.card I) {u v : ℕ} (hv : 0 < v)
+    {b₀ b₁ : A → ℕ} (hsum₀ : (∑ c, b₀ c) = Fintype.card I)
+    (hsum₁ : (∑ c, b₁ c) = Fintype.card I) (hlt : ∀ a, b₁ a < Fintype.card I)
+    {θ δ : ℝ}
+    (hw : (u : ℝ) * ((∑ a ∈ univ.erase 0, b₀ a : ℕ) : ℝ) +
+        (v : ℝ) * ((∑ a ∈ univ.erase 0, b₁ a : ℕ) : ℝ) =
+      ((u : ℝ) + v) * ((Fintype.card I : ℝ) * θ))
+    (hd : (u : ℝ) * ((Fintype.card I : ℝ) ^ 2 - ∑ a, (b₀ a : ℝ) ^ 2) +
+        (v : ℝ) * ((Fintype.card I : ℝ) ^ 2 - ∑ a, (b₁ a : ℝ) ^ 2) =
+      ((u : ℝ) + v) * ((Fintype.card I : ℝ) * ((Fintype.card I : ℝ) - 1) * δ)) :
+    ∃ (n : ℕ) (encode : I → Fin n → A),
+      0 < n ∧ Function.Injective encode ∧
+      (∀ i, (hammingNorm (encode i) : ℝ) = θ * n) ∧
+      ∀ i j, i ≠ j → (hammingDist (encode i) (encode j) : ℝ) = δ * n := by
+  classical
+  let M := Fintype.card I
+  let D : ℝ := (M : ℝ) * ((M : ℝ) - 1)
+  have hM₂ : (2 : ℝ) ≤ M := by exact_mod_cast hI
+  have hDpos : 0 < D := mul_pos (by positivity) (by linarith only [hM₂])
+  let I₀ := CompositionColumn I A b₀
+  let I₁ := CompositionColumn I A b₁
+  let c₀ := Fintype.card I₀
+  let c₁ := Fintype.card I₁
+  have hcard (b : A → ℕ) (hb : (∑ c, b c) = M) :
+      0 < Fintype.card (CompositionColumn I A b) :=
+    Fintype.card_pos_iff.mpr
+      (CompositionColumn.nonempty_of_sum_eq_card hb)
+  have hc₀ : 0 < c₀ := hcard b₀ hsum₀
+  have hc₁ : 0 < c₁ := hcard b₁ hsum₁
+  let n := (u * c₁) * c₀ + (v * c₀) * c₁
+  have hn : n = (u + v) * (c₀ * c₁) := by
+    dsimp only [n]
+    ring
+  obtain ⟨T, hT, hTweight, hTdist⟩ := CompositionColumn.exists_repeatedRows
+    b₀ b₁ (u * c₁) (v * c₀) (Nat.mul_pos hv hc₀) (row_injective_of_lt (by omega) hsum₁ hlt)
+  -- Apply the same weighted double count to distance from zero and between rows.
+  have hnormalized {l l₀ l₁ d t₀ t₁ t : ℝ} (hd : d ≠ 0)
+      (hl : l = (u : ℝ) * c₁ * l₀ + (v : ℝ) * c₀ * l₁)
+      (h₀ : d * l₀ = (c₀ : ℝ) * t₀) (h₁ : d * l₁ = (c₁ : ℝ) * t₁)
+      (ht : (u : ℝ) * t₀ + (v : ℝ) * t₁ = ((u : ℝ) + v) * (d * t)) :
+      l = t * n := by
+    apply mul_left_cancel₀ hd
+    rw [hl, hn]
+    push_cast
+    linear_combination (u : ℝ) * c₁ * h₀ + (v : ℝ) * c₀ * h₁ + (c₀ : ℝ) * c₁ * ht
+  have hweight (i : I) : (hammingNorm (T i) : ℝ) = θ * n := by
+    have h₀ := CompositionColumn.card_mul_hammingNorm_row (count := b₀) i
+    have h₁ := CompositionColumn.card_mul_hammingNorm_row (count := b₁) i
+    refine hnormalized (show (M : ℝ) ≠ 0 by positivity)
+      (l₀ := hammingNorm (row (count := b₀) i))
+      (l₁ := hammingNorm (row (count := b₁) i)) ?_ ?_ ?_ hw
+    · exact_mod_cast hTweight i
+    · exact_mod_cast h₀
+    · exact_mod_cast h₁
+  have hdist (i j : I) (hij : i ≠ j) : (hammingDist (T i) (T j) : ℝ) = δ * n := by
+    refine hnormalized hDpos.ne' ?_ (card_mul_pred_mul_hammingDist_row_real hsum₀ hij)
+      (card_mul_pred_mul_hammingDist_row_real hsum₁ hij) hd
+    exact_mod_cast hTdist i j
+  refine ⟨n, T, ?_, hT, hweight, hdist⟩
+  rw [hn]
+  exact mul_pos (by omega) (mul_pos hc₀ hc₁)
+
 end CompositionColumn
 
 open scoped BigOperators
@@ -213,7 +369,7 @@ theorem balancedComposition_attains_johnson (A : Type*) [Fintype A] [Zero A] [De
   let S := Q * r
   let n := Fintype.card (CompositionColumn (Fin M) A b)
   have hM : 2 ≤ M := hq.trans ((Nat.le_mul_of_pos_right _ hr).trans hm)
-  have hQ : 0 < Q := by dsimp [Q]; omega
+  have hQ : 0 < Q := Nat.sub_pos_of_lt hq
   have hRS : S + r ≤ M := by
     dsimp [S, Q]
     calc
@@ -243,15 +399,12 @@ theorem balancedComposition_attains_johnson (A : Type*) [Fintype A] [Zero A] [De
   have hn : 0 < n := Fintype.card_pos
   let i : Fin M := ⟨0, by omega⟩
   let j : Fin M := ⟨1, by omega⟩
-  have hij : i ≠ j := by intro h; cases Fin.ext_iff.mp h
+  have hij : i ≠ j := fun h => Nat.zero_ne_one (congrArg Fin.val h)
   let e := hammingNorm (CompositionColumn.row (count := b) i)
   let d := hammingDist (CompositionColumn.row (count := b) i) (CompositionColumn.row j)
   have hW := CompositionColumn.card_mul_hammingNorm_row (count := b) i
-  have hD := CompositionColumn.card_mul_pred_mul_hammingDist_row (count := b) hij
   rw [Fintype.card_fin, hsc] at hW
-  rw [Fintype.card_fin, hsq] at hD
   change M * e = n * S at hW
-  change M * (M - 1) * d = n * (M ^ 2 - (Z ^ 2 + Q * r ^ 2)) at hD
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hM' : (0 : ℝ) < M := Nat.cast_pos.mpr (by omega)
   have hQ' : (0 : ℝ) < Q := Nat.cast_pos.mpr hQ
@@ -274,14 +427,10 @@ theorem balancedComposition_attains_johnson (A : Type*) [Fintype A] [Zero A] [De
     nlinarith [mul_le_mul_of_nonneg_left hmr hQ'.le]
   refine ⟨hrow, hn, e, d, fun u => CompositionColumn.hammingNorm_row_eq u i,
     fun u v huv => CompositionColumn.hammingDist_row_eq huv hij, hθ, hθ₀, hθle, ?_⟩
-  have hqrr : Q * r ^ 2 ≤ S ^ 2 := by
-    rw [show S = Q * r from rfl, mul_pow]
-    exact Nat.mul_le_mul_right _ (by nlinarith)
-  have hS' : Z ^ 2 + Q * r ^ 2 ≤ M ^ 2 := by nlinarith
-  have hD' : (M : ℝ) * (M - 1) * d = n * (M ^ 2 - (Z ^ 2 + Q * r ^ 2)) := by
-    have hh := congrArg (fun a : ℕ => (a : ℝ)) hD
-    push_cast [Nat.cast_sub (by omega : 1 ≤ M), Nat.cast_sub hS'] at hh
-    exact hh
+  have hD' := CompositionColumn.card_mul_pred_mul_hammingDist_row_real
+    htotal hij
+  have hsqr : (∑ a, (b a : ℝ) ^ 2) = (Z : ℝ) ^ 2 + Q * r ^ 2 := by exact_mod_cast hsq
+  rw [Fintype.card_fin, hsqr] at hD'
   have hSZ' : (S : ℝ) + Z = M := by exact_mod_cast hSZ
   have hnD : (d : ℝ) / n * (1 - 1 / M) =
       ((M : ℝ) ^ 2 - ((Z : ℝ) ^ 2 + Q * r ^ 2)) / M ^ 2 := by

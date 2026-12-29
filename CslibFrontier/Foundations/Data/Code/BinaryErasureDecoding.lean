@@ -20,7 +20,6 @@ observations determines whether to use the second
 
 ## Main definitions
 
-* `Cslib.Code.erasedCoordinates`: positions tagged with `none`.
 * `Cslib.Code.decodeBinaryErasures`: reduction to at most two invocations of an error decoder.
 
 ## Main results

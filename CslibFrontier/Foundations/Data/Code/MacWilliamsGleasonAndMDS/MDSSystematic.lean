@@ -7,10 +7,10 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDS
-import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 public import CslibFrontier.Foundations.Data.Matrix.TotallyRegular
+public import CslibFrontier.Init
+import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 import Mathlib.Data.Finset.Sum
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 

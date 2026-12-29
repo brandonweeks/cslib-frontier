@@ -68,6 +68,8 @@ unless qualified. “Covered” means the comparison snapshot has a Lean route f
 
 ## Problems
 
+The [independent primary-source review](https://github.com/cslib-community/cslib-frontier/pull/24165#issuecomment-8179192372) records the six correspondence checks for the 44 registrations in the chapter problem registry.
+
 The table records one disposition per problem. Partial means a matching Lean route exists for
 some of the obligation. Open means this pass found no matching endpoint. Calculation identifies
 worked instances without a separate formalization. New exercise endpoints are recorded in the
@@ -96,14 +98,14 @@ worked instances without a separate formalization. New exercise endpoints are re
 | 4.19 · 125 | Bhattacharyya bound for maximum-likelihood decoding on the q-ary symmetric channel. | Covered | `memorylessError_qarySymmetric_le_bhattacharyya` yields the weight-enumerator bound per transmitted codeword. |
 | 4.20 · 125–126 | Undetected error for the decoder that erases words outside the code. | Covered | `qarySymmetric_toOuterMeasure_undetected_eq_weightCount` gives the homogeneous weight-enumerator formula for every transmitted codeword. |
 | 4.21 · 126 | ML decoding and error events for a q-ary erasure channel. | Covered | `erasureChannel_uniqueErasureDecode_failure_le` gives the author’s corrected bound. `erasureChannel_uniform_codeword_zero_or_none` gives the uniform-input identity. |
-| 4.22 · 126 | Bounds on low-weight words using nonzero generator columns. | Covered | `WeightMoment.lean` gives the first moment, the enumerator derivative, the low-weight bound, and the optimizing root. |
+| 4.22 · 126–127 | Bounds on low-weight words using nonzero generator columns. | Covered | `WeightMoment.lean` gives the first moment, the enumerator derivative, the low-weight bound, and proves that the unique positive root attains the infimum on (0, 1]. |
 | 4.23 · 127 | Plotkin bound, equality conditions, and equidistant constructions. | Covered | `Plotkin.lean` gives the averaging bounds. `PlotkinEquality.lean` gives the divisibility conditions, constructions, and converse characterization in the equality case. |
 | 4.24 · 128 | Sharp Johnson examples from nonzero simplex and shortened first-order Reed–Muller codes. | Source qualification | `JohnsonSharpExamples.lean` proves the polynomial equality about zero, outside Proposition 4.11’s radius range. It gives in-range binary equality about the all-ones center and rules out in-range integer radii for q>2 for these code parameters. |
 | 4.25 · 128 | Balanced-column construction attaining a Johnson configuration. | Covered | `balancedComposition_attains_johnson` constructs all columns with the specified composition and proves exact Johnson equality for the rows. |
 | 4.26 · 129 | Discrete minimization of a quadratic under an integer sum constraint. | Covered | Both cost formulas, the balanced tuple and its sum, the adjacent-cost threshold, and the largest minimizing total are in `BalancedIntegerSquares.lean`. |
 | 4.27 · 129 | Finite-integer refinements of the Johnson bound. | Covered | `BalancedIntegerSquares.lean` gives the ceiling identity. `RefinedJohnson.lean` proves the bound, equality condition, and all six shape claims. |
 | 4.28 · 131 | Constant-weight codes attaining the refined Johnson configuration. | Covered | `exists_equidistant_code_attaining_refinedJohnson` gives positive length and exact weights and pairwise distances at each admissible rational radius. |
-| 4.29 · 131 | Finite-integer improvements to the Plotkin bound and their relation to refined Johnson. | Covered | `refined_plotkin_bound` gives the finite binomial estimate by balancing symbol counts at each coordinate. |
+| 4.29 · 131 | Finite-integer improvements to the Plotkin bound and their relation to refined Johnson. | Covered | `refined_plotkin_bound` gives the finite binomial estimate by balancing symbol counts at each coordinate. `refinedJohnsonBound_maximum` identifies its normalized value with the maximum of the refined Johnson function. |
 | 4.30 · 131 | Asymptotic Johnson behavior via constant-weight constructions. | Covered | `JohnsonSharpness.lean` proves the difference law, the pair tail, the finite existence theorem, and eventual exponential size. |
 | 4.31 · 132–134 | Error versus misdetection trade-off for linear codes with a distance margin. | Covered | `DistanceMargin.lean` gives conditional and unconditional ensemble bounds, the strict tangent inequalities, and the explicit trade-off for average error and misdetection. |
 | 4.32 · 134 | Converse at rate 1−p for the q-ary erasure channel. | Covered | `ErasureConverse.lean` gives the signed mask count and conditional bounds. `ErasureConverseBounds.lean` gives the decoder-error bounds, and `ErasureConverseExponent.lean` gives the unique balancing threshold in the nonsingular regime. |

@@ -131,31 +131,19 @@ theorem card_filter_rank_lt_mul_lt {F : Type*} [Field F] [Fintype F]
       Fintype.card F ^ k * Fintype.card F ^ (k * r) := by
   classical
   let X := (univ : Finset (Fin k → F)).erase 0
-  have hbad (G : Matrix (Fin k) (Fin r) F) :
-      G.rank < k ↔ ∃ x : Fin k → F, x ≠ 0 ∧ x ᵥ* G = 0 := by
-    have hrank : Module.finrank F (LinearMap.range G.vecMulLinear) = G.rank := by
-      rw [← Matrix.mulVecLin_transpose, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
-    have hdim := G.vecMulLinear.finrank_range_add_finrank_ker
-    rw [hrank, Module.finrank_fin_fun] at hdim
-    have hne : G.rank < k ↔ LinearMap.ker G.vecMulLinear ≠ ⊥ := by
-      have hz : G.vecMulLinear.ker ≠ ⊥ ↔
-          Module.finrank F G.vecMulLinear.ker ≠ 0 :=
-        not_congr Submodule.finrank_eq_zero.symm
-      rw [hz]
-      omega
-    rw [hne, Submodule.ne_bot_iff]
-    exact exists_congr fun x => by
-      rw [LinearMap.mem_ker, Matrix.vecMulLinear_apply]
-      exact and_comm
-  have hset : ({G : Matrix (Fin k) (Fin r) F | Matrix.rank G < k} : Finset _) =
+  have hsub : ({G : Matrix (Fin k) (Fin r) F | Matrix.rank G < k} : Finset _) ⊆
       X.biUnion fun x => ({0} : Finset (Fin r → F)).biUnion fun y =>
         {G : Matrix (Fin k) (Fin r) F | x ᵥ* G = y} := by
-    ext G
-    simp only [mem_filter, mem_univ, true_and, hbad, mem_biUnion, mem_singleton, X, mem_erase,
+    intro G hG
+    have hg : G.rank < Fintype.card (Fin k) := by
+      simpa only [Fintype.card_fin] using (mem_filter.mp hG).2
+    obtain ⟨x, hx, hxG⟩ := G.exists_vecMul_eq_zero_of_rank_lt hg
+    simp only [mem_filter, mem_univ, true_and, mem_biUnion, mem_singleton, X, mem_erase,
       exists_eq_left, and_true]
-  rw [hset]
-  refine (card_biUnion_vecMul_le (X := X) (fun x hx => (mem_erase.mp hx).1)
-    ({0} : Finset (Fin r → F))).trans_lt ?_
+    exact ⟨x, hx, hxG⟩
+  refine ((Nat.mul_le_mul_right _ (card_le_card hsub)).trans
+    (card_biUnion_vecMul_le (X := X) (fun x hx => (mem_erase.mp hx).1)
+      ({0} : Finset (Fin r → F)))).trans_lt ?_
   rw [card_singleton, mul_one, show X.card = Fintype.card F ^ k - 1 by
     rw [show X = univ.erase 0 from rfl, card_erase_of_mem (mem_univ _), card_univ,
       Fintype.card_fun, Fintype.card_fin]]

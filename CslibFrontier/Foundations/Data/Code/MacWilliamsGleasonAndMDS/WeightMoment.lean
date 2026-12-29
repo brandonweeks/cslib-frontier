@@ -12,6 +12,9 @@ public import CslibFrontier.Init
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
 import CslibFrontier.Foundations.Data.Code.LinearWeight
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -167,9 +170,55 @@ private theorem strictMonoOn_evalMoment_div (C : Submodule F (Fin n → F))
       ((inv_lt_inv₀ (pow_pos hy' t) (pow_pos hx' t)).mpr (pow_lt_pow_left₀ hxy hx'.le ht.ne'))
       (neg_neg_of_pos (by exact_mod_cast ht))
 
+private theorem isMinOn_div_weightEnumerator_of_evalMoment_eq_zero
+    (C : Submodule F (Fin n → F)) [DecidablePred (· ∈ C)] {t : ℕ} (ht : 0 < t)
+    {z : ℝ} (hz : 0 < z)
+    (hroot : (X * (weightEnumerator C).derivative -
+      Polynomial.C (t : ℝ) * weightEnumerator C).eval z = 0) :
+    IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z := by
+  let W := weightEnumerator C
+  let Q := X * W.derivative - Polynomial.C (t : ℝ) * W
+  let f (x : ℝ) := W.eval x / x ^ t
+  have hf (x : ℝ) (hx : 0 < x) : HasDerivAt f (Q.eval x / x ^ (t + 1)) x := by
+    have h := (W.hasDerivAt x).div (hasDerivAt_pow t x) (pow_ne_zero _ hx.ne')
+    refine h.congr_deriv ?_
+    simp only [Q, eval_sub, eval_mul, eval_X, eval_C]
+    obtain ⟨u, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
+    simp only [Nat.succ_sub_one, pow_succ]
+    field_simp
+  have hmono : StrictMonoOn (fun x : ℝ => Q.eval x / x ^ t) (Set.Ioi 0) :=
+    strictMonoOn_evalMoment_div C ht
+  have hQz : Q.eval z / z ^ t = 0 := by rw [show Q.eval z = 0 from hroot, zero_div]
+  have hleft : AntitoneOn f (Set.Ioc 0 z) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ioc 0 z)
+      (fun x hx => (hf x hx.1).continuousAt.continuousWithinAt)
+      (fun x hx => (hf x (interior_subset hx).1).hasDerivWithinAt) fun x hx => ?_
+    have hx' : x ∈ Set.Ioc (0 : ℝ) z := interior_subset hx
+    have h := hmono.monotoneOn hx'.1 hz hx'.2
+    rw [hQz] at h
+    have hQ := (div_le_iff₀ (pow_pos hx'.1 t)).mp h
+    rw [zero_mul] at hQ
+    exact div_nonpos_of_nonpos_of_nonneg hQ (pow_pos hx'.1 _).le
+  have hright : MonotoneOn f (Set.Ici z) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici z)
+      (fun x hx => (hf x (hz.trans_le hx)).continuousAt.continuousWithinAt)
+      (fun x hx => (hf x (hz.trans_le (interior_subset hx))).hasDerivWithinAt) fun x hx => ?_
+    have hx' : z ≤ x := interior_subset hx
+    have hpos := hz.trans_le hx'
+    have h := hmono.monotoneOn hz hpos hx'
+    rw [hQz] at h
+    have hQ := (le_div_iff₀ (pow_pos hpos t)).mp h
+    rw [zero_mul] at hQ
+    exact div_nonneg hQ (pow_pos hpos _).le
+  apply isMinOn_iff.mpr
+  intro x hx
+  rcases le_total x z with h | h
+  · exact hleft ⟨hx.1, h⟩ ⟨hz, le_rfl⟩ h
+  · exact hright (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr h) h
+
 /-- The polynomial `z W'(z) - t W(z)` has exactly one positive root when `t`
 is positive and below the mean weight. The root is strictly between zero and
-one, and its evaluation gives the low-weight bound from Problem 4.22(4).
+one, minimizes the evaluation bound, and gives the low-weight bound from Problem 4.22(4).
 The mean-weight hypothesis follows from the full coordinate support condition
 by Problem 4.22(1). -/
 private theorem existsUnique_pos_root_weightEnumeratorMoment (C : Submodule F (Fin n → F))
@@ -178,6 +227,7 @@ private theorem existsUnique_pos_root_weightEnumeratorMoment (C : Submodule F (F
     let Q := X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C
     ∃ z ∈ Set.Ioo (0 : ℝ) 1, Q.eval z = 0 ∧
       (∀ y > 0, Q.eval y = 0 → y = z) ∧
+      IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z ∧
       (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ (weightEnumerator C).eval z / z ^ t := by
   classical
   let Q : ℝ[X] :=
@@ -204,7 +254,8 @@ private theorem existsUnique_pos_root_weightEnumeratorMoment (C : Submodule F (F
   change Q.eval z = 0 at hz0
   have hz' : 0 < z := lt_of_le_of_ne hz.1 fun h => hQ0.ne (h ▸ hz0)
   have hz1 : z < 1 := lt_of_le_of_ne hz.2 fun h => hQ1.ne' (h ▸ hz0)
-  refine ⟨z, ⟨hz', hz1⟩, hz0, fun y hy hy0 => ?_,
+  refine ⟨z, ⟨hz', hz1⟩, hz0, (fun y hy hy0 => ?_),
+    isMinOn_div_weightEnumerator_of_evalMoment_eq_zero C ht hz' hz0,
     card_weight_le_div_weightEnumerator C t ⟨hz', hz1.le⟩⟩
   apply (strictMonoOn_evalMoment_div C ht).injOn hy hz'
   change Q.eval y / _ = Q.eval z / _
@@ -212,7 +263,7 @@ private theorem existsUnique_pos_root_weightEnumeratorMoment (C : Submodule F (F
 
 /-- For a code with no identically zero coordinate, the weight moment polynomial has a
 unique positive root in `(0,1)` for every positive threshold below `(1 - 1/q)n`.
-Evaluating the enumerator at this root bounds the number of low-weight words,
+This root minimizes the evaluation bound on the number of low-weight words,
 [Roth2006], Chapter 4, Problem 4.22(3–4), p. 127. -/
 theorem exists_weightEnumerator_lowWeight_root (C : Submodule F (Fin n → F))
     [DecidablePred (· ∈ C)] (hC : ∀ i, ∃ c : C, c.val i ≠ 0) {t : ℕ}
@@ -220,6 +271,7 @@ theorem exists_weightEnumerator_lowWeight_root (C : Submodule F (Fin n → F))
     let Q := X * (weightEnumerator C).derivative - Polynomial.C (t : ℝ) * weightEnumerator C
     ∃ z ∈ Set.Ioo (0 : ℝ) 1, Q.eval z = 0 ∧
       (∀ y > 0, Q.eval y = 0 → y = z) ∧
+      IsMinOn (fun x : ℝ => (weightEnumerator C).eval x / x ^ t) (Set.Ioc 0 1) z ∧
       (#{c : C | vecHammingWeight c.val ≤ t} : ℝ) ≤ (weightEnumerator C).eval z / z ^ t := by
   refine existsUnique_pos_root_weightEnumeratorMoment C ht ?_
   let q := Fintype.card F

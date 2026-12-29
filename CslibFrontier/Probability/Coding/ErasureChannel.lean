@@ -72,9 +72,9 @@ theorem erasureAgrees_iff {x : ι → A} {y : ι → Option A} :
 omit [Fintype ι] [Finite A] in
 /-- Decode a unique compatible codeword. A missing or ambiguous match returns
 an erasure. -/
-noncomputable def uniqueErasureDecode (C : Set (ι → A)) (y : ι → Option A) : Option C := by
-  classical
-  exact if h : ∃! c : C, erasureAgrees c.val y then some h.exists.choose else none
+noncomputable def uniqueErasureDecode (C : Set (ι → A)) (y : ι → Option A) : Option C :=
+  open Classical in
+  if h : ∃! c : C, erasureAgrees c.val y then some h.exists.choose else none
 
 omit [Fintype ι] [Finite A] in
 /-- The erasure decoder fails exactly when there is no unique match. -/

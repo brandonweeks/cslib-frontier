@@ -99,19 +99,6 @@ theorem card_filter_weight_eq_dist_le_of_weight_eq_add {α : Type*}
     exact ⟨y, mem_filter.mpr
       ⟨mem_univ _, ⟨by rw [codeWordWeight, hsup, hcard], hdy⟩⟩, hsup⟩
 
-/-- The number of length-`n` words of weight `s` over an alphabet with a zero symbol. -/
-theorem card_filter_weight_eq {α : Type*} [Zero α] [Fintype α] [DecidableEq α]
-    {n : ℕ} (s : ℕ) :
-    (univ.filter fun y : Fin n → α => codeWordWeight y = s).card =
-      n.choose s * (Fintype.card α - 1) ^ s := by
-  have hw (y : Fin n → α) : codeWordWeight y = hammingDist (0 : Fin n → α) y := by
-    rw [hammingDist_comm]
-    rfl
-  have h := card_filter_hammingDist_eq_choose_mul_pow (fun _ => rfl) (0 : Fin n → α) s
-  rw [Fintype.card_fin] at h
-  refine (congrArg Finset.card (Finset.ext fun y => ?_)).trans h
-  simp only [mem_filter, mem_univ, true_and, hw]
-
 private theorem card_biUnion_weight_eq_inter_ball
     {α : Type*} [Zero α] [Fintype α] [DecidableEq α] {n s e : ℕ}
     (C : Finset (Fin n → α)) (hw : ∀ c ∈ C, codeWordWeight c = s + e)
@@ -142,7 +129,10 @@ theorem card_mul_choose_le_of_constant_weight_of_pairwise_dist
     (hd : ∀ c ∈ C, ∀ d ∈ C, c ≠ d → 2 * e < codeWordDist c d) :
     C.card * (s + e).choose s ≤ n.choose s * (Fintype.card α - 1) ^ s := by
   classical
-  rw [← card_filter_weight_eq (α := α), ← card_biUnion_weight_eq_inter_ball C hw hd]
+  have hweight := card_filter_hammingNorm_eq_choose_mul_pow (ι := Fin n) (α := α) s
+  rw [Fintype.card_fin] at hweight
+  change (univ.filter fun y : Fin n → α => codeWordWeight y = s).card = _ at hweight
+  rw [← hweight, ← card_biUnion_weight_eq_inter_ball C hw hd]
   apply card_le_card
   intro y hy
   obtain ⟨_, _, hy⟩ := mem_biUnion.mp hy
@@ -192,7 +182,10 @@ theorem card_filter_weight_eq_minDist_of_isPerfectCode
     calc
       ((e + 1) + e).choose (e + 1) = ((e + 1) + e).choose e := Nat.choose_symm_of_eq_add rfl
       _ = (2 * e + 1).choose e := by congr 1; omega
-  rw [← card_filter_weight_eq (α := α), ← hpartition,
+  have hweight := card_filter_hammingNorm_eq_choose_mul_pow (ι := Fin n) (α := α) (e + 1)
+  rw [Fintype.card_fin] at hweight
+  change (univ.filter fun y : Fin n → α => codeWordWeight y = e + 1).card = _ at hweight
+  rw [← hweight, ← hpartition,
     card_biUnion_weight_eq_inter_ball W hw hd, hsym]
 
 end Cslib.Code.TietavainenGolay

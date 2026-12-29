@@ -116,20 +116,18 @@ theorem minDist_eq_two_mul_add_one_iff_isPerfectCode {A : Type*} [DecidableEq A]
       (le_minDist_iff.mpr fun x hx y hy hxy => Nat.cast_le.mpr
         (TietavainenGolay.minDist_of_isPerfectCode hperfect hx hy hxy))
 
-/-- For a surjective parity-check matrix, the covering radius is the least
-bound on the number of columns required to express every syndrome, as in
-[Roth2006], Chapter 4, Problem 4.13(6), p. 123. -/
-theorem hammingCoveringRadius_le_iff_exists_column_sum
+/-- The covering radius bounds the number of columns needed for each attainable syndrome. -/
+theorem hammingCoveringRadius_le_iff_exists_attainable_column_sum
     {ι κ F : Type*} [Fintype ι] [Field F] [DecidableEq F]
-    (H : Matrix κ ι F) (hH : Function.Surjective H.mulVecLin) {r : ℕ} :
+    (H : Matrix κ ι F) {r : ℕ} :
     hammingCoveringRadius (parityCheckCode H : Set (ι → F)) ≤ r ↔
-      ∀ s : κ → F, ∃ J : Finset ι, J.card ≤ r ∧
+      ∀ s ∈ Set.range H.mulVecLin, ∃ J : Finset ι, J.card ≤ r ∧
         ∃ a : ι → F, ∑ i ∈ J, a i • H.transpose i = s := by
   classical
   have hσ (x y : ι → F) : H.mulVecLin x = H.mulVecLin y ↔ x - y ∈ parityCheckCode H := by
     exact (LinearMap.sub_mem_ker_iff (f := H.mulVecLin) (x := x) (y := y)).symm
-  rw [hammingCoveringRadius_le_iff_exists_error hσ, hH.range_eq, Set.forall_mem_univ]
-  refine forall_congr' fun s => ⟨?_, ?_⟩
+  rw [hammingCoveringRadius_le_iff_exists_error hσ]
+  refine forall_congr' fun s => imp_congr_right fun _ => ⟨?_, ?_⟩
   · rintro ⟨e, he, hw⟩
     refine ⟨Finset.univ.filter (fun i => e i ≠ 0), hw, e, ?_⟩
     rw [← he]
@@ -152,11 +150,22 @@ theorem hammingCoveringRadius_le_iff_exists_column_sum
       by_contra hn
       exact (Finset.mem_filter.mp hi).2 (ite_eq_right hn)
 
-/-- The covering radius of a code presented by a surjective parity check
-is at most its redundancy, [Roth2006], Chapter 4, Problem 4.13(4), p. 123. -/
+/-- For a surjective parity-check matrix, the covering radius is the least
+bound on the number of columns required to express every syndrome, as in
+[Roth2006], Chapter 4, Problem 4.13(6), p. 123. -/
+theorem hammingCoveringRadius_le_iff_exists_column_sum
+    {ι κ F : Type*} [Fintype ι] [Field F] [DecidableEq F]
+    (H : Matrix κ ι F) (hH : Function.Surjective H.mulVecLin) {r : ℕ} :
+    hammingCoveringRadius (parityCheckCode H : Set (ι → F)) ≤ r ↔
+      ∀ s : κ → F, ∃ J : Finset ι, J.card ≤ r ∧
+        ∃ a : ι → F, ∑ i ∈ J, a i • H.transpose i = s := by
+  rw [hammingCoveringRadius_le_iff_exists_attainable_column_sum, hH.range_eq, Set.forall_mem_univ]
+
+/-- The covering radius of a code presented by a parity check
+is at most the rank of that matrix, [Roth2006], Chapter 4, Problem 4.13(4), p. 123. -/
 theorem hammingCoveringRadius_le_rank_parityCheck {ι κ F : Type*}
     [Fintype ι] [Field F] [DecidableEq F]
-    (H : Matrix κ ι F) (hH : Function.Surjective H.mulVecLin) :
+    (H : Matrix κ ι F) :
     hammingCoveringRadius (parityCheckCode H : Set (ι → F)) ≤ H.rank := by
   classical
   have : Module.Finite F (Submodule.span F (Set.range H.col)) :=
@@ -167,11 +176,11 @@ theorem hammingCoveringRadius_le_rank_parityCheck {ι κ F : Type*}
   choose i hi using hpick
   let emb : t ↪ ι := ⟨i, fun u v h => Subtype.ext ((hi u).symm.trans ((congrArg H.col h).trans
     (hi v)))⟩
-  refine (hammingCoveringRadius_le_iff_exists_column_sum H hH).mpr fun s => ?_
-  have hs : s ∈ Submodule.span F (t : Set (κ → F)) := by
-    rw [hspan, ← Matrix.range_mulVecLin, LinearMap.range_eq_top.mpr hH]
-    exact Submodule.mem_top
-  obtain ⟨a, ha⟩ := Submodule.mem_span_finset'.mp hs
+  refine (hammingCoveringRadius_le_iff_exists_attainable_column_sum H).mpr fun s hs => ?_
+  have hs' : s ∈ Submodule.span F (t : Set (κ → F)) := by
+    rw [hspan, ← Matrix.range_mulVecLin]
+    exact hs
+  obtain ⟨a, ha⟩ := Submodule.mem_span_finset'.mp hs'
   refine ⟨Finset.univ.map emb, ?_, Function.extend emb a 0, ?_⟩
   · rw [Finset.card_map, Finset.card_univ, Fintype.card_coe, hcard, Matrix.finrank_span_range_col]
   · rw [Finset.sum_map, ← ha]
@@ -195,12 +204,9 @@ theorem hammingCoveringRadius_le_card_sub_finrank {ι F : Type*}
     rw [hmap]
     change e (C.mkQ x) = 0 ↔ x ∈ C
     rw [← e.map_zero, e.injective.eq_iff, ← LinearMap.mem_ker, C.ker_mkQ]
-  have hsurj : Function.Surjective H.mulVecLin := by
-    rw [hmap]
-    exact e.surjective.comp (Submodule.mkQ_surjective C)
   have hdim := finrank_parityCheckCode_add_rank H
   rw [hC] at hdim
-  have hbound := hammingCoveringRadius_le_rank_parityCheck H hsurj
+  have hbound := hammingCoveringRadius_le_rank_parityCheck H
   rw [hC, show H.rank = Fintype.card ι - Module.finrank F C by omega] at hbound
   exact hbound
 

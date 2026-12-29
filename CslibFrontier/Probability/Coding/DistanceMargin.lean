@@ -261,7 +261,7 @@ decoding error is strictly less than `q ^ k / q ^ n` times the volume of radius 
 Undetected error is at most the same factor times the volume of radius `t-s`.
 The transmitted word can be any codeword, chosen separately for each code. -/
 theorem sum_linearCodes_distanceMargin_light_div_bounds
-    (hk : k < n) (μ : PMF (Fin n → F)) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (hk : k < n) (μ : PMF (Fin n → F)) {s t : ℝ} (hs : 0 ≤ s)
     (hm : 0 < (μ.toOuterMeasure {e | (hammingNorm e : ℝ) ≤ t}).toReal)
     (c : Submodule F (Fin n → F) → Fin n → F) (hc : ∀ C ∈ linearCodes F n k, c C ∈ C) :
     ((∑ C ∈ linearCodes F n k, (μ.toOuterMeasure {e | (hammingNorm e : ℝ) ≤ t ∧
@@ -274,6 +274,14 @@ theorem sum_linearCodes_distanceMargin_light_div_bounds
         (μ.toOuterMeasure {e | (hammingNorm e : ℝ) ≤ t}).toReal ≤
       ((Fintype.card F : ℝ) ^ k / (Fintype.card F : ℝ) ^ n) *
         #{u : Fin n → F | (hammingNorm u : ℝ) ≤ t - s} := by
+  have ht : 0 ≤ t := by
+    by_contra! hneg
+    have hempty : {e : Fin n → F | (hammingNorm e : ℝ) ≤ t} = ∅ :=
+      Set.eq_empty_iff_forall_notMem.mpr fun e he =>
+        (not_le_of_gt (hneg.trans_le (Nat.cast_nonneg (hammingNorm e)))) he
+    have hz : μ.toOuterMeasure (∅ : Set (Fin n → F)) = 0 := μ.toOuterMeasure.empty
+    rw [hempty, hz, ENNReal.toReal_zero] at hm
+    exact (lt_irrefl 0) hm
   have hn := Nat.zero_lt_of_lt hk
   constructor
   · refine (sum_linearCodes_toOuterMeasure_light_div_le hn hk.le μ
@@ -494,6 +502,22 @@ section Slopes
 
 open Real Set
 
+private theorem comparisonSlopes_pos {q : ℕ} {p θ : ℝ} (hq : 2 ≤ q) (hp0 : 0 < p)
+    (hθ : θ ∈ Set.Ioo p (1 - 1 / (q : ℝ))) :
+    0 < deriv (qaryEntropy q) θ ∧ 0 < deriv (fun z => binaryKL z p) θ := by
+  have ha : (1 - 1 / (q : ℝ)) < 1 := sub_lt_self _ (by positivity)
+  have hθ0 := hp0.trans hθ.1
+  have hθ1 := hθ.2.trans ha
+  have hp1 := hθ.1.trans hθ1
+  constructor
+  · rw [deriv_qaryEntropy hθ0.ne' hθ1.ne]
+    exact (qaryInnerExponent_slope hq ⟨hθ0, hθ.2⟩).1
+  · rw [(hasDerivAt_binaryKL_left hθ0 hθ1 hp0 hp1).deriv]
+    apply sub_pos.mpr
+    apply log_lt_log (div_pos (sub_pos.mpr hθ1) (sub_pos.mpr hp1))
+    rw [div_lt_div_iff₀ (sub_pos.mpr hp1) hp0]
+    nlinarith [hθ.1]
+
 /-- The comparison point of the symmetric-channel random-coding exponent has positive
 entropy and divergence slopes. At that point the entropy gap and divergence both
 equal the exponent multiplied by `log q` [Roth2006], Problem 4.31(4), p. 134. -/
@@ -510,15 +534,7 @@ theorem qaryInnerExponent_exists_positive_slopes {q : ℕ} {p R : ℝ} (hq : 2 �
   obtain ⟨-, θ, hθ, hθeq, hE⟩ := qaryInnerExponent_spec hq hp hR
   have hθ0 := hp.1.trans hθ.1
   have hθ1 := hθ.2.trans ha
-  have hA : 0 < deriv (qaryEntropy q) θ := by
-    rw [deriv_qaryEntropy hθ0.ne' hθ1.ne]
-    exact (qaryInnerExponent_slope hq ⟨hθ0, hθ.2⟩).1
-  have hB : 0 < deriv (fun z => binaryKL z p) θ := by
-    rw [(hasDerivAt_binaryKL_left hθ0 hθ1 hp.1 hp1).deriv]
-    apply sub_pos.mpr
-    apply log_lt_log (div_pos (sub_pos.mpr hθ1) (sub_pos.mpr hp1))
-    rw [div_lt_div_iff₀ (sub_pos.mpr hp1) hp.1]
-    nlinarith [hθ.1]
+  obtain ⟨hA, hB⟩ := comparisonSlopes_pos hq hp.1 hθ
   have hbase : qaryInnerExponent q p R * log q = (1 - R) * log q - qaryEntropy q θ := by
     rw [hE]
     field_simp [(log_pos hqR).ne']
@@ -527,6 +543,154 @@ theorem qaryInnerExponent_exists_positive_slopes {q : ℕ} {p R : ℝ} (hq : 2 �
   have hkl := binaryKL_eq_neg_binEntropy_sub (q := θ) hp.1 hp1
   rw [hbase, qaryEntropy_eq q hθ0.le hθ1.le]
   linarith [hkl, hθeq]
+
+/-- An upper tangent also bounds the graph at the point of contact. -/
+private theorem tangent_le_of_lt {f : ℝ → ℝ} {θ a x : ℝ}
+    (h : x ≠ θ → f x < f θ + a * (x - θ)) : f x ≤ f θ + a * (x - θ) := by
+  by_cases hx : x = θ
+  · simp only [hx, sub_self, mul_zero, add_zero, le_refl]
+  · exact (h hx).le
+
+/-- At the comparison point the ball exponent has intercept `-E` and entropy slope. -/
+private theorem ball_exponent_tangent {q : ℕ} {R θ E x : ℝ} (hθ : θ ∈ Set.Ioo 0 1)
+    (hE : E = (1 - R) * log q - qaryEntropy q θ) (hx : x ∈ Set.Icc 0 1) :
+    qaryEntropy q x - (1 - R) * log q ≤ -E + deriv (qaryEntropy q) θ * (x - θ) ∧
+    (x ≠ θ → qaryEntropy q x - (1 - R) * log q < -E + deriv (qaryEntropy q) θ * (x - θ)) := by
+  have h := qaryEntropy_lt_tangent (q := q) hθ hx
+  exact ⟨by linarith [tangent_le_of_lt h], fun hne => by linarith [h hne]⟩
+
+/-- The negative tail exponent has the same intercept and negative divergence slope. -/
+private theorem tail_exponent_tangent {p θ E x : ℝ} (hp : p ∈ Set.Ioo 0 1)
+    (hθ : θ ∈ Set.Ioo 0 1) (hE : E = binaryKL θ p) (hx : x ∈ Set.Icc 0 1) :
+    -binaryKL x p ≤ -E - deriv (fun z => binaryKL z p) θ * (x - θ) ∧
+    (x ≠ θ → -binaryKL x p < -E - deriv (fun z => binaryKL z p) θ * (x - θ)) := by
+  have h (hne : x ≠ θ) :
+      -binaryKL x p < -binaryKL θ p + (-deriv (fun z => binaryKL z p) θ) * (x - θ) := by
+    linarith [binaryKL_tangent_lt hp hθ hx hne]
+  exact ⟨by linarith [tangent_le_of_lt (f := fun z => -binaryKL z p) h],
+    fun hne => by linarith [h hne]⟩
+
+/-- Each exponential cutoff term can be compared with its first-order bound before scaling
+by the block length. -/
+private theorem exp_mul_bound {n x y : ℝ} (hn : 0 < n) :
+    (exp (n * x) ≤ exp (n * y) ↔ x ≤ y) ∧ (exp (n * x) < exp (n * y) ↔ x < y) :=
+  ⟨exp_le_exp.trans (mul_le_mul_iff_right₀ hn), exp_lt_exp.trans (mul_lt_mul_iff_right₀ hn)⟩
+
+private theorem nonneg_margin_of_balanced_shifts {n s δ τ : ℝ} (hn : 0 < n)
+    (hδ : 0 ≤ δ) (hτ : 0 ≤ τ) (hsum : δ + τ = s / n) : 0 ≤ s := by
+  have h : 0 ≤ s / n := hsum ▸ add_nonneg hδ hτ
+  simpa only [zero_mul] using (le_div_iff₀ hn).mp h
+
+open Classical in
+/-- At a prescribed comparison point, balancing the entropy and divergence shifts gives the
+averaged decoding-error bound of [Roth2006], Problem 4.31(5), p. 134. Each shift incurs the same
+first-order cost `L` over the block, and the bound holds even when the cutoff leaves its range. -/
+theorem sum_linearCodes_distanceMargin_error_div_lt_of_balanced
+    {F : Type*} [Field F] [Fintype F] [DecidableEq F] {k n : ℕ} (hk : k < n)
+    {p R s θ E δ τ L : ℝ} (hp : p ∈ Set.Ioo 0 1) (hkR : (k : ℝ) = R * n)
+    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 ≤ δ) (hτ0 : 0 ≤ τ)
+    (hsum : δ + τ = s / n)
+    (hE : E = (1 - R) * log (Fintype.card F) - qaryEntropy (Fintype.card F) θ)
+    (hD : E = binaryKL θ p)
+    (hτ : n * (deriv (qaryEntropy (Fintype.card F)) θ * τ) = L)
+    (hδ : n * (deriv (fun z => binaryKL z p) θ * δ) = L)
+    (c : Submodule F (Fin n → F) → Fin n → F) (hc : ∀ C ∈ linearCodes F n k, c C ∈ C) :
+    (∑ C ∈ linearCodes F n k,
+      ((PMF.pi fun _ : Fin n => qaryNoise (F := F) (Set.Ioo_subset_Icc_self hp)).toOuterMeasure
+        {e | distanceMarginDecode C s (c C + e) ≠ some (c C)}).toReal) / #(linearCodes F n k) <
+      2 * exp (-(n * E) + L) := by
+  set q := Fintype.card F
+  have hq : 2 ≤ q := Fintype.one_lt_card
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hk
+  have hs := nonneg_margin_of_balanced_shifts hn hδ0 hτ0 hsum
+  obtain ⟨hA, hB⟩ := comparisonSlopes_pos hq hp.1 hθ
+  let a : ℝ := 1 - 1 / q
+  have ha : a < 1 := sub_lt_self _ (by positivity)
+  have hθI : θ ∈ Set.Ioo 0 1 := ⟨hp.1.trans hθ.1, hθ.2.trans ha⟩
+  by_cases hcut : p ≤ θ - δ ∧ θ + τ ≤ a
+  · have hcut' : θ - δ ∈ Set.Icc p (1 - 1 / (q : ℝ) - s / n) :=
+      ⟨hcut.1, by
+        change θ - δ ≤ a - s / n
+        linarith [hcut.2]⟩
+    have hb := sum_linearCodes_distanceMargin_error_div_lt hk hp hkR hs hcut' c hc
+    rw [show θ - δ + s / (n : ℝ) = θ + τ by linarith] at hb
+    refine hb.trans_le ?_
+    have hx : θ + τ ∈ Set.Icc 0 1 := ⟨by linarith [hθI.1], hcut.2.trans ha.le⟩
+    have hy : θ - δ ∈ Set.Icc 0 1 := ⟨hp.1.le.trans hcut.1, by linarith [hθI.2]⟩
+    rw [two_mul]
+    apply add_le_add
+    · rw [← hτ, ← mul_neg, ← mul_add, (exp_mul_bound hn).1]
+      linarith [(ball_exponent_tangent hθI hE hx).1]
+    · rw [← hδ, ← mul_neg (a := (n : ℝ)), ← mul_neg (a := (n : ℝ)), ← mul_add,
+        (exp_mul_bound hn).1]
+      linarith [(tail_exponent_tangent hp hθI hD hy).1]
+  · refine lt_of_le_of_lt ?_ (show (1 : ℝ) < 2 * exp (-(n * E) + L) from ?_)
+    · have hN : (0 : ℝ) < #(linearCodes F n k) := by
+        exact_mod_cast (linearCodes_nonempty (F := F) hk.le).card_pos
+      apply (div_le_iff₀ hN).mpr
+      rw [one_mul, card_eq_sum_ones, Nat.cast_sum]
+      simp only [Nat.cast_one]
+      exact sum_le_sum fun C _ => Cslib.Probability.PMF.toOuterMeasure_toReal_le_one _ _
+    have hb : 1 ≤ exp (-(n * E) + L) := by
+      apply Real.one_le_exp
+      push Not at hcut
+      by_cases hlo : p ≤ θ - δ
+      · have haI : a ∈ Set.Icc 0 1 := ⟨(hp.1.trans (hθ.1.trans hθ.2)).le, ha.le⟩
+        have hH := (ball_exponent_tangent hθI hE haI).1
+        rw [qaryEntropy_one_sub_one_div hq] at hH
+        have hgap := mul_le_mul_of_nonneg_left (show a - θ ≤ τ by linarith [hcut hlo]) hA.le
+        have hlog : 0 ≤ log (q : ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ q by omega))
+        have hR : 0 ≤ R := nonneg_of_mul_nonneg_left (hkR ▸ Nat.cast_nonneg k) hn
+        rw [← hτ, ← mul_neg, ← mul_add]
+        exact mul_nonneg hn.le (by linarith [hH, hgap, mul_nonneg hR hlog])
+      · have hP := (tail_exponent_tangent hp hθI hD (Set.Ioo_subset_Icc_self hp)).1
+        rw [binaryKL_self] at hP
+        have hgap := mul_le_mul_of_nonneg_left (show θ - p ≤ δ by linarith [lt_of_not_ge hlo]) hB.le
+        rw [← hδ, ← mul_neg, ← mul_add]
+        exact mul_nonneg hn.le (by linarith [hP, hgap])
+    linarith
+
+open Classical in
+/-- At a prescribed comparison point with positive balanced shifts, the averaged undetected
+error satisfies the strict bound of [Roth2006], Problem 4.31(5), p. 134. There is no need
+for either shifted entropy argument to stay within the support of its term. -/
+theorem sum_linearCodes_distanceMargin_undetected_div_lt_of_balanced
+    {F : Type*} [Field F] [Fintype F] [DecidableEq F] {k n : ℕ} (hk : k < n)
+    {p R s θ E δ τ L : ℝ} (hp : p ∈ Set.Ioo 0 1) (hkR : (k : ℝ) = R * n)
+    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 < δ) (hτ0 : 0 < τ)
+    (hsum : δ + τ = s / n)
+    (hE : E = (1 - R) * log (Fintype.card F) - qaryEntropy (Fintype.card F) θ)
+    (hD : E = binaryKL θ p)
+    (hτ : n * (deriv (qaryEntropy (Fintype.card F)) θ * τ) = L)
+    (hδ : n * (deriv (fun z => binaryKL z p) θ * δ) = L)
+    (c : Submodule F (Fin n → F) → Fin n → F) (hc : ∀ C ∈ linearCodes F n k, c C ∈ C) :
+    (∑ C ∈ linearCodes F n k,
+      ((PMF.pi fun _ : Fin n => qaryNoise (F := F) (Set.Ioo_subset_Icc_self hp)).toOuterMeasure
+        {e | ∃ u ≠ c C, distanceMarginDecode C s (c C + e) = some u}).toReal) /
+        #(linearCodes F n k) < 2 * exp (-(n * E) - L) := by
+  set q := Fintype.card F
+  have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hk
+  have hs := nonneg_margin_of_balanced_shifts hn hδ0.le hτ0.le hsum
+  have ha : (1 - 1 / (q : ℝ)) < 1 := sub_lt_self _ (by positivity)
+  have hθI : θ ∈ Set.Ioo 0 1 := ⟨hp.1.trans hθ.1, hθ.2.trans ha⟩
+  have hcut : θ + δ ∈ Set.Icc p (1 - 1 / (q : ℝ) + s / n) :=
+    ⟨by linarith [hθ.1], by linarith [hθ.2]⟩
+  have hb := sum_linearCodes_distanceMargin_undetected_div_le hk hp hkR hs hcut c hc
+  rw [show θ + δ - s / (n : ℝ) = θ - τ by linarith] at hb
+  refine hb.trans_lt ?_
+  rw [two_mul]
+  apply add_lt_add
+  · split_ifs with h0
+    · have hx : θ - τ ∈ Set.Icc 0 1 := ⟨h0, by linarith [hθI.2]⟩
+      rw [← hτ, ← mul_neg, ← mul_sub, (exp_mul_bound hn).2]
+      linarith [(ball_exponent_tangent hθI hE hx).2 (by linarith : θ - τ ≠ θ)]
+    · positivity
+  · split_ifs with h1
+    · have hy : θ + δ ∈ Set.Icc 0 1 := ⟨by linarith [hθI.1], h1⟩
+      rw [← hδ, ← mul_neg (a := (n : ℝ)), ← mul_neg (a := (n : ℝ)), ← mul_sub,
+        (exp_mul_bound hn).2]
+      linarith [(tail_exponent_tangent hp hθI hD hy).2 (by linarith : θ + δ ≠ θ)]
+    · positivity
 
 open Classical in
 /-- **Shannon coding with error detection** [Roth2006], Problem 4.31(5–6) (p. 134).
@@ -565,13 +729,8 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
           exp (γ * s) := by
   set q := Fintype.card F
   have hq : 2 ≤ q := Fintype.one_lt_card
-  let a : ℝ := 1 - 1 / q
-  have ha : a < 1 := sub_lt_self _ (by positivity)
-  have hpI : p ∈ Set.Ioo 0 1 := ⟨hp.1, hp.2.trans ha⟩
-  have haI : a ∈ Set.Icc 0 1 := ⟨(hp.1.trans hp.2).le, ha.le⟩
-  have hlog : 0 < log (q : ℝ) := log_pos (by exact_mod_cast hq)
+  have hpI : p ∈ Set.Ioo 0 1 := ⟨hp.1, hp.2.trans (sub_lt_self _ (by positivity))⟩
   obtain ⟨θ, hθ, hθeq, hA, hB, hE, hD⟩ := qaryInnerExponent_exists_positive_slopes hq hp hR
-  have hθI : θ ∈ Set.Ioo 0 1 := ⟨hp.1.trans hθ.1, hθ.2.trans ha⟩
   let A := deriv (qaryEntropy q) θ
   let B := deriv (fun z => binaryKL z p) θ
   let γ := A * B / (A + B)
@@ -602,20 +761,6 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
   have hτval : (n : ℝ) * (A * τ) = γ * s := by
     dsimp only [τ, σ, γ]
     field_simp [hn.ne', hAB.ne']
-  have hHtan (x : ℝ) (hx : x ∈ Set.Icc 0 1) :
-      qaryEntropy q x ≤ qaryEntropy q θ + A * (x - θ) := by
-    by_cases h : x = θ
-    · simp only [h, sub_self, mul_zero, add_zero, le_refl]
-    exact (qaryEntropy_lt_tangent hθI hx h).le
-  have hDtan (x : ℝ) (hx : x ∈ Set.Icc 0 1) :
-      binaryKL θ p + B * (x - θ) ≤ binaryKL x p := by
-    by_cases h : x = θ
-    · simp only [h, sub_self, mul_zero, add_zero, le_refl]
-    exact (binaryKL_tangent_lt hpI hθI hx h).le
-  have hscale (z v : ℝ) : (n : ℝ) * z ≤ -((n : ℝ) * E) + n * v ↔ z ≤ -E + v := by
-    rw [show -((n : ℝ) * E) + n * v = n * (-E + v) by ring, mul_le_mul_iff_right₀ hn]
-  have hscale_lt (z v : ℝ) : (n : ℝ) * z < -((n : ℝ) * E) - n * v ↔ z < -E - v := by
-    rw [show -((n : ℝ) * E) - n * v = n * (-E - v) by ring, mul_lt_mul_iff_right₀ hn]
   let N := linearCodes F n k
   have hN : (0 : ℝ) < #N := by exact_mod_cast (linearCodes_nonempty (F := F) hk.le).card_pos
   let μ := PMF.pi fun _ : Fin n => qaryNoise (F := F) (Set.Ioo_subset_Icc_self hpI)
@@ -626,57 +771,9 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
   rw [mul_assoc, ← exp_add, mul_div_assoc, ← exp_sub]
   simp only [mul_assoc]
   change err < 2 * exp (-((n : ℝ) * E) + γ * s) ∧ mis < 2 * exp (-((n : ℝ) * E) - γ * s)
-  have herr1 : err ≤ 1 := by
-    apply (div_le_iff₀ hN).mpr
-    rw [one_mul, card_eq_sum_ones, Nat.cast_sum]
-    simp only [Nat.cast_one]
-    exact sum_le_sum fun C _ => Cslib.Probability.PMF.toOuterMeasure_toReal_le_one _ _
-  have herr : err < 2 * exp (-((n : ℝ) * E) + γ * s) := by
-    by_cases hcut : p ≤ θ - δ ∧ θ + τ ≤ a
-    · have hcut' : θ - δ ∈ Set.Icc p (1 - 1 / (q : ℝ) - s / n) :=
-        ⟨hcut.1, by
-          change θ - δ ≤ a - σ
-          linarith [hcut.2]⟩
-      have hb := sum_linearCodes_distanceMargin_error_div_lt hk hpI hkR hs hcut' c hc
-      have harg : θ - δ + s / (n : ℝ) = θ + τ := by
-        change θ - δ + σ = _
-        linarith
-      rw [harg] at hb
-      have hshift : θ + τ ∈ Set.Icc 0 1 := ⟨by linarith [hθI.1], hcut.2.trans ha.le⟩
-      have hcutI : θ - δ ∈ Set.Icc 0 1 := ⟨hp.1.le.trans hcut.1, by linarith [hθI.2]⟩
-      have hball : (n : ℝ) * (qaryEntropy q (θ + τ) - (1 - R) * log q) ≤
-          -((n : ℝ) * E) + γ * s := by
-        rw [← hτval, hscale]
-        dsimp only [E]
-        linarith [hHtan _ hshift, hE]
-      have htail : -((n : ℝ) * binaryKL (θ - δ) p) ≤ -((n : ℝ) * E) + γ * s := by
-        rw [← hδval, ← mul_neg, hscale]
-        dsimp only [E]
-        linarith [hD, hDtan _ hcutI]
-      exact hb.trans_le (by linarith [exp_le_exp.mpr hball, exp_le_exp.mpr htail])
-    · have hb : (n : ℝ) * E ≤ γ * s := by
-        push Not at hcut
-        by_cases hlo : p ≤ θ - δ
-        · have hcap := hcut hlo
-          change a < θ + τ at hcap
-          have hH := hHtan a haI
-          rw [qaryEntropy_one_sub_one_div hq] at hH
-          have hgap : E ≤ A * τ := by
-            have hmul := mul_le_mul_of_nonneg_left (show a - θ ≤ τ by linarith) hA.le
-            dsimp only [E]
-            linarith [hE, mul_nonneg hR.1 hlog.le, hH, hmul]
-          exact (mul_le_mul_of_nonneg_left hgap hn.le).trans_eq hτval
-        · have hP := hDtan p (Set.Ioo_subset_Icc_self hpI)
-          rw [binaryKL_self] at hP
-          have hgap : E ≤ B * δ := by
-            have hmul := mul_le_mul_of_nonneg_left
-              (show θ - p ≤ δ by linarith [lt_of_not_ge hlo]) hB.le
-            dsimp only [E]
-            linarith [hD, hP, hmul]
-          exact (mul_le_mul_of_nonneg_left hgap hn.le).trans_eq hδval
-      have hexp := exp_le_exp.mpr (show 0 ≤ -((n : ℝ) * E) + γ * s by linarith)
-      rw [exp_zero] at hexp
-      linarith
+  have herr : err < 2 * exp (-((n : ℝ) * E) + γ * s) :=
+    sum_linearCodes_distanceMargin_error_div_lt_of_balanced hk hpI hkR hθ hδ hτ
+      hsum hE hD hτval hδval c hc
   refine ⟨herr, ?_⟩
   rcases hs.eq_or_lt with hs0 | hs'
   · have hm : mis ≤ err := div_le_div_of_nonneg_right (sum_le_sum fun C _ =>
@@ -687,34 +784,8 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
   have hσ' : 0 < σ := div_pos hs' hn
   have hδ' : 0 < δ := div_pos (mul_pos hA hσ') hAB
   have hτ' : 0 < τ := div_pos (mul_pos hB hσ') hAB
-  have hcut : θ + δ ∈ Set.Icc p (1 - 1 / (q : ℝ) + s / n) :=
-    ⟨by linarith [hθ.1], by
-      change θ + δ ≤ a + σ
-      linarith [hθ.2]⟩
-  have hb := sum_linearCodes_distanceMargin_undetected_div_le hk hpI hkR hs hcut c hc
-  have harg : θ + δ - s / (n : ℝ) = θ - τ := by
-    change θ + δ - σ = _
-    linarith
-  rw [harg] at hb
-  have hball : (if 0 ≤ θ - τ then exp (n * (qaryEntropy q (θ - τ) -
-        (1 - R) * log q)) else 0) < exp (-((n : ℝ) * E) - γ * s) := by
-    split_ifs with h0
-    · have hshift : θ - τ ∈ Set.Icc 0 1 := ⟨h0, by linarith [hθI.2]⟩
-      have hlt := qaryEntropy_lt_tangent (q := q) hθI hshift (by linarith)
-      rw [exp_lt_exp, ← hτval, hscale_lt]
-      dsimp only [E, A]
-      linarith [hE, hlt]
-    · positivity
-  have htail : (if θ + δ ≤ 1 then exp (-(n * binaryKL (θ + δ) p)) else 0) <
-      exp (-((n : ℝ) * E) - γ * s) := by
-    split_ifs with h1
-    · have hshift : θ + δ ∈ Set.Icc 0 1 := ⟨by linarith [hθI.1], h1⟩
-      have hlt := binaryKL_tangent_lt hpI hθI hshift (by linarith)
-      rw [exp_lt_exp, ← hδval, ← mul_neg, hscale_lt]
-      dsimp only [E, B]
-      linarith [hD, hlt]
-    · positivity
-  exact hb.trans_lt (by linarith)
+  exact sum_linearCodes_distanceMargin_undetected_div_lt_of_balanced hk hpI hkR hθ
+    hδ' hτ' hsum hE hD hτval hδval c hc
 
 end Slopes
 

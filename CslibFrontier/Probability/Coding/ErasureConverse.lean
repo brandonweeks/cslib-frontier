@@ -8,13 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.ErasureDistance
-public import CslibFrontier.Probability.Coding.ErasureChannel
-import CslibFrontier.Probability.PMF.Event
-import CslibFrontier.Probability.PMF.EventCalculus
-import CslibFrontier.Probability.PMF.Union
-import CslibFrontier.Probability.Product.Event
-import Mathlib.Data.Fintype.Powerset
+public import CslibFrontier.Probability.Coding.ErasureMask
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -34,26 +28,6 @@ open scoped unitInterval
 
 variable {ι A : Type*} [Fintype ι]
 
-/-- The observation obtained by erasing exactly the positions in `J`. -/
-def erasureObservation [DecidableEq ι] (J : Finset ι) (x : ι → A) (i : ι) : Option A :=
-  if i ∈ J then none else some (x i)
-
-omit [Fintype ι] in
-/-- A masked coordinate is erased and every other coordinate is preserved. -/
-theorem erasureObservation_apply [DecidableEq ι] (J : Finset ι) (x : ι → A) (i : ι) :
-    erasureObservation J x i = (if i ∈ J then none else some (x i)) := by
-  simp only [erasureObservation]
-
-omit [Fintype ι] in
-/-- The transmitted word agrees with its observation under any erasure mask. -/
-theorem erasureAgrees_erasureObservation [DecidableEq ι] (J : Finset ι) (x : ι → A) :
-    erasureAgrees x (erasureObservation J x) := by
-  rw [erasureAgrees_iff]
-  intro i a ha
-  by_cases hi : i ∈ J
-  · simp [erasureObservation_apply, hi] at ha
-  · simpa [erasureObservation_apply, hi] using ha
-
 /-- Under a fixed erasure mask a decoder can succeed on at most
 `q^(n−|J|)` codewords, the counting step of [Roth2006], Problem 4.32(1),
 pp. 134–135. -/
@@ -69,9 +43,9 @@ theorem card_filter_erasureObservation_decode_eq_le [DecidableEq ι] [Fintype A]
     have hxy : erasureObservation J x = erasureObservation J y := by
       funext i
       by_cases hi : i ∈ J
-      · simp only [erasureObservation, ite_eq_left hi]
+      · simp only [erasureObservation_apply, ite_eq_left hi]
       · have hS : i ∈ S := mem_sdiff.mpr ⟨mem_univ _, hi⟩
-        simp only [erasureObservation, ite_eq_right hi, Option.some.injEq]
+        simp only [erasureObservation_apply, ite_eq_right hi, Option.some.injEq]
         exact congrFun h ⟨i, hS⟩
     exact Option.some.inj (((mem_filter.mp hx).2.symm.trans (congrArg D hxy)).trans
       (mem_filter.mp hy).2)
@@ -88,144 +62,6 @@ private theorem sub_card_le_card_filter_erasureObservation_decode_ne [DecidableE
   have hp := card_filter_add_card_filter_not (s := C) (fun x => D (erasureObservation J x) = some x)
   exact Nat.sub_le_of_le_add
     (hp.symm.trans_le ((Nat.add_le_add_right h _).trans_eq (Nat.add_comm _ _)))
-
-/-- For a fixed transmitted word, the probability of erasing precisely `J`
-is `p^|J| (1-p)^(n-|J|)`, with `p=1-η`. -/
-theorem erasureChannel_toOuterMeasure_exact_mask [Finite A]
-    (η : I) (x : ι → A) (J : Finset ι) :
-    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
-      {y | ∀ i, y i = none ↔ i ∈ J}).toReal =
-        (1 - η.val) ^ J.card * η.val ^ (Fintype.card ι - J.card) := by
-  classical
-  have hpi := PMF.toOuterMeasure_pi_forall (erasureChannel η ∘ x)
-    (fun i => {z | z = none ↔ i ∈ J})
-  simp only [Set.mem_ofPred_eq] at hpi
-  rw [hpi, ENNReal.toReal_prod]
-  have hp (i : ι) :
-      (((erasureChannel η ∘ x) i).toOuterMeasure {z | z = none ↔ i ∈ J}).toReal =
-        if i ∈ J then 1 - η.val else η.val := by
-    change ((erasureChannel η (x i)).toOuterMeasure _).toReal = _
-    rw [erasureChannel, _root_.PMF.toOuterMeasure_map_apply]
-    by_cases hi : i ∈ J
-    · rw [ite_eq_left hi, show (fun b : Bool => if b then some (x i) else none) ⁻¹'
-        {z | z = none ↔ i ∈ J} = {false} by
-          ext b
-          cases b <;> simp [hi]]
-      exact (congrArg ENNReal.toReal (_root_.PMF.toOuterMeasure_apply_singleton _ _)).trans
-        (PMF.coin_apply_toReal η false)
-    · rw [ite_eq_right hi, show (fun b : Bool => if b then some (x i) else none) ⁻¹'
-        {z | z = none ↔ i ∈ J} = {true} by
-          ext b
-          cases b <;> simp [hi]]
-      exact (congrArg ENNReal.toReal (_root_.PMF.toOuterMeasure_apply_singleton _ _)).trans
-        (PMF.coin_apply_toReal η true)
-  rw [prod_congr rfl fun i _ => hp i, prod_ite, prod_const, prod_const,
-    filter_mem_eq_inter, univ_inter, ← sdiff_eq_filter, card_univ_sdiff]
-
-/-- The fixed-mask observation has exactly its prescribed erasure positions. -/
-theorem erasedCoordinates_erasureObservation [DecidableEq ι] (J : Finset ι) (x : ι → A) :
-    erasedCoordinates (erasureObservation J x) = J := by
-  ext i
-  by_cases hi : i ∈ J <;> simp [erasureObservation_apply, hi]
-
-private theorem eq_observation_iff [DecidableEq ι] (J : Finset ι) (x : ι → A)
-    (y : ι → Option A) :
-    erasedCoordinates y = J ∧ erasureAgrees x y ↔ y = erasureObservation J x := by
-  constructor
-  · rintro ⟨hJ, ha⟩
-    funext i
-    by_cases hi : i ∈ J
-    · rw [erasureObservation_apply, ite_eq_left hi]
-      exact (mem_erasedCoordinates y i).1 (hJ ▸ hi)
-    · rw [erasureObservation_apply, ite_eq_right hi]
-      cases he : y i with
-      | none => exact (hi (hJ ▸ (mem_erasedCoordinates y i).2 he)).elim
-      | some a => rw [(erasureAgrees_iff.mp ha) _ _ he]
-  · rintro rfl
-    exact ⟨erasedCoordinates_erasureObservation J x, erasureAgrees_erasureObservation J x⟩
-
-open Classical in
-/-- A fixed erasure mask produces exactly one observation on the channel's support.
-An additional condition therefore either keeps all the mass of that mask or none. -/
-theorem erasureChannel_toOuterMeasure_exact_mask_and [DecidableEq ι] [Finite A]
-    (η : I) (x : ι → A) (J : Finset ι) (P : (ι → Option A) → Prop) :
-    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
-      {y | (∀ i, y i = none ↔ i ∈ J) ∧ P y}).toReal =
-        if P (erasureObservation J x) then
-          (1 - η.val) ^ J.card * η.val ^ (Fintype.card ι - J.card) else 0 := by
-  classical
-  let μ := PMF.pi (erasureChannel η ∘ x)
-  let E : Set (ι → Option A) := {y | ∀ i, y i = none ↔ i ∈ J}
-  have hy (y : ι → Option A) (hμ : y ∈ μ.support) (hJ : y ∈ E) :
-      y = erasureObservation J x := by
-    apply (eq_observation_iff J x y).mp
-    exact ⟨Finset.ext fun i => (mem_erasedCoordinates y i).trans (hJ i),
-      erasureAgrees_of_mem_support η hμ⟩
-  by_cases hP : P (erasureObservation J x)
-  · rw [ite_eq_left hP, ← erasureChannel_toOuterMeasure_exact_mask η x J]
-    congr 1
-    refine PMF.toOuterMeasure_congr_on_support μ fun y hμ => ?_
-    exact ⟨And.left, fun hJ => ⟨hJ, hy y hμ hJ ▸ hP⟩⟩
-  · rw [ite_eq_right hP, ← ENNReal.toReal_zero]
-    congr 1
-    rw [← μ.toOuterMeasure.empty]
-    refine PMF.toOuterMeasure_congr_on_support μ fun y hμ => ?_
-    exact ⟨fun h => (hP (hy y hμ h.1 ▸ h.2)).elim, False.elim⟩
-
-open Classical in
-/-- The total probability of an event is the sum of its probabilities on the
-individual erasure masks. -/
-theorem erasureChannel_toOuterMeasure_sum_masks [Finite A]
-    (η : I) (x : ι → A) (P : (ι → Option A) → Prop) :
-    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure {y | P y}).toReal =
-      ∑ J : Finset ι, if P (erasureObservation J x) then
-        (1 - η.val) ^ J.card * η.val ^ (Fintype.card ι - J.card) else 0 := by
-  classical
-  let μ := PMF.pi (erasureChannel η ∘ x)
-  let E (J : Finset ι) : Set (ι → Option A) := {y | (∀ i, y i = none ↔ i ∈ J) ∧ P y}
-  have heq (y : ι → Option A) (J : Finset ι) :
-      y ∈ E J ↔ erasedCoordinates y = J ∧ P y := by
-    simp only [E, Set.mem_ofPred_eq, Finset.ext_iff, mem_erasedCoordinates]
-  have hdisj : ((univ : Finset (Finset ι)) : Set (Finset ι)).PairwiseDisjoint E := by
-    intro J _ K _ hne
-    refine Set.disjoint_left.mpr fun y hJ hK => hne ?_
-    exact ((heq y J).mp hJ).1.symm.trans ((heq y K).mp hK).1
-  have hcover : {y | P y} = ⋃ J ∈ (univ : Finset (Finset ι)), E J := by
-    ext y
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, mem_univ, exists_true_left, heq]
-    exact ⟨fun h => ⟨erasedCoordinates y, rfl, h⟩, fun ⟨_, _, h⟩ => h⟩
-  change (μ.toOuterMeasure {y | P y}).toReal = _
-  rw [hcover, PMF.toOuterMeasure_biUnion_finset μ univ hdisj, ENNReal.toReal_sum]
-  · exact sum_congr rfl fun J _ => erasureChannel_toOuterMeasure_exact_mask_and η x J P
-  · intro J _
-    exact PMF.toOuterMeasure_ne_top μ (E J)
-
-open Classical in
-/-- The number of erased positions has the binomial law. -/
-theorem erasureChannel_toOuterMeasure_erasureCount [Finite A]
-    (η : I) (x : ι → A) (P : ℕ → Prop) :
-    ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure {y | P (erasedCoordinates y).card}).toReal =
-      ∑ k ∈ range (Fintype.card ι + 1) with P k,
-        ((Fintype.card ι).choose k : ℝ) * (1 - η.val) ^ k * η.val ^ (Fintype.card ι - k) := by
-  classical
-  rw [erasureChannel_toOuterMeasure_sum_masks]
-  simp only [erasedCoordinates_erasureObservation]
-  rw [← sum_fiberwise_of_maps_to (g := card) (t := range (Fintype.card ι + 1))
-      (fun J _ => mem_range.mpr (Nat.lt_succ_of_le (card_le_univ J)))]
-  rw [sum_filter]
-  refine sum_congr rfl fun k _ => ?_
-  have hshell :
-      (univ.filter fun J : Finset ι => J.card = k) = (univ : Finset ι).powersetCard k := by
-    ext J
-    simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
-  rw [hshell]
-  by_cases hk : P k
-  · rw [ite_eq_left hk, sum_congr rfl (g := fun _ => (1 - η.val) ^ k *
-      η.val ^ (Fintype.card ι - k)) fun J hJ => by
-        rw [(mem_powersetCard.mp hJ).2, ite_eq_left hk],
-      sum_const, card_powersetCard, card_univ, nsmul_eq_mul, mul_assoc]
-  · rw [ite_eq_right hk]
-    exact sum_eq_zero fun J hJ => by rw [(mem_powersetCard.mp hJ).2, ite_eq_right hk]
 
 private theorem sub_pow_le_card_failures [DecidableEq ι] [Fintype A] [DecidableEq A]
     (C : Finset (ι → A)) (J : Finset ι) (D : (ι → Option A) → Option (ι → A)) :
@@ -264,7 +100,7 @@ open Classical in
 /-- Some transmitted word has joint decoding failure and tail probability
 at least the tail probability multiplied by the fixed-mask counting bound.
 The tail consists of observations with at least `t` erasures. -/
-theorem exists_mul_erasureTail_le_channel_joint_decode_ne [Fintype A]
+private theorem exists_mul_erasureTail_le_channel_joint_decode_ne [Fintype A]
     [Nonempty A] (η : I) (C : Finset (ι → A)) (hC : C.Nonempty) (t : ℕ)
     (D : (ι → Option A) → Option (ι → A)) :
     ∃ x ∈ C,
@@ -367,10 +203,10 @@ theorem sum_sub_one_card_erasureAgrees_eq [Fintype A]
     have hm : erasureObservation J x ∈ Y :=
       mem_filter.mpr ⟨mem_univ _, erasedCoordinates_erasureObservation J x⟩
     rw [sum_eq_single_of_mem _ hm]
-    · simp only [((eq_observation_iff J x _).mpr rfl).2, ite_true]
+    · simp only [((erasedCoordinates_eq_and_erasureAgrees_iff J x _).mpr rfl).2, ite_true]
     · intro y hy hne
       refine ite_eq_right fun ha => hne ?_
-      exact (eq_observation_iff J x y).mp ⟨(mem_filter.mp hy).2, ha⟩
+      exact (erasedCoordinates_eq_and_erasureAgrees_iff J x y).mp ⟨(mem_filter.mp hy).2, ha⟩
   simp only [h, sum_const, nsmul_one]
 
 open Classical in

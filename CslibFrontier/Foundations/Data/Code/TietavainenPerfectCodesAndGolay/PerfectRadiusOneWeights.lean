@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
+import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectWeightCounts
 import CslibFrontier.Foundations.Data.Hamming
 
@@ -221,7 +222,10 @@ theorem weight_count_recurrence_of_isPerfectCode
     obtain ⟨z, -, huniq⟩ := hC y
     exact (huniq c ⟨hc, (mem_filter.mp hy).2.2⟩).trans
       (huniq d ⟨hd, (mem_filter.mp hz).2.2⟩).symm
-  rw [← card_filter_weight_eq (α := α) (n := n) i, ← hcover, card_biUnion hdisj,
+  have hweight := card_filter_hammingNorm_eq_choose_mul_pow (ι := Fin n) (α := α) i
+  rw [Fintype.card_fin] at hweight
+  change (univ.filter fun y : Fin n → α => codeWordWeight y = i).card = _ at hweight
+  rw [← hweight, ← hcover, card_biUnion hdisj,
     sum_congr rfl fun c _ => card_filter_weight_eq_dist_le_one c i,
     sum_add_distrib, sum_add_distrib]
   have hsum (j : ℕ) (f : ℕ → ℕ) :

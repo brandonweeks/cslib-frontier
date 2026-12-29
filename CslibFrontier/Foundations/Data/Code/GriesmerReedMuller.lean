@@ -7,9 +7,11 @@ Authors: cslib-frontier contributors
 module
 -- upstream: candidate
 
-public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.Griesmer
+public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Foundations.Data.Code.ReedMuller
+public import CslibFrontier.Init
+public import Mathlib.Algebra.Order.Floor.Div
+import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.MvPolynomial.ShiftDerivatives
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 import Mathlib.Algebra.Ring.GeomSum

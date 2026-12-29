@@ -147,41 +147,6 @@ private theorem mem_span_singleton_of_residual_eq_zero {ι F : Type*} [Fintype �
   rw [hzero, hammingNorm_zero, mul_zero, zero_add] at hsum
   exact (not_le_of_gt hw) hsum
 
-/-- Every nonempty residual fiber consists of the translates of one lift by scalar
-multiples of the residual word, so it contains exactly `q` codewords.
-When the puncturing word has minimum nonzero weight this gives [Roth2006], Problem 4.3(2). -/
-theorem card_residual_fiber {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
-    {C : Submodule F (ι → F)} {c : ι → F} (hc : c ∈ C) (hc0 : c ≠ 0) {d : ℕ}
-    (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → F)))
-    (hw : (Fintype.card F - 1) * hammingNorm c < Fintype.card F * d)
-    {y : {i : ι // c i = 0} → F} (hy : y ∈ residualLinear C c) :
-    Nat.card {x : C // x.val ∘ (Subtype.val : {i : ι // c i = 0} → ι) = y} = Fintype.card F := by
-  obtain ⟨x, hx, hxy⟩ := mem_residualLinear.mp hy
-  let Y := {z : C // z.val ∘ (Subtype.val : {i : ι // c i = 0} → ι) = y}
-  let e (a : F) : Y := ⟨⟨x + a • c, C.add_mem hx (C.smul_mem a hc)⟩, by
-    funext i
-    simp only [Function.comp_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      i.property, mul_zero, add_zero]
-    exact congrFun hxy i⟩
-  have hinj : Function.Injective e := by
-    intro a b hab
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hc0
-    have h := congrArg (fun z : Y => z.val.val i) hab
-    change x i + a * c i = x i + b * c i at h
-    exact mul_right_cancel₀ hi (add_left_cancel h)
-  have hsurj : Function.Surjective e := by
-    intro z
-    have hz : z.val.val - x ∈ F ∙ c := by
-      apply mem_span_singleton_of_residual_eq_zero (C.sub_mem z.val.property hx) hc hd hw
-      funext i
-      change z.val.val i - x i = 0
-      exact sub_eq_zero.mpr ((congrFun z.property i).trans (congrFun hxy i).symm)
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hz
-    refine ⟨a, Subtype.ext (Subtype.ext ?_)⟩
-    change x + a • c = z.val.val
-    rw [ha, add_sub_cancel]
-  exact (Nat.card_congr (Equiv.ofBijective e ⟨hinj, hsurj⟩).symm).trans Nat.card_eq_fintype_card
-
 /-- A residual word admits a lift whose weight on the deleted positions is at
 most `wt(c) - ceil(wt(c)/q)`, [Roth2006], Chapter 4, Problem 4.3(3), p. 119. -/
 theorem exists_residual_lift_hammingNorm_support_le {ι F : Type*} [Fintype ι]
@@ -246,6 +211,32 @@ theorem finrank_residualLinear_add_one {ι F : Type*} [Fintype ι] [Field F] [Fi
   have hrn := LinearMap.finrank_range_add_finrank_ker resMap
   rwa [hrange, hker, finrank_span_singleton (show (⟨c, hc⟩ : C) ≠ 0 from
     fun h => hc0 (congrArg Subtype.val h))] at hrn
+
+/-- Every nonempty residual fiber consists of the translates of one lift by scalar
+multiples of the residual word, so it contains exactly `q` codewords.
+When the puncturing word has minimum nonzero weight this gives [Roth2006], Problem 4.3(2). -/
+theorem card_residual_fiber {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
+    {C : Submodule F (ι → F)} {c : ι → F} (hc : c ∈ C) (hc0 : c ≠ 0) {d : ℕ}
+    (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → F)))
+    (hw : (Fintype.card F - 1) * hammingNorm c < Fintype.card F * d)
+    {y : {i : ι // c i = 0} → F} (hy : y ∈ residualLinear C c) :
+    Nat.card {x : C // x.val ∘ (Subtype.val : {i : ι // c i = 0} → ι) = y} = Fintype.card F := by
+  classical
+  let resMap : C →ₗ[F] ({i : ι // c i = 0} → F) :=
+    (LinearMap.funLeft F F (Subtype.val : {i : ι // c i = 0} → ι)).comp C.subtype
+  let _ := Fintype.ofFinite C
+  let _ := Fintype.ofFinite (LinearMap.ker resMap)
+  have hrange : LinearMap.range resMap = residualLinear C c := by
+    ext z
+    simp only [resMap, LinearMap.mem_range, LinearMap.comp_apply, Submodule.coe_subtype,
+      Subtype.exists, exists_prop, mem_residualLinear]
+    rfl
+  have hdim := finrank_residualLinear_add_one hc hc0 hd hw
+  rw [← hrange] at hdim hy
+  change Nat.card {x : C // resMap x = y} = Fintype.card F
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
+    LinearMap.card_filter_eq_card_ker resMap (LinearMap.mem_range.mp hy),
+    LinearMap.card_ker_eq_pow_sub_finrank, ← hdim, Nat.add_sub_cancel_left, pow_one]
 
 /-! ### The Griesmer bound -/
 

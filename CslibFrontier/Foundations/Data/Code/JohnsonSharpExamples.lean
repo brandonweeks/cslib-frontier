@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.Griesmer
 public import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
 import CslibFrontier.Foundations.Combinatorics.LineCode.Line
 import CslibFrontier.Foundations.Data.Hamming

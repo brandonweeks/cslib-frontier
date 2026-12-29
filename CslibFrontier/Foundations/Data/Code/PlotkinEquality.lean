@@ -8,11 +8,13 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Data.Code.Griesmer
-public import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
-public import CslibFrontier.Foundations.Data.Code.Plotkin
+public import CslibFrontier.Foundations.Data.Code.Linear
+public import CslibFrontier.Foundations.Data.Code.ReedMuller
 public import CslibFrontier.Init
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
 import CslibFrontier.Foundations.Data.Code.LinearWeight
+import CslibFrontier.Foundations.Data.Code.Plotkin
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.FieldTheory.Finiteness
@@ -41,11 +43,15 @@ variable {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
 
 /-- The Plotkin bound on relative distance, [Roth2006], Chapter 4,
 Problem 4.23(4), p. 128. -/
-theorem relative_distance_le_plotkin [Nonempty α] [Nonempty ι] {C : Finset (ι → α)} {d : ℕ}
+theorem relative_distance_le_plotkin {C : Finset (ι → α)} {d : ℕ}
     (hC : 1 < C.card) (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → α))) :
     (d : ℝ) / Fintype.card ι ≤
       (1 - 1 / (Fintype.card α : ℝ)) / (1 - 1 / (C.card : ℝ)) := by
   classical
+  obtain ⟨x, _, y, _, hxy⟩ := one_lt_card.mp hC
+  obtain ⟨i, _⟩ := Function.ne_iff.mp hxy
+  let : Nonempty ι := ⟨i⟩
+  let : Nonempty α := ⟨x i⟩
   have hupper := card_mul_sum_sum_hammingDist_add_le (T := (univ : Finset ι)) (C := C)
     (fun _ _ _ _ i hi => (hi (mem_univ i)).elim)
   rw [card_univ] at hupper
@@ -151,13 +157,15 @@ theorem plotkin_eq_constantCode [Nonempty ι] [Nontrivial α] :
 
 /-- A code meeting the Plotkin bound is equidistant,
 [Roth2006], Chapter 4, Problem 4.23(9), p. 128. -/
-theorem hammingDist_eq_of_plotkin_eq [Nonempty α] {C : Finset (ι → α)} {d : ℕ}
+theorem hammingDist_eq_of_plotkin_eq {C : Finset (ι → α)} {d : ℕ}
     (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → α)))
     (hEq : Fintype.card α * (C.card - 1) * d =
       (Fintype.card α - 1) * Fintype.card ι * C.card)
     {x y : ι → α} (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
     hammingDist x y = d := by
   classical
+  obtain ⟨i, _⟩ := Function.ne_iff.mp hxy
+  let : Nonempty α := ⟨x i⟩
   have hle : d ≤ hammingDist x y := Nat.cast_le.mp (le_minDist_iff.mp hd x hx y hy hxy)
   by_contra! hne
   have hlt := lt_of_le_of_ne hle hne.symm

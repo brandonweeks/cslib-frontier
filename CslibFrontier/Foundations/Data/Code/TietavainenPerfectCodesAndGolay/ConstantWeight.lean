@@ -7,9 +7,10 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Basic
-public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectWeightCounts
+public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
+public import CslibFrontier.Init
+import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectWeightCounts
 import CslibFrontier.Foundations.Data.Hamming
 
 /-!

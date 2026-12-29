@@ -7,8 +7,10 @@ Authors: cslib-frontier contributors
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.Griesmer
+public import Mathlib.Algebra.Order.Floor.Div
+import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.Code.Puncturing
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.FieldTheory.Finiteness

@@ -10,11 +10,11 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.BinaryKL
 public import CslibFrontier.Probability.MutualInformation
+public import CslibFrontier.Probability.PMF.Erasure
 import CslibFrontier.Probability.Entropy.Fano
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Bool
 import CslibFrontier.Probability.PMF.Coin
-import CslibFrontier.Probability.PMF.Erasure
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.RealExpect
 import CslibFrontier.Probability.PMF.ToReal
@@ -37,7 +37,8 @@ These single-bit steps support the heterogeneous vector-channel tensorization in
 ## Main definitions
 
 * `Cslib.Probability.noisyBitChannel`: single-bit BSC `N_ρ` with flip probability `(1 - ρ) / 2`.
-* `Cslib.Probability.erasureBitChannel`: single-bit BEC `E_η` with retention probability `η`.
+
+The binary erasure channel specializes `Cslib.Probability.erasureChannel` to `Bool`.
 
 ## Main results
 
@@ -162,21 +163,6 @@ private lemma bind_noisyBitChannel_true_toReal (p : PMF Bool)
     noisyBitChannel_apply_toReal, toReal_false_eq_one_sub]
   simp only [↓reduceIte, Bool.true_eq_false]
   ring
-
-/-- Single-bit erasure channel `E_η`: outputs `some b` with probability `η` and `none` with
-probability `1 - η`. -/
-noncomputable def erasureBitChannel (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 1) (b : Bool) :
-    PMF (Option Bool) :=
-  erasureChannel ⟨η, hη⟩ b
-
-lemma erasureBitChannel_apply_toReal (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 1)
-    (b : Bool) (z : Option Bool) :
-    (erasureBitChannel η hη b z).toReal =
-      match z with
-      | none => 1 - η
-      | some c => if c = b then η else 0 := by
-  rw [erasureBitChannel]
-  cases z <;> exact erasureChannel_apply_toReal ⟨η, hη⟩ b _
 
 end ChannelDefs
 
@@ -326,15 +312,15 @@ if `Z ~ E_η(X)` (`Z = some X` with probability `η`, `none` with probability `1
 then `I(U; Z) = η * I(U; X)`. -/
 theorem mutualInfo_erasureBit_eq [Finite υ] (ν : PMF (υ × Bool))
     (η : ℝ) (hη : η ∈ Set.Icc (0 : ℝ) 1) :
-    mutualInfo (ν.bind fun p => (erasureBitChannel η hη p.2).map (p.1, ·)) =
+    mutualInfo (ν.bind fun p => (erasureChannel ⟨η, hη⟩ p.2).map (p.1, ·)) =
       η * mutualInfo ν := by
   classical
-  let jointZ := ν.bind fun p => (erasureBitChannel η hη p.2).map (p.1, ·)
+  let jointZ := ν.bind fun p => (erasureChannel ⟨η, hη⟩ p.2).map (p.1, ·)
   let K (keep : Bool) : PMF (υ × Option Bool) :=
     ν.map fun p => (p.1, if keep then some p.2 else none)
   have hpair : (jointZ.map fun ω => (ω.2.isSome, ω)) =
       (coin ⟨η, hη⟩).bind fun keep => (K keep).map (keep, ·) := by
-    dsimp only [jointZ, erasureBitChannel, erasureChannel, K]
+    dsimp only [jointZ, erasureChannel, K]
     pmf_swap with keep p
     cases keep <;> rfl
   have hB : (jointZ.map fun ω => ω.2.isSome) = coin ⟨η, hη⟩ := by
@@ -342,7 +328,7 @@ theorem mutualInfo_erasureBit_eq [Finite υ] (ν : PMF (υ × Bool))
       congrArg (PMF.map Prod.fst) hpair
   have hAB : (jointZ.map fun ω => (ω.1, ω.2.isSome)) =
       (ν.map Prod.fst).bind fun u => (coin ⟨η, hη⟩).map (u, ·) := by
-    dsimp [jointZ, erasureBitChannel, erasureChannel]
+    dsimp [jointZ, erasureChannel]
     simp only [PMF.map_bind, PMF.bind_map, PMF.map_comp, Function.comp_def]
     refine bind_congr_on_support ν _ _ fun p _ =>
       congrArg (PMF.map · (coin ⟨η, hη⟩)) (funext fun keep => by cases keep <;> rfl)
