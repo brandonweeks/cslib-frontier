@@ -178,9 +178,10 @@ register_result "murota-anchored-integer-stn-local-optimality" where
         Section 7.1, equation (7.2), p. 178 (zero-increment lift)" }
   ]
   theorems := [Cslib.Algorithms.TemporalNetworks.differenceCost_le_on_anchor_iff_unit_moves]
-  review := .recorded
-  reviewNote := "Author compared Murota (SIAM, 2003), printed pp. 178 and 185, against the \
-    statement and its domain. Independent source review is pending."
+  review := .agentReviewed
+  reviewNote := "Independent Codex source review at fb50f0f9ecbf against Murota (SIAM, 2003), \
+    printed pp. 178 and 185. Evidence \
+    https://github.com/brandonweeks/cslib-frontier/commit/73a5653e431095eafea5c8e69bca81ebc9428d28."
   scope := "The reference event is the extra lift coordinate in (7.2), and fixing it to zero \
     gives the L-natural-convex function on the finite free-event set in (7.20). Uniform shift \
     invariance identifies the full cost with the lift of this slice by subtracting the \
