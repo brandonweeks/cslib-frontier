@@ -31,7 +31,6 @@ import CslibFrontier.Foundations.Data.Code.SystematicParityCheckEnsemble
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.ConstantWeight
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectRadiusOneWeights
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectWeightCounts
-import CslibFrontier.Probability.Coding.Bhattacharyya
 import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.BinaryKL
 import CslibFrontier.Probability.Coding.DistanceMargin
@@ -42,6 +41,7 @@ import CslibFrontier.Probability.Coding.ErasureConverseBounds
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
 import CslibFrontier.Probability.Coding.ErrorDetection
 import CslibFrontier.Probability.Coding.JohnsonSharpness
+import CslibFrontier.Probability.Coding.MaximumLikelihood
 import CslibFrontier.Probability.Coding.QaryGallager
 import CslibFrontier.Probability.Coding.QaryGallagerExample
 import CslibFrontierResults.Registry
@@ -557,7 +557,9 @@ register_result "full-support-code-low-weight-counts" where
   review := .agentReviewed
   reviewNote := "Six-point source review by source_check, independent agent. \
     Roth (Cambridge UP, 2006), Ch. 4, pp. 126–127. \
-    https://github.com/cslib-community/cslib-frontier/pull/24165#issuecomment-8179192372"
+    https://github.com/cslib-community/cslib-frontier/pull/24165#issuecomment-8179192372 \
+    That review predates exists_weightPoly_lowWeight_root_of_lt_mean, which assumes t below the \
+    mean weight. A separate Claude (Fable) agent compared it with pp. 126–127 on 2026-12-29."
   scope := "Nonzero generator columns give the exact first moment. The enumerator gives \
     a bound on low-weight words and the root criterion for optimizing it."
 
