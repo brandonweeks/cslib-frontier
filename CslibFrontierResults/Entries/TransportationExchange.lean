@@ -21,9 +21,9 @@ register_result "murota-fixed-supply-transportation-exchange" where
   theorems := [Cslib.Algorithms.Lean.MaxFlow.IsIntegralTransportPlan.exists_minCost_exchange]
   review := .agentReviewed
   reviewNote := "Independent non-author Codex primary-source check at \
-    38851629d43861105738e1f13c6fd02fe26f9e0d \
+    c4d57a79398570f0fa9eca686abf51582b0aed06 \
     against Murota, Discrete Convex Analysis (SIAM, 2003), printed pp. 269, 270, 273. Evidence: \
-    https://github.com/cslib-community/cslib-frontier/pull/24540#primary-source-check."
+    https://github.com/cslib-community/cslib-frontier/pull/24540#issuecomment-8221802721."
   scope := "In the SIAM 2003 PDF, printed pp. 269, 270, 273 are PDF pp. 287, 288, 291. \
     In (9.81) the graph consists of disjoint finite suppliers and receivers with one directed \
     arc per pair. The entrance function is the M-convex indicator of the singleton supply. \
