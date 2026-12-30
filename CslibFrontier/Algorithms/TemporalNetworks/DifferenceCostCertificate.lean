@@ -47,27 +47,6 @@ variable {V ι : Type*} [DecidableEq V] [Fintype ι]
 variable {D : V → V → WithTop ℤ} {src dst : ι → V} {penalty : ι → ℤ → ℝ}
 variable {s : V → ℤ} {price : ι → ℤ}
 
-private theorem sum_price_mul_difference_eq_zero
-    (hbalance : signedIncidence ℤ src dst *ᵥ price = 0) (q : V → ℤ) :
-    ∑ i, price i * (q (dst i) - q (src i)) = 0 := by
-  let vertices := Finset.univ.image src ∪ Finset.univ.image dst
-  have endpointSum (endpoint : ι → V) (hmem : ∀ i, endpoint i ∈ vertices) :
-      (∑ v ∈ vertices, (∑ i, if v = endpoint i then price i else 0) * q v) =
-        ∑ i, price i * q (endpoint i) := by
-    simp only [Finset.sum_mul, ite_mul, zero_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ => by simp only [Finset.sum_ite_eq', hmem i, ite_true]
-  have hsrc (i : ι) : src i ∈ vertices :=
-    Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))
-  have hdst (i : ι) : dst i ∈ vertices :=
-    Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ i))
-  simp only [mul_sub, Finset.sum_sub_distrib, sub_eq_zero]
-  rw [← endpointSum dst hdst, ← endpointSum src hsrc]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  have hv := congrFun hbalance v
-  rw [signedIncidence_mulVec, Pi.zero_apply, sub_eq_zero] at hv
-  rw [hv]
-
 /-- A feasible schedule minimizes difference cost if the signed prices have zero net outflow
 at every event and each price gives an affine support over its arc's allowed durations.
 The same indexed family may include parallel arcs, loops and zero penalties on hard-only arcs. -/
@@ -87,7 +66,8 @@ private theorem differenceCost_le_of_balanced_prices
     have hcancel :
         ∑ i, (price i : ℝ) *
           (((t (dst i) - t (src i)) - (s (dst i) - s (src i)) : ℤ) : ℝ) = 0 := by
-      have h := sum_price_mul_difference_eq_zero hbalance (fun v => t v - s v)
+      have h := Cslib.ForMathlib.Matrix.sum_price_mul_difference_eq_zero hbalance
+        (fun v => t v - s v)
       exact_mod_cast (calc
         (∑ i, price i * ((t (dst i) - t (src i)) - (s (dst i) - s (src i)))) =
             ∑ i, price i * ((t (dst i) - s (dst i)) - (t (src i) - s (src i))) :=
