@@ -104,13 +104,19 @@ open Classical in
 /-- The fraction bound of Roth's Problem 4.15(2) for the event as phrased in the
 book: the systematic parity-check matrix contains a dependent set of `s` columns. -/
 theorem card_filter_systematic_dependent_columns_mul_le {F : Type*} [Field F] [Fintype F]
-    (k r s : ℕ) (hs : s ≤ k + r) :
+    (k r s : ℕ) :
     #{A : Matrix (Fin r) (Fin k) F | ∃ S : Finset (Fin k ⊕ Fin r), S.card = s ∧
         ¬ LinearIndependent F (fun i : S => (A.fromCols (1 : Matrix (Fin r) (Fin r) F)).col i)} *
         (Fintype.card F - 1) * Fintype.card F ^ r ≤
       ((∑ j ∈ range (s + 1), (k + r).choose j * (Fintype.card F - 1) ^ j) -
         ∑ j ∈ range (s + 1), r.choose j * (Fintype.card F - 1) ^ j) *
         Fintype.card F ^ (k * r) := by
+  by_cases hs : s ≤ k + r
+  swap
+  · rw [filter_false_of_mem, card_empty, zero_mul, zero_mul]
+    · exact Nat.zero_le _
+    rintro A - ⟨S, rfl, -⟩
+    exact hs (S.card_le_univ.trans_eq (by simp))
   rw [filter_congr fun A _ => (minDist_parityCheckCode_le_iff_exists_dependent_columns
     (A.fromCols (1 : Matrix (Fin r) (Fin r) F)) (by simpa only [Fintype.card_sum,
       Fintype.card_fin] using hs)).symm]
@@ -174,7 +180,7 @@ example :
       ∃ S : Finset (Fin 1 ⊕ Fin 1), S.card = 1 ∧
         ¬ LinearIndependent (ZMod 2) (fun i : S =>
           (A.fromCols (1 : Matrix (Fin 1) (Fin 1) (ZMod 2))).col i)} ≤ 1 := by
-  have h := card_filter_systematic_dependent_columns_mul_le (F := ZMod 2) 1 1 1 (by decide)
+  have h := card_filter_systematic_dependent_columns_mul_le (F := ZMod 2) 1 1 1
   norm_num [ZMod.card, sum_range_succ] at h
   omega
 

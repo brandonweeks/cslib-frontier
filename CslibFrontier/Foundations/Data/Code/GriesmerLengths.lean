@@ -148,7 +148,7 @@ theorem exists_code_minLinearCodeLength_exact
 /-- Residual puncturing gives the least-length recurrence [Roth2006],
 Problem 4.4(1), p. 120. -/
 theorem add_minLinearCodeLength_ceilDiv_le (F : Type*) [Field F] [Fintype F] [DecidableEq F]
-    {k d : ℕ} (hk : 0 < k) (hd : 0 < d) :
+    {k d : ℕ} (hk : 0 < k) :
     d + minLinearCodeLength F (k - 1) (d ⌈/⌉ Fintype.card F) ≤
       minLinearCodeLength F k d := by
   classical
@@ -169,6 +169,7 @@ theorem add_minLinearCodeLength_ceilDiv_le (F : Type*) [Field F] [Fintype F] [De
   have hq : 0 < q := Fintype.card_pos
   have hmul : (q - 1) * d' + d' = q * d' := by
     rw [← Nat.add_one_mul, Nat.sub_add_cancel hq]
+  have hd₀ : 0 < d' := hammingNorm_pos_iff.mpr hc₀
   have hwd : (q - 1) * d' < q * d' := by omega
   have hresDim := finrank_residualLinear_add_one hc hc₀ hm.ge hwd
   have hresDist := le_minDist_residualLinear hc hm.ge
@@ -198,9 +199,14 @@ theorem sum_ceilDiv_pow_le_minLinearCodeLength
 /-- The Singleton bound follows from the Griesmer sum, [Roth2006],
 Problem 4.4(3), p. 120. -/
 theorem singleton_le_minLinearCodeLength
-    (F : Type*) [Field F] [Finite F] [DecidableEq F] {k d : ℕ} (hk : 1 ≤ k) (hd : 1 ≤ d) :
+    (F : Type*) [Field F] [Finite F] [DecidableEq F] {k d : ℕ} (hk : 1 ≤ k) :
     d + k - 1 ≤ minLinearCodeLength F k d := by
   let _ := Fintype.ofFinite F
+  rcases d.eq_zero_or_pos with rfl | hd
+  · obtain ⟨C, hC, -⟩ := exists_code_minLinearCodeLength F k 0
+    have hle := Submodule.finrank_le C
+    rw [hC, finrank_fin_fun] at hle
+    omega
   rw [Nat.add_sub_assoc hk]
   exact (add_sub_one_le_sum_ceilDiv_pow hd hk Fintype.card_pos).trans
     (sum_ceilDiv_pow_le_minLinearCodeLength F k d)

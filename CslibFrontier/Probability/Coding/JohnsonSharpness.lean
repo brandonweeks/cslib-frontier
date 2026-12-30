@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Coding.SymmetricChannel
 import CslibFrontier.Probability.PMF.Map
+import CslibFrontier.Probability.PMF.ToReal
 import CslibFrontier.Probability.PMF.Union
 import CslibFrontier.Probability.Product.Split
 
@@ -124,7 +125,7 @@ theorem qaryNoise_bind_map_sub (hp : p ∈ Set.Icc 0 1) :
 /-- Independently sampled symmetric noise words have a lower distance tail given by the
 binary relative entropy at the induced crossover, Roth's Problem 4.30(2), p. 132. -/
 theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
-    (hp : p ∈ Set.Icc 0 1) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hp : p ∈ Set.Icc 0 1) {δ : ℝ}
     (hδπ : δ ≤ 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2) :
     let ν := PMF.pi (fun _ : ι => qaryNoise (F := F) hp)
     ((ν.bind fun x => ν.map (x, ·)).toOuterMeasure
@@ -133,6 +134,19 @@ theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
         binaryKL δ (2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2))) := by
   dsimp only
   let ν := PMF.pi (fun _ : ι => qaryNoise (F := F) hp)
+  by_cases hδ : 0 ≤ δ
+  swap
+  · rcases isEmpty_or_nonempty ι with hι | hι
+    · exact (Cslib.Probability.PMF.toOuterMeasure_toReal_le_one _ _).trans (by simp)
+    · have hempty : {xy : (ι → F) × (ι → F) |
+          (hammingDist xy.1 xy.2 : ℝ) ≤ δ * Fintype.card ι} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun xy h =>
+          hδ (nonneg_of_mul_nonneg_left ((Nat.cast_nonneg _).trans h)
+            (Nat.cast_pos.mpr Fintype.card_pos))
+      have hz : (ν.bind fun x => ν.map (x, ·)).toOuterMeasure ∅ = 0 :=
+        (ν.bind fun x => ν.map (x, ·)).toOuterMeasure.empty
+      rw [hempty, hz, ENNReal.toReal_zero]
+      exact (exp_pos _).le
   let hπmem := qaryNoise_difference_crossover_mem (Fintype.card F) Fintype.one_lt_card hp
   have hlaw : (ν.bind fun x => ν.map (x, ·)).map (fun xy => xy.1 - xy.2) =
       PMF.pi (fun _ : ι => qaryNoise (F := F) hπmem) := by
@@ -158,8 +172,7 @@ theorem qaryNoise_pair_hammingDist_le_le_exp {ι : Type*} [Fintype ι]
 /-- Roth's Problem 4.30(3), p. 132. If the sum of the upper bounds on all bad
 weight and pair-distance events is less than one, a code avoids them all. -/
 theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
-    (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p) (hpθ : p ≤ θ) (hθ1 : θ ≤ 1)
-    (hδ : 0 ≤ δ)
+    (hp0 : 0 < p) (hpθ : p ≤ θ) (hθ1 : θ ≤ 1) (hδ : 0 ≤ δ)
     (hδπ : δ ≤ 2 * p - (Fintype.card F : ℝ) / (Fintype.card F - 1) * p ^ 2)
     (hbound : (M : ℝ) * exp (-(n * binaryKL θ p)) +
       (M.choose 2 : ℝ) *
@@ -169,6 +182,7 @@ theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
       (∀ x ∈ C, (hammingNorm x : ℝ) ≤ θ * n) ∧
       (∀ x ∈ C, ∀ y ∈ C, x ≠ y → δ * n < (hammingDist x y : ℝ)) := by
   classical
+  have hp : p ∈ Set.Icc 0 1 := ⟨hp0.le, hpθ.trans hθ1⟩
   let ν := PMF.pi (fun _ : Fin n => qaryNoise (F := F) hp)
   let μ := PMF.pi (fun _ : Fin M => ν)
   let w (x : Fin M → Fin n → F) (i : Fin M) := θ * n < (hammingNorm (x i) : ℝ)
@@ -212,7 +226,7 @@ theorem exists_code_of_johnson_union_bound {θ δ : ℝ} {n M : ℕ}
         rw [← ENNReal.ofReal_toReal ht]
         apply ENNReal.ofReal_le_ofReal
         simpa only [ε, Fintype.card_fin] using
-          qaryNoise_pair_hammingDist_le_le_exp (ι := Fin n) (F := F) hp hδ hδπ)
+          qaryNoise_pair_hammingDist_le_le_exp (ι := Fin n) (F := F) hp hδπ)
     rw [card_univ, Fintype.card_fin] at hu
     have hu' := ENNReal.toReal_mono
       (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top) hu
@@ -291,7 +305,7 @@ private theorem eventually_exists_exp_size_of_pos {A B : ℝ} (hA : 0 < A) (hB :
 Johnson curve supports exponentially many words of weight at most θ n for
 every sufficiently large blocklength. -/
 theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
-    (hθmax : θ ≤ 1 - 1 / (Fintype.card F : ℝ)) (hδ : 0 < δ)
+    (hθmax : θ ≤ 1 - 1 / (Fintype.card F : ℝ))
     (hδθ : δ < 2 * θ - (Fintype.card F : ℝ) / (Fintype.card F - 1) * θ ^ 2) :
     ∃ r : ℝ, 0 < r ∧ ∃ N : ℕ, ∀ n ≥ N, ∃ C : Finset (Fin n → F),
       exp (r * n) ≤ (C.card : ℝ) ∧
@@ -303,6 +317,18 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
     have : 1 < Fintype.card F := Fintype.one_lt_card
     exact_mod_cast (this : 2 ≤ Fintype.card F)
   have ha : 1 ≤ a := (le_div_iff₀ (by linarith)).mpr (by linarith)
+  wlog hδ : 0 < δ generalizing δ
+  · have haθ : a * θ ≤ 1 := by
+      have h := mul_le_mul_of_nonneg_left hθmax (show 0 ≤ a by linarith)
+      refine h.trans_eq ?_
+      dsimp only [a, q] at hq ⊢
+      field_simp [show (Fintype.card F : ℝ) - 1 ≠ 0 by linarith]
+    obtain ⟨r, hr, N, hN⟩ := this (θ / 2)
+      (by change θ / 2 < 2 * θ - a * θ ^ 2; nlinarith only [haθ, hθ]) (half_pos hθ)
+    refine ⟨r, hr, N, fun n hn => ?_⟩
+    obtain ⟨C, hcard, hw, hd⟩ := hN n hn
+    exact ⟨C, hcard, hw, fun x hx y hy hxy => (mul_le_mul_of_nonneg_right
+      (by linarith) (Nat.cast_nonneg n)).trans_lt (hd x hx y hy hxy)⟩
   have hθ1 : θ < 1 := hθmax.trans_lt (by
     change 1 - 1 / (q : ℝ) < 1
     linarith [show 0 < 1 / (q : ℝ) by positivity])
@@ -311,7 +337,6 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
   obtain ⟨p, hpl, hpθ⟩ := exists_between hbelow
   have hp0 : 0 < p := (le_max_left _ _).trans_lt hpl
   have hp1 : p < 1 := hpθ.trans hθ1
-  have hp : p ∈ Set.Icc 0 1 := ⟨hp0.le, hp1.le⟩
   let crossover := 2 * p - a * p ^ 2
   have hδπ : δ < crossover := by
     have hl := (le_max_right 0 ((δ + a * θ ^ 2) / 2)).trans_lt hpl
@@ -328,7 +353,7 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
   obtain ⟨r, hr, N, hN⟩ := eventually_exists_exp_size_of_pos hA hB
   refine ⟨r, hr, N, fun n hn => ?_⟩
   obtain ⟨M, hM, hbound⟩ := hN n hn
-  obtain ⟨C, hcard, hw, hd⟩ := exists_code_of_johnson_union_bound (F := F) hp hp0 hpθ.le
+  obtain ⟨C, hcard, hw, hd⟩ := exists_code_of_johnson_union_bound (F := F) hp0 hpθ.le
     hθ1.le hδ.le hδπ.le hbound
   exact ⟨C, hcard.symm ▸ hM, hw, hd⟩
 

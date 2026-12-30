@@ -109,18 +109,20 @@ private theorem sum_pair_hammingDist_le_affine
 blocklength multiplied through. Every codeword is within relative radius
 `θ` of the center `w`. -/
 theorem le_card_mul_refinedJohnsonBound {C : Finset (ι → A)} (hM : 1 < C.card)
-    (hq : 1 < Fintype.card A) {d : ℕ} (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → A)))
+    {d : ℕ} (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → A)))
     (w : ι → A) {θ : ℝ} (hθ : θ ≤ 1 - 1 / Fintype.card A)
     (hw : ∀ x ∈ C, (hammingDist x w : ℝ) ≤ Fintype.card ι * θ) :
     (d : ℝ) ≤ Fintype.card ι * refinedJohnsonBound C.card (Fintype.card A) θ := by
   classical
+  obtain ⟨a, -, b, -, hab⟩ := one_lt_card.mp hM
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hab
   let M : ℝ := C.card
   let q : ℝ := Fintype.card A
   let x := M * θ
   let ρ : ℤ := ⌈x⌉
   let σ : ℤ := ⌈x / (q - 1)⌉
   have hM' : 1 < M := Nat.one_lt_cast.mpr hM
-  have hq' : 1 < q := Nat.one_lt_cast.mpr hq
+  have hq' : 1 < q := Nat.one_lt_cast.mpr (Fintype.one_lt_card_iff.mpr ⟨a i, b i, hi⟩)
   have hq0 : 0 < q := by linarith
   have hq1 : 0 < q - 1 := sub_pos.mpr hq'
   have hθ' : θ * q ≤ q - 1 := by
@@ -134,10 +136,9 @@ theorem le_card_mul_refinedJohnsonBound {C : Finset (ι → A)} (hM : 1 < C.card
       nlinarith only [ht]
     linarith only [hd']
   have hsInt : ρ + σ ≤ (C.card : ℤ) + 1 := by
-    have h1 := Int.ceil_add_ceil_le x (x / (q - 1))
     have h2 : ⌈x + x / (q - 1)⌉ ≤ (C.card : ℤ) :=
       Int.ceil_le.mpr (by simpa only [Int.cast_natCast] using hx)
-    exact h1.trans (by omega)
+    exact (Int.ceil_add_ceil_le x (x / (q - 1))).trans (by omega)
   have hs : 0 ≤ M - ρ - σ + 1 := by
     have hs' := (Int.cast_le (R := ℝ)).mpr hsInt
     push_cast at hs'
@@ -649,8 +650,7 @@ variable {A : Type*} [Fintype A] [DecidableEq A] [Zero A]
 equidistant code with all codewords at that relative weight.
 [Roth2006], Problem 4.28, p. 131. -/
 theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
-    (hq : 2 ≤ Fintype.card A) (θ : ℚ) (hθ : 0 < θ)
-    (hθ' : (θ : ℝ) ≤ 1 - 1 / (Fintype.card A : ℝ)) :
+    (θ : ℚ) (hθ : 0 < θ) (hθ' : (θ : ℝ) ≤ 1 - 1 / (Fintype.card A : ℝ)) :
     ∃ (n : ℕ) (encode : Fin M → Fin n → A),
       0 < n ∧ Function.Injective encode ∧
       (∀ i, (hammingNorm (encode i) : ℝ) = (θ : ℝ) * n) ∧
@@ -658,6 +658,11 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
         (hammingDist (encode i) (encode j) : ℝ) =
           refinedJohnsonBound M (Fintype.card A) (θ : ℝ) * n := by
   classical
+  have hq : 2 ≤ Fintype.card A := by
+    by_contra! h
+    rw [show Fintype.card A = 1 by have := Fintype.card_pos (α := A); omega] at hθ'
+    have h₀ : (θ : ℝ) ≤ 0 := by simpa using hθ'
+    exact hθ.not_ge (by exact_mod_cast h₀)
   -- Construct the compositions at the two ends of the ceiling interval.
   let q := Fintype.card A
   let Q := q - 1
@@ -746,7 +751,7 @@ theorem exists_equidistant_code_attaining_refinedJohnson {M : ℕ} (hM : 1 < M)
     · simpa only [ha, hb₁z] using Nat.sub_lt (by omega : 0 < M) hρ
     · exact (hb₁nz a ha).trans_lt (by omega)
   refine CompositionColumn.exists_equidistant_rows_of_composition_mix
-    (I := Fin M) (u := u) (by simpa only [Fintype.card_fin] using hM) hv
+    (I := Fin M) (u := u) hv
     (by simpa only [Fintype.card_fin] using hsum₀)
     (by simpa only [Fintype.card_fin] using hsum₁)
     (by simpa only [Fintype.card_fin] using hb₁_lt) ?_ ?_

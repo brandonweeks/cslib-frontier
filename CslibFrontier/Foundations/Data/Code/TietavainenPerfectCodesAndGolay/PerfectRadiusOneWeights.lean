@@ -150,7 +150,7 @@ theorem card_filter_weight_eq_nearestDecoder_of_isPerfectCode
 This is Roth's Chapter 4, Problem 4.8(2). -/
 theorem weight_count_recurrence_of_isPerfectCode
     {α : Type*} [Zero α] [Fintype α] [DecidableEq α] {n : ℕ}
-    {C : Finset (Fin n → α)} (hC : IsPerfectCode 1 C) {i : ℕ} (hi : 0 < i) (hin : i < n) :
+    {C : Finset (Fin n → α)} (hC : IsPerfectCode 1 C) {i : ℕ} (hi : 0 < i) (hin : i ≤ n) :
     let W (j : ℕ) := (C.filter fun c => codeWordWeight c = j).card
     (i + 1) * W (i + 1) + (i * (Fintype.card α - 2) + 1) * W i +
       (n - i + 1) * (Fintype.card α - 1) * W (i - 1) =

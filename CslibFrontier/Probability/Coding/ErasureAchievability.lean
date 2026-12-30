@@ -15,6 +15,7 @@ import CslibFrontier.Foundations.Combinatorics.BinomialTail
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
 import CslibFrontier.Probability.Coding.ErasureMask
+import CslibFrontier.Probability.PMF.ToReal
 import Mathlib.Algebra.Field.ZMod
 
 /-!
@@ -208,7 +209,7 @@ probability averaged over the dimension-`k` codes is below
 `q^k / q^(n−|J|)`. The chosen transmitted word may vary with the code.
 This is [Roth2006], Problem 4.33(2), p. 135. -/
 theorem average_uniqueErasureDecode_failure_given_mask_lt
-    (hk : k ≤ n) (η : I) (J : Finset (Fin n))
+    (k : ℕ) (η : I) (J : Finset (Fin n))
     (c : (C : Submodule F (Fin n → F)) → C)
     (hJ : 0 < (1 - η.val) ^ J.card * η.val ^ (n - J.card)) :
     (∑ C ∈ linearCodes F n k,
@@ -217,6 +218,11 @@ theorem average_uniqueErasureDecode_failure_given_mask_lt
           ((1 - η.val) ^ J.card * η.val ^ (n - J.card))) /
       (#(linearCodes F n k) : ℝ) <
       (Fintype.card F : ℝ) ^ k / (Fintype.card F : ℝ) ^ (n - J.card) := by
+  by_cases hk : k ≤ n
+  swap
+  · rw [linearCodes_eq_empty (F := F) (not_le.mp hk), sum_empty, zero_div]
+    have : (0 : ℝ) < Fintype.card F := Nat.cast_pos.mpr Fintype.card_pos
+    positivity
   rw [← sum_div, sum_uniqueErasureDecode_error_on_mask η J _ c,
     mul_div_cancel_right₀ _ hJ.ne']
   exact linearCodes_erasureAmbiguity_fraction_lt (F := F) hk J
@@ -273,11 +279,8 @@ private theorem average_uniqueErasureDecode_failure_lt_two_mul_exp
   let bad (J : Finset (Fin n)) (C : Submodule F (Fin n → F)) : Prop :=
     ∃ x ∈ C, x ≠ 0 ∧ ∀ i ∈ univ \ J, x i = 0
   let a (J : Finset (Fin n)) : ℝ := (#(S.filter (bad J)) : ℝ) / (#S : ℝ)
-  have hN : (0 : ℝ) < #S := by
-    exact_mod_cast card_pos.mpr (linearCodes_nonempty (F := F) hk)
-  have hq : 1 < q := by
-    change (1 : ℝ) < (Fintype.card F : ℝ)
-    exact_mod_cast (Fintype.one_lt_card (α := F))
+  have hN : (0 : ℝ) < #S := Nat.cast_pos.mpr (linearCodes_nonempty (F := F) hk).card_pos
+  have hq : 1 < q := Nat.one_lt_cast.mpr Fintype.one_lt_card
   have hq0 : 0 < q := zero_lt_one.trans hq
   have hp : 0 < p := sub_pos.mpr hη.2
   have hθ0 : 0 < θ := hp.trans hθ.1
@@ -342,8 +345,7 @@ exponent equation. The average block error over all dimension-`k` codes is
 strictly below twice the binomial relative-entropy tail at this threshold.
 This is [Roth2006], Problem 4.33(3), p. 136. -/
 theorem existsUnique_average_uniqueErasureDecode_failure_lt_two_mul_exp
-    (hn : 0 < n) (η : I) (hη : η.val ∈ Set.Ioo (0 : ℝ) 1)
-    (hR : (k : ℝ) / n < η.val)
+    (η : I) (hη : η.val ∈ Set.Ioo (0 : ℝ) 1) (hR : (k : ℝ) / n < η.val)
     (c : (C : Submodule F (Fin n → F)) → C) :
     ∃! θ, (θ ∈ Set.Ioo (1 - η.val) (1 - (k : ℝ) / n) ∧
       θ + binaryKL θ (1 - η.val) / Real.log (Fintype.card F : ℝ) = 1 - (k : ℝ) / n) ∧
@@ -352,18 +354,19 @@ theorem existsUnique_average_uniqueErasureDecode_failure_lt_two_mul_exp
           {y | uniqueErasureDecode (C : Set _) y ≠ some (c C)}).toReal) /
         (#(linearCodes F n k) : ℝ) < 2 * Real.exp (-(n * binaryKL θ (1 - η.val))) := by
   have hq : (1 : ℝ) < Fintype.card F := by exact_mod_cast (Fintype.one_lt_card (α := F))
-  have hp : 1 - η.val ∈ Set.Ioo (0 : ℝ) 1 :=
-    ⟨sub_pos.mpr hη.2, sub_lt_self _ hη.1⟩
+  have hp : 1 - η.val ∈ Set.Ioo (0 : ℝ) 1 := ⟨sub_pos.mpr hη.2, sub_lt_self _ hη.1⟩
   have hrate : (k : ℝ) / n ∈ Set.Ico (0 : ℝ) (1 - (1 - η.val)) :=
     ⟨by positivity, by simpa only [sub_sub_cancel] using hR⟩
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have hk : k ≤ n := by
-    have hle : (k : ℝ) / n ≤ 1 := (hR.trans hη.2).le
-    have hk' : (k : ℝ) ≤ n := (div_le_one hn0).mp hle
-    exact_mod_cast hk'
   obtain ⟨θ, hθ, hu⟩ := existsUnique_erasureAchievability_threshold hq hp hrate
-  exact ⟨θ, ⟨hθ, average_uniqueErasureDecode_failure_lt_two_mul_exp hn hk η hη c hθ.1 hθ.2⟩,
-    fun t ht => hu t ht.1⟩
+  refine ⟨θ, ⟨hθ, ?_⟩, fun t ht => hu t ht.1⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  · refine (div_le_one_of_le₀ ?_ (Nat.cast_nonneg _)).trans_lt (by simp)
+    exact (sum_le_card_nsmul _ _ (1 : ℝ) fun C _ =>
+      Cslib.Probability.PMF.toOuterMeasure_toReal_le_one _ _).trans_eq
+        (by rw [nsmul_eq_mul, mul_one])
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hk : k ≤ n := by exact_mod_cast (div_le_one hn0).mp (hR.trans hη.2).le
+  exact average_uniqueErasureDecode_failure_lt_two_mul_exp hn hk η hη c hθ.1 hθ.2
 
 -- Over the binary field, a three-symbol code of dimension one gives
 -- a nontrivial fraction bound when exactly the first symbol is erased.
@@ -381,7 +384,7 @@ example :
   have hη : 0 < (1 - η.val) ^ J.card * η.val ^ (3 - J.card) := by
     norm_num [J, η]
   have h := average_uniqueErasureDecode_failure_given_mask_lt
-    (F := ZMod 2) (k := 1) (by omega) η J (fun _ => 0) hη
+    (F := ZMod 2) 1 η J (fun _ => 0) hη
   convert h using 1
   norm_num [J, ZMod.card]
 

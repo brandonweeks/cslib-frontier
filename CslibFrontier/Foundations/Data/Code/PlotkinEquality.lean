@@ -110,11 +110,12 @@ omit [DecidableEq α] in
 /-- A code with at least two words that meets the Plotkin bound has at most
 `1 + n * (q - 1)` words, [Roth2006], Chapter 4, Problem 4.23(6), p. 128. -/
 theorem card_le_of_plotkin_eq {C : Finset (ι → α)} {d : ℕ}
-    (hC : 1 < C.card)
     (hEq : Fintype.card α * (C.card - 1) * d =
       (Fintype.card α - 1) * Fintype.card ι * C.card) :
     C.card ≤ 1 + Fintype.card ι * (Fintype.card α - 1) := by
   classical
+  rcases le_or_gt C.card 1 with hC | hC
+  · exact hC.trans (Nat.le_add_right _ _)
   have hnq : 1 < Fintype.card α ^ Fintype.card ι := by
     rw [← Fintype.card_fun]
     exact hC.trans_le (card_le_univ C)
@@ -225,12 +226,17 @@ a positive integer times the projective simplex length, [Roth2006], Chapter 4,
 Problem 4.23(7), p. 128. -/
 theorem exists_length_eq_mul_of_plotkin_eq {ι F : Type*} [Fintype ι]
     [Field F] [Fintype F] [DecidableEq F]
-    (C : Submodule F (ι → F)) {d : ℕ} (hk : 0 < Module.finrank F C)
+    (C : Submodule F (ι → F)) {d : ℕ}
     (hEq : Fintype.card F * (Fintype.card F ^ Module.finrank F C - 1) * d =
       (Fintype.card F - 1) * Fintype.card ι * Fintype.card F ^ Module.finrank F C) :
     ∃ l : ℕ, 0 < l ∧
       Fintype.card ι = l * Fintype.card (SimplexPoint F (Module.finrank F C)) := by
   classical
+  rcases (Module.finrank F C).eq_zero_or_pos with h0 | hk
+  · have hq : Fintype.card F - 1 ≠ 0 := (Nat.sub_pos_of_lt Fintype.one_lt_card).ne'
+    rw [h0, pow_zero, Nat.sub_self, mul_zero, zero_mul, mul_one, eq_comm, mul_eq_zero] at hEq
+    exact ⟨1, one_pos, by rw [h0, card_simplexPoint, range_zero, sum_empty, mul_zero,
+      hEq.resolve_left hq]⟩
   obtain ⟨l, hl⟩ := simplex_length_dvd_of_plotkin_eq C hk hEq
   have hlength := C.finrank_le
   rw [Module.finrank_pi_fintype] at hlength

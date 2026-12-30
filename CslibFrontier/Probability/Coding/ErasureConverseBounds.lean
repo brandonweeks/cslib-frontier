@@ -79,12 +79,22 @@ theorem exists_erasureChannel_memorylessError_ge
     {ι A : Type*} [Fintype ι] [Fintype A]
     (η : I) (hη : 0 < η.val) (C : Finset (ι → A))
     (D : (ι → Option A) → Option (ι → A)) {R θ : ℝ}
-    (hq : 1 < (Fintype.card A : ℝ)) (hθ : θ ∈ Set.Icc 0 (1 - η.val))
+    (hθ : θ ∈ Set.Icc 0 (1 - η.val))
     (hC : (C.card : ℝ) = exp ((Fintype.card ι : ℝ) * R * log (Fintype.card A))) :
     ∃ x ∈ C,
       (1 - exp ((Fintype.card ι : ℝ) * (1 - θ - R) * log (Fintype.card A))) *
         (1 - exp (-(Fintype.card ι : ℝ) * binaryKL θ (1 - η.val))) ≤
           memorylessError (erasureChannel η) x D (some x) := by
+  have hCne : C.Nonempty := card_pos.mp (by exact_mod_cast (hC.symm ▸ exp_pos _))
+  by_cases hq : 1 < (Fintype.card A : ℝ)
+  swap
+  · obtain ⟨x, hx⟩ := hCne
+    have hlog : log (Fintype.card A : ℝ) = 0 := by
+      rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (by exact_mod_cast not_lt.mp hq) with h | h <;>
+        simp [h]
+    refine ⟨x, hx, ?_⟩
+    rw [hlog, mul_zero, exp_zero, sub_self, zero_mul]
+    exact ENNReal.toReal_nonneg
   let n := Fintype.card ι
   let q : ℝ := Fintype.card A
   have hq0 : 0 < q := zero_lt_one.trans hq
@@ -95,9 +105,8 @@ theorem exists_erasureChannel_memorylessError_ge
     congr 1
     change log q * ((n : ℝ) * (1 - θ)) - n * R * log q = _
     ring
-  have hCne : C.Nonempty := card_pos.mp (by exact_mod_cast (hC.symm ▸ exp_pos _))
   have hθ1 : θ ≤ 1 := hθ.2.trans (sub_le_self _ η.property.1)
-  obtain ⟨x, hxC, hx⟩ := exists_mul_erasureTail_real_le_channel_joint_decode_ne η C hCne θ hθ1 D
+  obtain ⟨x, hxC, hx⟩ := exists_mul_erasureTail_real_le_channel_joint_decode_ne η C hCne θ D
   change (1 - q ^ ((n : ℝ) * (1 - θ)) / C.card) * _ ≤ _ at hx
   rw [hratio] at hx
   refine ⟨x, hxC, ?_⟩
@@ -136,7 +145,7 @@ theorem exists_erasureChannel_memorylessError_gt
     ⟨sub_pos.mpr (hR.1.trans_le hR.2), sub_lt_self _ hη⟩
   obtain ⟨θ, ⟨hθ, hθeq⟩, _⟩ :=
     existsUnique_erasureConverse_threshold hq hp (by simpa only [sub_sub_cancel] using hR)
-  obtain ⟨x, hxC, hx⟩ := exists_erasureChannel_memorylessError_ge η hη C D hq
+  obtain ⟨x, hxC, hx⟩ := exists_erasureChannel_memorylessError_ge η hη C D
     ⟨(sub_nonneg.mpr hR.2).trans hθ.1.le, hθ.2.le⟩ hC
   exact ⟨θ, hθ, hθeq, x, hxC, erasureConverse_exponential_bound_at_threshold hq _ hθeq hx⟩
 

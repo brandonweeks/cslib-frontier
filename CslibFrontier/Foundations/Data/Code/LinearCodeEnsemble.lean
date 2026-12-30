@@ -179,6 +179,14 @@ theorem linearCodes_nonempty (hk : k ≤ n) : (linearCodes F n k).Nonempty := by
   simp [Matrix.row]
 
 omit [DecidableEq F] in
+/-- There are no linear `[n, k]` codes for `n < k`. -/
+theorem linearCodes_eq_empty (hk : n < k) : linearCodes F n k = ∅ :=
+  eq_empty_of_forall_notMem fun C hC => by
+    have h := C.finrank_le
+    rw [mem_linearCodes.mp hC, finrank_fin_fun] at h
+    omega
+
+omit [DecidableEq F] in
 open Classical in
 /-- **Every linear `[n, k]` code has the same number of generator matrices** [Roth2006],
 Problem 2.2 (p. 36): the number of ordered bases of `F ^ k`. -/

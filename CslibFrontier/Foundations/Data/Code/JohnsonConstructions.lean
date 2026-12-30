@@ -324,7 +324,7 @@ theorem exists_composition_sum_sq [Fintype A] [Zero A] {M r s : ℕ} (hrM : r �
 family by the size of the other realizes those proportions. Weighted nonzero counts
 give the relative weight, and weighted squared counts give the relative distance. -/
 theorem exists_equidistant_rows_of_composition_mix [Fintype A] [Zero A]
-    (hI : 1 < Fintype.card I) {u v : ℕ} (hv : 0 < v)
+    {u v : ℕ} (hv : 0 < v)
     {b₀ b₁ : A → ℕ} (hsum₀ : (∑ c, b₀ c) = Fintype.card I)
     (hsum₁ : (∑ c, b₁ c) = Fintype.card I) (hlt : ∀ a, b₁ a < Fintype.card I)
     {θ δ : ℝ}
@@ -339,6 +339,11 @@ theorem exists_equidistant_rows_of_composition_mix [Fintype A] [Zero A]
       (∀ i, (hammingNorm (encode i) : ℝ) = θ * n) ∧
       ∀ i j, i ≠ j → (hammingDist (encode i) (encode j) : ℝ) = δ * n := by
   classical
+  have hI : 1 < Fintype.card I := by
+    by_contra! h
+    have hz : (∑ c, b₁ c) = 0 := sum_eq_zero fun c _ => by have := hlt c; omega
+    have := hlt 0
+    omega
   let M := Fintype.card I
   let D : ℝ := (M : ℝ) * ((M : ℝ) - 1)
   have hM₂ : (2 : ℝ) ≤ M := by exact_mod_cast hI

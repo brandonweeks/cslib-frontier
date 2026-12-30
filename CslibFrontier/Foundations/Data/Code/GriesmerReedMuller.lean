@@ -245,12 +245,15 @@ theorem finrank_and_minDist_shorten_reedMuller_firstOrder
 
 /-- The shortened first-order Reed–Muller code attains the Griesmer bound. -/
 theorem sum_ceilDiv_pow_shorten_reedMuller_firstOrder
-    (F : Type*) [Field F] [Fintype F] [DecidableEq F] {m : ℕ} (hm : 1 ≤ m) :
+    (F : Type*) [Field F] [Fintype F] [DecidableEq F] (m : ℕ) :
     (∑ i ∈ range (Module.finrank F (shortenLinear (reedMuller F m 1)
       (Function.Embedding.subtype fun x : Fin m → F => x ≠ 0))),
       (Fintype.card F ^ (m - 1) * (Fintype.card F - 1)) ⌈/⌉ Fintype.card F ^ i) =
       Fintype.card {x : Fin m → F // x ≠ 0} := by
   classical
+  rcases m.eq_zero_or_pos with rfl | hm
+  · have : IsEmpty {x : Fin 0 → F // x ≠ 0} := ⟨fun x => x.property (Subsingleton.elim _ _)⟩
+    rw [Module.finrank_zero_of_subsingleton, range_zero, sum_empty, Fintype.card_eq_zero]
   have h := (finrank_and_minDist_shorten_reedMuller_firstOrder F hm).1
   rw [h, sum_ceilDiv_pow_firstOrder (Fintype.card F) m Fintype.one_lt_card,
     Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fun, Fintype.card_fin]

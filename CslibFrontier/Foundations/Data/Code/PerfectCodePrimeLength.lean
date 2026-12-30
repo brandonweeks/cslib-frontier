@@ -32,10 +32,17 @@ open Finset
 p. 120, stated for any perfect code of size `q ^ k` and radius smaller than its
 prime length `n`. The multiplicative order of the alphabet size modulo `n` divides `n - k`. -/
 theorem orderOf_dvd_sub_of_isPerfectCode_prime_length {A : Type*} [Fintype A] [DecidableEq A]
-    {n k r : ℕ} (hn : Nat.Prime n) (hr : r < n) (hk : k ≤ n)
+    {n k r : ℕ} (hn : Nat.Prime n) (hr : r < n)
     (hq : ¬ n ∣ Fintype.card A) {C : Finset (Fin n → A)}
     (hcard : C.card = Fintype.card A ^ k) (hC : IsPerfectCode r C) :
     orderOf (Fintype.card A : ZMod n) ∣ n - k := by
+  have hq1 : Fintype.card A ≠ 0 := fun h => hq (h ▸ dvd_zero n)
+  rcases (Nat.one_le_iff_ne_zero.mpr hq1).eq_or_lt with h1 | h1
+  · rw [← h1, Nat.cast_one, orderOf_one]
+    exact one_dvd _
+  have hk : k ≤ n := (Nat.pow_le_pow_iff_right h1).mp (by
+    rw [← hcard]
+    simpa using C.card_le_univ)
   let : Fact (Nat.Prime n) := ⟨hn⟩
   have hq0 : (Fintype.card A : ZMod n) ≠ 0 :=
     fun h => hq ((ZMod.natCast_eq_zero_iff _ _).mp h)

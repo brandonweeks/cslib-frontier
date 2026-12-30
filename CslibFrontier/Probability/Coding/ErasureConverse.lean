@@ -261,7 +261,7 @@ open Classical in
 /-- The joint decoding failure and erasure-tail lower bound for a real
 threshold. It also applies when the conditioning event has zero mass. -/
 theorem exists_mul_erasureTail_real_le_channel_joint_decode_ne [Fintype A]
-    [Nonempty A] (η : I) (C : Finset (ι → A)) (hC : C.Nonempty) (θ : ℝ) (hθ : θ ≤ 1)
+    [Nonempty A] (η : I) (C : Finset (ι → A)) (hC : C.Nonempty) (θ : ℝ)
     (D : (ι → Option A) → Option (ι → A)) :
     ∃ x ∈ C,
       (1 - (Fintype.card A : ℝ) ^ ((Fintype.card ι : ℝ) * (1 - θ)) / C.card) *
@@ -270,10 +270,20 @@ theorem exists_mul_erasureTail_real_le_channel_joint_decode_ne [Fintype A]
       ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
         {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ) ∧ D y ≠ some x}).toReal := by
   classical
+  by_cases hθ : θ * Fintype.card ι ≤ Fintype.card ι
+  swap
+  · obtain ⟨x, hx⟩ := hC
+    have hempty : {y : ι → Option A | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun y hy =>
+        hθ (hy.trans (Nat.cast_le.mpr (card_le_univ _)))
+    refine ⟨x, hx, ?_⟩
+    have hz : (PMF.pi (erasureChannel η ∘ x)).toOuterMeasure ∅ = 0 :=
+      (PMF.pi (erasureChannel η ∘ x)).toOuterMeasure.empty
+    rw [hempty, hz, ENNReal.toReal_zero, mul_zero]
+    exact ENNReal.toReal_nonneg
   let t := ⌈θ * (Fintype.card ι : ℝ)⌉₊
   have ht : θ * Fintype.card ι ≤ (t : ℝ) := Nat.le_ceil _
-  have htn : t ≤ Fintype.card ι :=
-    Nat.ceil_le.mpr (mul_le_of_le_one_left (Nat.cast_nonneg _) hθ)
+  have htn : t ≤ Fintype.card ι := Nat.ceil_le.mpr hθ
   obtain ⟨x, hx, hbound⟩ := exists_mul_erasureTail_le_channel_joint_decode_ne η C hC t D
   refine ⟨x, hx, ?_⟩
   simp only [t, Nat.ceil_le] at hbound
@@ -286,7 +296,7 @@ open Classical in
 a fraction `θ` of their coordinates erased, some codeword has conditional
 failure probability at least the bound of [Roth2006], Problem 4.32(3), p. 135. -/
 theorem exists_le_erasureChannel_conditional_tail_real_decode_ne [Fintype A]
-    [Nonempty A] (η : I) (C : Finset (ι → A)) (hC : C.Nonempty) (θ : ℝ) (hθ : θ ≤ 1)
+    [Nonempty A] (η : I) (C : Finset (ι → A)) (hC : C.Nonempty) (θ : ℝ)
     (D : (ι → Option A) → Option (ι → A))
     (x₀ : ι → A) (hT : 0 < ((PMF.pi (erasureChannel η ∘ x₀)).toOuterMeasure
       {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)}).toReal) :
@@ -297,7 +307,7 @@ theorem exists_le_erasureChannel_conditional_tail_real_decode_ne [Fintype A]
       ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
         {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)}).toReal := by
   classical
-  obtain ⟨x, hx, hbound⟩ := exists_mul_erasureTail_real_le_channel_joint_decode_ne η C hC θ hθ D
+  obtain ⟨x, hx, hbound⟩ := exists_mul_erasureTail_real_le_channel_joint_decode_ne η C hC θ D
   have hm : 0 < ((PMF.pi (erasureChannel η ∘ x)).toOuterMeasure
       {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)}).toReal := by
     let P (k : ℕ) := θ * (Fintype.card ι : ℝ) ≤ (k : ℝ)

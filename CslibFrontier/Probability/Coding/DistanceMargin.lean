@@ -192,7 +192,7 @@ open Classical in
 /-- For a fixed noise event, average over all linear codes the probability that the noise
 lies in the event and within radius `r` of a nonzero codeword. The bound is the event mass
 times the ball volume times the incidence probability of one nonzero word. -/
-theorem sum_linearCodes_toOuterMeasure_ball_div_le (hn : 0 < n) (hk : k ≤ n)
+theorem sum_linearCodes_toOuterMeasure_ball_div_le (k : ℕ)
     (μ : PMF (Fin n → F)) (A : Set (Fin n → F)) (r : ℝ) :
     (∑ C ∈ linearCodes F n k, (μ.toOuterMeasure {e ∈ A |
         ∃ u ∈ C, u ≠ 0 ∧ (hammingNorm (e - u) : ℝ) ≤ r}).toReal) /
@@ -200,6 +200,21 @@ theorem sum_linearCodes_toOuterMeasure_ball_div_le (hn : 0 < n) (hk : k ≤ n)
       (μ.toOuterMeasure A).toReal *
         ((((Fintype.card F : ℝ) ^ k - 1) / ((Fintype.card F : ℝ) ^ n - 1)) *
           #{u : Fin n → F | (hammingNorm u : ℝ) ≤ r}) := by
+  have hq (j : ℕ) : 0 ≤ (Fintype.card F : ℝ) ^ j - 1 :=
+    sub_nonneg.mpr (one_le_pow₀ (by exact_mod_cast Fintype.card_pos (α := F)))
+  have hrhs := mul_nonneg (ENNReal.toReal_nonneg (a := μ.toOuterMeasure A))
+    (mul_nonneg (div_nonneg (hq k) (hq n))
+      (Nat.cast_nonneg #{u : Fin n → F | (hammingNorm u : ℝ) ≤ r}))
+  by_cases hk : k ≤ n
+  swap
+  · rwa [linearCodes_eq_empty (F := F) (not_le.mp hk), sum_empty, zero_div]
+  rcases n.eq_zero_or_pos with rfl | hn
+  · refine (div_le_of_le_mul₀ (Nat.cast_nonneg _) hrhs ?_)
+    refine (sum_nonpos fun C _ => ?_).trans (mul_nonneg hrhs (Nat.cast_nonneg _))
+    have hz : {e ∈ A | ∃ u ∈ C, u ≠ 0 ∧ (hammingNorm (e - u) : ℝ) ≤ r} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun _ ⟨_, u, _, hu, _⟩ => hu (Subsingleton.elim u 0)
+    have h0 : μ.toOuterMeasure ∅ = 0 := μ.toOuterMeasure.empty
+    rw [hz, h0, ENNReal.toReal_zero]
   let K : ℝ := (((Fintype.card F : ℝ) ^ k - 1) / ((Fintype.card F : ℝ) ^ n - 1)) *
     #{u : Fin n → F | (hammingNorm u : ℝ) ≤ r}
   let N := linearCodes F n k
@@ -228,7 +243,7 @@ theorem sum_linearCodes_toOuterMeasure_ball_div_le (hn : 0 < n) (hk : k ≤ n)
 
 open Classical in
 private theorem sum_linearCodes_toOuterMeasure_light_div_le
-    (hn : 0 < n) (hk : k ≤ n) (μ : PMF (Fin n → F))
+    (μ : PMF (Fin n → F))
     (D : Submodule F (Fin n → F) → (Fin n → F) → Prop) (t r : ℝ)
     (hm : 0 < (μ.toOuterMeasure {e | (hammingNorm e : ℝ) ≤ t}).toReal)
     (hD : ∀ C ∈ linearCodes F n k, ∀ e, (hammingNorm e : ℝ) ≤ t → D C e →
@@ -241,7 +256,7 @@ private theorem sum_linearCodes_toOuterMeasure_light_div_le
   refine (div_le_iff₀ hm).mpr ?_
   rw [mul_comm _ ((μ.toOuterMeasure {e | (hammingNorm e : ℝ) ≤ t}).toReal)]
   refine (div_le_div_of_nonneg_right (sum_le_sum fun C hC => ?_) (Nat.cast_nonneg _)).trans
-    (sum_linearCodes_toOuterMeasure_ball_div_le hn hk μ {e | (hammingNorm e : ℝ) ≤ t} r)
+    (sum_linearCodes_toOuterMeasure_ball_div_le k μ {e | (hammingNorm e : ℝ) ≤ t} r)
   exact Cslib.Probability.PMF.toOuterMeasure_toReal_mono μ
     (fun e h => ⟨h.1, hD C hC e h.1 h.2⟩)
 
@@ -284,14 +299,14 @@ theorem sum_linearCodes_distanceMargin_light_div_bounds
     exact (lt_irrefl 0) hm
   have hn := Nat.zero_lt_of_lt hk
   constructor
-  · refine (sum_linearCodes_toOuterMeasure_light_div_le hn hk.le μ
+  · refine (sum_linearCodes_toOuterMeasure_light_div_le μ
       (fun C e => distanceMarginDecode C s (c C + e) ≠ some (c C)) t (t + s) hm
       (fun C hC e he h => ?_)).trans_lt (mul_lt_mul_of_pos_right (code_incidence_lt hk) ?_)
     · obtain ⟨u, hu, hu0, hle⟩ := (distanceMarginDecode_add_ne_some_iff C hs (hc C hC) e).mp h
       exact ⟨u, hu, hu0, hle.trans (add_le_add_left he s)⟩
     · refine Nat.cast_pos.mpr (card_pos.mpr ⟨0, mem_filter.mpr ⟨mem_univ _, ?_⟩⟩)
       simpa only [hammingNorm_zero, Nat.cast_zero] using add_nonneg ht hs
-  · refine (sum_linearCodes_toOuterMeasure_light_div_le hn hk.le μ
+  · refine (sum_linearCodes_toOuterMeasure_light_div_le μ
       (fun C e => ∃ u ≠ c C, distanceMarginDecode C s (c C + e) = some u) t (t - s) hm
       (fun C hC e he h => ?_)).trans (mul_le_mul_of_nonneg_right (code_incidence_lt hk).le
         (Nat.cast_nonneg _))
@@ -313,7 +328,7 @@ example {p : ℝ} (hp : p ∈ Set.Ico 0 1) {t : ℝ} (ht : 0 ≤ t) :
   exact pow_pos (sub_pos.mpr hp.2) _
 
 open Classical in
-private theorem sum_linearCodes_toOuterMeasure_le_tail_add_ball (hn : 0 < n) (hk : k ≤ n)
+private theorem sum_linearCodes_toOuterMeasure_le_tail_add_ball (hk : k ≤ n)
     (μ : PMF (Fin n → F)) (D : Submodule F (Fin n → F) → (Fin n → F) → Prop) (t r : ℝ)
     (hD : ∀ C ∈ linearCodes F n k, ∀ e, (hammingNorm e : ℝ) ≤ t → D C e →
       ∃ u ∈ C, u ≠ 0 ∧ (hammingNorm (e - u) : ℝ) ≤ r) :
@@ -352,7 +367,7 @@ private theorem sum_linearCodes_toOuterMeasure_le_tail_add_ball (hn : 0 < n) (hk
       rw [sum_add_distrib, sum_const, nsmul_eq_mul, add_div, mul_div_cancel_left₀ _ hN.ne']
     _ ≤ _ := by
       gcongr
-      exact (sum_linearCodes_toOuterMeasure_ball_div_le hn hk μ A r).trans
+      exact (sum_linearCodes_toOuterMeasure_ball_div_le k μ A r).trans
         (mul_le_of_le_one_left hK (Cslib.Probability.PMF.toOuterMeasure_toReal_le_one μ A))
 
 open Classical in
@@ -444,7 +459,7 @@ theorem sum_linearCodes_distanceMargin_error_div_lt (hk : k < n)
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hσ : 0 ≤ s / (n : ℝ) := div_nonneg hs hnR.le
   have hθ1 : θ ≤ 1 := by linarith [hθ.2, show 0 ≤ 1 / (Fintype.card F : ℝ) by positivity]
-  have hb := sum_linearCodes_toOuterMeasure_le_tail_add_ball hn hk.le μ
+  have hb := sum_linearCodes_toOuterMeasure_le_tail_add_ball hk.le μ
     (fun C e => distanceMarginDecode C s (c C + e) ≠ some (c C))
     (θ * n) ((θ + s / n) * n) (fun C hC e he h => by
       obtain ⟨u, hu, hu0, huwt⟩ := (distanceMarginDecode_add_ne_some_iff C hs (hc C hC) e).mp h
@@ -474,7 +489,7 @@ theorem sum_linearCodes_distanceMargin_undetected_div_le (hk : k < n)
   let μ := PMF.pi fun _ : Fin n => qaryNoise (F := F) (Set.Ioo_subset_Icc_self hp)
   have hn := Nat.zero_lt_of_lt hk
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hb := sum_linearCodes_toOuterMeasure_le_tail_add_ball hn hk.le μ
+  have hb := sum_linearCodes_toOuterMeasure_le_tail_add_ball hk.le μ
     (fun C e => ∃ u ≠ c C, distanceMarginDecode C s (c C + e) = some u)
     (θ * n) ((θ - s / n) * n) (fun C hC e he h => by
       obtain ⟨u, hu, hu0, huwt⟩ :=
@@ -588,7 +603,7 @@ first-order cost `L` over the block, and the bound holds even when the cutoff le
 theorem sum_linearCodes_distanceMargin_error_div_lt_of_balanced
     {F : Type*} [Field F] [Fintype F] [DecidableEq F] {k n : ℕ} (hk : k < n)
     {p R s θ E δ τ L : ℝ} (hp : p ∈ Set.Ioo 0 1) (hkR : (k : ℝ) = R * n)
-    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 ≤ δ) (hτ0 : 0 ≤ τ)
+    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 ≤ δ)
     (hsum : δ + τ = s / n)
     (hE : E = (1 - R) * log (Fintype.card F) - qaryEntropy (Fintype.card F) θ)
     (hD : E = binaryKL θ p)
@@ -602,8 +617,10 @@ theorem sum_linearCodes_distanceMargin_error_div_lt_of_balanced
   set q := Fintype.card F
   have hq : 2 ≤ q := Fintype.one_lt_card
   have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hk
-  have hs := nonneg_margin_of_balanced_shifts hn hδ0 hτ0 hsum
   obtain ⟨hA, hB⟩ := comparisonSlopes_pos hq hp.1 hθ
+  have hτ0 : 0 ≤ τ := (mul_nonneg_iff_of_pos_left hA).mp
+    ((mul_nonneg_iff_of_pos_left hn).mp (hτ.trans hδ.symm ▸ by positivity))
+  have hs := nonneg_margin_of_balanced_shifts hn hδ0 hτ0 hsum
   let a : ℝ := 1 - 1 / q
   have ha : a < 1 := sub_lt_self _ (by positivity)
   have hθI : θ ∈ Set.Ioo 0 1 := ⟨hp.1.trans hθ.1, hθ.2.trans ha⟩
@@ -657,7 +674,7 @@ for either shifted entropy argument to stay within the support of its term. -/
 theorem sum_linearCodes_distanceMargin_undetected_div_lt_of_balanced
     {F : Type*} [Field F] [Fintype F] [DecidableEq F] {k n : ℕ} (hk : k < n)
     {p R s θ E δ τ L : ℝ} (hp : p ∈ Set.Ioo 0 1) (hkR : (k : ℝ) = R * n)
-    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 < δ) (hτ0 : 0 < τ)
+    (hθ : θ ∈ Set.Ioo p (1 - 1 / (Fintype.card F : ℝ))) (hδ0 : 0 < δ)
     (hsum : δ + τ = s / n)
     (hE : E = (1 - R) * log (Fintype.card F) - qaryEntropy (Fintype.card F) θ)
     (hD : E = binaryKL θ p)
@@ -670,6 +687,9 @@ theorem sum_linearCodes_distanceMargin_undetected_div_lt_of_balanced
         #(linearCodes F n k) < 2 * exp (-(n * E) - L) := by
   set q := Fintype.card F
   have hn : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hk
+  obtain ⟨hA, hB⟩ := comparisonSlopes_pos Fintype.one_lt_card hp.1 hθ
+  have hτ0 : 0 < τ := (mul_pos_iff_of_pos_left hA).mp
+    ((mul_pos_iff_of_pos_left hn).mp (hτ.trans hδ.symm ▸ by positivity))
   have hs := nonneg_margin_of_balanced_shifts hn hδ0.le hτ0.le hsum
   have ha : (1 - 1 / (q : ℝ)) < 1 := sub_lt_self _ (by positivity)
   have hθI : θ ∈ Set.Ioo 0 1 := ⟨hp.1.trans hθ.1, hθ.2.trans ha⟩
@@ -751,7 +771,6 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
   let τ := B * σ / (A + B)
   have hσ : 0 ≤ σ := div_nonneg hs hn.le
   have hδ : 0 ≤ δ := div_nonneg (mul_nonneg hA.le hσ) hAB.le
-  have hτ : 0 ≤ τ := div_nonneg (mul_nonneg hB.le hσ) hAB.le
   have hsum : δ + τ = σ := by
     dsimp only [δ, τ]
     field_simp [hAB.ne']
@@ -772,7 +791,7 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
   simp only [mul_assoc]
   change err < 2 * exp (-((n : ℝ) * E) + γ * s) ∧ mis < 2 * exp (-((n : ℝ) * E) - γ * s)
   have herr : err < 2 * exp (-((n : ℝ) * E) + γ * s) :=
-    sum_linearCodes_distanceMargin_error_div_lt_of_balanced hk hpI hkR hθ hδ hτ
+    sum_linearCodes_distanceMargin_error_div_lt_of_balanced hk hpI hkR hθ hδ
       hsum hE hD hτval hδval c hc
   refine ⟨herr, ?_⟩
   rcases hs.eq_or_lt with hs0 | hs'
@@ -783,9 +802,8 @@ theorem sum_linearCodes_distanceMargin_tradeoff {F : Type*} [Field F] [Fintype F
       hm.trans_lt (by simpa only [← hs0, mul_zero, add_zero] using herr)
   have hσ' : 0 < σ := div_pos hs' hn
   have hδ' : 0 < δ := div_pos (mul_pos hA hσ') hAB
-  have hτ' : 0 < τ := div_pos (mul_pos hB hσ') hAB
   exact sum_linearCodes_distanceMargin_undetected_div_lt_of_balanced hk hpI hkR hθ
-    hδ' hτ' hsum hE hD hτval hδval c hc
+    hδ' hsum hE hD hτval hδval c hc
 
 end Slopes
 

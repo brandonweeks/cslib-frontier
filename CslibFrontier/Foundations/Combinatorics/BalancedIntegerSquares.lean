@@ -120,8 +120,10 @@ theorem isLeast_sum_sq_sub_of_sum_eq_alternative {m t : ℕ} (ht : t ≤ m) (c :
 
 /-- Rounding up before dividing by a positive integer does not change the
 result after a second round up, [Roth2006], Problem 4.27(1), pp. 129–130. -/
-theorem ceil_ceil_div_natCast (x : ℝ) {d : ℕ} (hd : 0 < d) :
+theorem ceil_ceil_div_natCast (x : ℝ) (d : ℕ) :
     ⌈(⌈x⌉ : ℝ) / d⌉ = ⌈x / d⌉ := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · simp
   have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
   apply eq_of_forall_ge_iff
   intro j
