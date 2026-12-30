@@ -66,8 +66,7 @@ private theorem differenceCost_le_of_balanced_prices
     have hcancel :
         ∑ i, (price i : ℝ) *
           (((t (dst i) - t (src i)) - (s (dst i) - s (src i)) : ℤ) : ℝ) = 0 := by
-      have h := Cslib.ForMathlib.Matrix.sum_price_mul_difference_eq_zero hbalance
-        (fun v => t v - s v)
+      have h := sum_mul_sub_eq_zero_of_signedIncidence_mulVec_eq_zero hbalance (fun v => t v - s v)
       exact_mod_cast (calc
         (∑ i, price i * ((t (dst i) - t (src i)) - (s (dst i) - s (src i)))) =
             ∑ i, price i * ((t (dst i) - s (dst i)) - (t (src i) - s (src i))) :=
