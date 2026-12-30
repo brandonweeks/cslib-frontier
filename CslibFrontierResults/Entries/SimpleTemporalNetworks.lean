@@ -9,6 +9,7 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.Decoupling
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
+import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostCertificate
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostDescent
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostOptimality
 import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
@@ -228,6 +229,25 @@ register_result "bounded-integer-stn-difference-cost-descent" where
     chooses a steepest move by minimizing two submodular set functions. The entry records \
     correctness for the executable STN specialization and claims no Murota endpoint, running \
     time, or historical novelty."
+
+register_result "integer-stn-difference-cost-balanced-prices" where
+  title := "Balanced prices certify difference-cost optima on integer STNs"
+  topic := "graph algorithms"
+  original := true
+  sources := []
+  theorems := [
+    Cslib.Algorithms.TemporalNetworks.differenceCost_le_of_balanced_prices,
+    Cslib.Algorithms.TemporalNetworks.differenceCost_le_of_balanced_slopes]
+  review := .recorded
+  reviewNote := "Independent STN formulation. Murota, Discrete Convex Analysis (SIAM, 2003), \
+    Section 7.3, provides background for the difference-cost model."
+  scope := "A feasible integer schedule is globally optimal when signed integral prices balance \
+    at every event and give affine support to the real-valued penalties over their hard upper \
+    bounds. For nondecreasing first differences, the backward slope gives a lower price bound, \
+    and the forward slope gives an upper price bound whenever the next duration is allowed. \
+    The finite indexed family retains parallel arcs and loops and admits hard-only arcs with \
+    zero penalty. This is a sufficiency result for a given certificate. Certificate existence \
+    and convex-flow duality remain separate."
 
 register_result "morris-stn-dispatchability" where
   title := "A simple temporal network is dispatchable iff joined time-points have vee-paths \
