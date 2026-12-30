@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.Convex.Combination
 
 /-!
@@ -22,6 +23,8 @@ it too. Each coordinate of the slack is nonnegative and their weighted average i
 
 * `Cslib.ForMathlib.convexHull_inter_linearMap_eq` describes the equality slice using the
   generators that satisfy every equality. Neither index type has to be finite.
+* `Cslib.ForMathlib.convexHull_image_linearMap_eq` specializes this to one real objective
+  over a set of generator indices.
 
 ## References
 
@@ -76,5 +79,25 @@ theorem convexHull_inter_linearMap_eq {E : Type*} [AddCommGroup E] [Module K E]
     · intro x hx y hy a b _ _ hab
       simp only [Set.mem_ofPred_eq, map_add, map_smul] at hx hy ⊢
       rw [hx, hy, ← add_smul, hab, one_smul]
+
+/-- The slice at an upper bound on a real linear objective over a set of generators is
+the convex hull of the generators attaining that bound. It suffices to bound the objective
+on the generators. -/
+theorem convexHull_image_linearMap_eq {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {S : Set ν} {V : ν → E} {C : E →ₗ[ℝ] ℝ} {d : ℝ} (hV : ∀ j ∈ S, C (V j) ≤ d) :
+    {x ∈ convexHull ℝ (V '' S) | C x = d} = convexHull ℝ (V '' {j ∈ S | C (V j) = d}) := by
+  let D := LinearMap.pi (fun _ : Unit => C)
+  have hle (j : S) : D (V j) ≤ fun _ => d := fun _ => hV j j.property
+  have htight (x) : D x = (fun _ => d) ↔ C x = d :=
+    ⟨fun h => congrFun h (), fun h => funext fun _ => h⟩
+  simp only [← htight]
+  rw [← Set.inter_ofPred_eq_sep, Set.image_eq_range V S, convexHull_inter_linearMap_eq hle]
+  congr 1
+  ext x
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    exact ⟨j.val, ⟨j.property, hj⟩, rfl⟩
+  · rintro ⟨j, ⟨hj, ht⟩, rfl⟩
+    exact ⟨⟨j, hj⟩, ht, rfl⟩
 
 end Cslib.ForMathlib

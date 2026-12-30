@@ -499,28 +499,15 @@ theorem degreeIntervalPolytope_objective_eq_convexHull (G : L × R → Bool)
           (∀ i, #(M.filter fun e => e.1 = i) ≤ uL i) ∧
           ∀ j, #(M.filter fun e => e.2 = j) ≤ uR j) ∧
         objective (matchingIndicator M) = c}) := by
-  let S := {M | IsDegreeCover G dL dR M ∧
-    (∀ i, #(M.filter fun e => e.1 = i) ≤ uL i) ∧
-    ∀ j, #(M.filter fun e => e.2 = j) ≤ uR j}
-  let V : S → Matrix L R ℝ := fun M => matchingIndicator M.val
-  let C := LinearMap.pi (fun _ : Unit => -objective)
-  have hle (M : S) : C (V M) ≤ fun _ => -c := fun _ =>
-    neg_le_neg (hc _ ((matchingIndicator_mem_degreeIntervalPolytope_iff G dL dR uL uR _).mpr
-      M.property))
-  have htight (x) : C x = (fun _ => -c) ↔ objective x = c :=
-    ⟨fun h => neg_inj.mp (congrFun h ()), fun h => funext fun _ => congrArg Neg.neg h⟩
-  have hslice : {x | x ∈ degreeIntervalPolytope G dL dR uL uR ∧ objective x = c} =
-      degreeIntervalPolytope G dL dR uL uR ∩ {x | C x = fun _ => -c} :=
-    Set.ext fun _ => by simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, htight]
-  rw [hslice, degreeIntervalPolytope_eq_convexHull, Set.image_eq_range,
-    Cslib.ForMathlib.convexHull_inter_linearMap_eq (V := V) hle]
-  congr 1
-  ext x
-  constructor
-  · rintro ⟨M, hM, rfl⟩
-    exact ⟨M.val, ⟨M.property, (htight _).mp hM⟩, rfl⟩
-  · rintro ⟨M, ⟨hM, hobj⟩, rfl⟩
-    exact ⟨⟨M, hM⟩, (htight _).mpr hobj, rfl⟩
+  simpa only [← degreeIntervalPolytope_eq_convexHull G dL dR uL uR, Set.mem_ofPred_eq,
+    LinearMap.neg_apply, neg_inj]
+    using Cslib.ForMathlib.convexHull_image_linearMap_eq
+      (S := {M | IsDegreeCover G dL dR M ∧
+        (∀ i, #(M.filter fun e => e.1 = i) ≤ uL i) ∧
+        ∀ j, #(M.filter fun e => e.2 = j) ≤ uR j})
+      (V := matchingIndicator) (C := -objective) (d := -c) (fun M hM =>
+        neg_le_neg (hc _ ((matchingIndicator_mem_degreeIntervalPolytope_iff G dL dR uL uR M).mpr
+          hM)))
 
 /-- The extreme points of the unit-box degree-interval region are exactly the indicators of
 graph edge sets satisfying both endpoint degree intervals. -/
