@@ -175,7 +175,8 @@ theorem closureRound_wellFormed {d : ℕ} {I : MultiSortedCSP} (hwf : I.WellForm
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hc'
     exact (filterConstraint_spec I.domains (hwf.2.2 c hc)).1
 
-theorem closureRound_domSet_subset (d : ℕ) (I : MultiSortedCSP) (x : ℕ) :
+/-- A single round of `closureRound d` never enlarges any variable's domain set. -/
+public theorem closureRound_domSet_subset (d : ℕ) (I : MultiSortedCSP) (x : ℕ) :
     (closureRound d I).domSet d x ⊆ I.domSet d x := by
   intro a ha
   by_cases hx : x < I.domains.length
@@ -327,11 +328,8 @@ theorem closureRound_preserves_polymorphism {d : ℕ} {I : MultiSortedCSP} (hwf 
   have hcs₁ : ∀ c' ∈ cs₁, c'.WellFormed d I.numVars ∧ IsPolymorphism f (c'.relSet d) := by
     intro c' hc'
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hc'
-    obtain ⟨hcwf', hiff⟩ := filterConstraint_spec I.domains (hwf.2.2 c hc)
-    refine ⟨hcwf', fun t ht => (hiff _).mpr ⟨hpoly.2 c hc t fun j => ((hiff _).mp (ht j)).1,
-      fun i => hpoly.1 _ ((hwf.2.2 c hc).1 _ (List.getElem_mem i.isLt)) _
-        fun j => ((hiff _).mp (ht j)).2.1 i,
-      fun i₁ i₂ hij => congrArg f (funext fun j => ((hiff _).mp (ht j)).2.2 i₁ i₂ hij)⟩⟩
+    exact ⟨(filterConstraint_spec I.domains (hwf.2.2 c hc)).1,
+      isPolymorphism_filterConstraint (hpoly.2 c hc) fun x hx => hpoly.1 x ((hwf.2.2 c hc).1 x hx)⟩
   have hcwf₁ : ∀ c' ∈ I₁.constraints, c'.WellFormed d I₁.numVars := fun c' hc' => (hcs₁ c' hc').1
   have hpoly₁ : ∀ c' ∈ I₁.constraints, IsPolymorphism f (c'.relSet d) :=
     fun c' hc' => (hcs₁ c' hc').2
@@ -355,22 +353,16 @@ theorem linkedRel_isPolymorphism {d : ℕ} {I : MultiSortedCSP}
     (hcc : I.IsCycleConsistent d) {x : ℕ} (hx : x < I.numVars)
     {J : Type*} {f : (J → Fin d) → Fin d} (hpoly : I.HasPolymorphism d f) :
     IsPolymorphism f {p : Fin 2 → Fin d | (p 0, p 1) ∈ I.linkedRel d x} := by
-  classical
   intro a ha
-  let S : Finset (Fin d × Fin d) := Finset.univ.filter fun q => ∃ j, (a j 0, a j 1) = q
-  obtain ⟨p, hp, hSp⟩ := I.exists_sync_path_of_isCycleConsistent hcc hx (p₀ := []) rfl S
-    fun q hq => by
-      obtain ⟨j, rfl⟩ := (Finset.mem_filter.mp hq).2
-      exact ⟨(ha j).1, (ha j).2.2⟩
   exact ⟨hpoly.1 x hx (fun j => a j 0) (fun j => (ha j).1),
     hpoly.1 x hx (fun j => a j 1) (fun j => (ha j).2.1),
-    p, hp,
-    isPolymorphism_pathRel hpoly.2 hp a fun j =>
-      hSp (a j 0, a j 1) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, j, rfl⟩)⟩
+    I.exists_pathRel_apply_of_isCycleConsistent hcc hx (p₀ := []) rfl hpoly.2
+      fun j => ⟨(ha j).1, (ha j).2.2⟩⟩
 
 /-! ### Internal proof-decomposition lemmas for polynomial-time closure -/
 
-theorem length_encMultiSortedCSP_closureRound_le (d : ℕ) (I : MultiSortedCSP) :
+/-- A single round of `closureRound d` does not increase the `encMultiSortedCSP` encoded length. -/
+public theorem length_encMultiSortedCSP_closureRound_le (d : ℕ) (I : MultiSortedCSP) :
     (encMultiSortedCSP (closureRound d I)).length ≤ (encMultiSortedCSP I).length := by
   have hdom : ∀ (doms : List (List ℕ)) (k : ℕ) (f : List ℕ × ℕ → List ℕ),
       (∀ dx, (f dx).Sublist dx.1) →

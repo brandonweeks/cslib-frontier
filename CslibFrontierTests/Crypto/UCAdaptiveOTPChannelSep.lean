@@ -12,17 +12,15 @@ import CslibFrontier.Crypto.Negligible.Basic
 import CslibFrontier.Crypto.Protocols.UC.AdaptiveToStaticConcrete
 import CslibFrontier.Crypto.Protocols.UC.Constructions.ReceiverAnd.MaskConcrete
 import CslibFrontier.Crypto.Protocols.UC.Constructions.SigmaZK.Concrete
-import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingPPT
+import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingComposition
 import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingPre
 import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingRealize
-import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingSim
 import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.ErasingSync
 import CslibFrontier.Crypto.Protocols.UC.Constructions.UCAdaptiveOTPChannel.Separation
 import CslibFrontier.Crypto.Protocols.UC.DynamicMultiSessionConcrete
-import CslibFrontier.Crypto.Protocols.UC.Machine.Combinators
 import CslibFrontier.Crypto.Protocols.UC.Norm
 import CslibFrontier.Languages.Probabilistic.QueryCount.Support
-import CslibFrontier.Tactic.PolyTime
+import CslibFrontier.Tactic.RealizePPT
 
 /-!
 # UC adaptive OTP channel separation, erasing DDH, dynamic concrete, and dummy-adversary tests
@@ -1256,8 +1254,8 @@ private def noisyBitIdeal : AdaptiveProtocol 2 Unit Bool Unit Unit Unit where
   onCorrupt _ _ b := b
   memory := .erasing
 
-private theorem applyInitialCorruptions_const_onCorrupt
-    (P : AdaptiveProtocol 2 Unit Bool Unit Unit Unit)
+private theorem applyInitialCorruptions_const_onCorrupt {NetR View : Type}
+    (P : AdaptiveProtocol 2 Unit Bool Unit NetR View)
     (hcor : ∀ κ i s, P.onCorrupt κ i s = s)
     (κ : ℕ) (C : Finset (Fin 2)) (s : (P.machine κ).State) :
     P.applyInitialCorruptions κ C s = s := by
@@ -1542,14 +1540,23 @@ example (κ : ℕ) (z : List Bool) :
 -- Universe-polymorphic (`ULift.{1} ℕ`) concrete transfers, multi-corruption `{0}` / `{0, 1}`,
 -- and exact `κ = 0` (`ε = 2 ≥ 1`) vs. `κ = 1` (`ε = 1 / 4`) boundary.
 example (κ : ℕ) (z : List Bool) :
-    (∃ S : AdaptiveAdversary 2 Unit Bool Unit Unit Unit Unit Unit, S.NoNewCorrupt ∧
+    (∃ S : AdaptiveAdversary 2 Unit Bool Unit Unit Unit Unit Unit,
+      S.initial = (fun _ => {0}) ∧ S.NoNewCorrupt ∧
       (∀ κ', (S.machine κ').IsBounded (κ' + (2 ^ κ' + 3))) ∧
       Game.IndistinguishableWithin
         (adaptiveWorld .static noisyBitReal (adaptiveProbeAdv (fun _ => {0})))
         (adaptiveWorld .static noisyBitIdeal S)
         (fun κ' (r : ULift.{1} ℕ) test => AdaptiveEnvWithin κ' r.down test)
         (fun _ _ => (1 / 4 : ℝ≥0))) ∧
+    (∃ S_st_uc : AdaptiveAdversary 2 Unit Bool Unit Unit Unit Unit Unit,
+      S_st_uc.initial = (fun _ => {0}) ∧ S_st_uc.NoNewCorrupt ∧
+      (∀ κ', (S_st_uc.machine κ').IsBounded (κ' + (2 ^ κ' + 2))) ∧
+      Game.IndistinguishableWithin (ucGame noisyBitReal.toStatic staticProbeAdv)
+        (fun test κ' => adaptiveWorld .static noisyBitIdeal S_st_uc test.toAdaptive κ')
+        (fun κ' (r : ULift.{1} ℕ) test => test.corrupted = {0} ∧ ucWithinCalls κ' r.down test)
+        (fun _ _ => (1 / 4 : ℝ≥0))) ∧
     (∃ S_ad : AdaptiveAdversary 2 Unit Bool Unit Unit Unit Unit Unit,
+      S_ad.initial = (fun _ => {0}) ∧ S_ad.NoNewCorrupt ∧
       (∀ κ', (S_ad.machine κ').IsBounded (κ' + (2 ^ κ' + 2))) ∧
       Game.IndistinguishableWithin (ucGame noisyBitReal.toStatic staticProbeAdv)
         (fun test κ' => adaptiveWorld .adaptive noisyBitIdeal S_ad test.toAdaptive κ')
@@ -1576,12 +1583,17 @@ example (κ : ℕ) (z : List Bool) :
   have hS_bd : ∀ κ' C', (staticProbeAdv κ' C').IsBounded (2 ^ κ' + 2) := fun κ' _ =>
     ⟨OracleComp.IsCostBounded.pure _ (2 ^ κ' + 2),
       fun _ _ => staticProbeProg_isQueryBounded.mono (Nat.le_add_left 2 (2 ^ κ'))⟩
-  obtain ⟨S, hno, hS, hInd1⟩ := adaptiveEmulatesWithin_to_static_game
+  obtain ⟨S, hInit, hno, hS, hInd1⟩ := adaptiveEmulatesWithin_to_static_game
     noisyBitReal_adaptiveEmulates_quarter.static_of_adaptive
     (adaptiveProbeAdv (fun _ => {0})) (fun κ' => 2 ^ κ' + 3) hA
     (Resource := ULift.{1} ℕ) (Within := fun κ' r test => AdaptiveEnvWithin κ' r.down test)
     (fun _ r => r.down) (fun _ _ _ h => h)
-  obtain ⟨S_ad, hSad, hInd2⟩ := adaptiveEmulatesWithin_to_staticUC_game
+  obtain ⟨S_st_uc, hInitStUc, hNoStUc, hSStUc, hIndStUc⟩ := adaptiveEmulatesWithin_to_staticUC_game
+    noisyBitReal_adaptiveEmulates_quarter.static_of_adaptive staticProbeAdv (fun _ => {0})
+    (fun κ' => 2 ^ κ' + 2) (fun κ' => hS_bd κ' {0}) (Resource := ULift.{1} ℕ)
+    (Within := fun κ' r test => test.corrupted = {0} ∧ ucWithinCalls κ' r.down test)
+    (fun _ r => r.down) (fun _ _ _ h => h.1) (fun _ _ _ h => h.2)
+  obtain ⟨S_ad, hInitAd, hNoAd, hSad, hInd2⟩ := adaptiveEmulatesWithin_adaptive_to_staticUC_game
     noisyBitReal_adaptiveEmulates_quarter staticProbeAdv (fun _ => {0}) (fun κ' => 2 ^ κ' + 2)
     (fun κ' => hS_bd κ' {0}) (Resource := ULift.{1} ℕ)
     (Within := fun κ' r test => test.corrupted = {0} ∧ ucWithinCalls κ' r.down test)
@@ -1607,8 +1619,10 @@ example (κ : ℕ) (z : List Bool) :
     (adaptiveEmulatesWithin_to_static_emulatesWithin_of_unitErasing
       (Q := noisyBitIdeal) rfl hlarge) Unit Unit staticProbeAdv (Polynomial.C 2)
       staticProbeAdv_polyBounded
-  exact ⟨⟨S, hno, fun κ' => by simpa only [Polynomial.eval_X] using hS κ', hInd1⟩,
-    ⟨S_ad, fun κ' => by simpa only [Polynomial.eval_X] using hSad κ', hInd2⟩,
+  exact ⟨⟨S, hInit, hno, fun κ' => by simpa only [Polynomial.eval_X] using hS κ', hInd1⟩,
+    ⟨S_st_uc, hInitStUc, hNoStUc, fun κ' => by simpa only [Polynomial.eval_X] using hSStUc κ',
+      hIndStUc⟩,
+    ⟨S_ad, hInitAd, hNoAd, fun κ' => by simpa only [Polynomial.eval_X] using hSad κ', hInd2⟩,
     ⟨S_st, fun κ' C' => by simpa only [Polynomial.eval_X] using hSst κ' C', hInd3,
       hInd3 κ (ULift.up 2) ⟨{0}, staticCheckEnv, z⟩ hZ,
       hInd3 κ (ULift.up 2) ⟨{0, 1}, staticCheckEnv, z⟩ hZ⟩,
@@ -1652,6 +1666,346 @@ example (S : AdaptiveAdversary 2 Unit Bool Unit Unit Unit
     rw [adaptiveWorld, adaptiveWorld] at h1
     rw [adaptiveAdvantage, h1] at hle
     exact absurd hle (by norm_num)
+
+-- Two-party honest-secret-leaking `(P, Q)` witness at `C = ∅`: `P` leaks party `0`'s uniform bit
+-- on the network port while honest party `1` outputs that bit; `Q` hides the bit on the network
+-- and exposes it only in party `0`'s corruption view.
+private def leakSecretReal : AdaptiveProtocol 2 Unit Bool Unit Bool Bool where
+  machine _ := {
+    State := Bool
+    init := (· == (0 : Fin 2)) <$> ProbComp.unifFin 1
+    handle
+      | .inl (i, _), s => if i = 1 then pure (some s, s) else pure (none, s)
+      | .inr _, s => pure (s, s) }
+  view _ i s := if i = 0 then s else false
+  onCorrupt _ _ s := s
+  memory := .erasing
+
+private def leakSecretIdeal : AdaptiveProtocol 2 Unit Bool Unit Bool Bool where
+  machine _ := {
+    State := Bool
+    init := (· == (0 : Fin 2)) <$> ProbComp.unifFin 1
+    handle
+      | .inl (i, _), s => if i = 1 then pure (some s, s) else pure (none, s)
+      | .inr _, s => pure (false, s) }
+  view _ i s := if i = 0 then s else false
+  onCorrupt _ _ s := s
+  memory := .erasing
+
+private def leakSecretAdv : ExecAdversary 2 Unit Bool Unit Bool Unit Bool :=
+  fun _ _ => {
+    State := Unit
+    init := pure ()
+    handle _ _ := do
+      let r : RoutedNetR Bool Bool ←
+        ProbOracleComp.query (spec := netSpec (RoutedNetQ 2 Unit Unit) (RoutedNetR Bool Bool))
+          (.inr ())
+      match r with
+      | .inr b => pure (b, ())
+      | .inl _ => pure (false, ()) }
+
+private def leakSecretEnv : Environment 2 Unit Bool Unit Bool :=
+  fun _ _ => do
+    let guess : Bool ← ProbOracleComp.query (spec := execSpec 2 Unit Bool Unit Bool) (.inr ())
+    let out : Option Bool ←
+      ProbOracleComp.query (spec := execSpec 2 Unit Bool Unit Bool) (.inl ((1 : Fin 2), ()))
+    pure (out == some guess)
+
+private def leakBadSim (C₀ : ℕ → Finset (Fin 2)) :
+    AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool where
+  initial := C₀
+  machine _ := {
+    State := Unit
+    init := pure ()
+    handle _ _ := do
+      let rep : AdaptiveNetR Bool Bool Bool ←
+        ProbOracleComp.query
+          (spec := netSpec (AdaptiveNetQ 2 Unit Unit) (AdaptiveNetR Bool Bool Bool))
+          (.corrupt (0 : Fin 2))
+      match rep with
+      | .corrupt (some r) => pure (r.current, ())
+      | _ => pure (false, ()) }
+
+private theorem leakSecretEnv_ucWithinCalls (κ : ℕ) (z : List Bool) :
+    ucWithinCalls κ 2 ⟨∅, leakSecretEnv, z⟩ :=
+  (OracleComp.IsCostBounded.query (cost := fun _ => 1) _).bind (m := 1) fun _ =>
+    (OracleComp.IsCostBounded.query (cost := fun _ => 1) _).bind fun _ =>
+      OracleComp.IsCostBounded.pure (cost := fun _ => 1) _ 0
+
+private theorem leakSecretEnv_toAdaptive (κ : ℕ) (z : List Bool) :
+    leakSecretEnv.toAdaptive κ z =
+      (ProbOracleComp.query (spec := adaptiveExecSpec 2 Unit Bool Unit Bool) (.inr ()) >>=
+        fun guess =>
+          ProbOracleComp.query (spec := adaptiveExecSpec 2 Unit Bool Unit Bool)
+              (.inl (AdaptivePartyQ.party (1 : Fin 2) ())) >>=
+            fun (out : Option Bool) => pure (out == some guess)) := by
+  simp only [Environment.toAdaptive, leakSecretEnv, liftPartyQuery,
+    OracleComp.interpret_bind, OracleComp.interpret_query, OracleComp.interpret_pure,
+    OracleComp.sumHandler, ProbOracleComp.query]
+  rfl
+
+private theorem leakSecretReal_handle_inr (κ : ℕ) (a : Unit)
+    (sA : ((AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)).machine κ).State)
+    (rs : AdaptiveRouterState (leakSecretReal.machine κ).State Bool 2) :
+    ((adaptiveExecMachine .static leakSecretReal
+        (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)) κ).handle
+      (.inr a)).run (sA, rs) =
+      pure (rs.inner, (sA, leakSecretReal.recordSnapshot κ rs.inner rs.corrupted rs.trace)) := by
+  uc_norm [adaptiveExecMachine, Machine.comp, liftAdaptiveAdversary, Machine.liftRight,
+    liftAdaptiveNet, Machine.liftRightProgram, liftStaticNetProgram, adaptiveRouter,
+    AdaptiveAdversary.ofStatic, leakSecretAdv, leakSecretReal, AdaptiveNetR.toRoutedNetR,
+    StateT.run]
+
+private theorem ucGame_leakSecretReal_eq_pure_true (κ : ℕ) (z : List Bool) :
+    ucGame leakSecretReal.toStatic leakSecretAdv ⟨∅, leakSecretEnv, z⟩ κ = PMF.pure true := by
+  let A := AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)
+  rw [ucGame_toStatic_eq_adaptiveWorld_ofStatic .static leakSecretReal leakSecretAdv
+    (fun _ => ∅) ⟨∅, leakSecretEnv, z⟩ κ rfl]
+  change (adaptiveExec .static leakSecretReal A leakSecretEnv.toAdaptive κ z).eval = PMF.pure true
+  refine (congrArg Machine.closeEval
+    (sample_adaptiveExecMachine_init .static leakSecretReal A κ _)).trans ?_
+  rw [Machine.closeEval_bind]
+  refine (congrArg (PMF.bind _) (funext fun s₀ => ?_)).trans (PMF.bind_const _ _)
+  simp only [applyInitialCorruptions_const_onCorrupt leakSecretReal (fun _ _ _ => rfl),
+    leakSecretEnv_toAdaptive]
+  rw [show (A.machine κ).init = pure () from rfl]
+  uc_norm! [A, leakSecretReal_handle_inr, adaptiveExecMachine_handle_inl_party]
+  uc_norm [AdaptiveAdversary.ofStatic, AdaptiveProtocol.recordSnapshot, leakSecretReal,
+    StateT.run, Finset.notMem_empty, ↓reduceIte]
+  cases s₀ <;> rfl
+
+private theorem adaptiveWorld_leakSecretIdeal_eval_true (mode : CorruptionMode)
+    (S : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool)
+    (hinit : S.initial = fun _ => ∅) (hno : S.NoNewCorrupt) (κ : ℕ) (z : List Bool) :
+    adaptiveWorld mode leakSecretIdeal S
+        (⟨∅, leakSecretEnv, z⟩ : UCTest 2 Unit Bool Unit Bool).toAdaptive κ true =
+      (1 / 2 : ENNReal) := by
+  have hmode : adaptiveExec mode leakSecretIdeal S leakSecretEnv.toAdaptive κ z =
+      adaptiveExec .static leakSecretIdeal S leakSecretEnv.toAdaptive κ z :=
+    mode.casesOn rfl (adaptiveExec_static_eq_adaptive_of_noCorrupt leakSecretIdeal S hno ..).symm
+  rw [adaptiveWorld, UCTest.toAdaptive, hmode]
+  have hinitκ : S.initial κ = ∅ := congrFun hinit κ
+  let rs (s₀ : Bool) : AdaptiveRouterState Bool Bool 2 :=
+    { inner := s₀, corrupted := ∅, trace := fun i => [if i = 0 then s₀ else false] }
+  let R := adaptiveRouter .static leakSecretIdeal κ (S.initial κ)
+  let runS (s₀ : Bool) (sS : (S.machine κ).State) :=
+    R.runFrom (liftAdaptiveNet (((S.machine κ).handle ()).run sS)) (rs s₀)
+  have hrun (s₀ : Bool) (sS : (S.machine κ).State) :
+      Prod.fst <$> (adaptiveExecMachine .static leakSecretIdeal S κ).runFrom
+          (leakSecretEnv.toAdaptive κ z) (sS, rs s₀) =
+        (runS false sS >>= fun p => pure (s₀ == p.1.1)) := by
+    have hfirst : ((adaptiveExecMachine .static leakSecretIdeal S κ).handle (.inr ())).run
+        (sS, rs s₀) = Equiv.prodAssoc _ _ _ <$> runS s₀ sS := rfl
+    rw [leakSecretEnv_toAdaptive, ← bind_pure_comp Prod.fst]
+    uc_norm! [hfirst]
+    dsimp only [runS, liftAdaptiveNet, Machine.liftRightProgram]
+    refine Machine.runFrom_interpret_intertwine R R _ _ (fun _ => True)
+      (fun r₁ r₂ => r₁.corrupted = ∅ ∧ r₂.corrupted = ∅ ∧ r₁.inner = s₀ ∧ r₂.inner = false)
+      (((S.machine κ).handle ()).run sS)
+      (OracleComp.QueriesSatisfy.of_forall (fun q => by cases q <;> trivial) _)
+      (rs s₀) (rs false) ⟨rfl, rfl, rfl, rfl⟩ _ _
+      (fun res r₁ _ ⟨hC1, _, h1, _⟩ => by
+        uc_norm! [Equiv.prodAssoc_apply, adaptiveExecMachine_handle_inl_party]
+        uc_norm [leakSecretIdeal, StateT.run, hC1, h1, Finset.notMem_empty, ↓reduceIte])
+      fun q r₁ r₂ _ _ _ ⟨hC1, hC2, h1, h2⟩ hcont => by
+        rcases q with ⟨i, _⟩ | i | _ <;>
+          uc_norm [R, adaptiveRouter, leakSecretIdeal, AdaptiveProtocol.recordSnapshot,
+            StateT.run, hC1, hC2, Finset.notMem_empty, ↓reduceIte] <;>
+          exact hcont _ _ _ ⟨by first | rfl | exact hC1, by first | rfl | exact hC2, h1, h2⟩
+  rw [show (adaptiveExec .static leakSecretIdeal S leakSecretEnv.toAdaptive κ z).eval =
+      ((Probability.PMF.uniformOfFintype (Fin 2)).map (· == (0 : Fin 2))).bind fun s₀ =>
+        (S.machine κ).init.eval.bind fun sS =>
+          (Machine.closeEval (runS false sS)).map fun p => s₀ == p.1.1 from by
+      refine (congrArg Machine.closeEval
+        (sample_adaptiveExecMachine_init .static leakSecretIdeal S κ _)).trans ?_
+      rw [Machine.closeEval_bind, Machine.closeEval_sample,
+        show (leakSecretIdeal.machine κ).init.eval = _ from
+          (ProbComp.eval_map ..).trans (congrArg (PMF.map _) (ProbComp.eval_unifFin 1))]
+      refine congrArg (PMF.bind _) (funext fun s₀ => ?_)
+      simp only [applyInitialCorruptions_const_onCorrupt leakSecretIdeal (fun _ _ _ => rfl),
+        hinitκ, Machine.closeEval_bind, Machine.closeEval_sample]
+      exact congrArg (PMF.bind _) (funext fun sS =>
+        (congrArg Machine.closeEval (hrun s₀ sS)).trans (by uc_norm)),
+    PMF.bind_map, PMF.bind_apply, tsum_fintype, Fin.sum_univ_two]
+  simp only [Probability.PMF.uniformOfFintype_apply, Fintype.card_fin, Nat.cast_ofNat,
+    Function.comp_apply, beq_self_eq_true, show ((1 : Fin 2) == 0) = false by decide]
+  rw [← mul_add, PMF.bind_apply, PMF.bind_apply, ← tsum_add,
+    tsum_congr fun sS => by
+      rw [← mul_add, PMF.map_apply, PMF.map_apply, ← tsum_add,
+        tsum_congr (g := fun p => Machine.closeEval (runS false sS) p)
+          fun ⟨⟨b, _⟩, _⟩ => by cases b <;> simp,
+        PMF.tsum_coe, mul_one],
+    PMF.tsum_coe, mul_one, one_div]
+
+private theorem leakSecret_exec_eq_badSim (mode : CorruptionMode) (C₀ : ℕ → Finset (Fin 2))
+    (hC : ∀ κ, (mode = .adaptive ∧ C₀ κ = ∅) ∨ C₀ κ = {0})
+    (Z : Environment 2 Unit Bool Unit Bool) (κ : ℕ) (z : List Bool) :
+    exec leakSecretReal.toStatic leakSecretAdv ∅ Z κ z =
+      adaptiveExec mode leakSecretIdeal (leakBadSim C₀) Z.toAdaptive κ z := by
+  rw [← adaptiveExec_static_ofStatic leakSecretReal leakSecretAdv (fun _ => ∅) Z κ z]
+  simp only [adaptiveExec, Machine.run, Machine.link]
+  refine congrArg Machine.closeProgram
+    ((sample_adaptiveExecMachine_init .static leakSecretReal _ κ _).trans
+      (Eq.trans ?_
+        (sample_adaptiveExecMachine_init mode leakSecretIdeal (leakBadSim C₀) κ _).symm))
+  refine bind_congr fun s₀ => ?_
+  rw [show leakSecretReal.applyInitialCorruptions κ _ s₀ = s₀ from
+      applyInitialCorruptions_const_onCorrupt leakSecretReal (fun _ _ _ => rfl) κ _ s₀,
+    show leakSecretIdeal.applyInitialCorruptions κ ((leakBadSim C₀).initial κ) s₀ = s₀ from
+      applyInitialCorruptions_const_onCorrupt leakSecretIdeal (fun _ _ _ => rfl) κ _ s₀,
+    show ((AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)).machine κ).init =
+      pure () from rfl,
+    show ((leakBadSim C₀).machine κ).init = pure () from rfl]
+  uc_norm
+  rw [← bind_pure_comp Prod.fst, ← bind_pure_comp Prod.fst]
+  dsimp only [Environment.toAdaptive, liftPartyQuery]
+  refine Machine.runFrom_interpret_intertwine
+    (adaptiveExecMachine .static leakSecretReal
+      (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)) κ)
+    (adaptiveExecMachine mode leakSecretIdeal (leakBadSim C₀) κ) _ _ (fun _ => True)
+    (fun x₁ x₂ => x₁.2.corrupted = ∅ ∧ x₁.2.inner = x₂.2.inner ∧
+      ((mode = .adaptive ∧ x₂.2.corrupted = ∅) ∨ x₂.2.corrupted = {0}))
+    (Z κ z) (OracleComp.QueriesSatisfy.of_forall (fun q => by cases q <;> trivial) _) _ _
+    ?_ (fun x => pure x.1) (fun x => pure x.1) (fun _ _ _ _ => rfl) ?_
+  · exact ⟨rfl, rfl, hC κ⟩
+  · intro q ⟨sA₁, r₁⟩ ⟨sA₂, r₂⟩ _ _ _ ⟨hC1, hEq, hC2⟩ hcont
+    dsimp only at hC1 hEq hC2
+    rcases q with ⟨i, x⟩ | a <;> dsimp only
+    · have hi1 : i ∉ r₁.corrupted := hC1 ▸ Finset.notMem_empty i
+      uc_norm! [adaptiveExecMachine_handle_inl_party]
+      by_cases hi : i = 1
+      · subst hi
+        have hi2 : (1 : Fin 2) ∉ r₂.corrupted := by rcases hC2 with ⟨_, h⟩ | h <;> simp [h]
+        uc_norm [leakSecretReal, leakSecretIdeal, StateT.run, hi1, hi2, ↓reduceIte, hEq]
+        exact hcont (some r₂.inner) _ _ ⟨hC1, rfl, hC2⟩
+      · by_cases hi2 : i ∈ r₂.corrupted <;>
+          uc_norm [leakSecretReal, leakSecretIdeal, StateT.run, hi, hi1, hi2, ↓reduceIte] <;>
+          exact hcont none _ _ ⟨hC1, hEq, hC2⟩
+    · have hbad : ((adaptiveExecMachine mode leakSecretIdeal (leakBadSim C₀) κ).handle
+          (.inr a)).run (sA₂, r₂) = pure (r₂.inner, ((), { r₂ with corrupted := {0} })) := by
+        have hstep : (adaptiveRouter mode leakSecretIdeal κ (C₀ κ)).handle
+            (.inr (.corrupt (0 : Fin 2))) r₂ =
+            pure (.corrupt (some { current := r₂.inner, history := none }),
+              { r₂ with corrupted := {0} }) := by
+          rcases r₂ with ⟨inner₂, cor₂, tr₂⟩
+          rcases hC2 with ⟨rfl, rfl⟩ | rfl
+          · simp only [adaptiveRouter, AdaptiveProtocol.corruptionReport, leakSecretIdeal,
+              StateT.run, Finset.notMem_empty, ↓reduceIte]
+            rfl
+          · cases mode <;>
+              simp only [adaptiveRouter, AdaptiveProtocol.corruptionReport, leakSecretIdeal,
+                StateT.run, Finset.mem_singleton, ↓reduceIte] <;>
+              rfl
+        uc_norm! [adaptiveExecMachine, Machine.comp, liftAdaptiveAdversary, Machine.liftRight,
+          liftAdaptiveNet, leakBadSim, StateT.run, hstep]
+      uc_norm! [leakSecretReal_handle_inr, hbad, hEq]
+      exact hcont r₂.inner _ _ ⟨hC1, rfl, Or.inr rfl⟩
+
+-- Negative soundness witness and dual guard-necessity witnesses for
+-- `adaptiveEmulatesWithin_to_static_game`, `adaptiveEmulatesWithin_to_staticUC_game`, and
+-- `adaptiveEmulatesWithin_adaptive_to_staticUC_game`: at `C = ∅`, no simulator satisfying
+-- `S.initial = fun _ => ∅` and `S.NoNewCorrupt` achieves error `< 1 / 2` in either mode (for both
+-- `ucGame` and `adaptiveWorld` over lifted static tests), while dropping `S.initial = fun _ => ∅`
+-- (keeping `NoNewCorrupt` and per-activation budget `1`) or dropping `S.NoNewCorrupt` in
+-- `.adaptive` mode (keeping `initial = fun _ => ∅`) yields an exact `0`-error simulator.
+example (mode : CorruptionMode) (ε : ℝ≥0) (hε : ε < 1 / 2) :
+    (¬ ∃ S : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S.initial = (fun _ => ∅) ∧ S.NoNewCorrupt ∧
+      Game.IndistinguishableWithin
+        (ucGame leakSecretReal.toStatic leakSecretAdv)
+        (fun test κ => adaptiveWorld mode leakSecretIdeal S test.toAdaptive κ)
+        (fun κ (r : ULift.{1} ℕ) test => test.corrupted = ∅ ∧ ucWithinCalls κ r.down test)
+        (fun _ _ => ε)) ∧
+    (∃ S_bad_init : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S_bad_init.NoNewCorrupt ∧
+      Game.IndistinguishableWithin
+        (ucGame leakSecretReal.toStatic leakSecretAdv)
+        (fun test κ => adaptiveWorld mode leakSecretIdeal S_bad_init test.toAdaptive κ)
+        (fun κ (r : ULift.{1} ℕ) test => test.corrupted = ∅ ∧ ucWithinCalls κ r.down test)
+        (fun _ _ => 0)) ∧
+    (∃ S_bad_adapt : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S_bad_adapt.initial = (fun _ => ∅) ∧
+      Game.IndistinguishableWithin
+        (ucGame leakSecretReal.toStatic leakSecretAdv)
+        (fun test κ => adaptiveWorld .adaptive leakSecretIdeal S_bad_adapt test.toAdaptive κ)
+        (fun κ (r : ULift.{1} ℕ) test => test.corrupted = ∅ ∧ ucWithinCalls κ r.down test)
+        (fun _ _ => 0)) ∧
+    (¬ ∃ S : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S.initial = (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)).initial ∧
+      S.NoNewCorrupt ∧
+      Game.IndistinguishableWithin
+        (adaptiveWorld mode leakSecretReal
+          (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)))
+        (adaptiveWorld mode leakSecretIdeal S)
+        (fun κ (r : ULift.{1} ℕ) test' =>
+          ∃ test : UCTest 2 Unit Bool Unit Bool,
+            test.corrupted = ∅ ∧ ucWithinCalls κ r.down test ∧ test' = test.toAdaptive)
+        (fun _ _ => ε)) ∧
+    (∃ S_bad_game : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S_bad_game.NoNewCorrupt ∧
+      S_bad_game.initial ≠
+        (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)).initial ∧
+      (∀ κ, (S_bad_game.machine κ).IsBounded 1) ∧
+      Game.IndistinguishableWithin
+        (adaptiveWorld mode leakSecretReal
+          (AdaptiveAdversary.ofStatic (View := Bool) leakSecretAdv (fun _ => ∅)))
+        (adaptiveWorld mode leakSecretIdeal S_bad_game)
+        (fun κ (r : ULift.{1} ℕ) test' =>
+          ∃ test : UCTest 2 Unit Bool Unit Bool,
+            test.corrupted = ∅ ∧ ucWithinCalls κ r.down test ∧ test' = test.toAdaptive)
+        (fun _ _ => 0)) := by
+  have hneg : ¬ ∃ S : AdaptiveAdversary 2 Unit Bool Unit Bool Bool Unit Bool,
+      S.initial = (fun _ => ∅) ∧ S.NoNewCorrupt ∧
+      Game.IndistinguishableWithin (ucGame leakSecretReal.toStatic leakSecretAdv)
+        (fun test κ => adaptiveWorld mode leakSecretIdeal S test.toAdaptive κ)
+        (fun κ (r : ULift.{1} ℕ) test => test.corrupted = ∅ ∧ ucWithinCalls κ r.down test)
+        (fun _ _ => ε) := by
+    rintro ⟨S, hinit, hno, hInd⟩
+    have hle := hInd 0 (ULift.up 2) ⟨∅, leakSecretEnv, []⟩ ⟨rfl, leakSecretEnv_ucWithinCalls 0 []⟩
+    dsimp only at hle
+    rw [ucGame_leakSecretReal_eq_pure_true, ← NNReal.coe_le_coe, Game.coe_advantage,
+      Game.coe_succProbability, Game.coe_succProbability,
+      adaptiveWorld_leakSecretIdeal_eval_true mode S hinit hno 0 []] at hle
+    simp only [PMF.pure_apply_self, ENNReal.toReal_one, one_div, ENNReal.toReal_inv,
+      ENNReal.toReal_ofNat] at hle
+    have hε' : (ε : ℝ) < 1 / 2 := by exact_mod_cast hε
+    have habs : |(1 : ℝ) - (2 : ℝ)⁻¹| = 1 / 2 := by norm_num
+    linarith
+  have hbadNo : (leakBadSim (fun _ => {0})).NoNewCorrupt := fun _ _ _ =>
+    (OracleComp.QueriesSatisfy.query (by simp [leakBadSim])).bind fun rep => by
+      cases rep with
+      | corrupt r => cases r <;> exact .pure _
+      | _ => exact .pure _
+  have hbadInd : Game.IndistinguishableWithin (ucGame leakSecretReal.toStatic leakSecretAdv)
+      (fun test κ =>
+        adaptiveWorld mode leakSecretIdeal (leakBadSim (fun _ => {0})) test.toAdaptive κ)
+      (fun κ (r : ULift.{1} ℕ) test => test.corrupted = ∅ ∧ ucWithinCalls κ r.down test)
+      (fun _ _ => 0) := fun κ _ test htest => by
+    dsimp only
+    rw [ucGame, htest.1, adaptiveWorld, UCTest.toAdaptive,
+      leakSecret_exec_eq_badSim mode (fun _ => {0}) (fun _ => Or.inr rfl) test.env κ test.aux,
+      Game.advantage_self]
+  refine ⟨hneg, ⟨leakBadSim (fun _ => {0}), hbadNo, hbadInd⟩, ?_, ?_, ?_⟩
+  · refine ⟨leakBadSim (fun _ => ∅), rfl, fun κ _ test htest => ?_⟩
+    dsimp only
+    rw [ucGame, htest.1, adaptiveWorld, UCTest.toAdaptive,
+      leakSecret_exec_eq_badSim .adaptive (fun _ => ∅) (fun _ => Or.inl ⟨rfl, rfl⟩)
+        test.env κ test.aux,
+      Game.advantage_self]
+  · rintro ⟨S, hinit, hno, hInd⟩
+    exact hneg ⟨S, hinit, hno, fun κ r test htest => by
+      rw [ucGame_toStatic_eq_adaptiveWorld_ofStatic mode _ _ (fun _ => ∅) test κ htest.1]
+      exact hInd κ r test.toAdaptive ⟨test, htest.1, htest.2, rfl⟩⟩
+  · refine ⟨leakBadSim (fun _ => {0}), hbadNo,
+      fun h => (Finset.singleton_nonempty (0 : Fin 2)).ne_empty (congrFun h 0), fun _ => ?_, ?_⟩
+    · refine ⟨OracleComp.IsCostBounded.pure _ 1, fun _ _ =>
+        (OracleComp.IsCostBounded.query (cost := fun _ => 1) _).bind (m := 0) fun rep => ?_⟩
+      cases rep with
+      | corrupt r => cases r <;> exact .pure _ 0
+      | _ => exact .pure _ 0
+    · rintro κ r _ ⟨test, hC, hW, rfl⟩
+      rw [← ucGame_toStatic_eq_adaptiveWorld_ofStatic mode _ _ (fun _ => ∅) test κ hC]
+      exact hbadInd κ r test ⟨hC, hW⟩
 
 end ConcreteAdaptiveToStatic
 
@@ -2199,5 +2553,162 @@ example :
       Bool.false_eq_true, Option.isSome_some, PMF.pure_map, Bool.not_true]
   · simpa [st0, bhSimReconstruct] using
       closeEval_bhRecvStep_rec (F := F23) (desc := d23) (st := st0) none rfl
+
+/-! ### Erasing composition: forward a message, then corrupt the sender twice -/
+
+private def relay : AdaptiveHybridProtocol 2 SmtInput (List Bool) Unit Unit
+    SmtInput (List Bool) Unit where
+  machine _ := {
+    State := PUnit
+    init := pure .unit
+    handle
+      | .inl q => fun s => do
+          let r ← ProbOracleComp.query (spec := partySpec 2 SmtInput (List Bool)) q
+          pure (r, s)
+      | .inr _ => fun s => pure ((), s) }
+  view _ _ _ := ()
+  onCorrupt _ _ s := s
+  memory := .erasing
+
+private abbrev RelayQ := AdaptiveNetQ 2 SmtInput (Unit ⊕ RoutedNetQ 2 SmtInput BHNetQ)
+private abbrev RelayR := AdaptiveNetR (List Bool) (Unit ⊕ RoutedNetR (List Bool) BHNetR)
+  (AdaptiveHybridView Unit BHView)
+private abbrev relaySpec := adaptiveExecSpec 2 SmtInput (List Bool) RelayQ RelayR
+
+-- The first corruption discloses the pending message. The second must return the same
+-- subroutine view, even though the simulator need not ask the functionality a second time.
+private def relayProbe : AdaptiveEnvironment 2 SmtInput (List Bool) RelayQ RelayR := fun _ _ => do
+  let _ ← ProbOracleComp.query (spec := relaySpec) (.inl (.party 0 (.send (F23.encode d23 g23))))
+  let r ← ProbOracleComp.query (spec := relaySpec) (.inr (.corrupt 0))
+  let r' ← ProbOracleComp.query (spec := relaySpec) (.inr (.corrupt 0))
+  return match r, r' with
+    | .corrupt (some ⟨⟨⟨(), none⟩, ⟨.sender (some a) (some w) false, none⟩⟩, none⟩),
+      .corrupt (some ⟨⟨⟨(), none⟩, ⟨.sender (some b) (some v) false, none⟩⟩, none⟩) =>
+        decide (a = b ∧ w = F23.encode d23 g23 ∧ v = w)
+    | _, _ => false
+
+private abbrev relayDummy := adaptiveDummyAdversary (In := SmtInput) (Out := List Bool)
+  (View := AdaptiveHybridView Unit BHView) (fun _ : ℕ => (∅ : Finset (Fin 2)))
+  (Unit ⊕ RoutedNetQ 2 SmtInput BHNetQ) (Unit ⊕ RoutedNetR (List Bool) BHNetR)
+
+example : (adaptiveExec .adaptive (composeAdaptive relay (bhOTPChannel F23 constD23))
+    relayDummy relayProbe 0 []).eval = PMF.pure true := by
+  rw [adaptiveExec_compose_dummy .adaptive _ relay _ (.of_erasing rfl) (.of_erasing rfl),
+    adaptiveExec_dummyAdversary]
+  change Machine.closeEval _ = PMF.pure true
+  uc_norm [Machine.link, absorbAdaptiveHybrid, absorbAdaptiveMachine, hybridRouterInit,
+    relayProbe, relay, StateT.run, liftSubParty_bind, liftSubParty_query, liftSubParty_pure,
+    corruptHybridState, combineHybridCorruptRep, AdaptiveHybridProtocol.corruptionReport,
+    AdaptiveHybridProtocol.recordSnapshot, adaptiveRouter, AdaptiveProtocol.recordSnapshot,
+    AdaptiveProtocol.corruptionReport,
+    show ((bhOTPChannel F23 constD23).machine 0).init = pure {} from rfl,
+    applyInitialCorruptions_bhOTPChannel, show ({ corrupted := ∅ } : BHState) = {} from rfl,
+    Finset.notMem_empty, Finset.mem_insert_self, ↓reduceIte]
+  uc_norm [bhOTPChannel, bhSenderStep_honest_fresh, bhViewOf, bhHonestStateA, decide_true,
+    ↓reduceIte, reduceCtorEq, and_self, constD23,
+    PMF.bind_const]
+
+-- The reduction aborts on the first, pre-ciphertext corruption, on *every* challenge.
+private theorem relay_abort (a b k : F23.Carrier d23) :
+    (bhDDHDistinguisher F23 (fun _ => ∅)
+      (absorbAdaptiveHybrid .adaptive (fun _ => ∅) relay relayProbe) [] 0 d23 a b k).eval =
+      PMF.pure false := by
+  change Machine.closeEval _ = PMF.pure false
+  uc_norm [Machine.link, absorbAdaptiveHybrid, absorbAdaptiveMachine, hybridRouterInit,
+    relayProbe, relay, StateT.run, liftSubParty_bind, liftSubParty_query, liftSubParty_pure,
+    corruptHybridState, AdaptiveHybridProtocol.recordSnapshot, bhDDHMachine, bhDDHHandle,
+    bhDDHFinish, Finset.notMem_empty, F23.isElem_encode, Option.isNone_none, Bool.not_false,
+    Bool.true_and, Bool.false_or, Bool.false_eq_true, ne_eq, not_true_eq_false, decide_false,
+    ↓reduceIte]
+
+example : adaptiveAdvantage .adaptive (composeAdaptive relay (bhOTPChannel F23 constD23))
+    (composeAdaptive relay (fsmtGroupAdaptive F23 constD23)) relayDummy
+    (compAdaptiveSim (adaptiveHybridSim .adaptive (fun _ => ∅)
+      (bhOTPSim F23 constD23 (fun _ => ∅))) relayDummy) relayProbe 0 [] < 1 := by
+  refine lt_of_le_of_lt (advantage_composeAdaptive_bhOTPChannel_fsmt_le_ddh F23 constD23
+    (ρ := relay) (A := relayDummy) (Z := relayProbe) (.of_erasing rfl)) ?_
+  rw [absorbAdaptiveAdversary_dummy, PrimeOrderGroupFamily.ddhRealGame_eq,
+    PrimeOrderGroupFamily.ddhRandomGame_eq, Game.withSetup_pure, Game.withSetup_pure]
+  simp only [ddhRealExperiment, ddhRandomExperiment, ProbComp.eval_bind, constD23,
+    show relayDummy.initial = fun _ => ∅ from rfl, relay_abort,
+    PMF.bind_const, Game.advantage_self, zero_lt_one]
+
+private abbrev noTraffic : WordPort Unit Unit := .ofDecoder .unit .unit
+
+private theorem relay_ppt : relay.IsPPT smtParty noTraffic smtParty Decoder.unit := by
+  let i := WordInterface.net smtParty
+  let o := WordInterface.protocol smtParty noTraffic
+  refine ⟨{
+    machine := {
+      codec := fun _ _ => punitWordCodec
+      init := by
+        simp only [relay, punitWordCodec, map_pure]
+        realize_ppt
+      normalize := by realize_ppt [punitWordCodec]
+      growth := fun _ _ => 0
+      growth_poly := PolyBounded.const 0
+      handle := ?_
+      preserve := fun _ _ _ _ h => by
+        obtain ⟨_, _, rfl⟩ := OracleComp.mem_supportWith_map_iff.mp h
+        exact le_rfl }
+    view_poly := .const ()
+    viewBound := fun _ => (encUnit ()).length
+    viewBound_poly := PolyBounded.const _
+    view_le := fun _ _ _ => le_rfl
+    onCorrupt_poly := .const []
+    corruptGrowth := fun _ => 0
+    corruptGrowth_poly := PolyBounded.const 0
+    corrupt_le := fun _ _ _ => le_rfl }⟩
+  refine IsOraclePPTOn.finite_cases (tagEncoding := encFinite o.Channel)
+    (tag := fun x : PPTParam 0 × (o.Channel × List Bool) × List Bool => x.2.1.1)
+    (branch := fun ch x => wordHandle (n := 0) (fun κ _ => relay.machine κ) i o
+      (fun _ _ => punitWordCodec) x.1 (ch, x.2.1.2) x.2.2)
+    (by realize_ppt [encHandlerCall]) ?_
+  rintro (⟨⟩ | ⟨⟩)
+  · have hq := i.isOraclePPTOn_lowerWith_decodeQuery
+      (input := encHandlerCall (encPPTParam 0) (encFinite o.Channel) encBits)
+      (ch := fun _ => ()) (word := fun x => x.2.1.2) (limit := fun x => x.1.replyBound)
+      (.const ()) (by realize_ppt [encHandlerCall]) (by realize_ppt [encHandlerCall])
+    refine (hq.map (f := fun w => (w, ([] : List Bool))) (by realize_ppt)).congr fun _ _ _ _ => ?_
+    simp only [wordHandle, relay, o, WordInterface.protocol, WordInterface.sum,
+      WordInterface.net, StateT.run, ProbOracleComp.lowerWith, ProbOracleComp.simulate_bind,
+      ProbOracleComp.simulate_pure, map_eq_bind_pure_comp, bind_assoc, pure_bind,
+      Function.comp_apply]
+    rfl
+  · simp only [wordHandle, relay, o, WordInterface.protocol, WordInterface.sum, WordInterface.net,
+      StateT.run, ProbOracleComp.lowerWith_pure, map_pure]
+    exact (ComputableInPolyTime.const (encUnit (), ([] : List Bool))).isOraclePPTOn
+
+private theorem relay_replies : Machine.IsReplyBounded (n := 0) (fun κ _ => relay.machine κ)
+    (WordInterface.net smtParty) (WordInterface.protocol smtParty noTraffic) := by
+  obtain ⟨b, hb, hr⟩ := Machine.isReplyBounded_id (n := 0) (WordInterface.net smtParty)
+  refine ⟨b, hb, fun p q s x hx => ?_⟩
+  rcases q with q | u
+  · exact hr p q s x hx
+  · exact Nat.zero_le _
+
+-- A concrete certified caller and dummy adversary; the schedule remains arbitrary. The
+-- asymptotic DDH premise is on an abstract family, not the small group used above.
+private noncomputable abbrev relayPort : WordPort RelayQ RelayR :=
+  WordPort.adaptiveNet smtParty (noTraffic.sum (smtParty.sum bhNetPort))
+    (adaptiveHybridViewDecoder Decoder.unit bhViewDecoder)
+
+example (v : BHView) : bhViewDecoder.decode (encBHView v) = v := bhViewDecoder.decode_enc v
+
+example (F : DecodablePrimeOrderGroupFamily) {d : ℕ → F.Desc}
+    (hddh : F.toPrimeOrderGroupFamily.DDH (fun n => PMF.pure (d n)))
+    (C₀ : ℕ → Finset (Fin 2)) {Z : AdaptiveEnvironment 2 SmtInput (List Bool) RelayQ RelayR}
+    (hZ : Z.IsPPT smtParty relayPort) :
+    Computational.Close
+      (adaptiveExec .adaptive (composeAdaptive relay (bhOTPChannel F d))
+        (adaptiveDummyAdversary C₀ _ _) Z)
+      (adaptiveExec .adaptive (composeAdaptive relay (fsmtGroupAdaptive F d))
+        (compAdaptiveSim (adaptiveHybridSim .adaptive C₀ (bhOTPSim F d C₀))
+          (adaptiveDummyAdversary C₀ _ _)) Z) :=
+  close_composeAdaptive_bhOTPChannel_fsmt_of_ddh F hddh
+    (WordPort.computable_partyIndex smtIn) rfl relay_ppt relay_replies
+    (Machine.isPPTFamily_id (WordInterface.net relayPort)) hZ
+    (.of_global Z ∅ ((Machine.isReplyBounded_id (WordInterface.net relayPort)).liftRight
+      (iL := WordInterface.adaptiveParty smtParty)))
 
 end CslibFrontierTests.Crypto.UCAdaptiveOTPErasingRealize

@@ -67,8 +67,10 @@ index are bounded by the encoded input length.
   `Cslib.Complexity.FinCSP.MultiSortedCSP.computableInPolyTime_isLocallyNonempty`: semantic
   characterization and uniform multi-tape polynomial-time certificate for `isLocallyNonempty`.
 * `Cslib.Complexity.FinCSP.filterConstraint_spec`,
-  `Cslib.Complexity.FinCSP.computableInPolyTime_filterConstraint`: semantic correctness and native
-  multi-tape polynomial-time computability of `filterConstraint`.
+  `Cslib.Complexity.FinCSP.isPolymorphism_filterConstraint`,
+  `Cslib.Complexity.FinCSP.computableInPolyTime_filterConstraint`: semantic correctness,
+  polymorphism preservation, and native multi-tape polynomial-time computability of
+  `filterConstraint`.
 * `Cslib.Complexity.FinCSP.MultiSortedCSP.isPath_append_iff`,
   `Cslib.Complexity.FinCSP.MultiSortedCSP.IsPath.reverse`,
   `Cslib.Complexity.FinCSP.MultiSortedCSP.isPath_endpoints_lt`: composition, reversal, and endpoint
@@ -88,8 +90,10 @@ index are bounded by the encoded input length.
   binary relation induced by any valid constraint path.
 * `Cslib.Complexity.FinCSP.linkedRel_equivalence`: closed-path linkedness `I.linkedRel d x` is an
   equivalence relation on `I.domSet d x`.
-* `Cslib.Complexity.FinCSP.MultiSortedCSP.exists_sync_path_of_isCycleConsistent`: two-endpoint
-  finite-set path synchronization on cycle-consistent instances.
+* `Cslib.Complexity.FinCSP.MultiSortedCSP.exists_sync_path_of_isCycleConsistent`,
+  `Cslib.Complexity.FinCSP.MultiSortedCSP.exists_pathRel_apply_of_isCycleConsistent`: two-endpoint
+  finite-set path synchronization and synchronized path-relation polymorphism closure on
+  cycle-consistent instances.
 
 ## References
 
@@ -279,6 +283,16 @@ theorem MultiConstraint.exists_relSet_of_mem_tuples {d n : ℕ} {c : MultiConstr
       hofFn.symm ▸ ht,
     hofFn⟩
 
+/-- Reindexing a constraint's scope without changing its length or tuple list preserves `relSet d`
+along `Fin.cast`. -/
+theorem mem_relSet_mk_iff {d : ℕ} {s₁ s₂ : List ℕ} {tuples : List (List ℕ)}
+    (h : s₁.length = s₂.length) (t : Fin s₁.length → Fin d) :
+    t ∈ (⟨s₁, tuples⟩ : MultiConstraint).relSet d ↔
+      (fun i : Fin s₂.length => t (i.cast h.symm)) ∈
+        (⟨s₂, tuples⟩ : MultiConstraint).relSet d :=
+  iff_of_eq (congrArg (· ∈ tuples) (List.ext_getElem (by simp only [List.length_ofFn, h])
+    fun _ _ _ => by simp only [List.getElem_ofFn, Fin.cast_mk]))
+
 /-- For `x < I.domains.length`, `a ∈ I.domSet d x` iff `a.val ∈ I.domains[x]`. -/
 theorem MultiSortedCSP.mem_domSet_iff_of_lt {d : ℕ} {I : MultiSortedCSP} {x : ℕ}
     (hx : x < I.domains.length) {a : Fin d} :
@@ -445,6 +459,22 @@ theorem mem_domSet_of_mem_pathRel {d : ℕ} {I : MultiSortedCSP}
     rw [hdst, ht_dst] at hmem
     exact ih hps hmem hcb
 
+/-- Under 1-consistency, every domain element at the start variable of a valid constraint path
+extends to some value at the end variable along `pathRel d p`. -/
+theorem exists_mem_pathRel_of_is1Consistent {d : ℕ} {I : MultiSortedCSP}
+    (h1c : I.Is1Consistent d) {x y : ℕ} {p : List PathStep}
+    (hp : I.IsPath x y p) {a : Fin d} (ha : a ∈ I.domSet d x) :
+    ∃ b, (a, b) ∈ pathRel d p := by
+  induction p generalizing x a with
+  | nil =>
+    cases hp
+    exact ⟨a, rfl⟩
+  | cons s ps ih =>
+    obtain ⟨z, ⟨hc, ⟨hi, hsrc⟩, ⟨hj, hdst⟩⟩, hps⟩ := hp
+    obtain ⟨t, ht, hti⟩ := h1c.2 s.constraint hc ⟨s.srcPos, hi⟩ a (hsrc.symm ▸ ha)
+    obtain ⟨b, hb⟩ := ih hps (hdst ▸ (h1c.1 s.constraint hc t ht).1 ⟨s.dstPos, hj⟩)
+    exact ⟨b, t ⟨s.dstPos, hj⟩, ⟨hi, hj, t, ht, hti, rfl⟩, hb⟩
+
 /-- A valid constraint path `p` from `u` to `v` whose induced binary relation `pathRel d p` on
 `I.domSet d u × I.domSet d v` is the exact graph of a bijection `e : I.domSet d u ≃ I.domSet d v`.
 -/
@@ -559,20 +589,6 @@ namespace Cslib.Complexity.FinCSP
 
 /-! ### Internal proof-decomposition lemmas for two-endpoint path synchronization -/
 
-private theorem exists_mem_pathRel_of_is1Consistent {d : ℕ} {I : MultiSortedCSP}
-    (h1c : I.Is1Consistent d) {x y : ℕ} {p : List PathStep}
-    (hp : I.IsPath x y p) {a : Fin d} (ha : a ∈ I.domSet d x) :
-    ∃ b, (a, b) ∈ pathRel d p := by
-  induction p generalizing x a with
-  | nil =>
-    cases hp
-    exact ⟨a, rfl⟩
-  | cons s ps ih =>
-    obtain ⟨z, ⟨hc, ⟨hi, hsrc⟩, ⟨hj, hdst⟩⟩, hps⟩ := hp
-    obtain ⟨t, ht, hti⟩ := h1c.2 s.constraint hc ⟨s.srcPos, hi⟩ a (hsrc.symm ▸ ha)
-    obtain ⟨b, hb⟩ := ih hps (hdst ▸ (h1c.1 s.constraint hc t ht).1 ⟨s.dstPos, hj⟩)
-    exact ⟨b, t ⟨s.dstPos, hj⟩, ⟨hi, hj, t, ht, hti, rfl⟩, hb⟩
-
 /-- Merging two valid constraint paths `p₁, p₂` from `x` to `y` in a cycle-consistent instance
 with `x < I.numVars` yields a single valid path `x → y` (explicitly
 `(p₂ ++ reversePath p₁) ++ p₁`) whose induced binary relation captures every pair from `p₁` or
@@ -601,18 +617,14 @@ public section
 
 namespace Cslib.Complexity.FinCSP
 
-/-- Semantic specification of `filterConstraint d doms c`: filtering a well-formed constraint
-preserves well-formedness and retains exactly those tuples in `c.relSet d` whose coordinates lie in
-`doms` and agree on repeated scope variables. -/
-theorem filterConstraint_spec {d n : ℕ} (doms : List (List ℕ))
-    {c : MultiConstraint} (hc : c.WellFormed d n) :
-    (filterConstraint d doms c).WellFormed d n ∧
-      ∀ t : Fin c.scope.length → Fin d,
-        t ∈ (filterConstraint d doms c).relSet d ↔
-          t ∈ c.relSet d ∧
-          (∀ i : Fin c.scope.length, (t i).val ∈ doms.getD c.scope[i.val] []) ∧
-          (∀ i j : Fin c.scope.length, c.scope[i.val] = c.scope[j.val] → t i = t j) := by
-  refine ⟨⟨hc.1, fun t ht => hc.2 t (List.mem_filter.mp ht).1⟩, fun t => ?_⟩
+open Cslib.Logic
+
+private theorem mem_relSet_filterConstraint_iff {d : ℕ} (doms : List (List ℕ))
+    (c : MultiConstraint) (t : Fin c.scope.length → Fin d) :
+    t ∈ (filterConstraint d doms c).relSet d ↔
+      t ∈ c.relSet d ∧
+      (∀ i : Fin c.scope.length, (t i).val ∈ doms.getD c.scope[i.val] []) ∧
+      (∀ i j : Fin c.scope.length, c.scope[i.val] = c.scope[j.val] → t i = t j) := by
   simp only [MultiConstraint.relSet, filterConstraint, Set.mem_ofPred_eq, List.mem_filter,
     Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', List.all_eq_true, List.any_eq_true,
     List.mem_range, decide_eq_true_eq, decide_eq_false_iff_not, beq_iff_eq, exists_eq_right]
@@ -641,6 +653,35 @@ theorem filterConstraint_spec {d n : ℕ} (doms : List (List ℕ))
       by_cases hij : c.scope[i] = c.scope[j]
       · exact Or.inr (congrArg Fin.val (h ⟨i, hi⟩ ⟨j, hj⟩ hij))
       · exact Or.inl hij
+
+/-- Semantic specification of `filterConstraint d doms c`: filtering a well-formed constraint
+preserves well-formedness and retains exactly those tuples in `c.relSet d` whose coordinates lie in
+`doms` and agree on repeated scope variables. -/
+theorem filterConstraint_spec {d n : ℕ} (doms : List (List ℕ))
+    {c : MultiConstraint} (hc : c.WellFormed d n) :
+    (filterConstraint d doms c).WellFormed d n ∧
+      ∀ t : Fin c.scope.length → Fin d,
+        t ∈ (filterConstraint d doms c).relSet d ↔
+          t ∈ c.relSet d ∧
+          (∀ i : Fin c.scope.length, (t i).val ∈ doms.getD c.scope[i.val] []) ∧
+          (∀ i j : Fin c.scope.length, c.scope[i.val] = c.scope[j.val] → t i = t j) :=
+  ⟨⟨hc.1, fun t ht => hc.2 t (List.mem_filter.mp ht).1⟩, mem_relSet_filterConstraint_iff doms c⟩
+
+/-- Filtering a constraint `c` against domain lists `doms` preserves any polymorphism `f` of
+`c.relSet d` that closes `doms.getD x []` for every `x ∈ c.scope`. -/
+theorem isPolymorphism_filterConstraint {d : ℕ} {doms : List (List ℕ)}
+    {c : MultiConstraint}
+    {K : Type*} {f : (K → Fin d) → Fin d}
+    (hpoly : IsPolymorphism f (c.relSet d))
+    (hdom : ∀ x ∈ c.scope, ∀ a : K → Fin d,
+      (∀ k, (a k).val ∈ doms.getD x []) → (f a).val ∈ doms.getD x []) :
+    IsPolymorphism f ((filterConstraint d doms c).relSet d) := by
+  intro t ht
+  have ht' := fun k => (mem_relSet_filterConstraint_iff doms c (t k)).mp (ht k)
+  exact (mem_relSet_filterConstraint_iff doms c _).mpr ⟨hpoly t fun k => (ht' k).1,
+    fun i => hdom c.scope[i.val] (List.getElem_mem i.isLt) (fun k => t k i)
+      fun k => (ht' k).2.1 i,
+    fun i j hij => congrArg f (funext fun k => (ht' k).2.2 i j hij)⟩
 
 /-- Native multi-tape polynomial-time computability of `filterConstraint d` for fixed domain size
 `d : ℕ`. -/
@@ -689,6 +730,27 @@ theorem MultiSortedCSP.exists_sync_path_of_isCycleConsistent {d : ℕ} {I : Mult
     rcases Finset.mem_insert.mp hq with rfl | hqS
     · exact hsub₂ q ha₁ hap₂
     · exact hsub₁ q (hS q (Finset.mem_insert_of_mem hqS)).1 (hp₁S q hqS)
+
+/-- Synchronized path-relation polymorphism closure on cycle-consistent instances: given a valid
+source endpoint `x < I.numVars`, a base valid path `p₀` from `x` to `y`, and an operation
+`f : (K → Fin d) → Fin d` preserving every constraint relation of `I`, if every `a k ∈ I.domSet d x`
+is paired with `b k` along some valid path from `x` to `y`, then `(f a, f b)` is realized along a
+single valid path from `x` to `y`. -/
+theorem MultiSortedCSP.exists_pathRel_apply_of_isCycleConsistent {d : ℕ} {I : MultiSortedCSP}
+    (hcc : I.IsCycleConsistent d) {x y : ℕ} (hx : x < I.numVars)
+    {p₀ : List PathStep} (hp₀ : I.IsPath x y p₀)
+    {K : Type*} {f : (K → Fin d) → Fin d}
+    (hpoly : ∀ c ∈ I.constraints, IsPolymorphism f (c.relSet d))
+    {a b : K → Fin d}
+    (hab : ∀ k, a k ∈ I.domSet d x ∧ ∃ p, I.IsPath x y p ∧ (a k, b k) ∈ pathRel d p) :
+    ∃ p : List PathStep, I.IsPath x y p ∧ (f a, f b) ∈ pathRel d p := by
+  classical
+  let S : Finset (Fin d × Fin d) := Finset.univ.filter fun q => ∃ k, (a k, b k) = q
+  obtain ⟨p, hp, hSp⟩ := I.exists_sync_path_of_isCycleConsistent hcc hx hp₀ S fun q hq => by
+    obtain ⟨k, rfl⟩ := (Finset.mem_filter.mp hq).2
+    exact hab k
+  exact ⟨p, hp, isPolymorphism_pathRel hpoly hp (fun k => fun | 0 => a k | 1 => b k) fun k =>
+    hSp (a k, b k) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, k, rfl⟩)⟩
 
 end Cslib.Complexity.FinCSP
 
