@@ -217,7 +217,7 @@ private def solveTied (target start : ℤ) : Option Bool → ℤ :=
     (preferred target) (fun _ => 0) (fun _ => 2) (pairSchedule start start)
 
 -- Scan all nine schedules in the box, including the pairs ruled out by equality.
-private theorem tied_optimal_against_exhaustive_search : ∀ start : Fin 3,
+private example : ∀ start : Fin 3,
     let result := solveTied 1 start.val
     hardBounds [false, true] tiedBounds result = true ∧
     ∀ x y : Fin 3, hardBounds [false, true] tiedBounds (pairSchedule x.val y.val) = true →
@@ -227,7 +227,7 @@ private theorem tied_optimal_against_exhaustive_search : ∀ start : Fin 3,
   decide
 
 -- From either endpoint, a joint move improves and every signed singleton violates a tie.
-private theorem tied_steps_need_joint_moves :
+private example :
     improves [false, true] tiedBounds (fun _ => none) (fun _ => some false) (preferred 1)
       (pairSchedule 0 0) (unitMove (pairSchedule 0 0) [false, true] 1) = true ∧
     improves [false, true] tiedBounds (fun _ => none) (fun _ => some false) (preferred 1)
@@ -243,7 +243,7 @@ end TiedEvents
 section BoundaryFiltering
 
 -- Both outward joint moves are cheaper. Only the reference bounds reject them.
-private theorem outward_improvements_rejected :
+private example :
     integerCost (fun _ => none) (fun _ => some false) (preferred (-1)) (pairSchedule (-1) (-1)) <
       integerCost (fun _ => none) (fun _ => some false) (preferred (-1)) (pairSchedule 0 0) ∧
     integerCost (fun _ => none) (fun _ => some false) (preferred 3) (pairSchedule 3 3) <
@@ -258,7 +258,7 @@ end BoundaryFiltering
 section EmptyFreeEvents
 
 -- The reference is the only event and there are no penalties.
-private theorem empty_free_events_stop :
+private example :
     minimizeDifferenceCost ([] : List Empty) (fun _ _ => ⊤)
       (fun i : Empty => i.elim) (fun i => i.elim) (fun i => i.elim)
       (fun v => v.elim) (fun v => v.elim) (fun _ => 0) none = 0 := by
