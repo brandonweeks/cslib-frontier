@@ -34,7 +34,7 @@ open MaxFlow MinTropical Finset
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Two distinct permutation terms attain the tropical determinant. -/
-def IsTropicallySingular {R : Type*} [LinearOrderedAddCommMonoidWithTop R]
+@[expose] def IsTropicallySingular {R : Type*} [LinearOrderedAddCommMonoidWithTop R]
     (A : Matrix ι ι (MinTropical R)) : Prop :=
   ∃ σ τ : Equiv.Perm ι, σ ≠ τ ∧
     (∏ i, A i (σ i)) = A.permanent ∧ (∏ i, A i (τ i)) = A.permanent
@@ -42,7 +42,7 @@ def IsTropicallySingular {R : Type*} [LinearOrderedAddCommMonoidWithTop R]
 variable [AddCancelCommMonoid α]
 
 /-- Complete assignment costs as a min-plus matrix. All entries are finite. -/
-def tropicalCostMatrix (c : ι × ι → α) : Matrix ι ι (MinTropical (WithTop α)) :=
+@[expose] def tropicalCostMatrix (c : ι × ι → α) : Matrix ι ι (MinTropical (WithTop α)) :=
   Matrix.of fun i j => trop (c (i, j) : WithTop α)
 
 private theorem prod_eq_cost (c : ι × ι → α) (σ : Equiv.Perm ι) :
