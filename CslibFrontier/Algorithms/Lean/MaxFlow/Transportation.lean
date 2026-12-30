@@ -23,9 +23,12 @@ import Mathlib.Data.Matrix.Block
 For finite supplier and receiver types and natural margins, equal total supply and demand give an
 integral transport plan. For linearly ordered additive group costs, a minimum-cost plan has supplier
 and receiver prices that certify its cost. This is an independent formulation of transportation
-duality via minimum-cost flow. An independent symmetric exchange result uses a simple alternating
-path in the difference of two plans with common supply. A unit exchange preserves their combined
-cost and gives an upper bound on the combined minimum cost for the shifted demands.
+duality via minimum-cost flow. A simple alternating path in the difference of two plans with
+common supply gives a unit exchange preserving their combined cost. Minimizing for the shifted
+demands gives the fixed-supply linear-cost exchange consequence of [Murota2003], Theorem 9.26(1)
+and (9.84), for integer costs. The Lean theorem extends the cost codomain to linearly ordered
+additive commutative groups. Its scope excludes arbitrary convex arc costs, general network
+induction, conjugacy, and efficiency bounds.
 
 ## Main definitions
 
@@ -44,6 +47,8 @@ cost and gives an upper bound on the combined minimum cost for the shifted deman
 
 * [A. Schrijver, *Combinatorial Optimization*][Schrijver2003] (transportation and
   minimum-cost flow).
+* [K. Murota, *Discrete Convex Analysis*][Murota2003], §9.6.1, Theorem 9.26(1), p. 270
+  (PDF p. 288), with (9.81), p. 269 (PDF p. 287), and §9.6.2, (9.84), p. 273 (PDF p. 291).
 -/
 
 public section
@@ -335,7 +340,19 @@ open Classical in
 /-- For common supply and a column `j` where the second demand exceeds the first, there is a
 column `k` with the reverse inequality. Transferring one unit from `k` to `j` in the first demand
 and from `j` to `k` in the second admits minimizing integral plans whose combined cost is at most
-that of the original plans. The original plans may in particular be minimizing. -/
+that of the original plans.
+
+For integer costs this is the fixed-supply linear-cost consequence of the flow-induction
+part of [Murota2003], Theorem 9.26(1). In (9.81), use disjoint suppliers and receivers with
+one directed arc per pair, the indicator of the singleton supply `p`, and linear arc costs
+on nonnegative integer flows, with cost `+∞` elsewhere. Each cell is bounded by its row
+supply, so feasible demands have attained finite values. In (9.84) take the first source
+demand to be `r` and the second `q`. The strict comparisons at `j` and `k` determine the
+exchange signs and give positive `r j` and `q k` before the decrements. The inequality
+between minima implies the feasible-plan bound since each original minimum is at most the
+cost of its input plan. The Lean theorem allows linearly ordered additive commutative group
+costs. Its scope is linear costs on this bipartite network, with no general convex arc-cost,
+network-induction, conjugacy, or efficiency claim. -/
 theorem IsIntegralTransportPlan.exists_minCost_exchange
     [AddCommGroup W] [LinearOrder W] [IsOrderedAddMonoid W]
     {r : B → ℕ} {X Y : A → B → ℕ}
@@ -370,7 +387,7 @@ theorem IsIntegralTransportPlan.exists_minCost_exchange
     (add_le_add (hminU X' hX') (hminV Y' hY')).trans_eq hcost⟩
 
 -- The surplus at column 0 reaches the deficit at column 2 through column 1 and both rows.
-example :
+private example :
     let p : Fin 2 → ℕ := fun _ => 1
     let q : Fin 3 → ℕ := fun b => if b = 0 then 0 else 1
     let r : Fin 3 → ℕ := fun b => if b = 2 then 0 else 1
@@ -418,7 +435,7 @@ example :
     simpa only [hcost] using hX.exists_minCost_exchange hY c (j := 0) (by decide)
 
 -- An empty receiver type cannot supply the strict demand comparison.
-example (q r : Fin 0 → ℕ) : ¬ ∃ j, q j < r j := by
+private example (q r : Fin 0 → ℕ) : ¬ ∃ j, q j < r j := by
   rintro ⟨j, _⟩
   exact j.elim0
 
