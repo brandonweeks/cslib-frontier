@@ -9,7 +9,6 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.TemporalNetworks.Decoupling
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
-import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostCertificate
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostDescent
 import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostOptimality
 import CslibFrontier.Algorithms.TemporalNetworks.Dispatchability
@@ -230,24 +229,22 @@ register_result "bounded-integer-stn-difference-cost-descent" where
     correctness for the executable STN specialization and claims no Murota endpoint, running \
     time, or historical novelty."
 
-register_result "integer-stn-difference-cost-balanced-prices" where
-  title := "Balanced prices certify difference-cost optima on integer STNs"
+register_result "integer-stn-weighted-window-tight-flow" where
+  title := "Flow on tight window arcs certifies weighted widths on integer STNs"
   topic := "graph algorithms"
   original := true
   sources := []
   theorems := [
-    Cslib.Algorithms.TemporalNetworks.differenceCost_le_of_balanced_prices,
-    Cslib.Algorithms.TemporalNetworks.differenceCost_le_of_balanced_slopes]
+    Cslib.Algorithms.TemporalNetworks.weightedWidthFromConstraints_eq_of_tight_flow]
   review := .recorded
-  reviewNote := "Independent STN formulation. Murota, Discrete Convex Analysis (SIAM, 2003), \
-    Section 7.3, provides background for the difference-cost model."
-  scope := "A feasible integer schedule is globally optimal when signed integral prices balance \
-    at every event and give affine support to the real-valued penalties over their hard upper \
-    bounds. For nondecreasing first differences, the backward slope gives a lower price bound, \
-    and the forward slope gives an upper price bound whenever the next duration is allowed. \
-    The finite indexed family retains parallel arcs and loops and admits hard-only arcs with \
-    zero penalty. This is a sufficiency result for a given certificate. Certificate existence \
-    and convex-flow duality remain separate."
+  reviewNote := "Independent STN formulation and window application. Murota, Discrete Convex \
+    Analysis (SIAM, 2003), Section 7.3, provides background for the difference-cost model."
+  scope := "Balanced integral prices between the allowed neighboring slopes certify a \
+    difference-cost optimum. In the window application a feasible endpoint potential and \
+    nonnegative integral flow supported on tight original window arcs certify any returned \
+    weighted width. The certificate uses indexed arcs and can be checked before computing \
+    shortest distances or a transport optimum. Existence of certificates and convex-flow \
+    duality remain separate."
 
 register_result "morris-stn-dispatchability" where
   title := "A simple temporal network is dispatchable iff joined time-points have vee-paths \

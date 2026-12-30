@@ -64,7 +64,7 @@ private theorem sum_price_mul_difference_eq_zero
 /-- A feasible schedule minimizes difference cost if the signed prices have zero net outflow
 at every event and each price gives an affine support over its arc's allowed durations.
 The same indexed family may include parallel arcs, loops and zero penalties on hard-only arcs. -/
-theorem differenceCost_le_of_balanced_prices
+private theorem differenceCost_le_of_balanced_prices
     (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
     (hbalance : signedIncidence ℤ src dst *ᵥ price = 0)
     (hsupport : ∀ i (z : ℤ), (z : WithTop ℤ) ≤ D (src i) (dst i) →
