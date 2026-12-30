@@ -437,7 +437,12 @@ private example :
     decide +revert
   simpa only [w, zero_nsmul, Finset.sum_const_zero] using
     isGreatest_weightedWidth_of_tight_flow id w hh endpoint endpoint flow
-      (by clear hh; decide +revert) (by clear hh; decide +revert)
+      (by
+        clear hh
+        decide +revert)
+      (by
+        clear hh
+        decide +revert)
 
 private def twoEventCosts (i j : Option (Fin 2)) : WithTop ℤ :=
   if j = none ∨ i = j then 0 else if i = none then 4 else 1
