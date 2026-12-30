@@ -62,8 +62,7 @@ code, `A(n, 2 t + 1) = A(n + 1, 2 t + 2)`
   are lower bounds on the weights of its nonzero codewords.
 * `Cslib.Code.minDist_eq_iInf_hammingNorm`: the minimum distance of a linear code is the least
   weight of a nonzero codeword.
-* `Cslib.Code.minDist_image_comp_equiv`, `Cslib.Code.minDist_map_funCongrLeft`: relabelling
-  coordinates preserves the minimum distance.
+* `Cslib.Code.minDist_map_funCongrLeft`: relabelling coordinates preserves the minimum distance.
 * `Cslib.Code.minDist_image2_sumElim_add`: the `(u | u + v)` construction has minimum distance
   `min (2 d₁) d₂`.
 * `Cslib.Code.card_linearCode_eq_pow_finrank`, `Cslib.Code.rate_linearCode_eq_finrank_div_card`:
@@ -93,7 +92,7 @@ namespace Cslib.Code
 section Distance
 
 /-- Permuting or relabelling the coordinates of a code preserves its minimum distance. -/
-theorem minDist_image_comp_equiv {κ ι α : Type*} [Fintype κ] [Fintype ι] [DecidableEq α]
+private theorem minDist_image_comp_equiv {κ ι α : Type*} [Fintype κ] [Fintype ι] [DecidableEq α]
     (e : κ ≃ ι) (C : Set (ι → α)) : minDist ((· ∘ e) '' C) = minDist C := by
   refine eq_of_forall_le_iff fun d => ?_
   have hdist (x y : ι → α) : hammingDist (x ∘ e) (y ∘ e) = hammingDist x y :=

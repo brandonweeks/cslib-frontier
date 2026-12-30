@@ -20,9 +20,6 @@ import CslibFrontier.Foundations.Data.Code.SyndromeDecoding
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.HammingAndRepetition
 import Mathlib.Combinatorics.Pigeonhole
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.NormNum
 
 /-!

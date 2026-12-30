@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import Mathlib.RingTheory.Artinian.Module
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.ENat.Greatest
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Generator matrices and systematic form

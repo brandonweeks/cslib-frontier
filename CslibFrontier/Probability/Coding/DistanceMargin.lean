@@ -10,12 +10,9 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Coding.SymmetricChannel
 import CslibFrontier.Foundations.Data.Code.BallVolume
-import CslibFrontier.Foundations.Data.Code.LinearCodeEnsemble
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
 import CslibFrontier.Foundations.Probability.BinaryEntropy
-import CslibFrontier.Probability.BinaryKL
-import CslibFrontier.Probability.Coding.ConcatenationExponent
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
 import Mathlib.Tactic.Linarith

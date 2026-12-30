@@ -15,8 +15,6 @@ import CslibFrontier.Foundations.Data.Code.Puncturing
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.FieldTheory.Finiteness
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Least block lengths in the Griesmer bound

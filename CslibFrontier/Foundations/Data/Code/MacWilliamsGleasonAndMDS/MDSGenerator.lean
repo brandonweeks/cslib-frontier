@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDS
 import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.Data.Code.Singleton
-import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Generator columns of MDS codes
