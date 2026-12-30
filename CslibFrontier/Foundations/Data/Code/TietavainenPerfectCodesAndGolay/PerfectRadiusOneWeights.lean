@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Data.Code.NearestDecoding
 public import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.Basic
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.TietavainenPerfectCodesAndGolay.PerfectWeightCounts
@@ -126,8 +127,7 @@ one-perfect code. This includes the Hamming-code case of [Roth2006], Problem 4.8
 theorem card_filter_weight_eq_nearestDecoder_of_isPerfectCode
     {α : Type*} [Zero α] [Fintype α] [DecidableEq α] {n : ℕ}
     {C : Finset (Fin n → α)} (hC : IsPerfectCode 1 C)
-    (D : (Fin n → α) → {c // c ∈ C})
-    (hD : ∀ y (c : {c // c ∈ C}), codeWordDist y (D y).val ≤ codeWordDist y c.val)
+    {D : (Fin n → α) → {c // c ∈ C}} (hD : BitString.IsNearestDecoder Subtype.val D)
     (c : {c // c ∈ C}) (i : ℕ) :
     (univ.filter fun y => codeWordWeight y = i ∧ D y = c).card =
       (if i + 1 = codeWordWeight c.val then codeWordWeight c.val else 0) +
@@ -138,7 +138,9 @@ theorem card_filter_weight_eq_nearestDecoder_of_isPerfectCode
   congr 1
   ext y
   obtain ⟨z, hz, huniq⟩ := hC y
-  have hDy : codeWordDist y (D y).val ≤ 1 := (hD y ⟨z, hz.1⟩).trans hz.2
+  have hDy : codeWordDist y (D y).val ≤ 1 := by
+    rw [codeWordDist_comm] at hz ⊢
+    exact (hD y ⟨z, hz.1⟩).trans hz.2
   have hcell : D y = c ↔ codeWordDist y c.val ≤ 1 :=
     ⟨fun h => h ▸ hDy, fun h => Subtype.ext
       ((huniq (D y).val ⟨(D y).property, hDy⟩).trans (huniq c.val ⟨c.property, h⟩).symm)⟩

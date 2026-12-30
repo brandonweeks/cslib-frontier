@@ -559,7 +559,8 @@ register_result "full-support-code-low-weight-counts" where
     Roth (Cambridge UP, 2006), Ch. 4, pp. 126–127. \
     https://github.com/cslib-community/cslib-frontier/pull/24165#issuecomment-8179192372 \
     That review predates exists_weightPoly_lowWeight_root_of_lt_mean, which assumes t below the \
-    mean weight. A separate Claude (Fable) agent compared it with pp. 126–127 on 2026-12-29."
+    mean weight. A separate Claude (Fable) agent compared it with pp. 126–127 on 2026-12-29. \
+    https://github.com/cslib-community/cslib-frontier/pull/24401#issuecomment-8206973629"
   scope := "Nonzero generator columns give the exact first moment. The enumerator gives \
     a bound on low-weight words and the root criterion for optimizing it."
 

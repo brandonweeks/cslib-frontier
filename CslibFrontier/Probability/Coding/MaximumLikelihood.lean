@@ -209,15 +209,14 @@ end Symmetric
 Problem 4.19, p. 125. The sum over nonzero codewords is the weight enumerator at the
 Bhattacharyya coefficient without its constant term. It bounds the error of maximum-likelihood
 decoding for each transmitted codeword. -/
-theorem memorylessError_qarySymmetric_le_bhattacharyya {F : Type*} [DecidableEq F] [Field F]
-    [Fintype F] {p : ℝ} (hp : p ∈ Set.Icc 0 1) (C : Submodule F (ι → F)) [Fintype C]
+theorem memorylessError_qarySymmetric_le_bhattacharyya [DecidableEq F] [Field F] [Fintype F]
+    {p : ℝ} (hp : p ∈ Set.Icc 0 1) (C : Submodule F (ι → F)) [Fintype C]
     {D : (ι → F) → C}
     (hD : IsMaximumLikelihoodDecoder (fun x => PMF.pi (qarySymmetric hp ∘ x))
       (fun v : C => (v : ι → F)) D) (c : C) :
     memorylessError (qarySymmetric hp) (c : ι → F) D c ≤
       ∑ v ∈ univ.erase (0 : C), (2 * √(p * (1 - p) / (Fintype.card F - 1)) +
         p * (Fintype.card F - 2) / (Fintype.card F - 1)) ^ hammingNorm (v : ι → F) := by
-  classical
   refine (memorylessError_le_sum_pow_hammingDist (qarySymmetric hp)
     (fun x x' h => (bhattacharyya_qarySymmetric hp h).le) hD c).trans_eq ?_
   refine sum_equiv (Equiv.subRight c) (fun v => ?_) fun v _ => ?_

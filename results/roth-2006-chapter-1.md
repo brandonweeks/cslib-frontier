@@ -8,7 +8,7 @@ The chapter PDF used for this audit has SHA-256
 The Lean inventory is a snapshot at Frontier commit `d060372897`, together with
 `CslibFrontier/Probability/Coding/MaximumLikelihood.lean`, the module of its decoder definition, and
 the erasure-channel results `ErasureAchievability.lean` and `ErasureConverseBounds.lean` in the same
-directory.
+directory, and the channel law in `CslibFrontier/Probability/PMF/Erasure.lean`.
 
 All eight numbered results follow from library theorems. The main gaps are a single
 capacity statement for the erasure channel, a converse for general memoryless channels, and decoders
@@ -59,7 +59,7 @@ message; Roth's error probability is their maximum. `Cslib.Probability.PMF.infoC
 | 1.7 · 13 | The length-n repetition code corrects ⌊(n−1)/2⌋ errors. | Covered | `minDist_range_repetitionEncode`, `correctsErrors_iff`. |
 | 1.8 · 13 | Three parity codewords at distance one from 001. | Calculation | |
 | 1.9 · 14 | The length-n parity code detects one error. | Covered | `parityCode_detectsErrors_one`, for n ≥ 2. |
-| 1.10 · 15–16 | Binary and q-ary erasure channels and their reliable rates. | Partial | `Cslib.Probability.erasureBitChannel` is the binary one-symbol law, parameterized by the probability of no erasure. `Cslib.Probability.erasureChannel` is the law on any alphabet, also parameterized by the probability of no erasure. `Cslib.Code.existsUnique_average_uniqueErasureDecode_failure_lt_two_mul_exp` gives achievability by linear codes and `Cslib.Code.exists_erasureChannel_memorylessError_gt` a converse bound. One statement of the operational capacity is missing. |
+| 1.10 · 15–16 | Binary and q-ary erasure channels and their reliable rates. | Partial | `Cslib.Probability.erasureChannel` is the one-symbol law on any alphabet, parameterized by the probability of no erasure. `Cslib.Code.existsUnique_average_uniqueErasureDecode_failure_lt_two_mul_exp` gives achievability on average over linear codes and `Cslib.Code.exists_erasureChannel_memorylessError_gt` a converse bound. One statement of the operational capacity is missing. |
 | 1.11 · 24–25 | Capacity of the q-ary symmetric channel. | Partial | `Cslib.Probability.PMF.infoCapacity_additiveChannel` reduces capacity to the noise entropy. The closed form is not stated. |
 | 1.12 · 25 | Capacity of the q-ary erasure channel. | Partial | `Cslib.Probability.mutualInfo_erasureBit_eq` gives the binary mutual-information identity. The maximum over input laws and the q-ary identity are missing. The coding bounds for the q-ary channel are listed at 1.10. |
 
