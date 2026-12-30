@@ -30,8 +30,8 @@ Reed–Solomon code, which settles the remaining distances.
 * `Cslib.Code.rothLempel_parameters_iff`, `Cslib.Code.rothLempelInfinity_parameters_iff`: the code
   is MDS exactly when no `r + 1` distinct locators sum to the parameter, also after the column
   `(0, …, 0, 1)` is appended.
-* `Cslib.Code.minDist_rothLempelChecks_of_eq_sum`: otherwise its minimum distance is the number
-  of checks.
+* `Cslib.Code.minDist_rothLempelChecks_of_eq_sum`: if some do, the code without that column has
+  minimum distance equal to the number of checks.
 * `Cslib.Code.triplyExtendedRS_parameters`: the triply extended code over an even field.
 
 ## References

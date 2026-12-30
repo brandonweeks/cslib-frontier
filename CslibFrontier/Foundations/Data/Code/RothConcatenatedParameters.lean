@@ -238,8 +238,8 @@ omit [Field E] in
 /-- With at most four errors, either every sub-block has at most one error, or all but one do, or
 two sub-blocks have exactly two errors each and the others have none. These are the cases of
 [Roth2006], Problem 5.19(6–8). In the first, inner decoding alone is correct, by
-`Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`. As in the source, the first case is
-contained in the second. -/
+`Cslib.BitString.IsNearestDecoder.eq_of_hammingDist_le`. The second case includes the first
+when there is at least one sub-block. -/
 theorem blockErrors_cases_of_hammingDist_le_four {inner : E → κ → B} {x : ι → E} {y : ι × κ → B}
     (hy : hammingDist (concat inner x) y ≤ 4) :
     (∀ i, hammingDist (inner (x i)) (fun k => y (i, k)) ≤ 1) ∨

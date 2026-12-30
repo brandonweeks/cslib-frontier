@@ -112,14 +112,17 @@ register_result "roth-lempel-distance-criterion" where
     Cslib.Code.minDist_rothLempelChecks_of_eq_sum,
     Cslib.Code.triplyExtendedRS_parameters]
   review := .agentReviewed
-  reviewNote := "Independent six-point source check by codex-roth-source-review at 6695dfa41501.\
-    Problem 5.3(1), p. 164, and parts (2) and (5), p. 165. Source displays the\
-    determinant −(Σβᵢ)∏(βⱼ−βᵢ), the locator-sum avoidance criterion, and a\
-    [q+2,q−1] even-field MDS code."
+  reviewNote := "Independent non-author agent source check (Claude Fable 5.2, separate context, \
+    not human review) on 2026-12-30 against Roth 2006 (chapter DOI \
+    10.1017/CBO9780511808968.006; PDF SHA-256 \
+    22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 164–165, at \
+    commit 2a3046d18070. Problem 5.3, all five parts. The source's r rows are r+2 here. \
+    Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24822#issuecomment-8238414531"
   scope := "The determinant factors through a Vandermonde determinant. Subset-sum avoidance \
-    characterizes the MDS case, with or without the appended infinity column. Otherwise \
-    the minimum distance equals the number of checks. The triply extended even-field code \
-    has length q+2 and distance four."
+    characterizes the MDS case, with or without the appended infinity column. When it fails, \
+    the code without that column has minimum distance equal to the number of checks. The \
+    triply extended even-field code has length q+2 and distance four."
 
 register_result "grs-projective-locator-transform" where
   title := "Fractional linear changes of GRS locators preserve the code"
@@ -356,10 +359,13 @@ register_result "roth-length-forty-five-concatenation" where
     Cslib.Code.outer_eq_or_of_hammingDist_le_four,
     Cslib.Code.outer_eq_of_hammingDist_le_four]
   review := .agentReviewed
-  reviewNote := "Independent six-point source check by codex-roth-source-review at 6695dfa41501.\
-    Problem 5.19(1–5), p. 173. Source input parameters are an outer normalized\
-    [9,7] RS code over the least extension of GF(4), and a length-five,\
-    distance-three inner code, with correction of up to four errors."
+  reviewNote := "Independent non-author agent source check (Claude Fable 5.2, separate context, \
+    not human review) on 2026-12-30 against Roth 2006 (chapter DOI \
+    10.1017/CBO9780511808968.006; PDF SHA-256 \
+    22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), p. 173, at \
+    commit 2a3046d18070. Problem 5.19, parts 1–9. Part 9 is answered by three candidates and a \
+    distance test, not by a single decoder. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24822#issuecomment-8238414531"
   scope := "The extension degree is at least three, and every cubic \
     extension attains it. The inner code is \
     extended GRS and the concatenation has dimension 21 and distance at least 9. The \
