@@ -191,7 +191,9 @@ private theorem card_codes_meeting_div_le (hn : 0 < n) (hk : k ≤ n) (B : Finse
 open Classical in
 /-- For a fixed noise event, average over all linear codes the probability that the noise
 lies in the event and within radius `r` of a nonzero codeword. The bound is the event mass
-times the ball volume times the incidence probability of one nonzero word. -/
+times the ball volume times the incidence probability of one nonzero word. Division by zero
+gives zero, which makes the left side zero when `k > n` and the incidence factor zero when
+`n = 0`. -/
 theorem sum_linearCodes_toOuterMeasure_ball_div_le (k : ℕ)
     (μ : PMF (Fin n → F)) (A : Set (Fin n → F)) (r : ℝ) :
     (∑ C ∈ linearCodes F n k, (μ.toOuterMeasure {e ∈ A |
