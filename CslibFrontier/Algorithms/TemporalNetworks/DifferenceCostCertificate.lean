@@ -11,6 +11,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
+import CslibFrontier.Foundations.Algebra.Order.WithTop
 import CslibFrontier.Foundations.Analysis.Convex.IntegerDifferences
 import Mathlib.Algebra.BigOperators.Fin
 meta import Mathlib.Tactic.FinCases
@@ -60,9 +61,8 @@ private theorem differenceCost_le_of_balanced_prices
     differenceCost D src dst penalty s ≤ differenceCost D src dst penalty t := by
   by_cases ht : (distanceGraph D).IsFeasiblePotential (fun _ => True) t
   · have hduration (i : ι) : (↑(t (dst i) - t (src i)) : WithTop ℤ) ≤ D (src i) (dst i) := by
-      apply (WithTop.add_le_add_iff_left (WithTop.coe_ne_top (a := t (src i)))).mp
-      simpa only [← WithTop.coe_add, add_sub_cancel] using
-        isFeasiblePotential_distanceGraph_iff.mp ht (src i) (dst i)
+      exact WithTop.coe_le_coe_add_iff.mp
+        (isFeasiblePotential_distanceGraph_iff.mp ht (src i) (dst i))
     have hcancel :
         ∑ i, (price i : ℝ) *
           (((t (dst i) - t (src i)) - (s (dst i) - s (src i)) : ℤ) : ℝ) = 0 := by

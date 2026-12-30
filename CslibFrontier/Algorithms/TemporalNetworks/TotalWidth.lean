@@ -391,6 +391,30 @@ private example :
   exact weightedWidthFromConstraints_eq_of_tight_flow id (fun _ => 2) hh tail head flow
     (by clear hh; decide +revert) (by decide +revert) ha
 
+-- A disconnected zero-weight event has a feasible potential and an empty tight flow.
+-- Closure succeeds, but the evaluator still requires a finite lower-to-upper distance.
+private example :
+    let D : Option (Fin 1) → Option (Fin 1) → WithTop ℤ := fun u v => if u = v then 0 else ⊤
+    let h : Option (Fin 1 ⊕ Fin 1) → ℤ := fun _ => 0
+    let w : Fin 1 → ℕ := fun _ => 0
+    let endpoint : Fin 0 → Option (Fin 1 ⊕ Fin 1) := Fin.elim0
+    let flow : Fin 0 → ℕ := Fin.elim0
+    (distanceGraph (windowNetwork id D)).IsFeasiblePotential (fun _ => True) h ∧
+      (∀ a, 0 < flow a →
+        windowNetwork id D (endpoint a) (endpoint a) = ↑(h (endpoint a) - h (endpoint a))) ∧
+      (∀ v, (∑ a, if v = endpoint a then (flow a : ℤ) else 0) -
+          (∑ a, if v = endpoint a then (flow a : ℤ) else 0) =
+        match v with
+        | none => 0
+        | some (.inl i) => (w i : ℤ)
+        | some (.inr i) => -(w i : ℤ)) ∧
+      (close (windowNetwork id D) (windowEndpoints 1)).isRight = true ∧
+      weightedWidthFromConstraints id D w = none := by
+  dsimp only
+  refine ⟨?_, by decide, by decide, by decide, by decide⟩
+  rw [isFeasiblePotential_distanceGraph_iff]
+  decide
+
 private def twoEventCosts (i j : Option (Fin 2)) : WithTop ℤ :=
   if j = none ∨ i = j then 0 else if i = none then 4 else 1
 
