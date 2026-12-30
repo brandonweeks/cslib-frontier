@@ -14,19 +14,20 @@ public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 import CslibFrontier.Foundations.Algebra.Order.WithTop
 import CslibFrontier.Foundations.Analysis.Convex.IntegerDifferences
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.NormNum
 meta import Mathlib.Tactic.FinCases
 
 /-!
 # Balanced prices certify integer STN difference-cost optima
 
-Signed integral prices on the indexed duration penalties certify optimality if they conserve
+Real prices on the indexed integer duration penalties certify optimality if they conserve
 price at each event and support every penalty over the corresponding hard upper bound.
 Nondecreasing first differences reduce each support check to neighboring slopes. At a binding
 upper bound only the backward slope constrains the price.
 
 ## Main results
 
-* `differenceCost_le_of_balanced_slopes`: balanced integral prices satisfying the neighboring
+* `differenceCost_le_of_balanced_slopes`: balanced real prices satisfying the neighboring
   slope bounds certify a global minimum of the difference cost.
 
 ## References
@@ -46,17 +47,17 @@ open scoped BigOperators
 
 variable {V ι : Type*} [DecidableEq V] [Fintype ι]
 variable {D : V → V → WithTop ℤ} {src dst : ι → V} {penalty : ι → ℤ → ℝ}
-variable {s : V → ℤ} {price : ι → ℤ}
+variable {s : V → ℤ} {price : ι → ℝ}
 
 /-- A feasible schedule minimizes difference cost if the signed prices have zero net outflow
 at every event and each price gives an affine support over its arc's allowed durations.
 The same indexed family may include parallel arcs, loops and zero penalties on hard-only arcs. -/
 private theorem differenceCost_le_of_balanced_prices
     (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
-    (hbalance : signedIncidence ℤ src dst *ᵥ price = 0)
+    (hbalance : signedIncidence ℝ src dst *ᵥ price = 0)
     (hsupport : ∀ i (z : ℤ), (z : WithTop ℤ) ≤ D (src i) (dst i) →
       penalty i (s (dst i) - s (src i)) +
-        (price i : ℝ) * ((z - (s (dst i) - s (src i)) : ℤ) : ℝ) ≤ penalty i z)
+        price i * ((z - (s (dst i) - s (src i)) : ℤ) : ℝ) ≤ penalty i z)
     (t : V → ℤ) :
     differenceCost D src dst penalty s ≤ differenceCost D src dst penalty t := by
   by_cases ht : (distanceGraph D).IsFeasiblePotential (fun _ => True) t
@@ -64,14 +65,15 @@ private theorem differenceCost_le_of_balanced_prices
       exact WithTop.coe_le_coe_add_iff.mp
         (isFeasiblePotential_distanceGraph_iff.mp ht (src i) (dst i))
     have hcancel :
-        ∑ i, (price i : ℝ) *
+        ∑ i, price i *
           (((t (dst i) - t (src i)) - (s (dst i) - s (src i)) : ℤ) : ℝ) = 0 := by
-      have h := sum_mul_sub_eq_zero_of_signedIncidence_mulVec_eq_zero hbalance (fun v => t v - s v)
-      exact_mod_cast (calc
-        (∑ i, price i * ((t (dst i) - t (src i)) - (s (dst i) - s (src i)))) =
-            ∑ i, price i * ((t (dst i) - s (dst i)) - (t (src i) - s (src i))) :=
-          Finset.sum_congr rfl fun i _ => by rw [sub_sub_sub_comm]
-        _ = 0 := h)
+      calc
+        _ = ∑ i, price i * (((t (dst i) - s (dst i) : ℤ) : ℝ) -
+            ((t (src i) - s (src i) : ℤ) : ℝ)) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [sub_sub_sub_comm (t (dst i)), Int.cast_sub]
+        _ = 0 := sum_mul_sub_eq_zero_of_signedIncidence_mulVec_eq_zero hbalance
+          (fun v => ((t v - s v : ℤ) : ℝ))
     have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) =>
       hsupport i (t (dst i) - t (src i)) (hduration i)
     rw [Finset.sum_add_distrib, hcancel, add_zero] at hsum
@@ -81,22 +83,22 @@ private theorem differenceCost_le_of_balanced_prices
   · rw [differenceCost_of_not_feasible src dst penalty ht]
     exact le_top
 
-/-- For penalties with nondecreasing first differences, balanced prices certify optimality
+/-- For penalties with nondecreasing first differences, balanced real prices certify optimality
 if every price is at least the backward slope and at most the forward slope whenever the
 next integer duration satisfies the hard upper bound. -/
 theorem differenceCost_le_of_balanced_slopes
     (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
-    (hbalance : signedIncidence ℤ src dst *ᵥ price = 0)
+    (hbalance : signedIncidence ℝ src dst *ᵥ price = 0)
     (hconvex : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z)
     (hback : ∀ i, penalty i (s (dst i) - s (src i)) -
-      penalty i (s (dst i) - s (src i) - 1) ≤ (price i : ℝ))
+      penalty i (s (dst i) - s (src i) - 1) ≤ price i)
     (hforward : ∀ i, (↑(s (dst i) - s (src i) + 1) : WithTop ℤ) ≤ D (src i) (dst i) →
-      (price i : ℝ) ≤ penalty i (s (dst i) - s (src i) + 1) -
+      price i ≤ penalty i (s (dst i) - s (src i) + 1) -
         penalty i (s (dst i) - s (src i)))
     (t : V → ℤ) :
     differenceCost D src dst penalty s ≤ differenceCost D src dst penalty t := by
   refine differenceCost_le_of_balanced_prices hs hbalance (fun i z hz => ?_) t
-  rw [mul_comm (price i : ℝ), ← zsmul_eq_mul]
+  rw [mul_comm (price i), ← zsmul_eq_mul]
   exact affine_le_of_monotone_first_differences (hconvex i) (fun _ => hback i) fun h =>
     hforward i ((WithTop.coe_le_coe.mpr (by omega)).trans hz)
 
@@ -109,9 +111,11 @@ private def bindingSrc (i : Fin 5) : Fin 2 := if i = 2 ∨ i = 4 then 1 else 0
 
 private def bindingDst (i : Fin 5) : Fin 2 := if i < 2 ∨ i = 4 then 1 else 0
 
-private def bindingPenalty (i : Fin 5) (z : ℤ) : ℝ := if i = 2 then 2 * z else 0
+private noncomputable def bindingPenalty (i : Fin 5) (z : ℤ) : ℝ :=
+  if i = 2 then (1 / 2 : ℝ) * z else 0
 
-private def bindingPrice (i : Fin 5) : ℤ := if i = 4 then 0 else if i = 2 then 2 else 1
+private noncomputable def bindingPrice (i : Fin 5) : ℝ :=
+  if i = 4 then 0 else if i = 2 then 1 / 2 else 1 / 4
 
 private def bindingSchedule (z : ℤ) (i : Fin 2) : ℤ := if i = 0 then 0 else z
 
@@ -122,8 +126,9 @@ private theorem bindingSchedule_feasible {z : ℤ} (hz : z ≤ 0) :
   have hloop : (z : WithTop ℤ) ≤ z + 1 := le_add_of_nonneg_right (by norm_num)
   fin_cases u <;> fin_cases v <;> simp [bindingBounds, bindingSchedule, hz, hloop]
 
--- The two parallel forward arcs carry one unit each, balanced by the reverse price of two.
--- The binding self-loop at vertex zero carries price one and contributes zero net outflow.
+-- The unbounded reverse arc requires price 1/2, its slope in both directions.
+-- The two parallel forward arcs balance it with price 1/4 each.
+-- The binding self-loop at vertex zero carries price 1/4 and contributes zero net outflow.
 -- The loop at vertex one has one unit of forward slack and price zero.
 private theorem bindingPriceCertificate (t : Fin 2 → ℤ) :
     differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) ≤
@@ -151,7 +156,8 @@ private example :
     (∀ t, differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) ≤
       differenceCost bindingBounds bindingSrc bindingDst bindingPenalty t) ∧
     differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) = 0 ∧
-    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule (-1)) = 2 ∧
+    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule (-1)) =
+      ↑(1 / 2 : ℝ) ∧
     differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 1) = ⊤ := by
   refine ⟨bindingPriceCertificate, ?_, ?_, ?_⟩
   · rw [differenceCost_of_feasible _ _ _ (bindingSchedule_feasible le_rfl)]

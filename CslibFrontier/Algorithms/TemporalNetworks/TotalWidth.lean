@@ -288,34 +288,37 @@ theorem weightedWidthFromConstraints_eq_of_tight_flow {ι A : Type*}
     a = ∑ i, w i • (h (some (.inr i)) - h (some (.inl i))) := by
   let src : A ⊕ Fin n → Option (Fin n ⊕ Fin n) := Sum.elim tail (fun i => some (.inl i))
   let dst : A ⊕ Fin n → Option (Fin n ⊕ Fin n) := Sum.elim head (fun i => some (.inr i))
-  let price : A ⊕ Fin n → ℤ := Sum.elim (fun a => flow a) (fun i => -(w i : ℤ))
+  let price : A ⊕ Fin n → ℝ := Sum.elim (fun a => flow a) (fun i => -(w i : ℝ))
   let penalty : A ⊕ Fin n → ℤ → ℝ := Sum.elim (fun _ _ => 0) (fun i z => -(w i : ℝ) * z)
-  have hprices : signedIncidence ℤ src dst *ᵥ price = 0 := by
+  have hprices : signedIncidence ℝ src dst *ᵥ price = 0 := by
     funext v
     rw [signedIncidence_mulVec]
     simp only [Pi.zero_apply, Fintype.sum_sum_type, src, dst, price, Sum.elim_inl, Sum.elim_inr,
       add_sub_add_comm]
-    change ((∑ a, if v = tail a then (flow a : ℤ) else 0) -
-      (∑ a, if v = head a then (flow a : ℤ) else 0)) + _ = 0
-    rw [hbalance v]
+    change ((∑ a, if v = tail a then (flow a : ℝ) else 0) -
+      (∑ a, if v = head a then (flow a : ℝ) else 0)) + _ = 0
+    have hv := congrArg (Int.cast : ℤ → ℝ) (hbalance v)
+    simp only [Int.cast_sub, Int.cast_sum, apply_ite (Int.cast : ℤ → ℝ), Int.cast_natCast,
+      Int.cast_zero] at hv
+    rw [hv]
     rcases v with (_ | (i | i)) <;> simp [Finset.sum_ite_eq]
   have hconvex (i : A ⊕ Fin n) : Monotone fun z => penalty i (z + 1) - penalty i z := by
     cases i <;> simp only [penalty, Sum.elim_inl, Sum.elim_inr, linearPenalty_step, sub_self,
       monotone_const]
   have hback (i : A ⊕ Fin n) :
       penalty i (h (dst i) - h (src i)) - penalty i (h (dst i) - h (src i) - 1) ≤
-        (price i : ℝ) := by
+        price i := by
     rcases i with a | i
     · simp [penalty, price]
     · let z := h (dst (Sum.inr i)) - h (src (Sum.inr i))
       change -(w i : ℝ) * (z : ℝ) - -(w i : ℝ) * ((z - 1 : ℤ) : ℝ) ≤
-        ((-(w i : ℤ) : ℤ) : ℝ)
-      simpa only [sub_add_cancel, Int.cast_neg, Int.cast_natCast] using
+        -(w i : ℝ)
+      simpa only [sub_add_cancel] using
         (linearPenalty_step (-(w i : ℝ)) (z - 1)).le
   have hforward (i : A ⊕ Fin n)
       (hnext : (↑(h (dst i) - h (src i) + 1) : WithTop ℤ) ≤
         windowNetwork owner D (src i) (dst i)) :
-      (price i : ℝ) ≤ penalty i (h (dst i) - h (src i) + 1) -
+      price i ≤ penalty i (h (dst i) - h (src i) + 1) -
         penalty i (h (dst i) - h (src i)) := by
     rcases i with a | i
     · have hz : flow a = 0 := by
@@ -325,8 +328,7 @@ theorem weightedWidthFromConstraints_eq_of_tight_flow {ι A : Type*}
         rw [htight a (Nat.pos_of_ne_zero hne), WithTop.coe_le_coe] at hnext
         omega
       simp [price, penalty, hz]
-    · simp only [price, penalty, Sum.elim_inr, Int.cast_neg, Int.cast_natCast, linearPenalty_step,
-        le_refl]
+    · simp only [price, penalty, Sum.elim_inr, linearPenalty_step, le_refl]
   let width (p : Option (Fin n ⊕ Fin n) → ℤ) : ℤ :=
     ∑ i, w i • (p (some (.inr i)) - p (some (.inl i)))
   have hcost (p : _) (hp : (distanceGraph (windowNetwork owner D)).IsFeasiblePotential

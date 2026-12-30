@@ -239,7 +239,7 @@ register_result "integer-stn-weighted-window-tight-flow" where
   review := .recorded
   reviewNote := "Independent STN formulation and window application. Murota, Discrete Convex \
     Analysis (SIAM, 2003), Section 7.3, provides background for the difference-cost model."
-  scope := "Balanced integral prices between the allowed neighboring slopes certify a \
+  scope := "Balanced real prices between the allowed neighboring slopes certify a \
     difference-cost optimum. In the window application a feasible endpoint potential and \
     nonnegative integral flow supported on tight original window arcs certify any returned \
     weighted width. The certificate uses indexed arcs and can be checked before computing \
