@@ -46,16 +46,17 @@ theorem exists_bchCode_binary_length_eighty_five :
   change 85 - Module.finrank (ZMod 2) (bchCode (ZMod 2) 85 α 1 7) ≤ 24 at hRed
   omega
 
-/-- A root of order nine exists in the field of 64 elements [Roth2006], Problem 5.14. -/
-theorem exists_orderOf_nine_galoisField : ∃ α : GaloisField 2 6, orderOf α = 9 := by
-  let E := GaloisField 2 6
+/-- Every field with 64 elements has an element of order nine. -/
+theorem exists_orderOf_eq_nine_of_natCard_eq {E : Type*} [Field E] (hE : Nat.card E = 64) :
+    ∃ α : E, orderOf α = 9 := by
+  have : Finite E := Nat.finite_of_card_ne_zero (by omega)
   obtain ⟨u, hu⟩ := isCyclic_iff_exists_orderOf_eq_natCard.mp (inferInstance : IsCyclic Eˣ)
-  have hOrder : orderOf (u : E) = 63 := by
-    rw [orderOf_units, hu, Nat.card_units, GaloisField.card 2 6 (by decide)]
-    rfl
-  refine ⟨(u : E) ^ 7, ?_⟩
-  rw [orderOf_pow' _ (by decide), hOrder]
-  decide
+  have hOrder : orderOf (u : E) = 63 := by rw [orderOf_units, hu, Nat.card_units, hE]
+  exact ⟨(u : E) ^ 7, by rw [orderOf_pow' _ (by decide), hOrder]; rfl⟩
+
+/-- A root of order nine exists in the field of 64 elements [Roth2006], Problem 5.14. -/
+theorem exists_orderOf_nine_galoisField : ∃ α : GaloisField 2 6, orderOf α = 9 :=
+  exists_orderOf_eq_nine_of_natCard_eq (GaloisField.card 2 6 (by decide))
 
 /-- In the normalized length-nine Reed–Solomon code the consecutive roots are
 `1, α, α²`, as recorded by the three linear factors [Roth2006], Problem 5.14(1). -/
