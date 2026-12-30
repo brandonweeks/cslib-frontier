@@ -23,6 +23,13 @@ price at each event and support every penalty over the corresponding hard upper 
 Nondecreasing first differences reduce each support check to neighboring slopes. At a binding
 upper bound only the backward slope constrains the price.
 
+## Main results
+
+* `differenceCost_le_of_balanced_slopes`: balanced integral prices satisfying the neighboring
+  slope bounds certify a global minimum of the difference cost.
+
+## References
+
 This independent STN formulation uses the difference-cost model of
 [Murota, *Discrete Convex Analysis*][Murota2003] as background. It proves sufficiency of
 a given certificate. Certificate existence and convex-flow duality are separate questions.
@@ -117,11 +124,15 @@ theorem differenceCost_le_of_balanced_slopes
 section BindingBound
 
 private def bindingBounds (u v : Fin 2) : WithTop ℤ :=
-  if u = 0 ∧ v = 1 then (0 : ℤ) else ⊤
+  if u = 1 ∧ v = 0 then ⊤ else if u = 1 then 1 else 0
 
-private def bindingDst (i : Fin 2) : Fin 2 := if i = 0 then 1 else 0
+private def bindingSrc (i : Fin 5) : Fin 2 := if i = 2 ∨ i = 4 then 1 else 0
 
-private def bindingPenalty (i : Fin 2) (z : ℤ) : ℝ := if i = 0 then 0 else z
+private def bindingDst (i : Fin 5) : Fin 2 := if i < 2 ∨ i = 4 then 1 else 0
+
+private def bindingPenalty (i : Fin 5) (z : ℤ) : ℝ := if i = 2 then 2 * z else 0
+
+private def bindingPrice (i : Fin 5) : ℤ := if i = 4 then 0 else if i = 2 then 2 else 1
 
 private def bindingSchedule (z : ℤ) (i : Fin 2) : ℤ := if i = 0 then 0 else z
 
@@ -129,44 +140,45 @@ private theorem bindingSchedule_feasible {z : ℤ} (hz : z ≤ 0) :
     (distanceGraph bindingBounds).IsFeasiblePotential (fun _ => True) (bindingSchedule z) := by
   rw [isFeasiblePotential_distanceGraph_iff]
   intro u v
-  by_cases h : u = 0 ∧ v = 1
-  · obtain ⟨rfl, rfl⟩ := h
-    simpa [bindingBounds, bindingSchedule, ← WithTop.coe_add] using hz
-  · simp [bindingBounds, h]
+  have hloop : (z : WithTop ℤ) ≤ z + 1 := le_add_of_nonneg_right (by norm_num)
+  fin_cases u <;> fin_cases v <;> simp [bindingBounds, bindingSchedule, hz, hloop]
 
--- The forward bound binds at zero. Both prices are one, even on the zero-penalty arc.
+-- The two parallel forward arcs carry one unit each, balanced by the reverse price of two.
+-- The binding self-loop at vertex zero carries price one and contributes zero net outflow.
+-- The loop at vertex one has one unit of forward slack and price zero.
 private theorem bindingPriceCertificate (t : Fin 2 → ℤ) :
-    differenceCost bindingBounds id bindingDst bindingPenalty (bindingSchedule 0) ≤
-      differenceCost bindingBounds id bindingDst bindingPenalty t := by
-  apply differenceCost_le_of_balanced_slopes (price := fun _ => 1)
+    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) ≤
+      differenceCost bindingBounds bindingSrc bindingDst bindingPenalty t := by
+  apply differenceCost_le_of_balanced_slopes (price := bindingPrice)
     (bindingSchedule_feasible le_rfl)
   · funext v
-    fin_cases v <;> norm_num [signedIncidence_mulVec, Fin.sum_univ_two, bindingDst]
+    fin_cases v <;>
+      norm_num [signedIncidence_mulVec, Fin.sum_univ_succ, bindingSrc, bindingDst, bindingPrice]
   · intro i a b _
-    fin_cases i <;> norm_num [bindingPenalty, Int.cast_add, add_sub_cancel_right]
+    fin_cases i <;> norm_num [bindingPenalty, Int.cast_add, mul_add, add_sub_cancel_right]
   · intro i
-    fin_cases i <;> norm_num [bindingPenalty, bindingSchedule, bindingDst]
+    fin_cases i <;> norm_num [bindingPenalty, bindingSchedule, bindingPrice, bindingSrc, bindingDst]
   · intro i hi
-    fin_cases i
-    · have himpossible : ((1 : ℤ) : WithTop ℤ) ≤ ((0 : ℤ) : WithTop ℤ) := by
-        simpa [bindingBounds, bindingSchedule, bindingDst] using hi
+    fin_cases i <;> norm_num [bindingSchedule, bindingPrice, bindingPenalty, bindingSrc, bindingDst]
+    all_goals
+      have himpossible : ((1 : ℤ) : WithTop ℤ) ≤ ((0 : ℤ) : WithTop ℤ) := by
+        simpa [bindingBounds, bindingSchedule, bindingSrc, bindingDst] using hi
       have := WithTop.coe_le_coe.mp himpossible
       omega
-    · norm_num [bindingPenalty, bindingSchedule, bindingDst]
 
 -- The zero-cost optimum is attained. A negative forward duration is feasible, and its
 -- positive reverse duration lies on the unbounded arc. A positive forward duration costs top.
 private example :
-    (∀ t, differenceCost bindingBounds id bindingDst bindingPenalty (bindingSchedule 0) ≤
-      differenceCost bindingBounds id bindingDst bindingPenalty t) ∧
-    differenceCost bindingBounds id bindingDst bindingPenalty (bindingSchedule 0) = 0 ∧
-    differenceCost bindingBounds id bindingDst bindingPenalty (bindingSchedule (-1)) = 1 ∧
-    differenceCost bindingBounds id bindingDst bindingPenalty (bindingSchedule 1) = ⊤ := by
+    (∀ t, differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) ≤
+      differenceCost bindingBounds bindingSrc bindingDst bindingPenalty t) ∧
+    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 0) = 0 ∧
+    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule (-1)) = 2 ∧
+    differenceCost bindingBounds bindingSrc bindingDst bindingPenalty (bindingSchedule 1) = ⊤ := by
   refine ⟨bindingPriceCertificate, ?_, ?_, ?_⟩
   · rw [differenceCost_of_feasible _ _ _ (bindingSchedule_feasible le_rfl)]
-    norm_num [Fin.sum_univ_two, bindingPenalty, bindingSchedule, bindingDst]
+    norm_num [Fin.sum_univ_succ, bindingPenalty, bindingSchedule, bindingSrc, bindingDst]
   · rw [differenceCost_of_feasible _ _ _ (bindingSchedule_feasible (by omega))]
-    norm_num [Fin.sum_univ_two, bindingPenalty, bindingSchedule, bindingDst]
+    norm_num [Fin.sum_univ_succ, bindingPenalty, bindingSchedule, bindingSrc, bindingDst]
   · apply differenceCost_of_not_feasible
     rw [isFeasiblePotential_distanceGraph_iff]
     intro h

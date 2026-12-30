@@ -366,26 +366,29 @@ theorem weightedWidthFromConstraints_some {ι : Type*} [DecidableEq ι] {n : ℕ
     rw [dite_eq_left hfinite]
     exact ⟨_, rfl⟩
 
--- A unit flows from the lower endpoint through the reference to the upper endpoint.
--- The missing lower-to-upper hard arc is listed with zero flow.
-private theorem oneEvent_weightedWidth_tight_flow :
+-- Two parallel arcs carry one unit each from the lower endpoint to the reference.
+-- Both units continue to the upper endpoint. The missing lower-to-upper arc and the
+-- reverse reference-to-lower arc (finite bound 1, duration -1) each carry zero flow.
+private example :
     let D : Option (Fin 1) → Option (Fin 1) → WithTop ℤ := fun u v => if u = v then 0 else 1
-    (weightedWidthFromConstraints id D (fun _ => 1)).isSome ∧
-      ∀ a, weightedWidthFromConstraints id D (fun _ => 1) = some a → a = 2 := by
+    (weightedWidthFromConstraints id D (fun _ => 2)).isSome ∧
+      ∀ a, weightedWidthFromConstraints id D (fun _ => 2) = some a → a = 4 := by
   dsimp only
   refine ⟨by decide, fun a ha => ?_⟩
   let h : Option (Fin 1 ⊕ Fin 1) → ℤ
     | none => 2
     | some (.inl _) => 1
     | some (.inr _) => 3
-  let tail (i : Fin 3) : Option (Fin 1 ⊕ Fin 1) := if i = 1 then none else some (.inl 0)
-  let head (i : Fin 3) : Option (Fin 1 ⊕ Fin 1) := if i = 0 then none else some (.inr 0)
-  let flow (i : Fin 3) : ℕ := if i = 2 then 0 else 1
+  let tail (i : Fin 5) : Option (Fin 1 ⊕ Fin 1) :=
+    if i = 2 ∨ i = 4 then none else some (.inl 0)
+  let head (i : Fin 5) : Option (Fin 1 ⊕ Fin 1) :=
+    if i < 2 then none else if i = 4 then some (.inl 0) else some (.inr 0)
+  let flow (i : Fin 5) : ℕ := if i < 2 then 1 else if i = 2 then 2 else 0
   have hh : (distanceGraph (windowNetwork id fun u v => if u = v then 0 else 1)).IsFeasiblePotential
       (fun _ => True) h := by
     rw [isFeasiblePotential_distanceGraph_iff]
     decide +revert
-  exact weightedWidthFromConstraints_eq_of_tight_flow id (fun _ => 1) hh tail head flow
+  exact weightedWidthFromConstraints_eq_of_tight_flow id (fun _ => 2) hh tail head flow
     (by clear hh; decide +revert) (by decide +revert) ha
 
 private def twoEventCosts (i j : Option (Fin 2)) : WithTop ℤ :=
