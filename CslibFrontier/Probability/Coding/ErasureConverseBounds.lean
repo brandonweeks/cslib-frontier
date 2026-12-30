@@ -43,11 +43,31 @@ probability. This supplies the probability factor in Roth's erasure
 converse [Roth2006], Problem 4.32(4), p. 135. -/
 theorem one_sub_exp_binaryKL_le_erasureChannel_toOuterMeasure_erasureCount_ge
     {ι A : Type*} [Fintype ι] [Finite A] (η : I) (x : ι → A)
-    (hη : 0 < η.val) {θ : ℝ} (hθ : 0 ≤ θ) (hθp : θ ≤ 1 - η.val) :
+    {θ : ℝ} (hθp : θ ≤ 1 - η.val) :
     1 - exp (-((Fintype.card ι : ℝ) * binaryKL θ (1 - η.val))) ≤
       ((pi (erasureChannel η ∘ x)).toOuterMeasure
         {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)}).toReal := by
   classical
+  by_cases h : 0 < η.val ∧ 0 ≤ θ
+  swap
+  · -- The event is certain: the threshold is negative or every symbol is erased.
+    obtain ⟨S, hS, hsub⟩ : ∃ S : Finset ι, (1 - η.val) ^ S.card = 1 ∧
+        ∀ y : ι → Option A, (∀ i ∈ S, y i = none) →
+          θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ) := by
+      rcases not_and_or.mp h with hη | hθ
+      · have hη0 : η.val = 0 := le_antisymm (not_lt.mp hη) η.property.1
+        refine ⟨univ, by simp [hη0], fun y hy => ?_⟩
+        rw [show erasedCoordinates y = univ from
+          eq_univ_of_forall fun i => (mem_erasedCoordinates y i).mpr (hy i (mem_univ i)), card_univ]
+        exact mul_le_of_le_one_left (Nat.cast_nonneg _) (by simpa [hη0] using hθp)
+      · exact ⟨∅, by simp, fun y _ => (mul_nonpos_of_nonpos_of_nonneg (not_le.mp hθ).le
+          (Nat.cast_nonneg _)).trans (Nat.cast_nonneg _)⟩
+    have hmono := Cslib.Probability.PMF.toOuterMeasure_toReal_mono
+      (pi (erasureChannel η ∘ x)) (s := {y | ∀ i ∈ S, y i = none})
+      (t := {y | θ * Fintype.card ι ≤ ((erasedCoordinates y).card : ℝ)}) hsub
+    rw [erasureChannel_toOuterMeasure_all_erased, hS] at hmono
+    exact (sub_le_self _ (exp_pos _).le).trans hmono
+  obtain ⟨hη, hθ⟩ := h
   let n := Fintype.card ι
   let W (k : ℕ) : ℝ := (n.choose k : ℝ) * (1 - η.val) ^ k * η.val ^ (n - k)
   let Q (k : ℕ) := θ * (n : ℝ) ≤ (k : ℝ)
@@ -77,7 +97,7 @@ decoding error at least the two-factor bound of Roth's Problem 4.32(4)
 [Roth2006], p. 135. The alphabet has size `q` and the code size is `q^(nR)`. -/
 theorem exists_erasureChannel_memorylessError_ge
     {ι A : Type*} [Fintype ι] [Fintype A]
-    (η : I) (hη : 0 < η.val) (C : Finset (ι → A))
+    (η : I) (C : Finset (ι → A))
     (D : (ι → Option A) → Option (ι → A)) {R θ : ℝ}
     (hθ : θ ∈ Set.Icc 0 (1 - η.val))
     (hC : (C.card : ℝ) = exp ((Fintype.card ι : ℝ) * R * log (Fintype.card A))) :
@@ -120,7 +140,7 @@ theorem exists_erasureChannel_memorylessError_ge
     (exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Nat.cast_nonneg _)) hK))
   by_cases hB : 0 ≤ B
   · have htail := one_sub_exp_binaryKL_le_erasureChannel_toOuterMeasure_erasureCount_ge
-      η x hη hθ.1 hθ.2
+      η x hθ.2
     rw [← neg_mul] at htail
     exact ((mul_le_mul_of_nonneg_left htail hB).trans hx).trans
       (Cslib.Probability.PMF.toOuterMeasure_toReal_mono _ fun _ h => h.2)
@@ -145,7 +165,7 @@ theorem exists_erasureChannel_memorylessError_gt
     ⟨sub_pos.mpr (hR.1.trans_le hR.2), sub_lt_self _ hη⟩
   obtain ⟨θ, ⟨hθ, hθeq⟩, _⟩ :=
     existsUnique_erasureConverse_threshold hq hp (by simpa only [sub_sub_cancel] using hR)
-  obtain ⟨x, hxC, hx⟩ := exists_erasureChannel_memorylessError_ge η hη C D
+  obtain ⟨x, hxC, hx⟩ := exists_erasureChannel_memorylessError_ge η C D
     ⟨(sub_nonneg.mpr hR.2).trans hθ.1.le, hθ.2.le⟩ hC
   exact ⟨θ, hθ, hθeq, x, hxC, erasureConverse_exponential_bound_at_threshold hq _ hθeq hx⟩
 

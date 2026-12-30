@@ -305,7 +305,6 @@ private theorem eventually_exists_exp_size_of_pos {A B : ℝ} (hA : 0 < A) (hB :
 Johnson curve supports exponentially many words of weight at most θ n for
 every sufficiently large blocklength. -/
 theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
-    (hθmax : θ ≤ 1 - 1 / (Fintype.card F : ℝ))
     (hδθ : δ < 2 * θ - (Fintype.card F : ℝ) / (Fintype.card F - 1) * θ ^ 2) :
     ∃ r : ℝ, 0 < r ∧ ∃ N : ℕ, ∀ n ≥ N, ∃ C : Finset (Fin n → F),
       exp (r * n) ≤ (C.card : ℝ) ∧
@@ -313,48 +312,52 @@ theorem exists_exp_size_code_below_johnson (θ δ : ℝ) (hθ : 0 < θ)
       (∀ x ∈ C, ∀ y ∈ C, x ≠ y → δ * n < (hammingDist x y : ℝ)) := by
   let q := Fintype.card F
   let a := (q : ℝ) / (q - 1)
-  have hq : 2 ≤ (q : ℝ) := by
-    have : 1 < Fintype.card F := Fintype.one_lt_card
-    exact_mod_cast (this : 2 ≤ Fintype.card F)
-  have ha : 1 ≤ a := (le_div_iff₀ (by linarith)).mpr (by linarith)
-  wlog hδ : 0 < δ generalizing δ
-  · have haθ : a * θ ≤ 1 := by
-      have h := mul_le_mul_of_nonneg_left hθmax (show 0 ≤ a by linarith)
-      refine h.trans_eq ?_
-      dsimp only [a, q] at hq ⊢
-      field_simp [show (Fintype.card F : ℝ) - 1 ≠ 0 by linarith]
-    obtain ⟨r, hr, N, hN⟩ := this (θ / 2)
-      (by change θ / 2 < 2 * θ - a * θ ^ 2; nlinarith only [haθ, hθ]) (half_pos hθ)
-    refine ⟨r, hr, N, fun n hn => ?_⟩
-    obtain ⟨C, hcard, hw, hd⟩ := hN n hn
-    exact ⟨C, hcard, hw, fun x hx y hy hxy => (mul_le_mul_of_nonneg_right
-      (by linarith) (Nat.cast_nonneg n)).trans_lt (hd x hx y hy hxy)⟩
-  have hθ1 : θ < 1 := hθmax.trans_lt (by
-    change 1 - 1 / (q : ℝ) < 1
-    linarith [show 0 < 1 / (q : ℝ) by positivity])
-  have hbelow : max 0 ((δ + a * θ ^ 2) / 2) < θ :=
-    max_lt hθ (by change δ < 2 * θ - a * θ ^ 2 at hδθ; linarith)
-  obtain ⟨p, hpl, hpθ⟩ := exists_between hbelow
-  have hp0 : 0 < p := (le_max_left _ _).trans_lt hpl
-  have hp1 : p < 1 := hpθ.trans hθ1
+  change δ < 2 * θ - a * θ ^ 2 at hδθ
+  have hq : 1 < (q : ℝ) := Nat.one_lt_cast.mpr Fintype.one_lt_card
+  have ha : 1 < a := (one_lt_div (by linarith)).mpr (by linarith)
+  have ha0 : 0 < a := zero_lt_one.trans ha
+  -- Take the noise level just below `θ`, or at the maximum `a⁻¹` of the curve if `θ` is larger.
+  obtain ⟨p, hp0, hpθ, hap, hδp⟩ :
+      ∃ p, 0 < p ∧ p < θ ∧ a * p ≤ 1 ∧ δ < 2 * p - a * p ^ 2 := by
+    rcases le_or_gt (a * θ) 1 with h | h
+    · obtain ⟨p, hpl, hpθ⟩ := exists_between
+        (max_lt hθ (by linarith) : max 0 ((δ + a * θ ^ 2) / 2) < θ)
+      have hp0 := (le_max_left _ _).trans_lt hpl
+      have hl := (le_max_right 0 ((δ + a * θ ^ 2) / 2)).trans_lt hpl
+      have hsq : a * p ^ 2 ≤ a * θ ^ 2 := by gcongr
+      exact ⟨p, hp0, hpθ, (mul_le_mul_of_nonneg_left hpθ.le ha0.le).trans h, by linarith⟩
+    · have e : a * a⁻¹ = 1 := mul_inv_cancel₀ ha0.ne'
+      refine ⟨a⁻¹, inv_pos.mpr ha0, lt_of_mul_lt_mul_left (e.trans_lt h) ha0.le, e.le, ?_⟩
+      have hsq : a * (θ - a⁻¹) ^ 2 = a * θ ^ 2 - 2 * θ + a⁻¹ := by
+        linear_combination (a⁻¹ - 2 * θ) * e
+      have hmax : a * a⁻¹ ^ 2 = a⁻¹ := by linear_combination a⁻¹ * e
+      linarith [mul_nonneg ha0.le (sq_nonneg (θ - a⁻¹))]
+  have hp1 : p < 1 := (lt_mul_of_one_lt_left hp0 ha).trans_le hap
   let crossover := 2 * p - a * p ^ 2
-  have hδπ : δ < crossover := by
-    have hl := (le_max_right 0 ((δ + a * θ ^ 2) / 2)).trans_lt hpl
-    have hsq := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ hp0.le hpθ.le 2) (zero_le_one.trans ha)
-    dsimp [crossover]
-    linarith
+  have hc0 : 0 < crossover := by
+    dsimp only [crossover]
+    nlinarith only [mul_le_mul_of_nonneg_right hap hp0.le, hp0]
+  let θ₁ := min θ 1
+  let δ₁ := max δ (crossover / 2)
+  have hpθ₁ : p < θ₁ := lt_min hpθ hp1
+  have hθ₁ : θ₁ ≤ 1 := min_le_right _ _
+  have hδ₁ : 0 < δ₁ := (half_pos hc0).trans_le (le_max_right _ _)
+  have hδπ : δ₁ < crossover := max_lt hδp (half_lt_self hc0)
   have hπ1 : crossover < 1 := qaryNoise_difference_crossover_lt_one q Fintype.one_lt_card p
-  have hA : 0 < binaryKL θ p := (mul_pos zero_lt_two (sq_pos_of_pos (sub_pos.mpr hpθ))).trans_le
-    (two_mul_sq_le_binaryKL ⟨hθ.le, hθ1.le⟩ hp0 hp1)
-  have hB : 0 < binaryKL δ crossover :=
+  have hA : 0 < binaryKL θ₁ p :=
+    (mul_pos zero_lt_two (sq_pos_of_pos (sub_pos.mpr hpθ₁))).trans_le
+      (two_mul_sq_le_binaryKL ⟨(hp0.trans hpθ₁).le, hθ₁⟩ hp0 hp1)
+  have hB : 0 < binaryKL δ₁ crossover :=
     (mul_pos zero_lt_two (sq_pos_of_ne_zero (sub_ne_zero.mpr hδπ.ne))).trans_le
-      (two_mul_sq_le_binaryKL ⟨hδ.le, (hδπ.trans hπ1).le⟩ (hδ.trans hδπ) hπ1)
+      (two_mul_sq_le_binaryKL ⟨hδ₁.le, (hδπ.trans hπ1).le⟩ hc0 hπ1)
   obtain ⟨r, hr, N, hN⟩ := eventually_exists_exp_size_of_pos hA hB
   refine ⟨r, hr, N, fun n hn => ?_⟩
   obtain ⟨M, hM, hbound⟩ := hN n hn
-  obtain ⟨C, hcard, hw, hd⟩ := exists_code_of_johnson_union_bound (F := F) hp0 hpθ.le
-    hθ1.le hδ.le hδπ.le hbound
-  exact ⟨C, hcard.symm ▸ hM, hw, hd⟩
+  obtain ⟨C, hcard, hw, hd⟩ := exists_code_of_johnson_union_bound (F := F) hp0 hpθ₁.le
+    hθ₁ hδ₁.le hδπ.le hbound
+  refine ⟨C, hcard.symm ▸ hM, fun x hx => (hw x hx).trans ?_, fun x hx y hy hxy =>
+    lt_of_le_of_lt ?_ (hd x hx y hy hxy)⟩
+  · exact mul_le_mul_of_nonneg_right (min_le_left _ _) (Nat.cast_nonneg n)
+  · exact mul_le_mul_of_nonneg_right (le_max_left _ _) (Nat.cast_nonneg n)
 
 end Cslib.Code

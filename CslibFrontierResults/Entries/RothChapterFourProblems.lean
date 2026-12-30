@@ -444,7 +444,8 @@ register_result "shortest-linear-code-griesmer" where
     Cslib.Code.add_minLinearCodeLength_ceilDiv_le,
     Cslib.Code.sum_ceilDiv_pow_le_minLinearCodeLength,
     Cslib.Code.singleton_le_minLinearCodeLength]
-  corollaries := [Cslib.Code.sum_ceilDiv_pow_simplexCode,
+  corollaries := [Cslib.Code.add_sub_one_le_sum_ceilDiv_pow,
+    Cslib.Code.sum_ceilDiv_pow_simplexCode,
     Cslib.Code.MacWilliamsGleason.orthogonal_simplexCode,
     Cslib.Code.finrank_reedMuller_firstOrder,
     Cslib.Code.minDist_reedMuller_firstOrder,
@@ -456,7 +457,8 @@ register_result "shortest-linear-code-griesmer" where
     Roth (Cambridge UP, 2006), Ch. 4, p. 120. \
     https://github.com/cslib-community/cslib-frontier/pull/24165#issuecomment-8179192372"
   scope := "Shortest length has an exact-distance witness. Residual puncturing gives the \
-    recurrence, and simplex, first-order Reed–Muller, and shortened first-order Reed–Muller \
+    recurrence. The Griesmer sum is at least d+k−1, which gives the Singleton bound. \
+    The simplex, first-order Reed–Muller, and shortened first-order Reed–Muller \
     codes attain the bound."
 
 register_result "perfect-radius-one-weight-recurrence" where

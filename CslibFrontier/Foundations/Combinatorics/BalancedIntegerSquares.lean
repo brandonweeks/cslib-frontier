@@ -118,7 +118,7 @@ theorem isLeast_sum_sq_sub_of_sum_eq_alternative {m t : ℕ} (ht : t ≤ m) (c :
   convert isLeast_sum_sq_sub_of_sum_eq ht c v using 1
   ring
 
-/-- Rounding up before dividing by a positive integer does not change the
+/-- Rounding up before dividing by a natural number does not change the
 result after a second round up, [Roth2006], Problem 4.27(1), pp. 129–130. -/
 theorem ceil_ceil_div_natCast (x : ℝ) (d : ℕ) :
     ⌈(⌈x⌉ : ℝ) / d⌉ = ⌈x / d⌉ := by
@@ -143,10 +143,23 @@ private theorem sub_isLeast_integerSquareCosts {m t : ℕ} (ht : t < m) (c : ℤ
 
 /-- The minimum quadratic cost is nonincreasing at the step from `s-1` to `s`
 exactly when `s≤m*⌊v+1/2⌋`, [Roth2006], Problem 4.26(2), p. 129. -/
-theorem isLeast_integerSquareCosts_le_pred_iff {m t : ℕ} (ht : t < m) (c : ℤ) (v : ℝ)
-    {b b' : ℝ} (hb : IsLeast (integerSquareCosts m ((m : ℤ) * c - t) v) b)
-    (hb' : IsLeast (integerSquareCosts m ((m : ℤ) * c - t - 1) v) b') :
-    b ≤ b' ↔ (m : ℤ) * c - t ≤ (m : ℤ) * ⌊v + 1 / 2⌋ := by
+theorem isLeast_integerSquareCosts_le_pred_iff {m : ℕ} {s : ℤ} {v b b' : ℝ}
+    (hb : IsLeast (integerSquareCosts m s v) b)
+    (hb' : IsLeast (integerSquareCosts m (s - 1) v) b') :
+    b ≤ b' ↔ s ≤ (m : ℤ) * ⌊v + 1 / 2⌋ := by
+  rcases m.eq_zero_or_pos with rfl | hm₀
+  · obtain ⟨z, hz, -⟩ := hb.1
+    obtain ⟨z', hz', -⟩ := hb'.1
+    simp only [univ_eq_empty, sum_empty] at hz hz'
+    omega
+  obtain ⟨c, t, ht, rfl⟩ : ∃ (c : ℤ) (t : ℕ), t < m ∧ s = (m : ℤ) * c - t := by
+    have hm : (0 : ℤ) < m := by exact_mod_cast hm₀
+    have h₀ := Int.emod_nonneg (-s) hm.ne'
+    have h₁ := Int.emod_lt_of_pos (-s) hm
+    have h₂ := Int.mul_ediv_add_emod (-s) m
+    refine ⟨-((-s) / m), ((-s) % m).toNat, by omega, ?_⟩
+    rw [Int.toNat_of_nonneg h₀]
+    linarith
   have hdiff := sub_isLeast_integerSquareCosts ht c v hb hb'
   have hc : b ≤ b' ↔ (c : ℝ) ≤ v + 1 / 2 := by constructor <;> intro h <;> linarith
   rw [hc, ← Int.le_floor]

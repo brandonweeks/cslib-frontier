@@ -12,6 +12,7 @@ public import CslibFrontier.Init
 public import Mathlib.Algebra.Order.Floor.Div
 import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.Code.Puncturing
+import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -21,8 +22,10 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 # Least block lengths in the Griesmer bound
 
 Residual puncturing bounds the least length admitting a linear code of
-given dimension and distance. The Griesmer sum then gives the Singleton
-bound for this least length, as in [Roth2006], Problem 4.4(1–3).
+given dimension and distance, and the Griesmer sum bounds it from below.
+The Singleton bound for this least length holds over every field; over a
+finite field it also follows from the Griesmer sum, as in [Roth2006],
+Problem 4.4(1–3).
 -/
 
 public section
@@ -148,7 +151,7 @@ theorem exists_code_minLinearCodeLength_exact
 /-- Residual puncturing gives the least-length recurrence [Roth2006],
 Problem 4.4(1), p. 120. -/
 theorem add_minLinearCodeLength_ceilDiv_le (F : Type*) [Field F] [Fintype F] [DecidableEq F]
-    {k d : ℕ} (hk : 0 < k) :
+    {k : ℕ} (hk : 0 < k) (d : ℕ) :
     d + minLinearCodeLength F (k - 1) (d ⌈/⌉ Fintype.card F) ≤
       minLinearCodeLength F k d := by
   classical
@@ -196,19 +199,20 @@ theorem sum_ceilDiv_pow_le_minLinearCodeLength
   obtain ⟨C, hk, hd⟩ := exists_code_minLinearCodeLength F k d
   simpa only [hk, Fintype.card_fin] using sum_ceilDiv_pow_le_card C hd
 
-/-- The Singleton bound follows from the Griesmer sum, [Roth2006],
-Problem 4.4(3), p. 120. -/
+/-- The Singleton bound for the least admissible length, [Roth2006],
+Problem 4.4(3), p. 120. Roth derives it from the Griesmer sum, which
+`add_sub_one_le_sum_ceilDiv_pow` compares with `d + k - 1`. This statement needs no
+finiteness of the field. -/
 theorem singleton_le_minLinearCodeLength
-    (F : Type*) [Field F] [Finite F] [DecidableEq F] {k d : ℕ} (hk : 1 ≤ k) :
+    (F : Type*) [Field F] [DecidableEq F] {k : ℕ} (hk : 1 ≤ k) (d : ℕ) :
     d + k - 1 ≤ minLinearCodeLength F k d := by
-  let _ := Fintype.ofFinite F
-  rcases d.eq_zero_or_pos with rfl | hd
-  · obtain ⟨C, hC, -⟩ := exists_code_minLinearCodeLength F k 0
-    have hle := Submodule.finrank_le C
-    rw [hC, finrank_fin_fun] at hle
+  obtain ⟨C, hC, hd⟩ := exists_code_minLinearCodeLength F k d
+  have hbot : C ≠ ⊥ := by
+    rintro rfl
+    rw [finrank_bot] at hC
     omega
-  rw [Nat.add_sub_assoc hk]
-  exact (add_sub_one_le_sum_ceilDiv_pow hd hk Fintype.card_pos).trans
-    (sum_ceilDiv_pow_le_minLinearCodeLength F k d)
+  have h := finrank_add_le_card_add_one hbot hd
+  rw [hC, Fintype.card_fin] at h
+  omega
 
 end Cslib.Code

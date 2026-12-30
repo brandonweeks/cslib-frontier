@@ -107,7 +107,7 @@ theorem card_sub_one_dvd_of_plotkin_eq {C : Finset (ι → α)} {d : ℕ}
     _ = (C.card - 1) * (Fintype.card α * d) := by ring
 
 omit [DecidableEq α] in
-/-- A code with at least two words that meets the Plotkin bound has at most
+/-- A code that meets the Plotkin bound has at most
 `1 + n * (q - 1)` words, [Roth2006], Chapter 4, Problem 4.23(6), p. 128. -/
 theorem card_le_of_plotkin_eq {C : Finset (ι → α)} {d : ℕ}
     (hEq : Fintype.card α * (C.card - 1) * d =

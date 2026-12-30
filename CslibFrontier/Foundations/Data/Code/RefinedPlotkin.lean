@@ -78,13 +78,15 @@ private theorem le_add_sum_sq_of_ceilDiv {α : Type*} [Fintype α] [Nonempty α]
 /-- Roth's finite-alphabet refinement of the Plotkin bound, Problem 4.29, p. 131.
 The inequality is stated with the pair count and blocklength multiplied through. -/
 theorem refined_plotkin_bound {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
-    {C : Finset (ι → α)} {d : ℕ} (hC : 1 < C.card)
+    {C : Finset (ι → α)} {d : ℕ}
     (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → α))) :
     let r := C.card ⌈/⌉ Fintype.card α
     d * C.card.choose 2 ≤ Fintype.card ι *
       ((C.card - r + 1).choose 2 + (Fintype.card α - 1) * r.choose 2) := by
   classical
   dsimp
+  rcases le_or_gt C.card 1 with h | hC
+  · simp [Nat.choose_eq_zero_of_lt (show C.card < 2 by omega)]
   let M := C.card
   let q := Fintype.card α
   let r := M ⌈/⌉ q
