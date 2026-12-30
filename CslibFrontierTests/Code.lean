@@ -58,10 +58,11 @@ one erasure and one error over
 effect of shifting its first root; the distance of a Reed–Muller code over `ZMod 3`; and a
 shortened Berlekamp–Welch example over `ZMod 5`; a complete decoding over `ZMod 7`
 with two errors, the largest number it corrects
-at that length and dimension; and the bound of `16` words on a binary code of length `8` and
-minimum distance `4`, from the Hamming bound at length `7` through the parity extension; and the
+at that length and dimension; the bound of `16` words on a binary code of length `8` and
+minimum distance `4`, from the Hamming bound at length `7` through the parity extension; the
 decoder for two errors on a code of length `15`, its failure on three errors, and its need for
-distinct nonzero locators.
+distinct nonzero locators; and an irreducible quadratic and the roots of `X ^ 2 ^ n - X` over
+`GF(2)`.
 -/
 
 namespace CslibFrontierTests.Code
@@ -455,6 +456,10 @@ example {E : Type*} [Field E] [Algebra (ZMod 2) E] [DecidableEq E] {ω : E}
 -- With a zero locator or a repeated locator, the decoder misses an error pattern.
 example : doubleErrorDecode (![0] : Fin 1 → ZMod 2) ![1] = some 0 ∧
     doubleErrorDecode (![1, 1] : Fin 2 → ZMod 2) ![1, 1] = some 0 := by
+  decide
+
+-- With a repeated locator, the decoder can fail on a word at distance one from the zero codeword.
+example : doubleErrorDecode (![1, 1] : Fin 2 → ZMod 2) ![1, 0] = none := by
   decide
 
 -- The trace test on the irreducible quadratic over `GF(2)`.

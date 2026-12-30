@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.NarrowSenseAlternantCode
+public import CslibFrontier.Foundations.Data.Code.AlternantCode
 import CslibFrontier.Foundations.Data.Code.BinaryAlternantCode
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -34,7 +34,6 @@ these two values. One error at `i` gives `s₁ = α i` and `s₃ = s₁ ^ 3`. Tw
 * `Cslib.Code.doubleErrorDecode_add`: it finds every pattern of at most two errors.
 * `Cslib.Code.doubleErrorDecode_eq_none_iff`: it signals a failure exactly when every codeword
   is at distance at least three from the received word.
-* `Cslib.Code.doubleErrorDecode_eq_none`: it signals a failure when `s₁ = 0` and `s₃ ≠ 0`.
 
 ## References
 
