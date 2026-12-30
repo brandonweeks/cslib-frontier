@@ -118,7 +118,8 @@ The two reductions are in [MinPlus.lean](https://github.com/cslib-community/csli
 
 #### Tropical eigenvectors and cycle means
 
-For a matrix of arc costs, the min-plus eigenvector equation says that the cheapest outgoing arc cost plus the label at its destination equals the current label plus a common shift.
+For each vertex, minimize the sum of the arc cost and the destination label over all outgoing arcs.
+The min-plus eigenvector equation says this minimum equals the current label plus a common shift.
 [ShortestPaths/TropicalSpectrum.lean](../../CslibFrontier/Algorithms/ShortestPaths/TropicalSpectrum.lean) relates this equation to `Matrix.mulVec` through `isTropicalEigenvector_distanceGraph_iff`.
 The row is the source and an infinite entry means there is no arc.
 

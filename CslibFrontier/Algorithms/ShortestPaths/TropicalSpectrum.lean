@@ -17,6 +17,7 @@ import Mathlib.Algebra.Tropical.BigOperators
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Abel
 
 /-!
 # Tropical eigenvectors and minimum cycle means
@@ -57,9 +58,8 @@ The second conjunct requires attainment, including at a singleton vertex. -/
 omit [Field K] [LinearOrder K] [IsStrictOrderedRing K] in
 private theorem walk_reweight {w : E → K} {p : E → Prop} {i j : V} {l : List E} :
     ({ G with weight := w } : ArcGraph V E K).IsWalk p i j l ↔ G.IsWalk p i j l := by
-  induction l generalizing i with
-  | nil => rfl
-  | cons e l ih => simp only [IsWalk, ih]
+  simpa only [List.map_id, id_eq] using G.isWalk_map_iff ({ G with weight := w } : ArcGraph V E K)
+    id (fun _ => rfl) (fun _ => rfl) (p := p) (u := i) (v := j) (es := l)
 
 omit [Field K] [LinearOrder K] [IsStrictOrderedRing K] in
 private theorem cycle_reweight {w : E → K} {p : E → Prop} {l : List E} :
@@ -68,6 +68,7 @@ private theorem cycle_reweight {w : E → K} {p : E → Prop} {l : List E} :
   | nil => rfl
   | cons e l => exact and_congr (walk_reweight (G := G)) Iff.rfl
 
+omit [LinearOrder K] [IsStrictOrderedRing K] in
 theorem walkWeight_normalizeCosts (G : ArcGraph V E K) (μ : K) (l : List E) :
     (G.normalizeCosts μ).walkWeight l = G.walkWeight l - μ * l.length := by
   induction l with
@@ -76,7 +77,7 @@ theorem walkWeight_normalizeCosts (G : ArcGraph V E K) (μ : K) (l : List E) :
     rw [walkWeight_cons, ih, walkWeight_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
     change G.weight e - μ + _ = _
     rw [mul_add, mul_one]
-    linarith
+    abel
 
 private theorem le_mean_iff {l : List E} (hl : l ≠ []) :
     μ ≤ G.cycleMean l ↔ 0 ≤ (G.normalizeCosts μ).walkWeight l := by
