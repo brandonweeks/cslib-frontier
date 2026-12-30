@@ -11,9 +11,9 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.AlternantCode
 public import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 public import CslibFrontier.Foundations.Data.Code.GeneralizedMinimumDistance
-import CslibFrontier.Foundations.Data.Code.BCHExamples
 import CslibFrontier.Foundations.Data.Code.ExtendedGeneralizedReedSolomon
 import CslibFrontier.Foundations.Data.Code.GRSShortSyndromes
+import CslibFrontier.Foundations.FieldTheory.Finite.ElementOrder
 
 /-!
 # The quaternary concatenated code of length 45
@@ -73,9 +73,10 @@ size 64, has an element of order nine [Roth2006], Problem 5.19(1). -/
 theorem exists_orderOf_eq_nine_of_finrank_eq_three [Fintype F]
     (hF : Fintype.card F = 4) (hE : Module.finrank F E = 3) : ∃ α : E, orderOf α = 9 := by
   have : Module.Finite F E := Module.finite_of_finrank_pos (by omega)
-  refine exists_orderOf_eq_nine_of_natCard_eq ?_
+  have : Finite E := Module.finite_of_finite F
+  refine exists_orderOf_eq_of_dvd_natCard_sub_one ?_
   rw [Module.natCard_eq_pow_finrank (K := F), hE, Nat.card_eq_fintype_card, hF]
-  rfl
+  decide
 
 /-- A length-five distance-three inner code over a field of size four can be
 chosen as the extended GRS code with every finite locator and infinity.
@@ -299,7 +300,8 @@ theorem outer_eq_or_of_hammingDist_le_four [DecidableEq ι] {loc : ι → E}
 omit [Field E] in
 /-- A candidate that passes a distance test is the transmitted word. With outer distance at least
 three, an outer codeword whose encoding is within distance four of the received word is the
-transmitted one, so the receiver can tell which recovery applies
+transmitted one, so the receiver can tell which recovery applies. The numbers are those of the
+exercise. The general bound on the distance is `le_minDist_image_concat`
 [Roth2006], Problem 5.19(9). -/
 theorem outer_eq_of_hammingDist_le_four [DecidableEq E] {C : Set (ι → E)} (hC : 3 ≤ minDist C)
     {inner : E → κ → B} (hInner : ∀ a b, a ≠ b → 3 ≤ hammingDist (inner a) (inner b))

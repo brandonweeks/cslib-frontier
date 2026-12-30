@@ -1122,7 +1122,7 @@ example :
 
 end SteinerSystem
 
-section RothLempel
+section RothChapterFive
 
 -- Over GF(7) with locators 0, 1, 2 and two-element sums 1, 2, 3, the parameter 0 gives an MDS
 -- code with the infinity column appended, and the parameter 3 = 1 + 2 lowers the distance.
@@ -1157,6 +1157,6 @@ example : ∃ α : FiniteField.Extension (GaloisField 2 2) 2 3, orderOf α = 9 :
     (by rw [← Nat.card_eq_fintype_card]; exact GaloisField.card 2 2 (by decide))
     (FiniteField.finrank_extension _ 2 3)
 
-end RothLempel
+end RothChapterFive
 
 end CslibFrontierTests.Code

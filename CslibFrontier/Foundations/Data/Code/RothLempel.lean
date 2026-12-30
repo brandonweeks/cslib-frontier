@@ -10,13 +10,16 @@ module
 public import CslibFrontier.Foundations.Data.Code.ParityCheckMinors
 public import Mathlib.LinearAlgebra.Vandermonde
 import CslibFrontier.Foundations.Data.Code.ExtendedGeneralizedReedSolomon
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
-# The Roth–Lempel determinant
+# Roth–Lempel codes
 
 The last column of the Roth–Lempel check matrix is supported on the last two rows.
 Replacing the final row by the coefficients of the nodal polynomial times the old
-rows kills the finite columns and leaves the determinant unchanged.
+rows kills the finite columns and leaves the determinant unchanged. The determinant decides when
+the code is MDS. Without its last row the matrix gives the checks of a doubly extended
+Reed–Solomon code, which settles the remaining distances.
 
 ## Main results
 
@@ -209,10 +212,7 @@ private theorem le_hammingNorm_of_rothLempelChecks_castSucc {ι : Type*} [Fintyp
   have hd := le_minDist_parityCheckCode_grsParityCheckAtInfinity (r := r + 1)
     (v := 1) (hα.comp e.injective) fun _ => one_ne_zero
   have h := (le_minDist_iff_hammingNorm _).mp hd _ hmem hne
-  have hn : hammingNorm (x ∘ e') = hammingNorm x := by
-    simp only [hammingNorm, Function.comp_apply]
-    exact card_equiv e' (by simp)
-  rw [hn] at h
+  rw [Cslib.ForMathlib.hammingNorm_comp_equiv] at h
   exact Nat.cast_le.mp h
 
 /-- The Roth–Lempel check matrix has minimum distance at least one more than
