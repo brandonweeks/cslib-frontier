@@ -9,11 +9,11 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.BinaryKL
-public import CslibFrontier.Probability.Divergence
 public import CslibFrontier.Probability.PMF.Coin
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.StatisticalDistance.ClosedForm
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Distributions.Bernoulli
 
 /-!
 # Binary divergence including singular reference laws

@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Computability.Circuit.Monotone.MatchingExponential.Removal.Contraction
 public import CslibFrontier.Probability.PMF.Coin
 import CslibFrontier.Foundations.Analysis.SpecialFunctions.LogRatio
+import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Coin
 import CslibFrontier.Probability.Divergence.Finite
 import CslibFrontier.Probability.PMF.Bool
