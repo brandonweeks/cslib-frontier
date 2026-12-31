@@ -15,3 +15,9 @@ Each subsequent row takes a dot product against the solved prefix, subtracts it 
 The text counts n² flops without fixing the association of the dot product.
 An empty solve, a zero-pivot failure result and generalization to exact fields are extensions.
 Neither the exact recurrence nor the count establishes the rounded guarantee.
+
+Section 3.1.6, pp. 109–110, gives the lower triangular rectangular cases without a numbered algorithm.
+For a tall system the lower rows must agree with the candidate from the nonsingular leading block.
+In the wide case the trailing columns vanish and the authors allow an arbitrary tail.
+Applying forward substitution here also requires a nonsingular leading block.
+Otherwise a zero leading block and a nonzero right-hand side can make the system inconsistent.
