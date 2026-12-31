@@ -20,7 +20,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
-# Minimum cuts for signed subset moves on integer schedules
+# Cut encoding for signed subset moves on integer schedules
 
 This independent formulation of a fixed-sign subset step uses the integer objective and
 distance-graph constraints of `DifferenceCostDescent`. The cut source is an extra vertex.
@@ -30,6 +30,7 @@ For a penalty at duration `z`, let `a = ψ (z + q) - ψ z` and `b = ψ (z - q) -
 With membership indicators `x`, the penalty change is the sum of the two unary terms
 `a * x_dst - a * x_src` and a capacity `a + b` on the tail-only crossing. A negative
 unary coefficient contributes a constant offset through its source terminal arc. The
+adjacent second difference at `z` makes `a + b` nonnegative for either unit sign. The
 hard arcs encode only saturated bounds, with capacity one greater than all ordinary
 capacities combined.
 
@@ -42,8 +43,6 @@ capacities combined.
 
 * `differenceCostCut_encoding` characterizes feasibility by the capacity threshold and
   gives the exact capacity of each feasible move, including the common offset.
-* `differenceCostCut_decode_minimum` makes any minimum cut a feasible least-delta move
-  of the fixed sign. `differenceCostCut_exists_minimum` supplies a minimum cut.
 
 ## References
 
@@ -156,28 +155,6 @@ before testing the hard bounds. -/
   (∑ i, penalty i (differenceCostMove s q S (dst i) - differenceCostMove s q S (src i))) -
     ∑ i, penalty i (s (dst i) - s (src i))
 
-private def eventEmbedding : V ↪ Option (Option V) :=
-  ⟨fun v => some (some v), fun _ _ h => Option.some.inj (Option.some.inj h)⟩
-
-private def moveCut (S : Finset V) : Finset (Option (Option V)) :=
-  insert none (S.map eventEmbedding)
-
-private theorem moveCut_isCut (S : Finset V) :
-    (differenceCostCutNetwork D src dst penalty s q).aggregate.IsCut (moveCut S) := by
-  change none ∈ moveCut S ∧ some none ∉ moveCut S
-  refine ⟨Finset.mem_insert_self _ _, ?_⟩
-  simp only [moveCut, Finset.mem_insert, Option.some_ne_none, false_or]
-  intro h
-  obtain ⟨v, _, hv⟩ := Finset.mem_map.mp h
-  change some (some v) = some none at hv
-  simp at hv
-
-private theorem moveOf_moveCut (S : Finset V) : differenceCostMoveOfCut (moveCut S) = S := by
-  ext v
-  simp only [mem_differenceCostMoveOfCut, moveCut,
-    Finset.mem_insert, Option.some_ne_none, false_or]
-  exact Finset.mem_map' eventEmbedding
-
 private theorem move_of_cut (C : Finset (Option (Option V))) (ht : some none ∉ C) (v : Option V) :
     differenceCostMove s q (differenceCostMoveOfCut C) v =
       s v + (if some v ∈ C then q else 0) := by
@@ -265,18 +242,13 @@ private theorem below_threshold (C : Finset (Option (Option V))) (ht : some none
 
 omit [Fintype V] [DecidableEq V] [Fintype ι] in
 private theorem slope_add_nonneg (hq : q = 1 ∨ q = -1)
-    (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) (i : ι) :
+    (i : ι)
+    (hcurvature : let z := s (dst i) - s (src i)
+      2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
     0 ≤ slope src dst penalty s q i + slope src dst penalty s (-q) i := by
-  let z := s (dst i) - s (src i)
-  have h := hpenalty i (show z - 1 ≤ z by omega)
-  change penalty i (z - 1 + 1) - penalty i (z - 1) ≤ penalty i (z + 1) - penalty i z at h
-  rw [sub_add_cancel] at h
+  dsimp only at hcurvature
   rcases hq with rfl | rfl <;>
-    change 0 ≤ (penalty i (z + _) - penalty i z) + (penalty i (z + _) - penalty i z)
-  · rw [← sub_eq_add_neg]
-    omega
-  · rw [neg_neg, ← sub_eq_add_neg]
-    omega
+    simp only [slope, neg_neg, ← sub_eq_add_neg] <;> omega
 
 omit [Fintype V] in
 private theorem unary_value (C : Finset (Option (Option V))) (hs : none ∈ C)
@@ -295,7 +267,8 @@ private theorem unary_value (C : Finset (Option (Option V))) (hs : none ∈ C)
 
 private theorem ordinary_value (C : Finset (Option (Option V))) (hs : none ∈ C)
     (ht : some none ∉ C) (hq : q = 1 ∨ q = -1)
-    (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) :
+    (hcurvature : ∀ i, let z := s (dst i) - s (src i)
+      2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
     ((ordinary src dst penalty s q).cutCapacity C : ℤ) =
       differenceCostMoveDelta src dst penalty s q (differenceCostMoveOfCut C) +
         differenceCostCutOffset src dst penalty s q := by
@@ -306,7 +279,7 @@ private theorem ordinary_value (C : Finset (Option (Option V))) (hs : none ∈ C
   intro i _
   dsimp only [cutTerm, ordinary]
   rw [unary_value C hs ht, unary_value C hs ht, move_of_cut s q C ht, move_of_cut s q C ht]
-  have hnonneg := Int.toNat_of_nonneg (slope_add_nonneg src dst penalty s q hq hpenalty i)
+  have hnonneg := Int.toNat_of_nonneg (slope_add_nonneg src dst penalty s q hq i (hcurvature i))
   let a := slope src dst penalty s q i
   have hoff : ((-a).toNat : ℤ) + (a.toNat : ℤ) = a.natAbs := by omega
   by_cases hu : some (src i) ∈ C <;> by_cases hv : some (dst i) ∈ C
@@ -321,11 +294,14 @@ private theorem ordinary_value (C : Finset (Option (Option V))) (hs : none ∈ C
     omega
 
 /-- A cut encodes a feasible move exactly when its capacity is below the hard-arc
-threshold. For a feasible move, capacity is the integer cost delta plus the common offset. -/
+threshold. For a feasible move, capacity is the integer cost delta plus the common offset.
+Only the adjacent second difference at each incumbent penalty duration is required to be
+nonnegative. -/
 theorem differenceCostCut_encoding {C : Finset (Option (Option V))}
     (hC : (differenceCostCutNetwork D src dst penalty s q).aggregate.IsCut C)
     (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
-    (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) :
+    (hcurvature : ∀ i, let z := s (dst i) - s (src i)
+      2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
     let N := differenceCostCutNetwork D src dst penalty s q
     let S := differenceCostMoveOfCut C
     let feasible := (distanceGraph D).IsFeasiblePotential (fun _ => True) (differenceCostMove s q S)
@@ -339,47 +315,7 @@ theorem differenceCostCut_encoding {C : Finset (Option (Option V))}
     (hard_zero_iff D src dst penalty s q C hC.2 hq hs p).mpr
       (isFeasiblePotential_distanceGraph_iff.mp hf p.1 p.2)
   simp only [capacity_split D src dst penalty s q C, hz, Finset.sum_const_zero, add_zero]
-  exact ordinary_value src dst penalty s q C hC.1 hC.2 hq hpenalty
-
-/-- Any minimum cut decodes to a feasible move of least integer cost delta among all
-feasible subsets moved by `q`. The origin retains its initial value, so this applies in
-particular to schedules anchored at zero. -/
-theorem differenceCostCut_decode_minimum {C : Finset (Option (Option V))}
-    (hC : (differenceCostCutNetwork D src dst penalty s q).aggregate.IsCut C)
-    (hmin : ∀ T, (differenceCostCutNetwork D src dst penalty s q).aggregate.IsCut T →
-      (differenceCostCutNetwork D src dst penalty s q).cutCapacity C ≤
-        (differenceCostCutNetwork D src dst penalty s q).cutCapacity T)
-    (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
-    (hpenalty : ∀ i, Monotone fun z => penalty i (z + 1) - penalty i z) :
-    let S := differenceCostMoveOfCut C
-    (distanceGraph D).IsFeasiblePotential (fun _ => True) (differenceCostMove s q S) ∧
-      ∀ T : Finset V, (distanceGraph D).IsFeasiblePotential (fun _ => True)
-        (differenceCostMove s q T) →
-        differenceCostMoveDelta src dst penalty s q S ≤
-          differenceCostMoveDelta src dst penalty s q T := by
-  have henc := differenceCostCut_encoding D src dst penalty s q hC hq hs hpenalty
-  have hcut T := moveCut_isCut D src dst penalty s q T
-  have hencode T := differenceCostCut_encoding D src dst penalty s q (hcut T) hq hs hpenalty
-  have hempty : differenceCostMove s q (∅ : Finset V) = s := by
-    funext v
-    cases v <;> simp [differenceCostMove]
-  have hlt := (hencode ∅).1.mpr (by rwa [moveOf_moveCut, hempty])
-  have hf := henc.1.mp ((hmin _ (hcut ∅)).trans_lt hlt)
-  refine ⟨hf, fun T hT => ?_⟩
-  have hcost := (hencode T).2 (by rwa [moveOf_moveCut])
-  rw [moveOf_moveCut] at hcost
-  have hle := Int.ofNat_le.mpr (hmin _ (hcut T))
-  rw [henc.2 hf, hcost] at hle
-  omega
-
-/-- The indexed network for a fixed-sign subset move has an attained minimum cut. -/
-theorem differenceCostCut_exists_minimum :
-    let N := differenceCostCutNetwork D src dst penalty s q
-    ∃ C, N.aggregate.IsCut C ∧
-      ∀ T, N.aggregate.IsCut T → N.cutCapacity C ≤ N.cutCapacity T := by
-  let N := differenceCostCutNetwork D src dst penalty s q
-  obtain ⟨_, C, hC, _, hmin, _⟩ := N.exists_maxFlow_eq_minCut (by intro h; cases h)
-  exact ⟨C, hC, hmin⟩
+  exact ordinary_value src dst penalty s q C hC.1 hC.2 hq hcurvature
 
 -- Two parallel penalties give distinct negative coefficients at the free event.
 private example :
