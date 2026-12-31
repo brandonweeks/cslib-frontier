@@ -14,7 +14,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 1,§1.1,Exercise,1.1.5,13,37,Checked,Unassessed,,
 1,§1.1,Exercise,1.1.6,14,38,Checked,Unassessed,,
 2,§2.7,Equation,2.7.9,98,122,Checked,Formalized on fork,roundedDot,25283
-2,§2.7,Equation,2.7.11,99,123,Checked,Formalized on fork,roundedDot_error_le,25283
+2,§2.7,Equation,2.7.11,99,123,Checked,Formalized on fork,roundedDot_error_le in PR #25320. Binary.checkedDot_error_le on fork.,25283 25317
 2,§2.7,Lemma,2.7.1,99,123,Checked,Formalized on fork,relativeError_prod_le,25283
 2,§2.7,Equation,2.7.17,100,124,Checked,Formalized on fork,roundedSaxpy_error_le,25290
 2,§2.7,Equation,2.7.18,100,124,Checked,Formalized on fork,roundedOuter_error_le,25290
@@ -169,11 +169,12 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Exercise,2.6.5,92,116,OCR candidate,Unassessed,,
 15,§3.2,Equation,3.2.1,111,135,Checked,Formalized on fork,solvePackedLU_spec on the original system with checked pivots.,25309
 15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization allows zero final pivot. Uniqueness requires nonsingular product.,25307
+15,§3.2,Equation,3.2.6,114,138,Checked,Formalized on fork,packedLU_leadingMinor and packedLU_pivot_product.,25323
 15,§3.2,Algorithm,3.2.1,116,140,Checked,Partial,"Packed LU reconstructs A iff proper leading minors permit elimination. packedLUCounted_flops gives (4n³−3n²−n)/6 on success. Storage, runtime and rounding open.",25307 25314
-15,§3.2,Algorithm,3.2.2,117,141,Checked,Missing,Columnwise gaxpy LU requires a unit lower prefix solve and a trailing update. Skip division for an empty tail. The fork provides the checked forward solve.,25274
+15,§3.2,Algorithm,3.2.2,117,141,Checked,Missing,Columnwise gaxpy LU requires a unit lower prefix solve and a trailing update. Skip division for an empty tail. The fork provides the checked forward solve.,25274 25324
 15,§3.2,Algorithm,3.2.3,119,143,Checked,Missing,"Recursive block LU uses the panel, triangular solve and Schur update. A positive width and an existing LU alone do not justify all divisions. Check the missing width factor in the displayed update cost.",
 15,§3.2,Algorithm,3.2.4,120,144,Checked,Missing,Iterative equal-block LU assumes n = N r. State pivot requirements and derive the level-3 fraction from counted block products. The printed update table appears to omit a factor r.,
-15,§3.2,Exercise,3.2.1,120,144,Checked,Prerequisite,Prove (3.2.6) on p. 114 for each leading minor after k−1 steps using Cslib.ForMathlib.Matrix.det_eq_pivot_mul_schur.,
+15,§3.2,Exercise,3.2.1,120,144,Checked,Formalized on fork,packedLU_pivot_product includes zero last pivot and later failure.,25323
 15,§3.2,Exercise,3.2.2,120,144,Checked,Missing,For a continuously differentiable matrix curve with nonsingular principal submatrices at zero prove local existence and continuous differentiability of both LU factors.,
 15,§3.2,Exercise,3.2.3,120,144,Checked,Missing,"Identify the trailing block after r steps with (3.2.9), then recover it for the gaxpy variant. An invertible leading r-block alone does not prevent earlier zero pivots. Reuse Matrix.fromBlocks_eq_of_invertible₁₁.",
 15,§3.2,Exercise,3.2.4,121,145,Checked,Partial,Matrix.rrefOfBareiss_augmentCol handles augmented elimination in a different model. Verify the LU variant without retaining multipliers and account for solvability under singular factors.,
