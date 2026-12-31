@@ -69,7 +69,14 @@ register_result "imbe-synthesis-phases" where
     Cslib.IMBE.steadyPhase_eq_mul,
     Cslib.IMBE.abs_freqShift_withPhases_le
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-24800 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked all \
+    registered statements, the definitions and the entry at commit 079c93e52245 against the page \
+    images of the standard, and by simulation with its own implementation. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24800#issuecomment-8248968082 It then \
+    checked the later changes of the documentation and the entry at commit f501babb02b8. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24800#issuecomment-8248992782"
   scope := "The phases of the harmonics in the decoder, which the sender does not transmit. The \
     definitions are those of the standard, which does not state the results. The theorem is about \
     frames that all have the same fundamental frequency, number of harmonics and amplitudes, and \
