@@ -33,7 +33,7 @@ register_result "gvl-dot-product-roundoff" where
 
 register_result "gvl-forward-backward-error" where
   title := "Componentwise backward error for row-oriented forward substitution"
-  topic := "linear algebra"
+  topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 3.1.1 and equation (3.1.1)",
       locator := "Fourth edition, §3.1.1, p. 106, with (2.7.6), p. 96 and (2.7.9), p. 98" }]
@@ -46,7 +46,7 @@ register_result "gvl-forward-backward-error" where
 
 register_result "gvl-basic-matrix-roundoff" where
   title := "Finite componentwise error bounds for dense kernels"
-  topic := "linear algebra"
+  topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 1.1.6 and equations (2.7.17)–(2.7.19)",
       locator := "Fourth edition, §1.1, p. 10 and §2.7.8, p. 100" }]

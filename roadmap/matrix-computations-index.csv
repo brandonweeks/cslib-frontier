@@ -19,21 +19,22 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 2,§2.7,Equation,2.7.17,100,124,Checked,Formalized on fork,roundedSaxpy_error_le,25290
 2,§2.7,Equation,2.7.18,100,124,Checked,Formalized on fork,roundedOuter_error_le,25290
 2,§2.7,Equation,2.7.19,100,124,Checked,Partial,roundedMul_error_le for the dot-product schedule,25290
-2,§2.7,Exercise,2.7.1,102,126,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.2,102,126,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.3,102,126,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.4,102,126,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.5,102,126,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.6,103,127,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.7,103,127,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.8,103,127,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.9,103,127,OCR candidate,Unassessed,,
-2,§2.7,Exercise,2.7.10,103,127,OCR candidate,Unassessed,,
-3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact, counts, arrays and relative error on fork. Machine and format open.",25274 25278 25286
+2,§2.7,Exercise,2.7.1,102,126,Checked,Partial,Fork roundedDot_backward gives perturbed coefficients. Derive the scalar relative error for xᵀx by weighting with squares and handle x = 0.,25283 25286 25306
+2,§2.7,Exercise,2.7.2,102,126,Checked,Missing,Relate nearest rounding to (2.7.4) on a specified normal range. Core Float.Model.UnpackedFloat.round needs a real-value bridge. Exclude overflow and address subnormals.,
+2,§2.7,Exercise,2.7.3,102,126,Checked,Prerequisite,"For E with m ≥ n, combine Mathlib Matrix.l2_opNorm_le_frobenius_norm on E.map abs, frobenius_norm_map_eq and frobenius_norm_le_sqrt_card_right_mul_l2_opNorm. These tools also work for m < n.",
+2,§2.7,Exercise,2.7.4,102,126,Checked,Partial,"Use the fork dot-product bound for xᵀx, then propagate square-root rounding, including zero. A range-safe norm algorithm remains open.",25283 25306
+2,§2.7,Exercise,2.7.5,102,126,Checked,Missing,For upper triangular products resolve whether nearby input factors exist for all dimensions. The two-by-two illustration on pp. 100–101 does not settle this.,
+2,§2.7,Exercise,2.7.6,103,127,Checked,Partial,Lift the product residual via A⁻¹ to a perturbation of B and bound its infinity norm by the stated conditioning factor. Fork roundedMul_error_le covers only the dot-product schedule.,25290
+2,§2.7,Exercise,2.7.7,103,127,Checked,Partial,Fork roundedMul_error_le bounds dot-product AB with a finite quadratic remainder. The other §1.1 accumulation orders remain open.,25290
+2,§2.7,Exercise,2.7.8,103,127,Checked,Missing,Derive the largest exact decimal power and largest finite integer using Float.Model.Format.binary64. Distinguish maximal integer from consecutive integer coverage.,
+2,§2.7,Exercise,2.7.9,103,127,Checked,Missing,Analyze decimal powers for each mantissa allocation. Specify the implicit bit and exponent convention. At k = 62 a single exponent bit falls outside Float.Model.Format.he.,
+2,§2.7,Exercise,2.7.10,103,127,Checked,Missing,"Compute the eigenvalue nearest z of the symmetric two-by-two matrix with diagonal w,z and off-diagonal x. Specify the accuracy criterion, ties and zero roots.",
+3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact solver in PR #25277. Counts, arrays and relative error on fork. Machine and format open.",25274 25278 25286
 3,§3.1,Equation,3.1.1,106,130,Checked,Formalized on fork,roundedForward_backward in bounded local relative-error model,25286
 3,§3.1,Algorithm,3.1.2,107,131,Checked,Partial,FieldElimination.backSubstitute gives exact upper solve.,
 3,§3.1,Algorithm,3.1.3,107,131,Checked,Missing,Column updates require a residual invariant.,
 3,§3.1,Algorithm,3.1.4,108,132,Checked,Missing,Column updates require a residual invariant.,
+3,§3.1,Section,3.1.6,109,133,Checked,Partial,Lower tall consistency and wide free tails on the fork. Upper variants remain open.,25304
 3,§3.1,Exercise,3.1.1,110,134,Checked,Unassessed,See triangular exercises in the roadmap.,
 3,§3.1,Exercise,3.1.2,110,134,Checked,Unassessed,See triangular exercises in the roadmap.,
 3,§3.1,Exercise,3.1.3,110,134,Checked,Unassessed,See triangular exercises in the roadmap.,
@@ -165,24 +166,24 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Exercise,2.6.3,92,116,OCR candidate,Unassessed,,
 14,§2.6,Exercise,2.6.4,92,116,OCR candidate,Unassessed,,
 14,§2.6,Exercise,2.6.5,92,116,OCR candidate,Unassessed,,
-15,§3.2,Theorem,3.2.1,114,138,OCR candidate,Unassessed,,
-15,§3.2,Algorithm,3.2.1,116,140,OCR candidate,Unassessed,,
-15,§3.2,Algorithm,3.2.2,117,141,OCR candidate,Unassessed,,
-15,§3.2,Algorithm,3.2.3,119,143,OCR candidate,Unassessed,,
-15,§3.2,Algorithm,3.2.4,120,144,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.1,120,144,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.2,120,144,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.3,120,144,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.4,121,145,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.5,121,145,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.6,121,145,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.7,121,145,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.8,121,145,OCR candidate,Unassessed,,
-15,§3.2,Exercise,3.2.9,121,145,OCR candidate,Unassessed,,
-16,§3.3,Theorem,3.3.1,122,146,OCR candidate,Unassessed,,
-16,§3.3,Theorem,3.3.2,124,148,OCR candidate,Unassessed,,
-16,§3.3,Exercise,3.3.1,125,149,OCR candidate,Unassessed,,
-16,§3.3,Exercise,3.3.2,125,149,OCR candidate,Unassessed,,
+15,§3.2,Theorem,3.2.1,114,138,Checked,Partial,Proper leading minors suffice for unit lower LU existence even with a zero last pivot. Require nonsingularity for uniqueness. Reuse Cslib.ForMathlib.Matrix.det_eq_pivot_mul_schur and Mathlib triangular determinant identities.,
+15,§3.2,Algorithm,3.2.1,116,140,Checked,Missing,Outer-product LU must overwrite the array with multipliers and U. Preserve proper leading minors and allow a zero final pivot. Cslib.LinearAlgebra.clearFirst uses a different row scaling.,
+15,§3.2,Algorithm,3.2.2,117,141,Checked,Missing,Columnwise gaxpy LU requires a unit lower prefix solve and a trailing update. Skip division for an empty tail. The fork provides the checked forward solve.,25274
+15,§3.2,Algorithm,3.2.3,119,143,Checked,Missing,"Recursive block LU uses the panel, triangular solve and Schur update. A positive width and an existing LU alone do not justify all divisions. Check the missing width factor in the displayed update cost.",
+15,§3.2,Algorithm,3.2.4,120,144,Checked,Missing,Iterative equal-block LU assumes n = N r. State pivot requirements and derive the level-3 fraction from counted block products. The printed update table appears to omit a factor r.,
+15,§3.2,Exercise,3.2.1,120,144,Checked,Prerequisite,Prove (3.2.6) on p. 114 for each leading minor after k−1 steps using Cslib.ForMathlib.Matrix.det_eq_pivot_mul_schur.,
+15,§3.2,Exercise,3.2.2,120,144,Checked,Missing,For a continuously differentiable matrix curve with nonsingular principal submatrices at zero prove local existence and continuous differentiability of both LU factors.,
+15,§3.2,Exercise,3.2.3,120,144,Checked,Missing,"Identify the trailing block after r steps with (3.2.9), then recover it for the gaxpy variant. An invertible leading r-block alone does not prevent earlier zero pivots. Reuse Matrix.fromBlocks_eq_of_invertible₁₁.",
+15,§3.2,Exercise,3.2.4,121,145,Checked,Partial,Matrix.rrefOfBareiss_augmentCol handles augmented elimination in a different model. Verify the LU variant without retaining multipliers and account for solvability under singular factors.,
+15,§3.2,Exercise,3.2.5,121,145,Checked,Missing,"Eliminate columns in reverse to produce unit upper U and lower L. Transfer the LU invariant by simultaneous reversal of rows and columns, using trailing pivot conditions.",
+15,§3.2,Exercise,3.2.6,121,145,Checked,Partial,Use Matrix.add_mul_mul_inv_eq_sub for the rank-one inverse and Matrix.GaussJordan.eliminate for row reduction. Prove the column normalization criterion and in-place inversion with success conditions.,
+15,§3.2,Exercise,3.2.7,121,145,Checked,Missing,"Extend gaxpy LU to tall matrices. The last column can have a nonempty tail, requiring its pivot to be nonzero before division.",
+15,§3.2,Exercise,3.2.8,121,145,Checked,Missing,Refine gaxpy LU to one overwritten array. Fix a memory layout and verify the unit-stride accesses of the three loops.,
+15,§3.2,Exercise,3.2.9,121,145,Checked,Missing,Specify a dot-product inner loop for unpivoted elimination and prove its factorization invariant.,
+16,§3.3,Theorem,3.3.1,122,146,Checked,Missing,"For floating inputs and no pivot breakdown, establish (3.3.1)–(3.3.2) for actual computed factors with leading coefficient 2(n−1)u on |A| + |L̂||Û|.",
+16,§3.3,Theorem,3.3.2,124,148,Checked,Partial,"Fork roundedForward_backward covers the lower solve. Combine rounded LU and both solves, excluding zero pivots, to recover (3.3.14) with coefficients 2 and 4 and a finite remainder.",25286
+16,§3.3,Exercise,3.3.1,125,149,Checked,Missing,Include initial input rounding and derive the requested coefficient 3 in (3.3.2). Check n = 1 separately since a term proportional to n−1 cannot cover a nonzero input conversion error.,
+16,§3.3,Exercise,3.3.2,125,149,Checked,Partial,Compute the infinity norm of the product of absolute factors with an explicit flop count. Fork roundedMul_error_le addresses the dot-product inequality in part (b) under smallness assumptions.,25290
 17,§3.4,Algorithm,3.4.1,128,152,OCR candidate,Unassessed,,
 17,§3.4,Algorithm,3.4.2,130,154,OCR candidate,Unassessed,,
 17,§3.4,Algorithm,3.4.3,132,156,OCR candidate,Unassessed,,
