@@ -244,6 +244,13 @@ theorem packedLU_leadingMinor (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A =
       ∏ i : Fin (k.val + 1), P (i.castLE k.isLt) (i.castLE k.isLt) :=
   packedLU_pivot_product A k _ (packedLU_leadingBlock A P h k.isLt)
 
+/-- Successful elimination uses only nonzero pivots. The last diagonal entry is never a divisor. -/
+theorem packedLU_pivot_ne_zero (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
+    (k : Fin n) (hk : k.val + 1 < n) : P k k ≠ 0 := by
+  have hm := (packedLU_isSome_iff A).mp (by simp [h]) k hk
+  rw [packedLU_leadingMinor A P h k] at hm
+  exact (Finset.prod_ne_zero_iff.mp hm) (Fin.last k.val) (Finset.mem_univ _)
+
 example :
     let A : Matrix (Fin 3) (Fin 3) ℚ := !![1, 2, 3; 2, 4, 7; 3, 5, 3]
     let e := Fin.castLE (show 2 ≤ 3 by decide)
