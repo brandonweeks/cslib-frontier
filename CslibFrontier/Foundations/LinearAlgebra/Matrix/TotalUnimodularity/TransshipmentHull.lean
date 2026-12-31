@@ -19,9 +19,12 @@ import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.Familie
 # Convex hull of bounded integral transshipments
 
 This is a signed-bound generalization of [Schrijver2003], §13.2c, Theorem 13.11,
-printed pp. 207–208. The printed theorem quantifies over integral bounds and balances.
-Restricting both arc bounds to be nonnegative gives the feasible set in display (13.24)
-with the source setup and expresses its integrality as a convex hull equality.
+printed pp. 207–208. Lean allows arbitrary ambient vertices and finitely many arc indices.
+When balances away from the arc endpoints vanish, the balance equations reduce to the finite
+subtype of endpoints. A nonzero balance elsewhere makes both feasible sets empty.
+The printed theorem quantifies over integral bounds and balances. Specializing to the source's
+finite vertex set and nonnegative bounds gives the feasible set in display (13.24) and expresses
+its integrality as a convex hull equality.
 The incidence matrix uses the source's net inflow convention by passing the head before the
 tail to `signedIncidence`. Separate arc indices allow parallel arcs. A loop contributes a
 zero column, as in the source.
@@ -31,9 +34,6 @@ zero column, as in the source.
 * `bounded_transshipment_eq_convexHull`: real transshipments with integral balances and signed
   integral arc bounds form the convex hull of the coordinatewise casts of integral
   transshipments with the same data.
-* `bounded_transshipment_eq_convexHull_of_finite_arcs`: the same equality over arbitrary
-  ambient vertices, obtained by restricting the balance equations to the finite set of endpoints
-  when all other balances vanish.
 -/
 
 public section
@@ -67,12 +67,9 @@ private theorem isHPolytope_box_mulVec_eq {V E : Type*} [Finite V] [Fintype E]
     forall_and, le_antisymm_iff, Pi.le_def]
   tauto
 
-/-- Signed-bound generalization of [Schrijver2003], §13.2c, Theorem 13.11, printed pp. 207–208.
-The real feasible set with integral arc bounds and net inflows is the convex hull of its integral
-flows, including for infeasible data. When both arc bounds are nonnegative, as in the source
-setup, the left-hand side is (13.24) and the equality asserts that this polytope is integral.
-Passing `head` before `tail` gives the source's net inflow convention. -/
-theorem bounded_transshipment_eq_convexHull {V E : Type*} [Finite V] [Fintype E] [DecidableEq V]
+/-- The hull equality on a finite vertex type, used on the subtype of arc endpoints. -/
+private theorem bounded_transshipment_eq_convexHull_finite_vertices {V E : Type*}
+    [Finite V] [Fintype E] [DecidableEq V]
     (tail head : E → V) (l u : E → ℤ) (b : V → ℤ) :
     {x : E → ℝ | (∀ e, (l e : ℝ) ≤ x e ∧ x e ≤ (u e : ℝ)) ∧
       signedIncidence ℝ head tail *ᵥ x = fun v => (b v : ℝ)} =
@@ -123,11 +120,14 @@ theorem bounded_transshipment_eq_convexHull {V E : Type*} [Finite V] [Fintype E]
   · rintro _ ⟨y, hy, rfl⟩
     exact (hcast_mem y).2 hy
 
-/-- The equality in `bounded_transshipment_eq_convexHull` extends to arbitrary ambient vertices
-when the arc index is finite. A nonzero balance away from the arc endpoints makes both feasible
-sets empty.
-Otherwise, the balance equations reduce to those on the finite subtype of endpoints. -/
-theorem bounded_transshipment_eq_convexHull_of_finite_arcs {V E : Type*}
+/-- Signed-bound generalization of [Schrijver2003], §13.2c, Theorem 13.11, printed pp. 207–208.
+For arbitrary ambient vertices and finitely many arc indices, the real feasible set with integral
+arc bounds and net inflows is the convex hull of its integral flows. A nonzero balance away from
+the arc endpoints makes both feasible sets empty. Otherwise, the balance equations reduce to the
+finite subtype of endpoints. With finitely many vertices and nonnegative bounds as in the source
+setup, the equality asserts integrality of the polytope in (13.24).
+Passing `head` before `tail` gives the source's net inflow convention. -/
+theorem bounded_transshipment_eq_convexHull {V E : Type*}
     [Fintype E] [DecidableEq V]
     (tail head : E → V) (l u : E → ℤ) (b : V → ℤ) :
     {x : E → ℝ | (∀ e, (l e : ℝ) ≤ x e ∧ x e ≤ (u e : ℝ)) ∧
@@ -162,7 +162,7 @@ theorem bounded_transshipment_eq_convexHull_of_finite_arcs {V E : Type*}
       · exact (hrow_zero f hv).trans (hd v hv).symm
   by_cases hb : ∀ v ∉ S, b v = 0
   · simpa only [hbalance, Int.cast_eq_zero, eq_true hb, and_true] using
-      bounded_transshipment_eq_convexHull tail' head' l u (fun v => b v)
+      bounded_transshipment_eq_convexHull_finite_vertices tail' head' l u (fun v => b v)
   · simp only [hbalance, Int.cast_eq_zero, hb, and_false, ofPred_false, image_empty,
       convexHull_empty]
 
@@ -201,7 +201,7 @@ private example :
       {y : Unit → ℤ | (∀ e, 0 ≤ y e ∧ y e ≤ 1) ∧
         signedIncidence ℤ head tail *ᵥ y = b}) = ∅ := by
   intro tail head b
-  have hhull := bounded_transshipment_eq_convexHull_of_finite_arcs tail head
+  have hhull := bounded_transshipment_eq_convexHull tail head
     (fun _ => 0) (fun _ => 1) b
   simp only [Int.cast_zero, Int.cast_one] at hhull
   have hempty : {x : Unit → ℝ | (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧
@@ -220,7 +220,7 @@ private example :
       convexHull ℝ ((fun y : Fin 0 → ℤ => fun e => (y e : ℝ)) ''
         {y : Fin 0 → ℤ | (∀ e, 0 ≤ y e ∧ y e ≤ 0) ∧
           signedIncidence ℤ (Fin.elim0 : Fin 0 → ℕ) Fin.elim0 *ᵥ y = fun _ => 0}) := by
-  rw [← bounded_transshipment_eq_convexHull_of_finite_arcs Fin.elim0
+  rw [← bounded_transshipment_eq_convexHull Fin.elim0
     (Fin.elim0 : Fin 0 → ℕ) (fun _ => 0) (fun _ => 0) (fun _ => 0)]
   exact ⟨fun e => e.elim0, funext fun _ => by simp [signedIncidence_mulVec]⟩
 

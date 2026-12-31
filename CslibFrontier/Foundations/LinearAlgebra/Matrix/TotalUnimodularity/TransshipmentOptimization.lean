@@ -23,8 +23,8 @@ import Mathlib.Tactic.NormNum
 
 This is a corollary of [Schrijver2003] Theorem 13.11 (§13.2c, (13.24)) and §5.15.
 The source uses a finite vertex set and nonnegative bounds in (13.24). Lean uses the
-finite-arc extension `bounded_transshipment_eq_convexHull_of_finite_arcs` of the signed-bound
-hull theorem. This extension restricts the balance equations to the finite subtype of arc
+signed-bound hull theorem `bounded_transshipment_eq_convexHull` on the ambient vertex type.
+The hull proof restricts the balance equations to the finite subtype of arc
 endpoints when all other balances vanish. As in §5.15, the hull description yields an
 integral minimizer for any real linear objective.
 
@@ -45,7 +45,7 @@ open scoped _root_.Matrix
 integral feasible flow whose real cast attains the minimum of any real linear objective.
 The arc indices are finite and allow parallel arcs. Taking the head before the tail in
 `signedIncidence` gives net inflow with zero contribution from loops. The proof uses the
-finite-arc extension of the signed-bound hull derived from [Schrijver2003] Theorem 13.11.
+signed-bound hull theorem for arbitrary ambient vertices derived from [Schrijver2003] Theorem 13.11.
 As in §5.15, minimizing over integral generators also minimizes over their convex hull. -/
 theorem exists_integral_minimizer_bounded_transshipment {V E : Type*}
     [Fintype E] [DecidableEq V]
@@ -67,7 +67,7 @@ theorem exists_integral_minimizer_bounded_transshipment {V E : Type*}
     signedIncidence ℝ head tail *ᵥ z = fun v => (b v : ℝ)}
   let toReal (y : E → ℤ) (e : E) : ℝ := y e
   have hhull : P = convexHull ℝ (toReal '' I) :=
-    bounded_transshipment_eq_convexHull_of_finite_arcs tail head l u b
+    bounded_transshipment_eq_convexHull tail head l u b
   have hne : I.Nonempty := by
     rw [← image_nonempty (f := toReal), ← convexHull_nonempty_iff (𝕜 := ℝ), ← hhull]
     exact ⟨x, hx, hbal⟩
