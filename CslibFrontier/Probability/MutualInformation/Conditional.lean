@@ -1,0 +1,228 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.Probability.Kernel.Composition.Prod
+public import Mathlib.Data.Fin.Tuple.Take
+public import Mathlib.Probability.Independence.Conditional
+import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Probability.Divergence.Information
+import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Kernel.Composition.Lemmas
+
+/-!
+# Conditional information
+
+Given a law for the conditioning variable and a joint kernel for the other
+two, compare each conditional law to its own product of marginals. The
+information chain rule then follows by splitting a product divergence inside
+the integral, without subtracting possibly infinite quantities.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 50–52,
+  Definition 3.6 and Theorem 3.7.
+-/
+
+public section
+
+namespace Cslib.Probability
+
+open MeasureTheory ProbabilityTheory InformationTheory
+open scoped ENNReal
+
+variable {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
+    (μ : Measure X) (κ : Kernel X (Y × Z))
+
+/-- Information in nats between the two outputs of a conditional joint law,
+averaged over the conditioning variable. -/
+@[expose] noncomputable def measureCondMutualInfo : ℝ≥0∞ :=
+  ∫⁻ x, measureMutualInfo (κ x) ∂μ
+
+variable [StandardBorelSpace Y] [StandardBorelSpace Z] [IsProbabilityMeasure μ]
+    [IsMarkovKernel κ]
+
+/-- Conditional mutual information is the divergence from the law obtained by
+drawing the outputs independently given the same input. -/
+theorem measureCondMutualInfo_eq_klDiv :
+    measureCondMutualInfo μ κ = klDiv (μ ⊗ₘ κ) (μ ⊗ₘ (κ.fst ×ₖ κ.snd)) := by
+  rw [klDiv_compProd_right_eq_lintegral]
+  simp only [measureCondMutualInfo, measureMutualInfo, Kernel.prod_apply,
+    Kernel.fst_apply, Kernel.snd_apply, Measure.fst, Measure.snd]
+
+omit [IsProbabilityMeasure μ] in
+/-- Conditional information vanishes precisely for conditional independence. -/
+theorem measureCondMutualInfo_eq_zero_iff :
+    measureCondMutualInfo μ κ = 0 ↔ ∀ᵐ x ∂μ, κ x = (κ x).fst.prod (κ x).snd := by
+  have hm : Measurable fun x => measureMutualInfo (κ x) := by
+    simpa only [Kernel.prod_apply, Kernel.fst_apply, Kernel.snd_apply, measureMutualInfo,
+      Measure.fst, Measure.snd] using measurable_klDiv_kernel κ (κ.fst ×ₖ κ.snd)
+  rw [measureCondMutualInfo, lintegral_eq_zero_iff hm]
+  simp only [Filter.EventuallyEq, Pi.zero_apply, measureMutualInfo_eq_zero_iff]
+
+omit [StandardBorelSpace Z] in
+private lemma klDiv_prod_snd (P : Measure (Y × Z)) [IsProbabilityMeasure P]
+    (ν : Measure Z) [IsProbabilityMeasure ν] :
+    klDiv P (P.fst.prod ν) = klDiv P.snd ν + measureMutualInfo P := by
+  rw [← measureMutualInfo_swap, measureMutualInfo, Measure.fst_map_swap, Measure.snd_map_swap,
+    ← klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding P (P.fst.prod ν)]
+  change klDiv (P.map Prod.swap) ((P.fst.prod ν).map Prod.swap) = _
+  rw [Measure.prod_swap, klDiv_prod_eq_add_fst, Measure.fst_map_swap]
+
+/-- Kolmogorov's identity for the information between a pair and a third
+observation, conditioning on the first member of the pair. -/
+theorem measureMutualInfo_chain :
+    measureMutualInfo ((μ ⊗ₘ κ).map MeasurableEquiv.prodAssoc.symm) =
+      measureMutualInfo (μ ⊗ₘ κ.snd) + measureCondMutualInfo μ κ := by
+  let e : X × Y × Z ≃ᵐ (X × Y) × Z := MeasurableEquiv.prodAssoc.symm
+  have hf : ((μ ⊗ₘ κ).map e).fst = μ ⊗ₘ κ.fst := by
+    rw [Measure.fst, Measure.map_map measurable_fst e.measurable, Kernel.fst_eq,
+      Measure.compProd_map measurable_fst]
+    rfl
+  have hs : ((μ ⊗ₘ κ).map e).snd = κ.snd ∘ₘ μ := by
+    rw [← Measure.snd_compProd, Measure.snd, Measure.snd, Kernel.snd_eq,
+      Measure.compProd_map measurable_snd, Measure.map_map measurable_snd e.measurable,
+      Measure.map_map measurable_snd (measurable_id.prodMap measurable_snd)]
+    rfl
+  let ν := κ.snd ∘ₘ μ
+  let η := κ.fst ⊗ₖ Kernel.const (X × Y) ν
+  have hη (x : X) : η x = (κ x).fst.prod ν := by
+    ext s hs
+    rw [Kernel.compProd_apply hs, Measure.prod_apply hs, Kernel.fst_apply]
+    rfl
+  have hm := measurable_klDiv_kernel κ.snd (Kernel.const X ν)
+  change Measurable (fun x => klDiv (κ.snd x) ν) at hm
+  change measureMutualInfo ((μ ⊗ₘ κ).map e) = _
+  rw [measureMutualInfo, hf, hs, ← Measure.compProd_const, ← Measure.compProd_assoc,
+    klDiv_map_measurableEmbedding e.measurableEmbedding,
+    klDiv_compProd_right_eq_lintegral, measureMutualInfo,
+    Measure.fst_compProd, Measure.snd_compProd, klDiv_compProd_prod_comp_eq_lintegral,
+    measureCondMutualInfo, ← lintegral_add_left hm]
+  exact lintegral_congr fun x => by rw [hη x, klDiv_prod_snd]; rfl
+
+section Variables
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    [Nonempty Y] [Nonempty Z] {f : Ω → X} {g : Ω → Y} {h : Ω → Z}
+
+/-- For random variables, conditional information detects Mathlib's conditional
+independence with respect to the σ-algebra generated by the conditioning variable. -/
+theorem measureCondMutualInfo_eq_zero_iff_condIndepFun [StandardBorelSpace Ω]
+    (hf : Measurable f) (hg : Measurable g) (hh : Measurable h) :
+    measureCondMutualInfo (P.map f) (condDistrib (fun ω => (g ω, h ω)) f P) = 0 ↔
+      g ⟂ᵢ[f, hf; P] h := by
+  have : IsProbabilityMeasure (P.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).mpr inferInstance
+  have ha := (hg.prodMk hh).aemeasurable (μ := P)
+  rw [measureCondMutualInfo_eq_klDiv, klDiv_eq_zero_iff,
+    compProd_map_condDistrib hf.aemeasurable ha,
+    condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hg hh hf,
+    ← Measure.compProd_eq_comp_prod]
+  apply iff_of_eq
+  congr 1
+  apply Measure.compProd_congr
+  filter_upwards [condDistrib_comp hf.aemeasurable ha measurable_fst,
+    condDistrib_comp hf.aemeasurable ha measurable_snd] with x hx hy
+  rw [Kernel.prod_apply, Kernel.prod_apply, Kernel.fst_eq, Kernel.snd_eq, ← hx, ← hy]
+  rfl
+
+/-- Simple chain rule in terms of the original random variables. -/
+theorem measureMutualInfo_chain_map (hf : Measurable f) (hg : Measurable g) (hh : Measurable h) :
+    measureMutualInfo (P.map fun ω => ((f ω, g ω), h ω)) =
+      measureMutualInfo (P.map fun ω => (f ω, h ω)) +
+        measureCondMutualInfo (P.map f) (condDistrib (fun ω => (g ω, h ω)) f P) := by
+  have : IsProbabilityMeasure (P.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).mpr inferInstance
+  have ha := (hg.prodMk hh).aemeasurable (μ := P)
+  have he := measureMutualInfo_chain (P.map f) (condDistrib (fun ω => (g ω, h ω)) f P)
+  rw [Kernel.snd_eq, Measure.compProd_map measurable_snd,
+    compProd_map_condDistrib hf.aemeasurable ha,
+    Measure.map_map MeasurableEquiv.prodAssoc.symm.measurable (hf.prodMk (hg.prodMk hh)),
+    Measure.map_map (measurable_id.prodMap measurable_snd) (hf.prodMk (hg.prodMk hh))] at he
+  exact he
+
+variable [StandardBorelSpace Ω] [StandardBorelSpace X] [Nonempty X]
+
+/-- If the endpoints are conditionally independent given the middle observation,
+replacing the middle by the first cannot increase information about the last.
+Equality requires the reverse conditional independence or infinite retained information. -/
+theorem measureMutualInfo_dataProcessing
+    (hf : Measurable f) (hg : Measurable g) (hh : Measurable h)
+    (hind : f ⟂ᵢ[g, hg; P] h) :
+    let a := measureMutualInfo (P.map fun ω => (f ω, h ω))
+    let b := measureMutualInfo (P.map fun ω => (g ω, h ω))
+    a ≤ b ∧ (a = b ↔ a = ⊤ ∨ g ⟂ᵢ[f, hf; P] h) := by
+  intro a b
+  have he := measureMutualInfo_map (P.map fun ω => ((f ω, g ω), h ω))
+    MeasurableEquiv.prodComm.measurableEmbedding MeasurableEmbedding.id
+  rw [Measure.map_map (MeasurableEquiv.prodComm.measurable.prodMap measurable_id)
+    ((hf.prodMk hg).prodMk hh)] at he
+  change measureMutualInfo (P.map fun ω => ((g ω, f ω), h ω)) = _ at he
+  rw [measureMutualInfo_chain_map hg hf hh, measureMutualInfo_chain_map hf hg hh,
+    (measureCondMutualInfo_eq_zero_iff_condIndepFun hg hf hh).mpr hind, add_zero] at he
+  change b = a + _ at he
+  rw [he, ← measureCondMutualInfo_eq_zero_iff_condIndepFun hf hg hh]
+  refine ⟨le_self_add, ?_⟩
+  by_cases ha : a = ⊤
+  · simp [ha]
+  rw [or_iff_right ha, ← ENNReal.add_right_inj ha (c := 0), add_zero, eq_comm]
+
+/-- Information between the endpoints of a Markov chain of four variables is bounded
+by information across its middle edge. -/
+theorem measureMutualInfo_le_middle {W : Type*} [MeasurableSpace W] [StandardBorelSpace W]
+    [Nonempty W] {k : Ω → W} (hf : Measurable f) (hg : Measurable g)
+    (hh : Measurable h) (hk : Measurable k)
+    (h₁ : f ⟂ᵢ[g, hg; P] (fun ω => (h ω, k ω)))
+    (h₂ : (fun ω => (f ω, g ω)) ⟂ᵢ[h, hh; P] k) :
+    measureMutualInfo (P.map fun ω => (f ω, k ω)) ≤
+      measureMutualInfo (P.map fun ω => (g ω, h ω)) := by
+  have ha := (measureMutualInfo_dataProcessing hf hg hk
+    (h₁.comp measurable_id measurable_snd)).1
+  have hb := (measureMutualInfo_dataProcessing hk hh hg
+    (h₂.comp measurable_snd measurable_id).symm).1
+  rw [← measureMutualInfo_swap, ← measureMutualInfo_swap (P.map fun ω => (h ω, g ω)),
+    Measure.map_map measurable_swap (hk.prodMk hg),
+    Measure.map_map measurable_swap (hh.prodMk hg)] at hb
+  exact ha.trans hb
+
+end Variables
+
+/-- Full information chain rule. Each term compares the next coordinate with the
+observation, conditional on the preceding coordinates. The empty sum is zero. -/
+theorem measureMutualInfo_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] [Nonempty Z] {h : Ω → Z} (hh : Measurable h)
+    {n : ℕ} {α : Fin n → Type*} [∀ i, MeasurableSpace (α i)] [∀ i, StandardBorelSpace (α i)]
+    [∀ i, Nonempty (α i)] (F : Ω → ∀ i, α i) (hF : Measurable F) :
+    measureMutualInfo (P.map fun ω => (F ω, h ω)) =
+      ∑ i : Fin n, measureCondMutualInfo (P.map (Fin.take i.val i.isLt.le ∘ F))
+        (condDistrib (fun ω => (F ω i, h ω)) (Fin.take i.val i.isLt.le ∘ F) P) := by
+  induction n with
+  | zero =>
+    have he : F = fun _ => fun i => i.elim0 := funext fun _ => funext fun i => i.elim0
+    have : IsProbabilityMeasure (P.map fun ω => (F ω, h ω)) :=
+      (Measure.isProbabilityMeasure_map_iff (hF.prodMk hh).aemeasurable).mpr inferInstance
+    rw [Finset.univ_eq_empty, Finset.sum_empty, measureMutualInfo_eq_zero_iff,
+      Measure.fst_map_prodMk hF hh, Measure.snd_map_prodMk hF hh]
+    apply (indepFun_iff_map_prod_eq_prod_map_map hF.aemeasurable hh.aemeasurable).mp
+    rw [he]
+    exact indepFun_const_left _ _
+  | succ n ih =>
+    let g := fun ω (i : Fin n) => F ω i.castSucc
+    have hg : Measurable g := Measurable.of_eval fun i => (measurable_pi_apply i.castSucc).comp hF
+    have hm : Measurable fun ω => F ω (Fin.last n) := (measurable_pi_apply (Fin.last n)).comp hF
+    have he := measureMutualInfo_map (P.map fun ω => (F ω, h ω))
+      (splitLast α).measurableEmbedding MeasurableEmbedding.id
+    rw [Measure.map_map ((splitLast α).measurable.prodMap measurable_id) (hF.prodMk hh)] at he
+    rw [← he, Fin.sum_univ_castSucc]
+    change measureMutualInfo (P.map fun ω => ((g ω, F ω (Fin.last n)), h ω)) = _
+    rw [measureMutualInfo_chain_map hg hm hh, ih g hg]
+    rfl
+
+end Cslib.Probability
