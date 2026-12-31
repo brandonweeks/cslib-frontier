@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Probability.BinaryKL
+public import CslibFrontier.Probability.Divergence
+public import CslibFrontier.Probability.PMF.Coin
+import CslibFrontier.Probability.StatisticalDistance.ClosedForm
+
+/-!
+# Binary divergence including singular reference laws
+
+The real expression `binaryKL` gives the divergence in nats when the reference coin
+covers the data support. Otherwise the extended divergence is infinite.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Example 2.1, pp. 22–23, (2.6).
+-/
+
+public section
+
+namespace Cslib.Probability.PMF
+
+open InformationTheory
+open scoped unitInterval ENNReal
+
+/-- Binary divergence in nats, infinite for a deterministic reference and unequal laws. -/
+theorem klDiv_coin (p q : I) :
+    klDiv (coin p).toMeasure (coin q).toMeasure =
+      if p = q ∨ 0 < (q : ℝ) ∧ (q : ℝ) < 1 then ENNReal.ofReal (binaryKL p q) else ⊤ := by
+  split
+  · next h =>
+      rcases h with rfl | ⟨h₀, h₁⟩
+      · simp [binaryKL_self]
+      · rw [klDiv_toMeasure_eq_ofReal (fun b _ => mem_support_coin_of_Ioo h₀ h₁ b),
+          binaryKL_eq_mul_log h₀ h₁]
+        simp [coin_apply_toReal]
+  · next h =>
+      by_contra hfin
+      have hs := klDiv_toMeasure_ne_top_iff.mp hfin
+      have ht := @hs true
+      have hf := @hs false
+      simp only [PMF.mem_support_iff, coin_apply, ↓reduceIte, Bool.false_eq_true,
+        ne_eq, ENNReal.ofReal_eq_zero, not_le] at ht hf
+      have hp := p.property
+      have hq := q.property
+      simp only [Set.mem_Icc] at hp hq
+      exact h (or_iff_not_imp_left.mpr fun hne => by
+        rw [Subtype.ext_iff] at hne
+        grind)
+
+/-- Pinsker's lower bound for arbitrary Bernoulli laws, in nats. -/
+theorem ofReal_two_mul_sub_sq_le_klDiv_coin (p q : I) :
+    ENNReal.ofReal (2 * ((p : ℝ) - q) ^ 2) ≤ klDiv (coin p).toMeasure (coin q).toMeasure := by
+  simpa [dist_bool, coin_apply_toReal, sq_abs] using
+    ofReal_two_mul_dist_sq_le_klDiv (coin p) (coin q)
+
+end Cslib.Probability.PMF
