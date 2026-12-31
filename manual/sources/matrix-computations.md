@@ -53,4 +53,8 @@ It adds nonsingularity of the full matrix for uniqueness and the determinant con
 Section 3.2.8, printed p. 116, Algorithm 3.2.1 divides the entries strictly below the pivot and updates the trailing matrix by an outer product.
 The packed output stores the strict lower multipliers and the upper factor with its diagonal.
 The last pivot may vanish because its column has no entries left to divide.
+The work estimate on p. 116 is the leading term 2n³/3.
+With k entries below the pivot, the materialized schedule divides k entries once and then performs k² multiplications and k² subtractions.
+Summing those costs gives the original finite formula (4n³ − 3n² − n)/6 on success.
+This model excludes indexing, copying and allocation, and supplies no machine time bound.
 The exact field extension checks intermediate pivots and also proves the determinant formula for singular inputs.
