@@ -13,6 +13,7 @@ import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.Saturation
 import CslibFrontier.Foundations.Algebra.Order.WithTop
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Order.Prod.Lex.Basic
 meta import CslibFrontier.Algorithms.ShortestPaths.Closure
 meta import CslibFrontier.Algorithms.TemporalNetworks.PreferredDurationSchedule
 meta import CslibFrontier.Algorithms.TemporalNetworks.Saturation
@@ -31,9 +32,12 @@ targets is a lower bound on the original cost. If any target changes, closing th
 with the projected zero-penalty restrictions can produce a schedule attaining that bound.
 If the preferences still conflict, the solver uses `minimizePreferredDurationSchedule` from the
 hard closure schedule, dropping preferences whose penalties are constant on feasible schedules.
-It then combines preferences with the same ordered endpoints and target by summing their
-shortfall and excess weights separately. Each repeated retained key then contributes one term
-to descent, with the same total penalty on every schedule.
+Before descent, it finds the lexicographically least retained key by source and destination
+time point numbers and then by signed target. If this key occurs more than once, it replaces
+those preferences with one term by summing their shortfall and excess weights separately.
+Preprocessing takes a constant number of linear passes over the retained terms and preserves
+the total penalty on every schedule. Empty input and a singleton least bucket use the retained
+family directly.
 Schedules read off from closures are normalized to put the origin at zero.
 
 ## Main definitions
@@ -230,61 +234,79 @@ private theorem preferredDurationCost_le_iff_retained {V ι : Type*} [DecidableE
       penalty_eq_of_omitPreference hs ht (preferences k.val) k.property
   rw [hsplit s, hsplit t, hconstant, add_le_add_iff_left]
 
-/-- The ordered endpoints and target shared by a group of duration preferences. -/
-private structure PreferenceKey (V : Type*) where
-  /-- The starting time point. -/
-  src : Option V
-  /-- The ending time point. -/
-  dst : Option V
-  /-- The preferred ending time minus starting time. -/
-  target : ℤ
-  deriving DecidableEq
+/-- The ordered endpoints and signed target, ordered lexicographically for bucket selection. -/
+private abbrev PreferenceKey (m : ℕ) := Fin m ×ₗ (Fin m ×ₗ ℤ)
 
-private def preferenceKey {V : Type*} (p : DurationPreference V) : PreferenceKey V :=
-  ⟨p.src, p.dst, p.target⟩
+private def preferenceKey {V : Type*} {m : ℕ} (index : Option V ≃ Fin m)
+    (p : DurationPreference V) : PreferenceKey m :=
+  toLex (index p.src, toLex (index p.dst, p.target))
 
-private def preferenceKeys {V ι : Type*} [DecidableEq V] [Fintype ι]
-    (preferences : ι → DurationPreference V) : Finset (PreferenceKey V) :=
-  Finset.univ.image (preferenceKey ∘ preferences)
+private def preferenceOfKey {V : Type*} {m : ℕ} (index : Option V ≃ Fin m)
+    (key : PreferenceKey m) (below above : ℕ) : DurationPreference V :=
+  ⟨index.symm (ofLex key).1, index.symm (ofLex (ofLex key).2).1,
+    (ofLex (ofLex key).2).2, below, above⟩
 
-private def preferenceOfKey {V ι : Type*} [DecidableEq V] [Fintype ι]
-    (preferences : ι → DurationPreference V) (key : PreferenceKey V) : DurationPreference V :=
-  let fiber := Finset.univ.filter fun k => preferenceKey (preferences k) = key
-  { src := key.src
-    dst := key.dst
-    target := key.target
-    belowWeight := ∑ k ∈ fiber, (preferences k).belowWeight
-    aboveWeight := ∑ k ∈ fiber, (preferences k).aboveWeight }
+/-- A merged preference and the indices of the preferences outside its bucket. -/
+private structure CoalescedPreferences (V ι : Type*) where
+  /-- The preference carrying the two summed weights. -/
+  merged : DurationPreference V
+  /-- The retained indices outside the chosen bucket. -/
+  others : Finset ι
 
--- Materialize the grouped weights before descent. The elements of the resulting finite set
--- index the new preference family, so the traversal needs no ordering on the original indices.
--- The reference implementation scans the retained indices once per distinct key to find its fiber.
-private def coalescedPreferences {V ι : Type*} [DecidableEq V] [Fintype ι]
-    (preferences : ι → DurationPreference V) : Finset (DurationPreference V) :=
-  (preferenceKeys preferences).map
-    ⟨preferenceOfKey preferences, fun _ _ h => congrArg preferenceKey h⟩
+private def CoalescedPreferences.family {V ι : Type*} (grouped : CoalescedPreferences V ι)
+    (preferences : ι → DurationPreference V) : Option grouped.others → DurationPreference V
+  | none => grouped.merged
+  | some k => preferences k.val
 
-private theorem preferredDurationCost_coalesced {V ι : Type*} [DecidableEq V] [Fintype ι]
-    (preferences : ι → DurationPreference V) (s : Option V → ℤ) :
-    preferredDurationCost (fun k : coalescedPreferences preferences => k.val) s =
-      preferredDurationCost preferences s := by
-  let cost := fun p : DurationPreference V => p.penalty (s p.dst - s p.src)
-  -- The subtype enumerates precisely the materialized preferences.
-  change (∑ k : coalescedPreferences preferences, cost k.val) = ∑ k, cost (preferences k)
-  rw [Finset.sum_coe_sort _ cost, coalescedPreferences, Finset.sum_map,
-    ← Finset.sum_fiberwise_of_maps_to (g := preferenceKey ∘ preferences)
-      (s := Finset.univ) (t := preferenceKeys preferences)
-      (fun _ hk => Finset.mem_image_of_mem _ hk)]
-  refine Finset.sum_congr rfl fun key _ => ?_
-  -- Unwrap the embedding used by the finite-set map and the key function used for the fiber.
-  change cost (preferenceOfKey preferences key) =
-    ∑ k ∈ Finset.univ.filter (fun k => preferenceKey (preferences k) = key), cost (preferences k)
-  simp only [cost, preferenceOfKey, DurationPreference.penalty,
-    Nat.cast_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkey := (Finset.mem_filter.mp hk).2
-  rw [← hkey]
-  rfl
+private def coalesceLeastPreferences {V ι : Type*} [Fintype ι] {m : ℕ}
+    (index : Option V ≃ Fin m) (preferences : ι → DurationPreference V) :
+    Option (CoalescedPreferences V ι) :=
+  if h : (Finset.univ : Finset ι).Nonempty then
+    let key := Finset.univ.inf' h (preferenceKey index ∘ preferences)
+    let inBucket := fun k => preferenceKey index (preferences k) = key
+    let bucket := Finset.univ.filter inBucket
+    if 1 < bucket.card then
+      some
+        { merged := preferenceOfKey index key (∑ k ∈ bucket, (preferences k).belowWeight)
+            (∑ k ∈ bucket, (preferences k).aboveWeight)
+          others := Finset.univ.filter fun k => ¬ inBucket k }
+    else none
+  else none
+
+private theorem preferredDurationCost_coalesced {V ι : Type*} [Fintype ι] {m : ℕ}
+    (index : Option V ≃ Fin m) (preferences : ι → DurationPreference V)
+    {grouped : CoalescedPreferences V ι}
+    (h : coalesceLeastPreferences index preferences = some grouped) (s : Option V → ℤ) :
+    preferredDurationCost (grouped.family preferences) s = preferredDurationCost preferences s := by
+  unfold coalesceLeastPreferences at h
+  split at h
+  · dsimp only at h
+    split at h
+    · cases h
+      let cost := fun p : DurationPreference V => p.penalty (s p.dst - s p.src)
+      let key := Finset.univ.inf' ‹(Finset.univ : Finset ι).Nonempty›
+        (preferenceKey index ∘ preferences)
+      let inBucket := fun k => preferenceKey index (preferences k) = key
+      change (∑ k : Option (Finset.univ.filter (fun k => ¬ inBucket k)), _) =
+        ∑ k, cost (preferences k)
+      rw [Fintype.sum_option]
+      change cost (preferenceOfKey index key
+        (∑ k ∈ Finset.univ.filter inBucket, (preferences k).belowWeight)
+        (∑ k ∈ Finset.univ.filter inBucket, (preferences k).aboveWeight)) +
+        (∑ k : Finset.univ.filter (fun k => ¬ inBucket k), cost (preferences k.val)) =
+        ∑ k, cost (preferences k)
+      rw [Finset.sum_coe_sort _ (fun k => cost (preferences k)),
+        ← Finset.sum_filter_add_sum_filter_not Finset.univ inBucket]
+      congr 1
+      simp only [cost, preferenceOfKey, DurationPreference.penalty,
+        Nat.cast_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      have hkey := (Finset.mem_filter.mp hk).2
+      change preferenceKey index (preferences k) = key at hkey
+      rw [← hkey]
+      simp only [preferenceKey, Equiv.symm_apply_apply, ofLex_toLex]
+    · contradiction
+  · contradiction
 
 /-- Find an origin-zero schedule of minimum total weighted deviation for an integer STN.
 An entry `D i j` bounds the difference from `i` to `j` above, with `⊤` for an absent bound.
@@ -293,7 +315,10 @@ return a zero-cost schedule directly from their closure.
 Otherwise, try attaining the penalty floor from the hard closure when projecting the targets
 changes at least one of them. If the trial does not yield a schedule, use signed cut descent
 after dropping zero-weight preferences, self-loops, and preferences fixed by the hard closure.
-Combine terms with identical ordered endpoints and target before descent.
+Find the lexicographically least retained key (numbered source, numbered destination, signed
+target) and combine only its repeated terms. A constant number of linear passes selects the key
+and sums its two weights. Keep the original retained family if it is empty or the bucket is a
+singleton.
 Return `none` exactly when the hard bounds have no feasible schedule. -/
 @[nospecialize]
 def minimizePreferredDurationFromConstraints {V ι : Type*} [Fintype ι] {n : ℕ}
@@ -311,14 +336,18 @@ def minimizePreferredDurationFromConstraints {V ι : Type*} [Fintype ι] {n : �
       match tryProjectedClosure D closed preferences (listAll index) with
       | some projectedClosed => some (originZeroSchedule projectedClosed)
       | none =>
-        let grouped := coalescedPreferences (retainedPreferences closed preferences)
-        minimizePreferredDurationSchedule e D
-          (fun k : grouped => k.val) (originZeroSchedule closed)
+        let retained := retainedPreferences closed preferences
+        match coalesceLeastPreferences index retained with
+        | none => minimizePreferredDurationSchedule e D retained (originZeroSchedule closed)
+        | some grouped =>
+          minimizePreferredDurationSchedule e D (grouped.family retained)
+            (originZeroSchedule closed)
 
 /-- The solver fails exactly when the hard bounds are inconsistent. Its successful result is
 feasible, has origin zero, and minimizes the total weighted deviation over all feasible schedules
 with origin zero. -/
-theorem minimizePreferredDurationFromConstraints_spec {V ι : Type*} [Fintype ι] {n : ℕ}
+theorem minimizePreferredDurationFromConstraints_spec.{v, u} {V : Type v} {ι : Type u}
+    [Fintype ι] {n : ℕ}
     (e : V ≃ Fin n) (D : Option V → Option V → WithTop ℤ)
     (preferences : ι → DurationPreference V) :
     match minimizePreferredDurationFromConstraints e D preferences with
@@ -353,18 +382,27 @@ theorem minimizePreferredDurationFromConstraints_spec {V ι : Type*} [Fintype ι
         (s := s) hclose).mpr
       cases hprojected : tryProjectedClosure D closed preferences (listAll index) with
       | none =>
-        have hzero : originZeroSchedule closed none = 0 := add_neg_cancel _
-        let grouped := coalescedPreferences (retainedPreferences closed preferences)
-        obtain ⟨t, ht, horigin, hfeasible, hmin⟩ := minimizePreferredDurationSchedule_spec e D
-          (fun k : grouped => k.val) (originZeroSchedule closed)
-          (isFeasiblePotential_originZeroSchedule hall hclose)
+        have solved {κ : Type u} [Fintype κ] (ps : κ → DurationPreference V)
+            (hcost : ∀ s, preferredDurationCost ps s =
+              preferredDurationCost (retainedPreferences closed preferences) s) :
+            match minimizePreferredDurationSchedule e D ps (originZeroSchedule closed) with
+            | none => ¬ ∃ s, (distanceGraph D).IsFeasiblePotential (fun _ => True) s
+            | some t => t none = 0 ∧ (distanceGraph D).IsFeasiblePotential (fun _ => True) t ∧
+              ∀ u, u none = 0 → (distanceGraph D).IsFeasiblePotential (fun _ => True) u →
+                preferredDurationCost preferences t ≤ preferredDurationCost preferences u := by
+          have hzero : originZeroSchedule closed none = 0 := add_neg_cancel _
+          obtain ⟨t, ht, horigin, hfeasible, hmin⟩ := minimizePreferredDurationSchedule_spec e D
+            ps (originZeroSchedule closed) (isFeasiblePotential_originZeroSchedule hall hclose)
+          rw [ht]
+          refine ⟨horigin.trans hzero, hfeasible, fun u hu hufeasible => ?_⟩
+          apply (preferredDurationCost_le_iff_retained (hclosed _ hfeasible)
+            (hclosed _ hufeasible) preferences).mpr
+          simpa only [hcost] using hmin u (hu.trans hzero.symm) hufeasible
         dsimp only
-        rw [ht]
-        refine ⟨horigin.trans hzero, hfeasible, fun u hu hufeasible => ?_⟩
-        apply (preferredDurationCost_le_iff_retained (hclosed _ hfeasible)
-          (hclosed _ hufeasible) preferences).mpr
-        simpa only [grouped, preferredDurationCost_coalesced] using
-          hmin u (hu.trans hzero.symm) hufeasible
+        cases hg : coalesceLeastPreferences (preferredTimePointIndex e)
+            (retainedPreferences closed preferences) with
+        | none => exact solved _ fun _ => rfl
+        | some grouped => exact solved _ (preferredDurationCost_coalesced _ _ hg)
       | some projectedClosed =>
         unfold tryProjectedClosure at hprojected
         dsimp only at hprojected
@@ -485,35 +523,36 @@ private def rigidFallbackWindow : Option (Fin 2) → Option (Fin 2) → WithTop 
   | i, j => durationWindow i j
 
 private def rigidFallbackPreferences : Fin 4 → DurationPreference (Fin 2) :=
-  ![incompatiblePreferences 0, incompatiblePreferences 1, ⟨none, some 0, 4, 1, 4⟩,
+  ![incompatiblePreferences 0, ⟨some 0, none, -2, 1, 0⟩, ⟨none, some 0, 4, 1, 4⟩,
     ⟨none, some 1, 5, 2, 1⟩]
 
--- An empty preference family produces no groups and zero cost.
+-- Empty input and a singleton least bucket use the original family, even with duplicates elsewhere.
 private example :
-    let grouped := coalescedPreferences
-      (Fin.elim0 : Fin 0 → DurationPreference (Fin 0))
-    grouped.card = 0 ∧
-      preferredDurationCost (fun k : grouped => k.val) (fun _ => 0) = 0 := by
+    let index := preferredTimePointIndex (Equiv.refl (Fin 2))
+    (coalesceLeastPreferences index (Fin.elim0 : Fin 0 → DurationPreference (Fin 2))).isNone =
+      true ∧
+    (coalesceLeastPreferences index
+      (![incompatiblePreferences 0, incompatiblePreferences 1, rigidFallbackPreferences 2] :
+        Fin 3 → DurationPreference (Fin 2))).isNone = true := by
   decide
 
--- Changing only the target or swapping the endpoints gives a separate group.
+-- Swapping the endpoints or changing only the target keeps the original terms.
 private example :
-    let preferences : Fin 4 → DurationPreference (Fin 2) :=
-      ![incompatiblePreferences 0, incompatiblePreferences 1, rigidFallbackPreferences 2,
-        ⟨some 0, none, 4, 5, 6⟩]
-    let grouped := coalescedPreferences preferences
-    grouped.card = 3 ∧ ∀ k : grouped,
-      let p := k.val
-      (p.src, p.dst, p.target, p.belowWeight, p.aboveWeight) =
-        (if p.src = some 0 then (some 0, none, 4, 5, 6)
-         else if p.target = 2 then (none, some 0, 2, 0, 1)
-         else (none, some 0, 4, 3, 4)) := by
+    let index := preferredTimePointIndex (Equiv.refl (Fin 2))
+    let preferences : Fin 5 → DurationPreference (Fin 2) :=
+      ![⟨some 0, none, 4, 1, 0⟩, incompatiblePreferences 0, rigidFallbackPreferences 2,
+        ⟨none, some 0, 5, 5, 6⟩, ⟨none, some 0, 5, 7, 8⟩]
+    (coalesceLeastPreferences index preferences).map (fun grouped =>
+      let p := grouped.merged
+      (grouped.others, p.src, p.dst, p.target, p.belowWeight, p.aboveWeight)) =
+      some (({0, 3, 4} : Finset (Fin 5)), none, some 0, 4, 3, 4) := by
   decide
 
 -- Both closure trials fail. The fallback groups the three retained preferences into two.
 -- The fixed difference contributes four to the full cost.
 private example :
-    let pivots := listAll (preferredTimePointIndex (Equiv.refl (Fin 2)))
+    let index := preferredTimePointIndex (Equiv.refl (Fin 2))
+    let pivots := listAll index
     (close (tightenForZeroPenalty rigidFallbackWindow rigidFallbackPreferences) pivots).isRight =
         false ∧
       (close rigidFallbackWindow pivots).getRight?.map (fun closed =>
@@ -521,8 +560,9 @@ private example :
           Finset {k // ¬ omitPreference closed (rigidFallbackPreferences k)})
         let trial := tryProjectedClosure rigidFallbackWindow closed rigidFallbackPreferences pivots
         (trial.isNone, ids.map (Function.Embedding.subtype _),
-          (coalescedPreferences (retainedPreferences closed rigidFallbackPreferences)).card)) =
-          some (true, ({0, 1, 2} : Finset (Fin 4)), 2) := by
+          (coalesceLeastPreferences index (retainedPreferences closed rigidFallbackPreferences)).map
+            (fun grouped => Fintype.card (Option grouped.others)))) =
+          some (true, ({0, 1, 2} : Finset (Fin 4)), some 2) := by
   decide
 
 /-- info: some (0, 4, 3, 6) -/
