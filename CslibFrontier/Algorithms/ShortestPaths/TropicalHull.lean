@@ -34,11 +34,11 @@ variable {ι G : Type*} [AddCommGroup G] [LinearOrder G]
   {V : Set (ι → G)} {x y z : ι → G}
 
 /-- Closure under binary min-plus combinations (Definition 5.2.1). -/
-def Convex (V : Set (ι → G)) : Prop :=
+@[expose] def Convex (V : Set (ι → G)) : Prop :=
   ∀ x ∈ V, ∀ y ∈ V, ∀ a b : G, (fun j => min (a + x j) (b + y j)) ∈ V
 
 /-- The smallest tropically convex superset of the generators. -/
-def hull (V : Set (ι → G)) : Set (ι → G) :=
+@[expose] def hull (V : Set (ι → G)) : Set (ι → G) :=
   {x | ∀ S, V ⊆ S → Convex S → x ∈ S}
 
 /-- Membership of a generator in component `j` of the type of `x`, equation (5.2.5). -/
@@ -52,6 +52,15 @@ theorem subset_hull : V ⊆ hull V := fun _ hx _ h _ => h hx
 
 theorem convex_hull : Convex (hull V) :=
   fun _ hx _ hy a b S h c => c _ (hx S h c) _ (hy S h c) a b
+
+/-- Changing the projective representative preserves the membership verdict. -/
+theorem translate_mem_hull_iff (a : G) :
+    (fun k => a + x k) ∈ hull V ↔ x ∈ hull V := by
+  have shift {y : ι → G} (hy : y ∈ hull V) (b : G) :
+      (fun k => b + y k) ∈ hull V := by
+    simpa only [min_self] using convex_hull _ hy _ hy b b
+  refine ⟨fun h => ?_, fun h => shift h a⟩
+  simpa only [neg_add_cancel_left] using shift h (-a)
 
 variable [IsOrderedAddMonoid G]
 
@@ -71,11 +80,9 @@ theorem exists_cover (hx : x ∈ hull V) (j : ι) : ∃ v ∈ V, Covers v x j :=
     rw [add_sub_add_left_eq_sub]
     exact hwt k
 
-variable [Nonempty ι]
-
 section Finite
 
-variable [Finite ι]
+variable [Finite ι] [Nonempty ι]
 
 /-- Coverage suffices: take successive minima of translated generators, maintaining
 equality on the coordinates already processed. -/
@@ -85,8 +92,7 @@ theorem mem_hull_iff : x ∈ hull V ↔ ∀ j, ∃ v ∈ V, Covers v x j := by
   refine ⟨exists_cover, fun h => ?_⟩
   have touch (j : ι) : ∃ y ∈ hull V, x ≤ y ∧ y j = x j := by
     obtain ⟨v, hv, hc⟩ := h j
-    have hm := convex_hull v (subset_hull hv) v (subset_hull hv) (x j - v j) (x j - v j)
-    simp only [min_self] at hm
+    have hm := (translate_mem_hull_iff (x j - v j)).mpr (subset_hull hv)
     exact ⟨_, hm, fun k => by
       dsimp
       rw [sub_add_eq_add_sub, add_comm, ← sub_add_eq_add_sub]
@@ -108,11 +114,6 @@ theorem mem_hull_iff : x ∈ hull V ↔ ∀ j, ∃ v ∈ V, Covers v x j := by
   obtain ⟨y, hy, _, he⟩ := aux Finset.univ
   rwa [← show y = x from funext fun j => he j (Finset.mem_univ _)]
 
-/-- Changing the projective representative preserves the membership verdict. -/
-theorem translate_mem_hull_iff (a : G) :
-    (fun k => a + x k) ∈ hull V ↔ x ∈ hull V := by
-  simp only [mem_hull_iff, Covers, add_sub_add_left_eq_sub]
-
 end Finite
 
 section Fintype
@@ -120,8 +121,10 @@ section Fintype
 variable [Fintype ι]
 
 /-- Finite decision procedure for min-plus hull membership. -/
-def contains {α : Type*} [Fintype α] (v : α → ι → G) (x : ι → G) : Bool :=
+@[expose] def contains [Nonempty ι] {α : Type*} [Fintype α] (v : α → ι → G) (x : ι → G) : Bool :=
   decide (∀ j, ∃ i, ∀ k, x k - x j ≤ v i k - v i j)
+
+variable [Nonempty ι]
 
 theorem contains_eq_true {α : Type*} [Fintype α] (v : α → ι → G) :
     contains v x = true ↔ x ∈ hull (Set.range v) := by
@@ -149,7 +152,7 @@ theorem exists_small_generators (hx : x ∈ hull V) :
 
 end Fintype
 
-variable [Finite ι]
+variable [Finite ι] [Nonempty ι]
 
 /-- Proposition 5.2.6. A hull point is precisely an attained finite pointwise minimum
 of translates. The forward direction uses the least shift dominating the query. -/
