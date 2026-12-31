@@ -69,15 +69,26 @@ private theorem neg_logRatio_le (u : ℝ≥0∞) {v : ℝ≥0∞} (hv : v ≠ �
   simpa only [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_toReal hv] using ENNReal.ofReal_le_ofReal hb
 
 variable [MeasurableSpace α] {P Q μ : Measure α} [IsProbabilityMeasure P]
-  [IsProbabilityMeasure Q] [SigmaFinite μ]
+  [IsProbabilityMeasure Q] [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ]
+
+-- Uniqueness here uses integrability of the density, so the ambient measure
+-- need not be sigma-finite.
+private theorem density_factorization (hp : P ≪ μ) (hq : Q ≪ μ) (h : P ≪ Q) :
+    P.rnDeriv μ =ᵐ[μ] Q.rnDeriv μ * P.rnDeriv Q := by
+  rw [← withDensity_eq_iff (Measure.measurable_rnDeriv _ _).aemeasurable
+    ((Measure.measurable_rnDeriv _ _).mul (Measure.measurable_rnDeriv _ _)).aemeasurable
+    (by rw [Measure.lintegral_rnDeriv hp, measure_univ]; exact ENNReal.one_ne_top),
+    withDensity_mul _ (Measure.measurable_rnDeriv _ _) (Measure.measurable_rnDeriv _ _),
+    Measure.withDensity_rnDeriv_eq _ _ hp, Measure.withDensity_rnDeriv_eq _ _ hq,
+    Measure.withDensity_rnDeriv_eq _ _ h]
 
 /-- Support inclusion for densities relative to a common dominating measure. -/
 theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) (hq : Q ≪ μ) :
     P ≪ Q ↔ ∀ᵐ x ∂μ, Q.rnDeriv μ x = 0 → P.rnDeriv μ x = 0 := by
   constructor
   · intro h
-    filter_upwards [Measure.rnDeriv_mul_rnDeriv (κ := μ) h] with x hx hz
-    simpa [hz] using hx.symm
+    filter_upwards [density_factorization hp hq h] with x hx hz
+    simpa [hz] using hx
   · intro h
     rw [← Measure.ae_le_iff_absolutelyContinuous]
     intro s hs
@@ -122,8 +133,12 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
       lintegral_add_right _ (by fun_prop), lintegral_add_right _ (Measure.measurable_rnDeriv _ _),
       Measure.lintegral_rnDeriv hp, Measure.lintegral_rnDeriv hq, measure_univ, measure_univ,
       lintegral_rnDeriv_mul hq (by fun_prop)] at he
+    have hratio : P.rnDeriv Q =ᵐ[Q] fun x => P.rnDeriv μ x / Q.rnDeriv μ x := by
+      filter_upwards [hq.ae_le (density_factorization hp hq h), Measure.rnDeriv_pos hq,
+        hq.ae_le (Measure.rnDeriv_ne_top Q μ)] with x hx hn ht
+      rw [hx, Pi.mul_apply, mul_comm, ENNReal.mul_div_cancel_right hn.ne' ht]
     rw [klDiv_eq_lintegral_klFun_of_ac h,
-      lintegral_congr_ae ((Measure.rnDeriv_eq_div hp hq).mono fun x hx => by
+      lintegral_congr_ae (hratio.mono fun x hx => by
         rw [hx, ENNReal.toReal_div]), ← (ENNReal.add_left_inj ENNReal.one_ne_top).mp he,
       ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (lintegral_neg_logRatio_le_exp_neg_one P hq))]

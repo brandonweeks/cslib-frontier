@@ -81,7 +81,8 @@ theorem measurable_logRatioPos (P Q μ : Measure α) : Measurable (logRatioPos P
   fun_prop
 
 variable {P Q R μ : Measure α} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-  [IsProbabilityMeasure R] [SigmaFinite μ]
+  [IsProbabilityMeasure R] [P.HaveLebesgueDecomposition μ]
+  [Q.HaveLebesgueDecomposition μ] [R.HaveLebesgueDecomposition μ]
 
 private theorem logPos_real {a b : ℝ≥0∞} (ha : a ≠ ⊤) (hb : b ≠ ⊤) (h : b = 0 → a = 0) :
     (ENNReal.log (a / b)).toENNReal = ENNReal.ofReal (Real.log (a.toReal / b.toReal)) := by
