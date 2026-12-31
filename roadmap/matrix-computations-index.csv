@@ -19,10 +19,10 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 2,§2.7,Equation,2.7.17,100,124,Checked,Formalized on fork,roundedSaxpy_error_le,25290
 2,§2.7,Equation,2.7.18,100,124,Checked,Formalized on fork,roundedOuter_error_le,25290
 2,§2.7,Equation,2.7.19,100,124,Checked,Partial,roundedMul_error_le for the dot-product schedule,25290
-2,§2.7,Exercise,2.7.1,102,126,Checked,Partial,Fork roundedDot_backward gives perturbed coefficients. Derive the scalar relative error for xᵀx by weighting with squares and handle x = 0.,25283 25286 25306
+2,§2.7,Exercise,2.7.1,102,126,Checked,Formalized on fork,"roundedDot_self_relative, including zero input.",25306
 2,§2.7,Exercise,2.7.2,102,126,Checked,Missing,Relate nearest rounding to (2.7.4) on a specified normal range. Core Float.Model.UnpackedFloat.round needs a real-value bridge. Exclude overflow and address subnormals.,
 2,§2.7,Exercise,2.7.3,102,126,Checked,Prerequisite,"For E with m ≥ n, combine Mathlib Matrix.l2_opNorm_le_frobenius_norm on E.map abs, frobenius_norm_map_eq and frobenius_norm_le_sqrt_card_right_mul_l2_opNorm. These tools also work for m < n.",
-2,§2.7,Exercise,2.7.4,102,126,Checked,Partial,"Use the fork dot-product bound for xᵀx, then propagate square-root rounding, including zero. A range-safe norm algorithm remains open.",25283 25306
+2,§2.7,Exercise,2.7.4,102,126,Checked,Formalized on fork,"roundedEuclideanNorm_relative under bounded local errors, with nonnegative radicand.",25306
 2,§2.7,Exercise,2.7.5,102,126,Checked,Missing,For upper triangular products resolve whether nearby input factors exist for all dimensions. The two-by-two illustration on pp. 100–101 does not settle this.,
 2,§2.7,Exercise,2.7.6,103,127,Checked,Partial,Lift the product residual via A⁻¹ to a perturbation of B and bound its infinity norm by the stated conditioning factor. Fork roundedMul_error_le covers only the dot-product schedule.,25290
 2,§2.7,Exercise,2.7.7,103,127,Checked,Partial,Fork roundedMul_error_le bounds dot-product AB with a finite quadratic remainder. The other §1.1 accumulation orders remain open.,25290
@@ -166,8 +166,8 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Exercise,2.6.3,92,116,OCR candidate,Unassessed,,
 14,§2.6,Exercise,2.6.4,92,116,OCR candidate,Unassessed,,
 14,§2.6,Exercise,2.6.5,92,116,OCR candidate,Unassessed,,
-15,§3.2,Theorem,3.2.1,114,138,Checked,Partial,Proper leading minors suffice for unit lower LU existence even with a zero last pivot. Require nonsingularity for uniqueness. Reuse Cslib.ForMathlib.Matrix.det_eq_pivot_mul_schur and Mathlib triangular determinant identities.,
-15,§3.2,Algorithm,3.2.1,116,140,Checked,Missing,Outer-product LU must overwrite the array with multipliers and U. Preserve proper leading minors and allow a zero final pivot. Cslib.LinearAlgebra.clearFirst uses a different row scaling.,
+15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization allows zero final pivot. Uniqueness requires nonsingular product.,25307
+15,§3.2,Algorithm,3.2.1,116,140,Checked,Partial,"Functional packed LU reconstructs A and rejects exactly a vanishing proper leading minor. Physical storage, counts and rounding open.",25307
 15,§3.2,Algorithm,3.2.2,117,141,Checked,Missing,Columnwise gaxpy LU requires a unit lower prefix solve and a trailing update. Skip division for an empty tail. The fork provides the checked forward solve.,25274
 15,§3.2,Algorithm,3.2.3,119,143,Checked,Missing,"Recursive block LU uses the panel, triangular solve and Schur update. A positive width and an existing LU alone do not justify all divisions. Check the missing width factor in the displayed update cost.",
 15,§3.2,Algorithm,3.2.4,120,144,Checked,Missing,Iterative equal-block LU assumes n = N r. State pivot requirements and derive the level-3 fraction from counted block products. The printed update table appears to omit a factor r.,
