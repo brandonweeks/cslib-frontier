@@ -30,7 +30,7 @@ register_result "tropical-hull-certificates" where
   ]
   review := .agentReviewed
   reviewNote := "Independent Codex agent spectral_source checked the 2014 draft, PDF pp. 232–241, \
-    https://github.com/brandonweeks/cslib-frontier/commit/aeb49ad56fca1284fa82e9a0db1722e908e5f035."
+    https://github.com/cslib-community/cslib-frontier/pull/24936#issuecomment-8246082746."
   scope := "Linearly ordered additive commutative group with finite-valued coordinates. \
     Finite combinations and least generators allow any nonempty coordinate set. The latter \
     uses a finite generating family and fixes one coordinate at zero. Carathéodory and \
@@ -53,7 +53,7 @@ register_result "tropical-potential-cell" where
   ]
   review := .agentReviewed
   reviewNote := "Independent Codex agent spectral_source checked the 2014 draft, PDF pp. 232–241, \
-    https://github.com/brandonweeks/cslib-frontier/commit/aeb49ad56fca1284fa82e9a0db1722e908e5f035."
+    https://github.com/cslib-community/cslib-frontier/pull/24936#issuecomment-8246082746."
   scope := "Finite nonempty vertex set over an ordered field. The feasible set is nonempty \
     and bounded in every coordinate difference. Missing arcs are allowed. The cell is defined \
     by all contacts at a feasible point, including forced ties."
