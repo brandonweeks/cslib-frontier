@@ -27,6 +27,10 @@ register_result "polyphase-decimation" where
     Cslib.DiscreteTime.polyphase_reconstruct,
     Cslib.DiscreteTime.decimate_convolution_polyphase
   ]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent codex-polyphase-review checked both statements \
+    against the third edition MIT OCW PDF at fe5cff6ba7. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25233#issuecomment-8265123834"
   scope := "For positive integer M the quotient and remainder select the unique contributing \
     phase in the delayed reconstruction sum. Decimating a bilateral complex convolution equals \
     summing the low-rate phase filters applied to delayed, decimated inputs. We assume absolute \
