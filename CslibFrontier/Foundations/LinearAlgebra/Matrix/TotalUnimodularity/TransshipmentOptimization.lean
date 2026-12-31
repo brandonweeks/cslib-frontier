@@ -8,8 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.TransshipmentHull
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
+public import Mathlib.Basic.Real.Basic
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.TransshipmentHull
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Set.Finite.Lemmas
