@@ -41,6 +41,12 @@ example : solveField (!![0; 2] : Matrix (Fin 2) (Fin 1) (ZMod 3)) ![0, 1] = some
 example : (solveField (!![1; 1] : Matrix (Fin 2) (Fin 1) (ZMod 3)) ![0, 1]).isNone := by
   decide +kernel
 
+-- A column swap leaves a zero already below the pivot. Dependent rows must fail.
+example : (triangulate (!![0, 1; 2, 0] : Matrix (Fin 2) (Fin 2) (ZMod 3))).isSome := by
+  decide +kernel
+example : (triangulate (!![1, 2; 2, 1] : Matrix (Fin 2) (Fin 2) (ZMod 3))).isNone := by
+  decide +kernel
+
 -- Erasing one copy is recoverable. Contradictory surviving copies are rejected.
 example : decodeErasures (!![1, 1] : Matrix (Fin 1) (Fin 2) (ZMod 3)) ![none, some 2] =
   some ![2, 2] := by

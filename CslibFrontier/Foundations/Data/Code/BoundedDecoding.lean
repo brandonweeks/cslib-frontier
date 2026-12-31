@@ -8,14 +8,15 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+import Mathlib.Data.List.Sublists
 public import CslibFrontier.Foundations.Data.Code.HammingCode
 public import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Bounded-distance search and binary syndrome decoding
 
-Algorithms 2.5.1–2.5.3 of [GuruswamiRudraSudan2025]. Search enumerates coordinate
-replacements, allowing repeated candidates. The syndrome decoder uses one-based column
+Algorithms 2.5.1–2.5.3 of [GuruswamiRudraSudan2025]. Search enumerates errors by
+weight and support. The syndrome decoder uses one-based column
 numbers, so syndrome zero leaves the input unchanged. No machine time bound is claimed.
 -/
 
@@ -106,9 +107,95 @@ private theorem find_codeword_iff [DecidableEq α] {C : Set (Fin n → α)}
 
 variable {F : Type*} [Field F] [DecidableEq F]
 
+private def errorsOn (alphabet : List F) : List (Fin n) → List (Fin n → F)
+  | [] => [0]
+  | i :: s => (errorsOn alphabet s).flatMap fun z =>
+      (alphabet.filter (· != 0)).map fun a => update z i a
+
+private theorem mem_errorsOn {alphabet : List F} (ha : ∀ a, a ∈ alphabet)
+    {s : List (Fin n)} (hs : s.Nodup) (z : Fin n → F) :
+    z ∈ errorsOn alphabet s ↔ ∀ i, z i ≠ 0 ↔ i ∈ s := by
+  induction s generalizing z with
+  | nil => simp [errorsOn, funext_iff]
+  | cons i s ih =>
+    obtain ⟨hi, hs⟩ := List.nodup_cons.mp hs
+    simp only [errorsOn, List.mem_flatMap, List.mem_map, List.mem_filter, ha,
+      true_and, bne_iff_ne, ih hs, List.mem_cons]
+    constructor
+    · rintro ⟨w, hw, a, ha, rfl⟩ j
+      by_cases hj : j = i
+      · simp [hj, ha]
+      · simp [hj, hw]
+    · intro hz
+      refine ⟨update z i 0, ?_, z i, (hz i).mpr (Or.inl rfl), by simp⟩
+      intro j
+      by_cases hj : j = i
+      · simp [hj, hi]
+      · simp [hj, hz]
+
+/-- Enumerate errors by weight, then by support, then by the nonzero symbols on
+that support, as in Algorithm 2.5.2. -/
+def errorsUpTo (alphabet : List F) (n t : ℕ) : List (Fin n → F) :=
+  (List.range (t + 1)).flatMap fun i =>
+    (List.sublistsLen i (List.finRange n)).flatMap (errorsOn alphabet)
+
+theorem mem_errorsUpTo_iff {alphabet : List F} (ha : ∀ a, a ∈ alphabet)
+    {t : ℕ} (z : Fin n → F) : z ∈ errorsUpTo alphabet n t ↔ hammingNorm z ≤ t := by
+  simp only [errorsUpTo, List.mem_flatMap, List.mem_range, Nat.lt_succ_iff, List.mem_sublistsLen]
+  constructor
+  · rintro ⟨i, hi, s, ⟨hs, rfl⟩, hz⟩
+    have hn := hs.nodup (List.nodup_finRange n)
+    have he : Finset.univ.filter (fun j => z j ≠ 0) = s.toFinset := by
+      ext j
+      simpa using (mem_errorsOn ha hn z).mp hz j
+    rw [hammingNorm, he, List.toFinset_card_of_nodup hn]
+    exact hi
+  · intro h
+    let s := (List.finRange n).filter fun j => decide (z j ≠ 0)
+    have hs : s.Sublist (List.finRange n) := List.filter_sublist
+    have hn := hs.nodup (List.nodup_finRange n)
+    refine ⟨s.length, ?_, s, ⟨hs, rfl⟩, (mem_errorsOn ha hn z).mpr (by simp [s])⟩
+    rw [← List.toFinset_card_of_nodup hn]
+    simpa [s, List.toFinset_filter, hammingNorm] using h
+
+private theorem length_errorsOn (alphabet : List F) (s : List (Fin n)) :
+    (errorsOn alphabet s).length = (alphabet.filter (· != 0)).length ^ s.length := by
+  induction s with
+  | nil => simp [errorsOn]
+  | cons i s ih => simp [errorsOn, List.length_flatMap, List.map_const', ih, pow_succ]
+
+/-- The exact search volume. For an alphabet listing each symbol once, the filtered
+list has length `q - 1`. -/
+theorem length_errorsUpTo (alphabet : List F) (n t : ℕ) :
+    (errorsUpTo alphabet n t).length =
+      ∑ i ∈ Finset.range (t + 1), n.choose i * (alphabet.filter (· != 0)).length ^ i := by
+  rw [errorsUpTo, List.length_flatMap, ← List.sum_toFinset _ List.nodup_range]
+  refine Finset.sum_congr (by ext; simp) fun i _ => ?_
+  rw [List.length_flatMap]
+  have he : ((List.sublistsLen i (List.finRange n)).map
+      (fun s => (errorsOn alphabet s).length)) =
+      (List.sublistsLen i (List.finRange n)).map
+        (fun _ => (alphabet.filter (· != 0)).length ^ i) := by
+    refine List.map_congr_left fun s hs => ?_
+    rw [length_errorsOn, (List.mem_sublistsLen.mp hs).2]
+  rw [he, List.map_const', List.sum_replicate, List.length_sublistsLen, List.length_finRange,
+    smul_eq_mul]
+
+private theorem mem_sub_errorsUpTo_iff {alphabet : List F} (ha : ∀ a, a ∈ alphabet)
+    {t : ℕ} (x y : Fin n → F) :
+    x ∈ (errorsUpTo alphabet n t).map (y - ·) ↔ hammingDist x y ≤ t := by
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    rw [hammingDist_comm, ← ForMathlib.hammingNorm_sub, sub_sub_cancel]
+    exact (mem_errorsUpTo_iff ha z).mp hz
+  · intro h
+    refine ⟨y - x, (mem_errorsUpTo_iff ha _).mpr ?_, sub_sub_cancel _ _⟩
+    rwa [ForMathlib.hammingNorm_sub, hammingDist_comm]
+
 /-- Search for a word passing all parity checks within the given radius. -/
 def decodeBySearch (H : Matrix (Fin r) (Fin n) F) (alphabet : List F) (t : ℕ) (y : Fin n → F) :=
-  (editBall alphabet y t).find? fun z => decide (z ∈ parityCheckCode H)
+  ((errorsUpTo alphabet n t).map (y - ·)).find? fun z => decide (z ∈ parityCheckCode H)
 
 theorem decodeBySearch_eq_some_iff {H : Matrix (Fin r) (Fin n) F} {alphabet : List F}
     (ha : ∀ a, a ∈ alphabet) {t : ℕ}
@@ -116,10 +203,8 @@ theorem decodeBySearch_eq_some_iff {H : Matrix (Fin r) (Fin n) F} {alphabet : Li
     decodeBySearch H alphabet t y = some x ↔ x ∈ parityCheckCode H ∧ hammingDist x y ≤ t := by
   refine find_codeword_iff (x := x)
     (inst := fun z => inferInstanceAs (Decidable (z ∈ parityCheckCode H)))
-    (l := editBall alphabet y t) (y := y)
-    ?_ hd
-  intro z
-  rw [mem_editBall_iff ha, hammingDist_comm]
+    (l := (errorsUpTo alphabet n t).map (y - ·)) (y := y)
+    (fun z => mem_sub_errorsUpTo_iff ha z y) hd
 
 /-- Try the received word and then flip each bit in turn. -/
 def decodeByFlip (y : Fin n → Bool) :=
@@ -211,5 +296,18 @@ theorem decodeHamming_eq_some_iff (x y : Fin n → Bool) :
         by_cases hj : j = i <;> simp [z, hb, Fin.val_inj, hj]).trans
           (update_not_eq_of_hammingDist_le_one h (Ne.symm hi))
     simp [hz, hx]
+
+/-- Under the decoding promise, the unverified bit flip already gives the sent word. -/
+theorem hamming_flip_eq {x y : Fin n → Bool}
+    (hx : x ∈ parityCheckCode (hammingCheckMatrix n)) (h : hammingDist x y ≤ 1)
+    (i : Fin n) :
+    (if i.val + 1 = (BitString.equivFin _ (syndrome (hammingCheckMatrix n) y)).val
+      then !y i else y i) = x i := by
+  have he := (decodeHamming_eq_some_iff x y).mpr ⟨hx, h⟩
+  unfold decodeHamming at he
+  dsimp only at he
+  split at he
+  · exact congrFun (Option.some.inj he) i
+  · contradiction
 
 end Cslib.Code

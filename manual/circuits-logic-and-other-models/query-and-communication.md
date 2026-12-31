@@ -796,8 +796,12 @@ use one addition and one multiplication per matrix entry.
 compares search with syndrome decoding. For a shortened Hamming block a nonzero syndrome
 can point outside the block, in which case the decoder returns failure.
 [Elimination](../../CslibFrontier/Algorithms/LinearAlgebra/LinearCode.lean) recovers a message
-or fills erasures by solving the observed equations. These correctness results leave the
-machine running times open.
+or fills erasures by solving the observed equations. Its machine running time is open.
+[HammingDecoding](../../CslibFrontier/Algorithms/WordRAM/HammingDecoding.lean)
+corrects one error in numerical column order and copies messages in systematic order.
+[ProductGenerator](../../CslibFrontier/Algorithms/WordRAM/ProductGenerator.lean)
+writes a binary Kronecker matrix in linear time in its output size. Both programs
+use one bit per memory cell and words wide enough for the addresses.
 
 ## Expander codes and flip decoding
 

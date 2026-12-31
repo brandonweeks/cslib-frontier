@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -136,5 +138,240 @@ theorem solveField_mulVec {A : Matrix (Fin m) (Fin n) F} (ha : Function.Injectiv
     (x : Fin n → F) : solveField A (A *ᵥ x) = some x := by
   have he := ha (eliminationCandidate_spec A (A *ᵥ x) 0 x rfl).1
   simp [solveField, he]
+
+private theorem free_independent (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F)
+    (he : eliminationCandidate A b 0 = eliminationCandidate A b 1) (x : Fin n → F) :
+    eliminationCandidate A b x = eliminationCandidate A b 0 := by
+  induction n generalizing b with
+  | zero => exact Subsingleton.elim _ _
+  | succ n ih =>
+    simp only [eliminationCandidate] at he ⊢
+    cases h : pivotRow A with
+    | none =>
+      rw [h] at he
+      simpa using congrFun he 0
+    | some p =>
+      rw [h] at he
+      dsimp only at he ⊢
+      have ht := congrArg Fin.tail he
+      simp only [Fin.tail_cons] at ht
+      rw [ih _ _ ht (Fin.tail x)]
+      rfl
+
+/-- Two free assignments suffice to detect a free column. Thus the unique-solution
+variant reports failure on a singular square system even if it is consistent. -/
+def solveUniqueField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
+  if eliminationCandidate A b 0 = eliminationCandidate A b 1 then solveField A b else none
+
+theorem solveUniqueField_eq_some_iff (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F)
+    (x : Fin n → F) :
+    solveUniqueField A b = some x ↔ A *ᵥ x = b ∧ ∀ y, A *ᵥ y = b → y = x := by
+  unfold solveUniqueField
+  constructor
+  · split
+    · rename_i he
+      intro hs
+      refine ⟨solveField_sound hs, fun y hy => ?_⟩
+      rw [← (eliminationCandidate_spec A b 0 y hy).2, free_independent A b he y]
+      simp only [solveField] at hs
+      split at hs
+      · exact Option.some.inj hs
+      · contradiction
+    · simp
+  · rintro ⟨hx, hu⟩
+    have he (z) := hu _ (eliminationCandidate_spec A b z x hx).1
+    simp [solveField, he, hx]
+
+/-- Back substitution in an upper triangular matrix. -/
+def backSubstitute : {n : ℕ} → Matrix (Fin n) (Fin n) F → (Fin n → F) → Fin n → F
+  | 0, _, _ => Fin.elim0
+  | _ + 1, A, b =>
+    let x := backSubstitute (A.submatrix Fin.succ Fin.succ) (Fin.tail b)
+    Fin.cons ((A 0 0)⁻¹ * (b 0 - tailRows A 0 ⬝ᵥ x)) x
+
+omit [DecidableEq F] in
+theorem mulVec_backSubstitute (A : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+    (ht : A.BlockTriangular id) (hd : ∀ i, A i i ≠ 0) : A *ᵥ backSubstitute A b = b := by
+  induction n with
+  | zero => exact Subsingleton.elim _ _
+  | succ n ih =>
+    have he := ih (A.submatrix Fin.succ Fin.succ) (Fin.tail b)
+      (fun _ _ h => ht (Fin.succ_lt_succ_iff.mpr h)) (fun i => hd i.succ)
+    rw [backSubstitute]
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i
+    · rw [row_cons, mul_inv_cancel_left₀ (hd 0), sub_add_cancel]
+    · rw [row_cons, ht (show id 0 < id j.succ from j.succ_pos), zero_mul, zero_add]
+      exact congrFun he j
+
+/-- For a square matrix the unique solver fails precisely on rank deficiency. -/
+theorem solveUniqueField_square_iff (A : Matrix (Fin n) (Fin n) F) (b : Fin n → F) :
+    (∃ x, solveUniqueField A b = some x) ↔ A.rank = n := by
+  rw [show A.rank = n ↔ A.rank = Fintype.card (Fin n) by rw [Fintype.card_fin]]
+  constructor
+  · rintro ⟨x, hx⟩
+    obtain ⟨h, hu⟩ := (solveUniqueField_eq_some_iff A b x).mp hx
+    apply Matrix.mulVec_surjective_iff_rank_eq_card.mp
+    apply (LinearMap.injective_iff_surjective (f := A.mulVecLin)).mp
+    intro y z he
+    have ht := hu (x + (y - z)) (by
+      rw [mulVec_add, mulVec_sub, show A *ᵥ y = A *ᵥ z from he, sub_self, add_zero, h])
+    exact sub_eq_zero.mp (add_eq_left.mp ht)
+  · intro h
+    have hs := Matrix.mulVec_surjective_iff_rank_eq_card.mpr h
+    have hi := (LinearMap.injective_iff_surjective (f := A.mulVecLin)).mpr hs
+    obtain ⟨x, hx⟩ := hs b
+    exact ⟨x, (solveUniqueField_eq_some_iff A b x).mpr
+      ⟨hx, fun _ hy => hi (hy.trans hx.symm)⟩⟩
+
+/-- Row operation in Exercise 2.7(3a) after permuting the pivot column to the
+front. Rows with a zero leading coefficient already have the required form. -/
+def clearFirst (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) F :=
+  Matrix.of (Fin.cons (A 0) fun i : Fin n =>
+    if A i.succ 0 = 0 then A i.succ else (A 0 0 / A i.succ 0) • A i.succ - A 0)
+
+theorem clearFirst_succ_zero (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) (i : Fin n) :
+    clearFirst A i.succ 0 = 0 := by
+  simp only [clearFirst, of_apply, Fin.cons_succ]
+  split
+  · assumption
+  next h => simp [div_mul_cancel₀ _ h]
+
+private theorem clearFirst_mulVec (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+    (x : Fin (n + 1) → F) (i : Fin n) :
+    (clearFirst A *ᵥ x) i.succ =
+      if A i.succ 0 = 0 then (A *ᵥ x) i.succ
+      else (A 0 0 / A i.succ 0) * (A *ᵥ x) i.succ - (A *ᵥ x) 0 := by
+  simp only [clearFirst, mulVec, of_apply, Fin.cons_succ]
+  split
+  · rfl
+  · rw [sub_dotProduct, smul_dotProduct, smul_eq_mul]
+
+/-- The trailing square at the next recursive call has full rank exactly when
+the original matrix does, for any nonzero leading pivot. -/
+theorem clearFirst_rank_iff (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) (hp : A 0 0 ≠ 0) :
+    ((clearFirst A).submatrix Fin.succ Fin.succ).rank = n ↔ A.rank = n + 1 := by
+  let B := (clearFirst A).submatrix Fin.succ Fin.succ
+  have htail (x : Fin (n + 1) → F) (i : Fin n) :
+      (B *ᵥ Fin.tail x) i = (clearFirst A *ᵥ x) i.succ := by
+    conv => rhs; rw [← Fin.cons_self_tail x, row_cons, clearFirst_succ_zero, zero_mul, zero_add]
+    rfl
+  have hr {k : ℕ} (M : Matrix (Fin k) (Fin k) F) :
+      M.rank = k ↔ Function.Surjective M.mulVec := by
+    rw [mulVec_surjective_iff_rank_eq_card, Fintype.card_fin]
+  rw [hr, hr]
+  constructor
+  · intro hs b
+    let c := fun i : Fin n => if A i.succ 0 = 0 then b i.succ
+      else A 0 0 / A i.succ 0 * b i.succ - b 0
+    obtain ⟨y, hy⟩ := hs c
+    let x : Fin (n + 1) → F := Fin.cons ((A 0 0)⁻¹ * (b 0 - tailRows A 0 ⬝ᵥ y)) y
+    have hx : (A *ᵥ x) 0 = b 0 := by
+      dsimp only [x]
+      rw [row_cons, mul_inv_cancel_left₀ hp, sub_add_cancel]
+    refine ⟨x, funext fun i => Fin.cases hx (fun j => ?_) i⟩
+    have he := htail x j
+    rw [clearFirst_mulVec, hx, show Fin.tail x = y by simp [x], show B *ᵥ y = c from hy] at he
+    dsimp only [c] at he
+    split at he
+    · exact he.symm
+    next h => exact mul_left_cancel₀ (div_ne_zero hp h) (sub_left_inj.mp he.symm)
+  · intro hs c
+    let b : Fin (n + 1) → F := Fin.cons (0 : F) fun i : Fin n =>
+      if A i.succ 0 = 0 then c i else (A 0 0 / A i.succ 0)⁻¹ * c i
+    obtain ⟨x, hx⟩ := hs b
+    refine ⟨Fin.tail x, funext fun i => ?_⟩
+    change (B *ᵥ Fin.tail x) i = _
+    rw [htail, clearFirst_mulVec, hx]
+    by_cases h : A i.succ 0 = 0
+    · simp [b, h]
+    · simp only [b, h, ite_false, Fin.cons_succ, Fin.cons_zero, sub_zero,
+        mul_inv_cancel_left₀ (div_ne_zero hp h)]
+
+/-- The output of elimination by column swaps and lower row operations. -/
+structure TriangularForm (F : Type*) (n : ℕ) where
+  /-- Original column at each new position. -/
+  columns : Equiv.Perm (Fin n)
+  /-- Coefficients in the new order. -/
+  upper : Matrix (Fin n) (Fin n) F
+
+private def extendForm (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+    (p : Equiv.Perm (Fin (n + 1))) (t : TriangularForm F n) : TriangularForm F (n + 1) :=
+  { columns := ((finSuccEquiv n).trans
+      ((Equiv.optionCongr t.columns).trans (finSuccEquiv n).symm)).trans p
+    upper := Matrix.of (Fin.cons
+      (Fin.cons (A 0 0) (fun j : Fin n => A 0 (t.columns j).succ) : Fin (n + 1) → F)
+      fun i : Fin n => Fin.cons 0 (t.upper i)) }
+
+/-- Scan for a pivot in the first row, swap its column to the front and
+clear the first column. Recursion permutes the remaining columns, including
+the top row. A zero first row signals failure. -/
+def triangulate : {n : ℕ} → Matrix (Fin n) (Fin n) F → Option (TriangularForm F n)
+  | 0, A => some ⟨Equiv.refl _, A⟩
+  | _ + 1, A =>
+    match pivotRow Aᵀ with
+    | none => none
+    | some j => do
+      let p := Equiv.swap 0 j
+      let B := A.submatrix (Equiv.refl _) p
+      let t ← triangulate ((clearFirst B).submatrix Fin.succ Fin.succ)
+      return extendForm B p t
+
+/-- The corrected algorithm in Exercise 2.7(3) succeeds precisely on full-rank
+matrices, yielding a triangular system with no zero on the diagonal. -/
+theorem triangulate_spec (A : Matrix (Fin n) (Fin n) F) :
+    (triangulate A).isSome = true ↔ A.rank = n ∧
+      ∀ t ∈ triangulate A, t.upper.BlockTriangular id ∧ ∀ i, t.upper i i ≠ 0 := by
+  induction n with
+  | zero =>
+    have hr := A.rank_le_card_width
+    simp only [Fintype.card_fin] at hr
+    simp [triangulate, Nat.eq_zero_of_le_zero hr, Matrix.BlockTriangular]
+  | succ n ih =>
+    rw [triangulate]
+    cases hj : pivotRow Aᵀ with
+    | none =>
+      have hn : A.rank ≠ n + 1 := by
+        intro h
+        have hs := Matrix.mulVec_surjective_iff_rank_eq_card.mpr
+          (show A.rank = Fintype.card (Fin (n + 1)) by simpa)
+        obtain ⟨x, hx⟩ := hs 1
+        have hz (i : Fin (n + 1)) : A 0 i = 0 := by
+          by_contra h
+          have he := List.find?_eq_none.mp hj i (List.mem_finRange i)
+          exact he (decide_eq_true h)
+        have he := congrFun hx 0
+        simp [mulVec, dotProduct, hz] at he
+      simp [hn]
+    | some j =>
+      let p := Equiv.swap 0 j
+      let B := A.submatrix (Equiv.refl _) p
+      let D := (clearFirst B).submatrix Fin.succ Fin.succ
+      have hp : B 0 0 ≠ 0 := by
+        have he := List.find?_some hj
+        have h : Aᵀ j 0 ≠ 0 := of_decide_eq_true he
+        simpa [B, p] using h
+      have hr : D.rank = n ↔ A.rank = n + 1 := by
+        unfold D B
+        rw [clearFirst_rank_iff _ hp, rank_submatrix]
+      have ht := ih D
+      change (Option.bind (triangulate D) (fun t => some (extendForm B p t))).isSome = true ↔
+        A.rank = n + 1 ∧ ∀ t ∈ Option.bind (triangulate D) (fun t => some (extendForm B p t)), _
+      cases he : triangulate D with
+      | none => simp [he, hr] at ht; simp [ht]
+      | some t =>
+        simp only [he, Option.isSome_some, hr, Option.mem_def, Option.some.injEq, ne_eq,
+          forall_eq', true_iff] at ht
+        simp only [Option.bind_some, Option.isSome_some, true_iff, Option.mem_def,
+          Option.some.injEq, forall_eq']
+        refine ⟨ht.1, ?_, ?_⟩
+        · intro i j hij
+          cases i using Fin.cases <;> cases j using Fin.cases <;>
+            simp only [id_eq, lt_self_iff_false, not_lt_zero, Fin.succ_pos, extendForm,
+              of_apply, Fin.cons_succ, Fin.cons_zero, Fin.succ_lt_succ_iff] at hij ⊢
+          exact ht.2.1 hij
+        · intro i
+          cases i using Fin.cases <;> simp [extendForm, hp, ht.2.2]
 
 end Cslib.LinearAlgebra
