@@ -8,7 +8,6 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.Lean.SpeechCoding.IMBE.VoicedSynthesis
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -40,14 +39,17 @@ the samples are real numbers.
 
 * `Cslib.IMBE.steadyPhase`: the steady phases, equation (139) of the standard.
 * `Cslib.IMBE.phaseNoise`: a random phase from a noise sample, equation (141).
+* `Cslib.IMBE.SynthesisFrame.unvoicedCount`: the number of unvoiced harmonics of a frame.
 * `Cslib.IMBE.phaseOffset`: the offset from the steady phase, in equation (140).
 * `Cslib.IMBE.withPhases`: the frames with the phases (140).
 
 ## Main results
 
 * `Cslib.IMBE.steadyPhase_eq_mul`: the steady phases are multiples of that of the first harmonic.
+* `Cslib.IMBE.steadyPhase_add`: they advance evenly while the fundamental does not change.
 * `Cslib.IMBE.abs_freqShift_withPhases_le`: the correction of the frequency is small if few
   harmonics are unvoiced.
+* `Cslib.IMBE.voicedHarmonic_of_steady`: for a steady harmonic, both ways to make it agree.
 * `Cslib.IMBE.voicedSpeech_withPhases`: for a steady voice, the frames are samples of one
   periodic function.
 
@@ -109,7 +111,7 @@ theorem steadyPhase_add {ω : ℕ → ℝ} {s : ℕ} {w : ℝ} (h : ∀ t, s ≤
 /-! ### The correction of the frequency -/
 
 /-- The random phase is at most half a turn. -/
-theorem abs_phaseNoise_le {u : ℕ} (hu : u < 53125) : |phaseNoise u| ≤ π := by
+private theorem abs_phaseNoise_le {u : ℕ} (hu : u < 53125) : |phaseNoise u| ≤ π := by
   have h : (u : ℝ) ≤ 53125 := by exact_mod_cast hu.le
   have e : phaseNoise u = π * (2 * u / 53125 - 1) := by rw [phaseNoise]; ring
   rw [e, abs_mul, abs_of_pos pi_pos]
@@ -118,7 +120,7 @@ theorem abs_phaseNoise_le {u : ℕ} (hu : u < 53125) : |phaseNoise u| ≤ π := 
   · linarith [show 2 * (u : ℝ) / 53125 ≤ 2 by linarith]
 
 /-- The offset is at most half a turn times the part of the harmonics that is unvoiced. -/
-theorem abs_phaseOffset_le (f : SynthesisFrame) {u : ℕ → ℕ} {l : ℕ} (hu : u l < 53125) :
+private theorem abs_phaseOffset_le (f : SynthesisFrame) {u : ℕ → ℕ} {l : ℕ} (hu : u l < 53125) :
     |phaseOffset f u l| ≤ π * (f.unvoicedCount / f.count) := by
   unfold phaseOffset
   split_ifs
