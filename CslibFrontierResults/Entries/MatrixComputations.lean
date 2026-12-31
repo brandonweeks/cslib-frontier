@@ -32,4 +32,4 @@ register_result "gvl-row-oriented-forward-substitution" where
     The full loop returns the unique solution on nonsingular inputs and rejects singular \
     inputs at a zero pivot. The left-associated implementation takes n² scalar operations \
     on success. The array loop preserves the result and counts. Physical buffer reuse and \
-    the rounding bound in equation (3.1.1) remain open."
+    format-specific rounding guarantees remain open."

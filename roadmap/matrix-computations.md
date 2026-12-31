@@ -12,9 +12,8 @@ The proposed milestones select representative results and do not cover every exe
   `forwardSubstitute_spec` gives uniqueness on success and singularity on failure. Examples cover dimensions zero through two and rejection of a zero pivot before division.
 - **Work and storage.** For left-to-right dot products initialized with their first product, `forwardSubstituteCounted_flops` proves `n(n−1)/2` multiplications, as many additions and subtractions combined, and `n` divisions.
   `forwardSubstituteArray_eq` proves the row-major array loop agrees on every prefix, including the counts. Fixed lengths and bounded indices certify accesses. Physical buffer reuse remains open.
-- **Rounding.** Fix the evaluation order, unit roundoff `u`, representable inputs and range assumptions for every intermediate.
-  Derive a finite componentwise bound on `F` such that the computed solution satisfies `(L + F)x̂ = b`, preserving structural zeros.
-  Recover the leading term `nu |L|` in (3.1.1) with an explicit remainder and smallness condition.
+- **Relative-error model completed.** [The rounded row loop](../CslibFrontier/Algorithms/LinearAlgebra/ForwardSubstitutionError.lean) satisfies (3.1.1) with the explicit bound `|F| ≤ (n u + 8 (n u)²) |L|` when `n u ≤ 0.01`.
+  The proof assumes bounded local errors. Prove the format-specific guarantee by checking representability and the range of every intermediate.
 - **Machine implementation.** Give the scalar format, rounding rule, memory layout and word-size constraints, then prove that the encoded program realizes the rounded loop.
   Charge indexing, loads, stores and scalar arithmetic in the Word RAM model and derive a runtime bound separately from the flop count.
 
@@ -23,6 +22,7 @@ The proposed milestones select representative results and do not cover every exe
 - **Kernels (§§1.1–1.6).** Generalize the dot product to matrix-vector products, rank-one updates and blocked multiplication.
   Prove equivalence over exact scalars and give separate rounding bounds for each accumulation order.
   For structured, parallel and cache-aware variants, specify the layout and cost model before bounding work, communication or memory transfers.
+- **Dot-product roundoff completed in the relative-error model (§2.7.6).** [The recurrence](../CslibFrontier/Algorithms/LinearAlgebra/DotProductError.lean) satisfies (2.7.11) for `n u ≤ 0.01`. Establish local bounds and range checks separately for each concrete format.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
 - **Dense systems (§§3.1–3.6).** Add back substitution and use both triangular solves after pivoted LU.
@@ -64,7 +64,7 @@ The mathematical prerequisites can be used independently of the algorithm that c
 | --- | --- | --- |
 | 1 | Partial. `WordRAM.Freivalds` includes a modular matrix-vector kernel with a step bound. | Connect dense and sparse arithmetic schedules to their respective layouts and transfer costs. |
 | 2 | Formalized prerequisites include Mathlib’s `Matrix.Normed` and `InnerProductSpace.SingularValues` modules. | Derive finite error bounds for each reduction order used by Chapter 1. |
-| 3 | Partial. `Cslib.LinearAlgebra.backSubstitute` solves the upper system recursively. The Word RAM implementation treats a finite field. [Row-oriented forward substitution](https://github.com/cslib-community/cslib-frontier/issues/25274) is verified in exact arithmetic. | Bound peak storage and prove the rounded guarantee. Use both orientations in LU. |
+| 3 | Partial. `Cslib.LinearAlgebra.backSubstitute` solves the upper system recursively. The Word RAM implementation treats a finite field. [Row-oriented forward substitution](https://github.com/cslib-community/cslib-frontier/issues/25274) is verified in exact arithmetic. | Bound peak storage and certify a concrete format. Use both orientations in LU. |
 | 4 | Partial. `LDLCert.map_eq_of_eq` provides a unit lower factor. `SparseRows.isLUOf` checks sparse factors. | Solve from certified factors, then prove the corresponding factorization routines and costs. |
 | 5 | Mathlib’s orthogonal reflections are a prerequisite. | Construct stable reflector parameters and apply the triangular solver to QR. |
 | 7 | Mathlib’s Rayleigh quotient is a prerequisite. | Use Chapter 5 transformations in Hessenberg reduction and shifted QR. |

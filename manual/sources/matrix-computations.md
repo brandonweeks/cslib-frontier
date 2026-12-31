@@ -15,3 +15,15 @@ Each subsequent row takes a dot product against the solved prefix, subtracts it 
 The text counts n² flops without fixing the association of the dot product.
 An empty solve, a zero-pivot failure result and generalization to exact fields are extensions.
 Neither the exact recurrence nor the count establishes the rounded guarantee.
+
+Section 2.7.6, printed pp. 98–99, gives the standard dot product (2.7.8) and its relative-error recurrence (2.7.9).
+The authors use “the convention that ε₁ = 0” because the first product is stored directly.
+Lemma 2.7.1 on p. 99 bounds the deviation of a product of n perturbed unit factors by 1.01 n u for n u ≤ 0.01.
+Equation (2.7.11) applies this to the sum of absolute products.
+The Lean proof uses Mathlib’s exponential bound and its quadratic remainder.
+
+Section 2.7.3, printed p. 96, equation (2.7.6), models each arithmetic result by a relative perturbation bounded by unit roundoff.
+For (3.1.1) we use (2.7.9) for the prefix and separate perturbations for subtraction and division.
+Row one uses division alone.
+The explicit remainder 8(n u)² under n u ≤ 0.01 is an original estimate.
+The model leaves the concrete arithmetic format and the exclusion of exceptional operations to a separate refinement.
