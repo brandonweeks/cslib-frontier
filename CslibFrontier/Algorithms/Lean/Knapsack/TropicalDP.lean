@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.Knapsack.TropicalPolynomial
-public import Mathlib.Data.List.OfFn
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -95,19 +94,6 @@ theorem coefficientTable_candidates (m : ℕ) :
   | succ m ih =>
     simp [coefficientTable, List.map_map, Function.comp_def, ih, length_exponentBox, Nat.succ_mul]
 
-private theorem lookup_map {α β : Type*} [DecidableEq α] (f : α → β)
-    {x : α} {xs : List α} (hx : x ∈ xs) :
-    (xs.map fun y => (y, f y)).lookup x = some (f x) := by
-  induction xs with
-  | nil => simp at hx
-  | cons y ys ih =>
-    by_cases h : y = x
-    · subst y
-      simp
-    · simp only [List.map_cons, List.lookup_cons]
-      simp [beq_eq_false_iff_ne.mpr (Ne.symm h),
-        ih ((List.mem_cons.mp hx).resolve_left (Ne.symm h))]
-
 end Table
 
 open MvPolynomial
@@ -132,7 +118,7 @@ theorem coefficientTable_read (m : ℕ) {x : Fin d → ℕ} (hx : x ≤ b) :
   | succ m ih =>
     rw [coefficientTable, CoeffTable.read]
     simp only [List.map_map, Function.comp_def]
-    rw [lookup_map _ (mem_exponentBox.mpr hx), Option.getD_some, List.sum_ofFn, pow_succ]
+    rw [List.lookup_graph _ (mem_exponentBox.mpr hx), Option.getD_some, List.sum_ofFn, pow_succ]
     rw [columnPolynomial, Finset.mul_sum, coeff_sum]
     apply Finset.sum_congr rfl
     intro j _
