@@ -10,6 +10,7 @@ module
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndependentCover
 import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
 import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
+import CslibFrontier.Foundations.Data.Code.Puncturing
 import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
 import CslibFrontier.Foundations.Geometry.Euclidean.Angle.Cap
 import Mathlib.Algebra.Field.ZMod
@@ -100,3 +101,16 @@ example {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α] (r : ℕ) :
       SimpleGraph.card_neighborFinset_eq_degree,
       card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl)] at hdeg
     simp [hdeg]
+
+-- Exercise 4.11. For length n + r and distance r + 1, puncture r times by Exercise 1.7.
+example {α : Type*} [Fintype α] [DecidableEq α] (n r : ℕ)
+    (C : Set (Fin (n + r) → α)) (h : minDist C = ↑(r + 1 : ℕ)) :
+    Nat.card C ≤ Fintype.card α ^ n := by
+  induction r with
+  | zero =>
+    simpa [Nat.card_eq_fintype_card, Fintype.card_fun] using
+      Nat.card_le_card_of_injective (Subtype.val : C → Fin (n + 0) → α) Subtype.val_injective
+  | succ r ih =>
+    obtain ⟨i, he, hd⟩ := exists_card_eq_minDist_puncture (n := n + r) (by omega) h
+    rw [← he]
+    exact ih _ hd
