@@ -9,6 +9,7 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.Lean.SpeechCoding.HalfRate.FrameRepeat
+import CslibFrontier.Algorithms.Lean.SpeechCoding.HalfRate.TieBreaking
 
 /-!
 # Frame repeats and muting in the half-rate vocoder of Project 25
@@ -69,3 +70,33 @@ register_result "half-rate-frame-repeats" where
     frames. A frame whose first six bits are ones is a tone frame, and it is an erasure frame \
     only if its index is invalid. The noise of a muted frame and the speech synthesis are not \
     included."
+
+register_result "half-rate-tie-breaking" where
+  title := "Project 25 half-rate decoders can disagree about muting, because of ties"
+  topic := "signal processing"
+  original := true
+  sources := [
+    { paper := TIA102BABA1,
+      theorem := "The Golay codes, the bit modulation, the error estimation and the muting, \
+        equations (47) to (58) (definitions)",
+      locator := "Sections 5.2 to 5.7, pp. 15-18" }
+  ]
+  theorems := [
+    Cslib.HalfRate.exists_muted_and_not_muted,
+    Cslib.HalfRate.abs_errorRateOf_sub_lt
+  ]
+  corollaries := [
+    Cslib.HalfRate.IsFirstDecoder.eq_of_errors₀_lt
+  ]
+  review := .recorded
+  scope := "The standard does not fix a method to decode the Golay codes and does not state the \
+    results. They compare decoders that find, for each first word of a frame, the message of any \
+    nearest codeword. The number of errors in the second word is then the distance to its code \
+    after the modulation for this message is removed. The first theorem says that there are 41 \
+    valid voice frames and one more frame after which, from the start, the estimate of the error \
+    rate of one such decoder is above the threshold 0.096 for muting, while the decoder that \
+    takes the smallest message is not muted, neither for its estimate nor for the number of \
+    consecutive invalid frames. The second says that the estimates of two such decoders differ by \
+    less than 0.06384 after any frames, if they start equal. The corollary says that they find \
+    the same message if the first word has fewer than four errors. How often ties happen is not \
+    included, and neither are decoders with soft decisions, which the standard recommends."
