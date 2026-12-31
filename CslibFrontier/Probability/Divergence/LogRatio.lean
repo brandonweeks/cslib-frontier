@@ -102,12 +102,12 @@ private theorem negPart_eq (hp : P ≪ μ) (Q : Measure α) [IsProbabilityMeasur
   rw [logRatioPos_eq, logPos_real hb ha (fun hz => (h hz).elim), ← inv_div, Real.log_inv,
     ← mul_neg, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ha]
 
-/-- The negative part has expectation at most one nat even without absolute continuity
+/-- The negative part has expectation at most `1/e` nat even without absolute continuity
 of the data law relative to the reference. -/
-theorem lintegral_logRatioPos_reverse_le_one (hp : P ≪ μ) (hq : Q ≪ μ) :
-    (∫⁻ x, logRatioPos Q P μ x ∂P) ≤ 1 := by
+theorem lintegral_logRatioPos_reverse_le_exp_neg_one (hp : P ≪ μ) (hq : Q ≪ μ) :
+    (∫⁻ x, logRatioPos Q P μ x ∂P) ≤ ENNReal.ofReal (Real.exp (-1)) := by
   rw [negPart_eq hp Q]
-  exact lintegral_neg_logRatio_le_one P hq
+  exact lintegral_neg_logRatio_le_exp_neg_one P hq
 
 /-- The positive log-likelihood integral equals divergence plus the finite negative
 part, including when absolute continuity fails. -/
@@ -190,9 +190,9 @@ private theorem lintegral_reverse_ne_top (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     exact ENNReal.ofReal_add_le
   rw [lintegral_add_left (measurable_logRatioPos _ _ _), lintegral_logRatioPos_eq hp hr] at hbound
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
-    ⟨ne_top_of_le_ne_top ENNReal.one_ne_top (lintegral_logRatioPos_reverse_le_one hp hq),
-      ENNReal.add_ne_top.mpr ⟨h, ne_top_of_le_ne_top ENNReal.one_ne_top
-        (lintegral_logRatioPos_reverse_le_one hp hr)⟩⟩) hbound
+    ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_logRatioPos_reverse_le_exp_neg_one hp hq),
+      ENNReal.add_ne_top.mpr ⟨h, ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (lintegral_logRatioPos_reverse_le_exp_neg_one hp hr)⟩⟩) hbound
 
 /-- Expected log density ratio as a difference of divergences, (2.11).
 The disjunction ensures that the signed expectation is defined. The equality is
@@ -217,9 +217,9 @@ theorem lintegral_logRatioPos_difference (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     lintegral_add_left (measurable_logRatioPos _ _ _),
     lintegral_logRatioPos_eq hp hr, lintegral_logRatioPos_eq hp hq,
     ← add_assoc, ← add_assoc, add_right_comm _ (∫⁻ x, logRatioPos R P μ x ∂P)] at he
-  exact (ENNReal.add_left_inj (ne_top_of_le_ne_top ENNReal.one_ne_top
-    (lintegral_logRatioPos_reverse_le_one hp hq))).mp
-      ((ENNReal.add_left_inj (ne_top_of_le_ne_top ENNReal.one_ne_top
-        (lintegral_logRatioPos_reverse_le_one hp hr))).mp he)
+  exact (ENNReal.add_left_inj (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (lintegral_logRatioPos_reverse_le_exp_neg_one hp hq))).mp
+      ((ENNReal.add_left_inj (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (lintegral_logRatioPos_reverse_le_exp_neg_one hp hr))).mp he)
 
 end Cslib.Probability

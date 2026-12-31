@@ -10,12 +10,13 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 
 /-!
 # Divergence as a log-likelihood integral or series
 
 The positive part may diverge even with nested supports. The negative part has mass
-at most one, so splitting the sum gives a well-defined extended value in nats.
+at most `1/e`, so splitting the sum gives a well-defined extended value in nats.
 
 ## References
 
@@ -50,16 +51,22 @@ private theorem klTerm_add_neg {u v : ℝ≥0∞} (hu : u ≠ ⊤) (hv : v ≠ �
   rw [mul_sub, mul_add, ← mul_assoc, mul_div_cancel₀ _ hpos.ne', mul_one]
   grind
 
-private theorem neg_logRatio_le {u v : ℝ≥0∞} (hu : u ≠ ⊤) (hv : v ≠ ⊤) :
-    ENNReal.ofReal (-(u.toReal * Real.log (u.toReal / v.toReal))) ≤ v := by
+private theorem neg_logRatio_le (u : ℝ≥0∞) {v : ℝ≥0∞} (hv : v ≠ ⊤) :
+    ENNReal.ofReal (-(u.toReal * Real.log (u.toReal / v.toReal))) ≤
+      v * ENNReal.ofReal (Real.exp (-1)) := by
   rcases eq_or_ne v 0 with rfl | h
   · simp
-  by_cases hsign : 0 ≤ u.toReal * Real.log (u.toReal / v.toReal)
-  · rw [ENNReal.ofReal_eq_zero.mpr (neg_nonpos.mpr hsign)]
-    exact zero_le
-  have he := klTerm_add_neg hu hv (fun hz => (h hz).elim)
-  rw [ENNReal.ofReal_eq_zero.mpr (not_le.mp hsign).le, zero_add] at he
-  exact (le_add_right (le_add_left le_rfl)).trans he.le
+  have hp := ENNReal.toReal_pos h hv
+  let x := u.toReal / v.toReal
+  have hx : 0 ≤ x := div_nonneg ENNReal.toReal_nonneg hp.le
+  have he : Real.exp (-1) * Real.log (Real.exp (-1)) ≤ x * Real.log x := by
+    rcases le_total x (Real.exp (-1)) with hl | hl
+    · exact Real.mul_log_strictAntiOn.antitoneOn ⟨hx, hl⟩ ⟨(Real.exp_pos _).le, le_rfl⟩ hl
+    · exact Real.mul_log_strictMonoOn.monotoneOn le_rfl hl hl
+  rw [Real.log_exp, mul_neg_one] at he
+  have hb := mul_le_mul_of_nonneg_left (neg_le.mp he) hp.le
+  rw [mul_neg, ← mul_assoc, show v.toReal * x = u.toReal from mul_div_cancel₀ _ hp.ne'] at hb
+  simpa only [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_toReal hv] using ENNReal.ofReal_le_ofReal hb
 
 variable [MeasurableSpace α] {P Q μ : Measure α} [IsProbabilityMeasure P]
   [IsProbabilityMeasure Q] [SigmaFinite μ]
@@ -83,15 +90,16 @@ theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) (hq : Q ≪ μ) :
     filter_upwards [hs, h] with x hx hz hn
     exact hx (mt hz hn)
 
-/-- The negative part of the density log-likelihood integral has mass at most one nat. -/
-theorem lintegral_neg_logRatio_le_one (P : Measure α) [IsProbabilityMeasure P]
+/-- The negative part of the density log-likelihood integral has mass at most `1/e` nat. -/
+theorem lintegral_neg_logRatio_le_exp_neg_one (P : Measure α) [IsProbabilityMeasure P]
     (hq : Q ≪ μ) :
     (∫⁻ x, ENNReal.ofReal (-((P.rnDeriv μ x).toReal *
-      Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ) ≤ 1 := by
-  refine le_trans (lintegral_mono_ae (g := Q.rnDeriv μ) ?_) ?_
-  · filter_upwards [Measure.rnDeriv_ne_top P μ, Measure.rnDeriv_ne_top Q μ] with x hu hv
-    exact neg_logRatio_le hu hv
-  · rw [Measure.lintegral_rnDeriv hq, measure_univ]
+      Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ) ≤
+      ENNReal.ofReal (Real.exp (-1)) := by
+  refine le_trans (lintegral_mono_ae ((Measure.rnDeriv_ne_top Q μ).mono fun x hv =>
+    neg_logRatio_le (P.rnDeriv μ x) hv)) ?_
+  rw [lintegral_mul_const _ (Measure.measurable_rnDeriv _ _), Measure.lintegral_rnDeriv hq,
+    measure_univ, one_mul]
 
 /-- Density formula in nats for probability laws with a common dominating measure.
 If the reference vanishes on a set of positive data mass the divergence is infinite.
@@ -117,17 +125,18 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
     rw [klDiv_eq_lintegral_klFun_of_ac h,
       lintegral_congr_ae ((Measure.rnDeriv_eq_div hp hq).mono fun x hx => by
         rw [hx, ENNReal.toReal_div]), ← (ENNReal.add_left_inj ENNReal.one_ne_top).mp he,
-      ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.one_ne_top
-        (lintegral_neg_logRatio_le_one P hq))]
+      ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (lintegral_neg_logRatio_le_exp_neg_one P hq))]
 
 namespace PMF
 
 omit [MeasurableSpace α] in
-/-- The negative log-likelihood contributions sum to at most one nat. -/
-theorem tsum_neg_logRatio_le_one (p q : PMF α) :
-    (∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))) ≤ 1 :=
-  (tsum_le_tsum (g := q) fun a =>
-    neg_logRatio_le (p.apply_ne_top a) (q.apply_ne_top a)).trans q.tsum_coe.le
+/-- The negative log-likelihood contributions sum to at most `1/e` nat. -/
+theorem tsum_neg_logRatio_le_exp_neg_one (p q : PMF α) :
+    (∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))) ≤
+      ENNReal.ofReal (Real.exp (-1)) :=
+  (tsum_le_tsum fun a => neg_logRatio_le (p a) (q.apply_ne_top a)).trans_eq (by
+    rw [ENNReal.tsum_mul_right, q.tsum_coe, one_mul])
 
 variable [MeasurableSingletonClass α] [Countable α]
 
