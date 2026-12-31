@@ -86,3 +86,21 @@ register_result "logarithmic-tail-infinite-entropy" where
     its positive constant. Condensation and comparison establish the two series claims."
   scope := "The masses are c/(n ln² n) for n ≥ 2 and zero at 0 and 1 by totalized inversion. \
     The entropy of this same law is infinite in bits."
+
+register_result "discrete-entropy-chain-rule" where
+  title := "The chain rule and subadditivity for discrete joint entropy"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 1.4(e)",
+      locator := "CUP prepublication 2024-08-16, §1.1, p. 12 (PDF p. 37), equation (1.2)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.extendedEntropy_chain_rule,
+    Cslib.Probability.PMF.extendedEntropy_le_add_marginals
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent source checked Entropy.lean (blob 504d627a5625) \
+    against PDF SHA-256 c76c5cd867818ef6. The marginals and conditional law come from the \
+    same joint law. At observations of zero mass the choice of conditional law is immaterial."
+  scope := "For any joint PMF, H(X,Y) = H(X) + H(Y|X) ≤ H(X) + H(Y) in bits. Entropies may \
+    be infinite. Both variables are discrete and neither independence nor full support is assumed."

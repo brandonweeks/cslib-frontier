@@ -347,9 +347,9 @@ variable [Finite α] [Finite β]
 at most its unconditional entropy. -/
 theorem conditionalEntropy_le_entropy_map_snd (joint : PMF (α × β)) :
     conditionalEntropy joint ≤ entropy (joint.map Prod.snd) := by
-  simpa only [show joint.map (fun pair => ((), pair.2)) = (joint.map Prod.snd).map ((), ·) from
-      (PMF.map_comp ..).symm, conditionalEntropy_map_const] using
-    conditionalEntropy_map_fst_ge joint fun _ => ()
+  simpa only [extendedConditionalEntropy_eq_ofReal, extendedEntropy_eq_ofReal,
+    ENNReal.ofReal_le_ofReal_iff (entropy_nonneg _)] using
+    extendedConditionalEntropy_le_extendedEntropy_map_snd joint
 
 /-- **Subadditivity of entropy**: the joint entropy is at most the sum of the marginal
 entropies ([CoverThomas2006], Theorem 2.6.6 for two variables). -/
