@@ -14,10 +14,8 @@ register_result "murota-valuated-matroid-exchange" where
   topic := "combinatorial optimization"
   sources := [
     { paper := Murota2003,
- \
-     theorem := "Exchange of maximizers following (2.75) and valuation under prices (2.76)",
- \
-     locator := "Section 2.4.2, p. 72, (VM) and discussion of (2.75)–(2.76)" }
+      theorem := "Exchange of maximizers following (2.75) and valuation under prices (2.76)",
+      locator := "Section 2.4.2, p. 72, (VM) and discussion of (2.75)–(2.76)" }
   ]
   theorems := [
     Cslib.Algorithms.Lean.Matroid.IsBasisValuation.sub_sum,
