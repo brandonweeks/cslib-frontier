@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.DifferentialEntropy.Chain
 
 /-!
 # Conditioning and differential entropy
@@ -46,16 +47,24 @@ theorem absolutelyContinuous_of_rnDeriv_pos {M N ρ : Measure α}
   filter_upwards [hm.ae_le hs, hp] with x hx hpos
   exact hx hpos.ne'
 
-/-- Conditioning cannot increase finite differential entropy, in nats. The gap
-is the divergence of the joint law from the product of its marginals.
-The second coordinate may have any law. -/
-theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
-    (hi : Integrable (llr P (μ.prod P.snd)) P)
-    (hj : Integrable (llr P.fst μ) P.fst) :
-    klDiv P (P.fst.prod P.snd) ≠ ⊤ ∧
-    diffEntropy μ (fun x => (P.fst.rnDeriv μ x).toReal) -
-      diffEntropy (μ.prod P.snd) (fun z => (P.rnDeriv (μ.prod P.snd) z).toReal) =
-        (klDiv P (P.fst.prod P.snd)).toReal := by
+/-- A joint density gives a conditional density with respect to the first
+reference and the actual second marginal. -/
+theorem absolutelyContinuous_prod_snd {P : Measure (α × β)} [IsProbabilityMeasure P]
+    {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
+    (h : P ≪ μ.prod ν) (hy : P.snd ≪ ν) : P ≪ μ.prod P.snd := by
+  apply absolutelyContinuous_of_rnDeriv_pos h (Measure.AbsolutelyContinuous.rfl.prod hy)
+  filter_upwards [h.ae_le (rnDeriv_prod_right μ hy),
+    ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable
+      (Measure.rnDeriv_pos hy)] with z hz hz'
+  rw [hz]
+  exact hz'
+
+/-- The log density of the joint law relative to independent marginals is
+the conditional log density minus the first marginal log density. -/
+theorem llr_prod_marginals (h : P ≪ μ.prod P.snd) :
+    P.fst ≪ μ ∧ P ≪ P.fst.prod P.snd ∧
+    llr P (P.fst.prod P.snd) =ᵐ[P]
+      fun z => llr P (μ.prod P.snd) z - llr P.fst μ z.1 := by
   have hx : P.fst ≪ μ := by
     have ht : P.fst ≪ (μ.prod P.snd).fst := h.map measurable_fst
     rwa [Measure.fst_prod] at ht
@@ -75,6 +84,19 @@ theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
     rw [llr, hz, hz', ENNReal.toReal_div, log_div (ENNReal.toReal_pos h₁.ne' h₃).ne'
       (ENNReal.toReal_pos h₂.ne' h₄).ne']
     rfl
+  exact ⟨hx, hac, hl⟩
+
+/-- Conditioning cannot increase finite differential entropy, in nats. The gap
+is the divergence of the joint law from the product of its marginals.
+The second coordinate may have any law. -/
+theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
+    (hi : Integrable (llr P (μ.prod P.snd)) P)
+    (hj : Integrable (llr P.fst μ) P.fst) :
+    klDiv P (P.fst.prod P.snd) ≠ ⊤ ∧
+    diffEntropy μ (fun x => (P.fst.rnDeriv μ x).toReal) -
+      diffEntropy (μ.prod P.snd) (fun z => (P.rnDeriv (μ.prod P.snd) z).toReal) =
+        (klDiv P (P.fst.prod P.snd)).toReal := by
+  obtain ⟨hx, hac, hl⟩ := llr_prod_marginals h
   refine ⟨klDiv_ne_top hac ((hi.sub (hj.comp_measurable measurable_fst)).congr hl.symm), ?_⟩
   rw [diffEntropy_eq_neg_log hx, diffEntropy_eq_neg_log h, integral_neg, integral_neg,
     toReal_klDiv_of_measure_eq hac (by simp),

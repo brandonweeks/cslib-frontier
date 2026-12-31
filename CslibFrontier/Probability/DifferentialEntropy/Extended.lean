@@ -49,7 +49,7 @@ noncomputable def extendedDiffEntropy (P μ : Measure α) [IsProbabilityMeasure 
 
 /-- Differential entropy of the first coordinate given the second. The reference
 measure `μ` applies to the first coordinate only. -/
-noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
+@[expose] noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
     (μ : Measure α) [SigmaFinite μ] : Option EReal :=
   extendedDiffEntropy P (μ.prod P.snd)
 

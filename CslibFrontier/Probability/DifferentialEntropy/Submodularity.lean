@@ -47,13 +47,7 @@ theorem diffEntropy_add_sub_joint {P : Measure (α × β)} [IsProbabilityMeasure
       diffEntropy ν (fun y => (P.snd.rnDeriv ν y).toReal) -
       diffEntropy (μ.prod ν) (fun z => (P.rnDeriv (μ.prod ν) z).toReal) =
         (klDiv P (P.fst.prod P.snd)).toReal := by
-  have hc : P ≪ μ.prod P.snd := by
-    apply absolutelyContinuous_of_rnDeriv_pos h (Measure.AbsolutelyContinuous.rfl.prod hy)
-    filter_upwards [h.ae_le (rnDeriv_prod_right μ hy),
-      ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable
-        (Measure.rnDeriv_pos hy)] with z hz hz'
-    rw [hz]
-    exact hz'
+  have hc := absolutelyContinuous_prod_snd h hy
   have hci : Integrable (llr P (μ.prod P.snd)) P := by
     refine (hi.sub (hj.comp_measurable measurable_snd)).congr ?_
     filter_upwards [llr_joint_eq_add hc hy] with z hz
