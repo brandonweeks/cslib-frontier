@@ -78,7 +78,15 @@ register_result "half-rate-amplitude-error" where
     Cslib.HalfRate.abs_log_amplitude_sub_le,
     Cslib.HalfRate.abs_log_amplitude_run_sub_le
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-24919 (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked all \
+    registered statements, the definitions and the entry at commit 1bacad621c73 against the page \
+    images of the standard, and by simulation with its own encoder and decoder. The simulation of \
+    the third corollary did not include the conditions on the received bits. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24919#issuecomment-8248044726 It then \
+    checked the later changes of the documentation at commit 5246ba859ed4. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24919#issuecomment-8248063656"
   scope := "The definitions are those of the standard, which does not state the results. The \
     theorem is about one voice frame with at least one harmonic. The encoder and the decoder \
     predict from the same logarithms of the previous frame, which are arbitrary, and use the same \
