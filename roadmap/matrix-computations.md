@@ -12,9 +12,8 @@ The proposed milestones select representative results and do not cover every exe
   Deduce uniqueness and test a one-row system, a nontrivial two-row solve and rejection of a zero diagonal before division.
 - **Work and storage.** For left-to-right dot products initialized with their first product, derive `n(n−1)/2` multiplications, as many additions and subtractions combined, and `n` divisions.
   Refine the loop to an in-place array program and prove its access bounds, preservation of the matrix and `n²` scalar operation count.
-- **Rounding.** Fix the evaluation order, unit roundoff `u`, representable inputs and range assumptions for every intermediate.
-  Derive a finite componentwise bound on `F` such that the computed solution satisfies `(L + F)x̂ = b`, preserving structural zeros.
-  Recover the leading term `nu |L|` in (3.1.1) with an explicit remainder and smallness condition.
+- **Relative-error model completed.** [The rounded row loop](../CslibFrontier/Algorithms/LinearAlgebra/ForwardSubstitutionError.lean) satisfies (3.1.1) with the explicit bound `|F| ≤ (n u + 8 (n u)²) |L|` when `n u ≤ 0.01`.
+  The proof assumes bounded local errors. Prove the format-specific guarantee by checking representability and the range of every intermediate.
 - **Machine implementation.** Give the scalar format, rounding rule, memory layout and word-size constraints, then prove that the encoded program realizes the rounded loop.
   Charge indexing, loads, stores and scalar arithmetic in the Word RAM model and derive a runtime bound separately from the flop count.
 

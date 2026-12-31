@@ -29,11 +29,9 @@ open Finset
 
 variable {n : ℕ} {u : ℝ}
 
-/-- Lemma 2.7.1. Accumulating bounded relative errors costs at most 1.01 times
-the sum of their uniform budgets when that sum is at most 0.01. -/
-theorem relativeError_prod_le (δ : Fin n → ℝ) (hu : 0 ≤ u)
+private theorem prodQuadratic (δ : Fin n → ℝ) (hu : 0 ≤ u)
     (hδ : ∀ i, |δ i| ≤ u) (hn : n * u ≤ 0.01) :
-    |(∏ i, (1 + δ i)) - 1| ≤ 1.01 * (n * u) := by
+    |(∏ i, (1 + δ i)) - 1| ≤ n * u + (n * u)^2 := by
   have hp := univ.norm_prod_one_add_sub_one_le δ
   simp only [Real.norm_eq_abs] at hp
   have hs : ∑ i, |δ i| ≤ n * u := by
@@ -42,7 +40,16 @@ theorem relativeError_prod_le (δ : Fin n → ℝ) (hu : 0 ≤ u)
   have he := Real.abs_exp_sub_one_sub_id_le (x := n * u)
     (by rw [abs_of_nonneg hnu]; linarith)
   exact hp.trans (by linarith [Real.exp_le_exp.mpr hs,
-    (abs_le.mp he).2, mul_le_mul_of_nonneg_right hn hnu])
+    (abs_le.mp he).2])
+
+/-- Lemma 2.7.1. Accumulating bounded relative errors costs at most 1.01 times
+the sum of their uniform budgets when that sum is at most 0.01. -/
+theorem relativeError_prod_le (δ : Fin n → ℝ) (hu : 0 ≤ u)
+    (hδ : ∀ i, |δ i| ≤ u) (hn : n * u ≤ 0.01) :
+    |(∏ i, (1 + δ i)) - 1| ≤ 1.01 * (n * u) := by
+  have hnu : 0 ≤ n * u := by positivity
+  exact (prodQuadratic δ hu hδ hn).trans (by
+    linarith [mul_le_mul_of_nonneg_right hn hnu])
 
 /-- Recurrence (2.7.9). The first product is stored directly, so the
 addition perturbation at index zero is ignored. -/
@@ -77,6 +84,24 @@ private theorem expandDot (x y δ ε : Fin n → ℝ) :
         simp [err, Fin.le_def, mul_assoc, show ∀ i : Fin n, ¬n ≤ i.val from
           fun i => Nat.not_le.mpr i.isLt]
 
+/-- The computed dot product equals an exact dot product with componentwise
+relative perturbations on the first vector. The quadratic remainder is explicit. -/
+theorem roundedDot_backward (x y δ ε : Fin n → ℝ) (hu : 0 ≤ u)
+    (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (hn : n * u ≤ 0.01) :
+    ∃ w : Fin n → ℝ, roundedDot x y δ ε = ∑ i, (x i * w i) * y i ∧
+      ∀ i, |w i - 1| ≤ n * u + (n * u)^2 := by
+  refine ⟨fun i => ∏ j, (1 + err δ ε i j), ?_, ?_⟩
+  · rw [expandDot]
+    exact sum_congr rfl fun i _ => mul_right_comm _ _ _
+  · intro i
+    refine prodQuadratic _ hu ?_ hn
+    intro j
+    unfold err
+    split_ifs
+    · exact hδ i
+    · exact hε j
+    · rwa [abs_zero]
+
 /-- Equation (2.7.11). The absolute error depends on the sum of magnitudes
 even when cancellation makes the exact dot product zero. -/
 theorem roundedDot_error_le (x y δ ε : Fin n → ℝ) (hu : 0 ≤ u)
@@ -98,6 +123,7 @@ theorem roundedDot_error_le (x y δ ε : Fin n → ℝ) (hu : 0 ≤ u)
 private example : roundedDot ![1, 1] ![1, -1] ![0, 0] ![0, 1/1000] = 0 := by
   norm_num [roundedDot, Fin.last, Fin.castSucc, Matrix.cons_val]
 
-private example : roundedDot (m := 0) 0 0 0 0 = 0 := rfl
+/-- Empty accumulation has no local operations. -/
+theorem roundedDot_empty (x y δ ε : Fin 0 → ℝ) : roundedDot x y δ ε = 0 := by rw [roundedDot]
 
 end Cslib.LinearAlgebra
