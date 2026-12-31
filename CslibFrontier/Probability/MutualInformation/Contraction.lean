@@ -8,17 +8,18 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.MutualInformation.Measure
-public import Mathlib.Probability.Kernel.Composition.Comp
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import CslibFrontier.Probability.Divergence.ChiSquareDensity
+public import CslibFrontier.Probability.Hellinger
+public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.Kernel.Composition.Comp
 import CslibFrontier.Probability.ChiSquare
 import CslibFrontier.Probability.Divergence.Coin
-import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.SDPI.BinaryChannel
-import CslibFrontier.Probability.StatisticalDistance.TotalVariation
 import CslibFrontier.Probability.StatisticalDistance.ClosedForm
+import CslibFrontier.Probability.StatisticalDistance.TotalVariation
 
 /-!
 # Transferring divergence contraction to information
@@ -30,7 +31,7 @@ coefficient for information, even with infinite initial divergence.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 53, Remarks 3.4–3.5,
-  pp. 629–630, Definition 33.3 and Example 33.1, and p. 633, Example 33.2 (KL and χ²).
+  pp. 629–630, Definition 33.3 and Example 33.1, and p. 633, Example 33.2.
 -/
 
 public section
@@ -258,5 +259,150 @@ theorem etvDist_contraction_binarySymmetric (K : Kernel Bool Bool) [IsMarkovKern
     (Measure.dirac false) inferInstance inferInstance (by simp [ht]) (by simp [ht])
   rw [he, ht] at hl
   exact (ENNReal.mul_le_mul_iff_left (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp hl
+
+open Real
+
+/-- Squared Hellinger distance of discrete laws in the full-sum convention
+of [PolyanskiyWu2025], twice the library's normalized PMF version. -/
+noncomputable def discreteHellingerSq {α : Type*} [Countable α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (P Q : Measure α) : ℝ≥0∞ :=
+  ENNReal.ofReal (∑' a, (√(P.real {a}) - √(Q.real {a})) ^ 2)
+
+/-- On probability laws the full convention is twice the PMF distance squared. -/
+theorem discreteHellingerSq_eq {α : Type*} [Countable α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (P Q : Measure α)
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+    discreteHellingerSq P Q = ENNReal.ofReal (2 * PMF.hellingerSq P.toPMF Q.toPMF) := by
+  rw [PMF.hellingerSq_eq_tsum, mul_div_cancel₀ _ two_ne_zero]
+  rfl
+
+private noncomputable def affinity (a b : ℝ) : ℝ :=
+  √(((1 - a) / 2) * ((1 - b) / 2)) + √(((1 + a) / 2) * ((1 + b) / 2))
+
+private lemma affinity_sq {a b : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1)
+    (hb : b ∈ Set.Icc (-1 : ℝ) 1) :
+    2 * affinity a b ^ 2 = 1 + a * b + √(1 - a ^ 2) * √(1 - b ^ 2) := by
+  have hm : 0 ≤ ((1 - a) / 2) * ((1 - b) / 2) :=
+    mul_nonneg (by linarith [ha.2]) (by linarith [hb.2])
+  have hp : 0 ≤ ((1 + a) / 2) * ((1 + b) / 2) :=
+    mul_nonneg (by linarith [ha.1]) (by linarith [hb.1])
+  unfold affinity
+  rw [add_sq, Real.sq_sqrt hm, Real.sq_sqrt hp, mul_assoc 2 (√_), ← Real.sqrt_mul hm,
+    ← Real.sqrt_mul (by nlinarith [ha.1, ha.2] : 0 ≤ 1 - a ^ 2),
+    show (1 - a ^ 2) * (1 - b ^ 2) = 4 ^ 2 *
+      ((1 - a) / 2 * ((1 - b) / 2) * ((1 + a) / 2 * ((1 + b) / 2))) by ring,
+    Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4 ^ 2), Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 4)]
+  ring
+
+private lemma scaled_bias {a r : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1)
+    (hr : r ∈ Set.Icc (-1 : ℝ) 1) : r * a ∈ Set.Icc (-1 : ℝ) 1 := by
+  rw [Set.mem_Icc, ← abs_le, abs_mul]
+  exact (mul_le_of_le_one_left (abs_nonneg _) (abs_le.mpr hr)).trans (abs_le.mpr ha)
+
+private lemma affinity_contract {a b r : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1)
+    (hb : b ∈ Set.Icc (-1 : ℝ) 1) (hr : r ∈ Set.Icc (-1 : ℝ) 1) :
+    1 - affinity (r * a) (r * b) ≤ r ^ 2 * (1 - affinity a b) := by
+  have hu := scaled_bias ha hr
+  have hv := scaled_bias hb hr
+  have ht : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+  have hcs : 1 - r ^ 2 + r ^ 2 * (√(1 - a ^ 2) * √(1 - b ^ 2)) ≤
+      √(1 - (r * a) ^ 2) * √(1 - (r * b) ^ 2) := by
+    rw [← Real.sqrt_mul (by nlinarith [hu.1, hu.2] : 0 ≤ 1 - (r * a) ^ 2)]
+    apply Real.le_sqrt_of_sq_le
+    have ha' := Real.sq_sqrt (by nlinarith [ha.1, ha.2] : 0 ≤ 1 - a ^ 2)
+    have hb' := Real.sq_sqrt (by nlinarith [hb.1, hb.2] : 0 ≤ 1 - b ^ 2)
+    apply sub_nonneg.mp
+    convert mul_nonneg (mul_nonneg (sq_nonneg r) ht)
+      (sq_nonneg (√(1 - a ^ 2) - √(1 - b ^ 2))) using 1
+    ring_nf
+    simp only [ha', hb']
+    ring
+  have hs : 1 - r ^ 2 + r ^ 2 * affinity a b ^ 2 ≤ affinity (r * a) (r * b) ^ 2 := by
+    linarith only [hcs, affinity_sq hu hv, congrArg (r ^ 2 * ·) (affinity_sq ha hb)]
+  have hn : 0 ≤ affinity (r * a) (r * b) := by unfold affinity; positivity
+  have hl := mul_nonneg (mul_nonneg (sq_nonneg r) ht) (sq_nonneg (1 - affinity a b))
+  nlinarith only [hn, hs, hl, sq_nonneg (affinity (r * a) (r * b) -
+    (1 - r ^ 2 + r ^ 2 * affinity a b))]
+
+private lemma hellinger_bias (P Q : Measure Bool) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] :
+    discreteHellingerSq P Q = ENNReal.ofReal
+      (2 * (1 - affinity (1 - 2 * P.real {true}) (1 - 2 * Q.real {true}))) := by
+  rw [discreteHellingerSq_eq, PMF.hellingerSq_eq_one_sub_bhattacharyya,
+    PMF.bhattacharyya_eq_sum, Fintype.sum_bool]
+  simp only [Measure.toPMF_apply, ← measureReal_def, mass_false, affinity,
+    show ∀ p : ℝ, (1 - (1 - 2 * p)) / 2 = p by intro; ring,
+    show ∀ p : ℝ, (1 + (1 - 2 * p)) / 2 = 1 - p by intro; ring]
+
+private lemma opposite_affinity (a : ℝ) : affinity a (-a) = √(1 - a ^ 2) := by
+  have he : √(1 - a ^ 2) = 2 * √(((1 - a) / 2) * ((1 + a) / 2)) := by
+    conv => lhs; rw [show 1 - a ^ 2 = 2 ^ 2 * (((1 - a) / 2) * ((1 + a) / 2)) by ring]
+    rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2 ^ 2), Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
+  unfold affinity
+  rw [sub_neg_eq_add, ← sub_eq_add_neg, mul_comm ((1 + a) / 2), ← two_mul, he]
+
+open Filter Topology
+
+private lemma bias_limit {c r : ℝ} (hc : 0 ≤ c) (hr : r ∈ Set.Icc (-1 : ℝ) 1)
+    (h : ∀ t ∈ Set.Ioo (0 : ℝ) 1, 1 - √(1 - (r * t) ^ 2) ≤ c * (1 - √(1 - t ^ 2))) :
+    r ^ 2 ≤ c := by
+  have ht : Tendsto (fun t : ℝ => r ^ 2 * (1 + √(1 - t ^ 2))) (𝓝[>] 0) (𝓝 (r ^ 2 * 2)) := by
+    have hf : Continuous (fun t : ℝ => r ^ 2 * (1 + √(1 - t ^ 2))) := by fun_prop
+    simpa [one_add_one_eq_two] using (hf.continuousWithinAt (s := Set.Ioi 0) (x := 0)).tendsto
+  suffices r ^ 2 * 2 ≤ c * 2 by linarith
+  apply le_of_tendsto ht
+  filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+  have hu := scaled_bias (a := t) ⟨by linarith [ht.1], ht.2.le⟩ hr
+  have hz := Real.sq_sqrt (by nlinarith [hu.1, hu.2] : 0 ≤ 1 - (r * t) ^ 2)
+  have hm : 1 + √(1 - (r * t) ^ 2) ≤ 2 := by nlinarith [sq_nonneg (r * t)]
+  have ha := Real.sq_sqrt (by nlinarith [ht.1, ht.2] : 0 ≤ 1 - t ^ 2)
+  have hb : 0 < 1 - √(1 - t ^ 2) := by nlinarith [sq_pos_of_pos ht.1]
+  have hs := mul_le_mul (h t ht) hm (by positivity) (mul_nonneg hc hb.le)
+  apply le_of_mul_le_mul_right _ hb
+  linarith only [hs, hz, congrArg (r ^ 2 * ·) ha]
+
+/-- The squared Hellinger contraction coefficient is also the squared bias.
+Opposite small biases approach the optimal ratio at the fair law. -/
+theorem hellinger_contraction_binarySymmetric (K : Kernel Bool Bool) [IsMarkovKernel K]
+    (δ : I) (h₀ : (K false).real {true} = δ) (h₁ : (K true).real {true} = 1 - δ) :
+    divergenceContraction discreteHellingerSq discreteHellingerSq K =
+      ENNReal.ofReal ((1 - 2 * (δ : ℝ)) ^ 2) := by
+  let r := 1 - 2 * (δ : ℝ)
+  have hi {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) : 1 - 2 * p ∈ Set.Icc (-1 : ℝ) 1 := by
+    constructor <;> linarith [hp.1, hp.2]
+  have hr : r ∈ Set.Icc (-1 : ℝ) 1 := hi δ.property
+  have ho (P : Measure Bool) [IsProbabilityMeasure P] :
+      1 - 2 * (K ∘ₘ P).real {true} = r * (1 - 2 * P.real {true}) := by
+    rw [binarySymmetric_mass K δ h₀ h₁]
+    unfold r
+    ring
+  have hu : divergenceContraction discreteHellingerSq discreteHellingerSq K ≤
+      ENNReal.ofReal (r ^ 2) := by
+    refine divergenceContraction_le_iff.mpr fun P Q _ _ _ _ => ?_
+    rw [hellinger_bias, hellinger_bias P Q, ho, ho, ← ENNReal.ofReal_mul (sq_nonneg r),
+      mul_left_comm (r ^ 2)]
+    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
+      (affinity_contract (hi (by simp)) (hi (by simp)) hr) (by norm_num))
+  refine hu.antisymm ?_
+  let c := divergenceContraction discreteHellingerSq discreteHellingerSq K
+  have hc : c ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hu
+  refine (ENNReal.ofReal_le_iff_le_toReal hc).mpr (bias_limit ENNReal.toReal_nonneg hr ?_)
+  intro t ht
+  let P := (PMF.coin ⟨(1 - t) / 2, by constructor <;> linarith [ht.1, ht.2]⟩).toMeasure
+  let Q := (PMF.coin ⟨(1 + t) / 2, by constructor <;> linarith [ht.1, ht.2]⟩).toMeasure
+  have hp : 1 - 2 * P.real {true} = t := by simp [P, measureReal_def, PMF.coin_apply_toReal]; ring
+  have hq : 1 - 2 * Q.real {true} = -t := by simp [Q, measureReal_def, PMF.coin_apply_toReal]; ring
+  have hb : 0 < 1 - √(1 - t ^ 2) := by
+    nlinarith [Real.sq_sqrt (by nlinarith [ht.1, ht.2] : 0 ≤ 1 - t ^ 2), sq_pos_of_pos ht.1]
+  have he : discreteHellingerSq P Q = ENNReal.ofReal (2 * (1 - √(1 - t ^ 2))) := by
+    rw [hellinger_bias, hp, hq, opposite_affinity]
+  have hd := divergenceContraction_le_iff.mp
+    (le_refl (divergenceContraction discreteHellingerSq discreteHellingerSq K))
+    P Q inferInstance inferInstance
+    (by rw [he]; positivity) (by rw [he]; finiteness)
+  rw [he, hellinger_bias, ho, ho, hp, hq, mul_neg, opposite_affinity] at hd
+  have ha := ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top hc ENNReal.ofReal_ne_top) |>.mp hd
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at ha
+  linarith only [ha]
 
 end Cslib.Probability
