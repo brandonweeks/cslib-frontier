@@ -20,7 +20,9 @@ import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 Contracting a shore identifies its vertices and deletes the resulting loops. Each surviving
 edge retains its original unordered pair as its identity, so parallel edges remain distinct.
-A perfect matching projects across a tight cut while retaining each surviving edge ID.
+A perfect matching projects to the intersection of its edge set with the contraction's edge set
+when it selects exactly one crossing edge for a nonempty shore. An empty shore only relabels
+the vertices.
 For a tight cut, a crossing edge belongs to an original perfect matching exactly when both
 shore contractions have perfect matchings selecting that same edge. The proof removes the
 selected edge on each side and glues the residual matchings along it.
@@ -37,8 +39,8 @@ selected edge on each side and glues the residual matchings along it.
 * `contractShore_crossing_link` identifies the contracted endpoints of a crossing edge.
 * `exists_edgePerfectMatching_contractShore_iff_residual` characterizes perfect matchings
   of one contraction that select a specified crossing edge.
-* `exists_contractedPerfectMatching_of_mem_edgeSet` projects a perfect matching while retaining
-  a given surviving edge.
+* `isContractedPerfectMatching_inter_edgeSet` shows that the surviving matching edges form
+  a perfect matching of the contraction under the conditional unique crossing hypothesis.
 * `exists_perfectMatching_adj_iff_of_isTightCut` characterizes which crossing edges belong
   to an original perfect matching.
 
@@ -220,17 +222,15 @@ private theorem contractShore_inc_none (e : Sym2 V) :
   · rintro ⟨x, hx, y, hy, hxy, rfl⟩
     exact (contractShore_crossing_link hx hy hxy).inc_left
 
-/-- Project a perfect matching to a shore contraction while retaining the given surviving
-edge ID. The selected edges are exactly the original matching edges that survive. For a
-nonempty shore the matching must select exactly one crossing edge, as it does for a tight cut.
-An empty shore only relabels vertices by `some`. A full shore has no surviving edges. -/
-theorem exists_contractedPerfectMatching_of_mem_edgeSet {M : G.Subgraph}
+/-- The surviving edges of a perfect matching form a perfect matching of the shore contraction
+if the matching selects exactly one crossing edge whenever the shore is nonempty.
+An empty shore only relabels vertices by `some`. For a nonempty full shore the crossing
+hypothesis is impossible. -/
+theorem isContractedPerfectMatching_inter_edgeSet {M : G.Subgraph}
     (hM : M.IsPerfectMatching)
-    (hcross : S.Nonempty → ∃! e : Sym2 V, ∃ x ∈ S, ∃ y ∉ S, M.Adj x y ∧ e = s(x, y))
-    {e : Sym2 V} (he : e ∈ M.edgeSet) (hsurvives : e ∈ (contractShore G S).edgeSet) :
-    ∃ F, IsContractedPerfectMatching G S F ∧ e ∈ F := by
-  refine ⟨M.edgeSet ∩ (contractShore G S).edgeSet, ⟨Set.inter_subset_right, fun w hw => ?_⟩,
-    ⟨he, hsurvives⟩⟩
+    (hcross : S.Nonempty → ∃! e : Sym2 V, ∃ x ∈ S, ∃ y ∉ S, M.Adj x y ∧ e = s(x, y)) :
+    IsContractedPerfectMatching G S (M.edgeSet ∩ (contractShore G S).edgeSet) := by
+  refine ⟨Set.inter_subset_right, fun w hw => ?_⟩
   cases w with
   | none =>
     change none ∈ collapse S '' Set.univ at hw
@@ -374,11 +374,11 @@ theorem exists_perfectMatching_adj_iff_of_isTightCut
   · rintro ⟨M, hM, hmuv⟩
     have he := Subgraph.mem_edgeSet.mpr hmuv
     have huv := M.adj_sub hmuv
-    exact ⟨exists_contractedPerfectMatching_of_mem_edgeSet hM
-      (fun _ => isTightCut_compl hS M hM) he
-      ((contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inl (not_not.mpr hu)⟩),
-      exists_contractedPerfectMatching_of_mem_edgeSet hM (fun _ => hS M hM) he
-      ((contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inr hv⟩)⟩
+    refine ⟨⟨_, isContractedPerfectMatching_inter_edgeSet hM
+      (fun _ => isTightCut_compl hS M hM), ?_⟩,
+      ⟨_, isContractedPerfectMatching_inter_edgeSet hM (fun _ => hS M hM), ?_⟩⟩
+    · exact ⟨he, (contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inl (not_not.mpr hu)⟩⟩
+    · exact ⟨he, (contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inr hv⟩⟩
   · rintro ⟨⟨L, hL, heL⟩, ⟨R, hR, heR⟩⟩
     have huv := ((contractShore_mem_edgeSet_iff u v).mp (hR.1 heR)).1
     have hleft := exists_edgePerfectMatching_contractShore_iff_residual
@@ -487,17 +487,20 @@ private example :
 
 -- Contracting the empty shore relabels the four-vertex path and keeps the leaf edge.
 private example :
-    ∃ F, IsContractedPerfectMatching (pathGraph 4) ∅ F ∧ s(1, 0) ∈ F := by
+    ∃ M : (pathGraph 4).Subgraph,
+      let F := M.edgeSet ∩ (contractShore (pathGraph 4) ∅).edgeSet
+      IsContractedPerfectMatching (pathGraph 4) ∅ F ∧ s(1, 0) ∈ F := by
   obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
-  exact exists_contractedPerfectMatching_of_mem_edgeSet hM
-    (fun ⟨_, hx⟩ => hx.elim) (Subgraph.mem_edgeSet.mpr hm10)
-    ((contractShore_mem_edgeSet_iff 1 0).mpr ⟨M.adj_sub hm10, Or.inl (by decide)⟩)
+  exact ⟨M, isContractedPerfectMatching_inter_edgeSet hM (fun ⟨_, hx⟩ => hx.elim),
+    ⟨Subgraph.mem_edgeSet.mpr hm10,
+      (contractShore_mem_edgeSet_iff 1 0).mpr ⟨M.adj_sub hm10, Or.inl (by decide)⟩⟩⟩
 
 -- The two outer edges form a disconnected graph. Contracting its leaf shore
 -- preserves the matching edge between 2 and 3 inside the uncontracted shore.
 private example :
     ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 0 ∧
-      ∃ F, IsContractedPerfectMatching M.spanningCoe ({0} : Set (Fin 4)) F ∧ s(2, 3) ∈ F := by
+      let F := (⊤ : M.spanningCoe.Subgraph).edgeSet ∩ (contractShore M.spanningCoe {0}).edgeSet
+      IsContractedPerfectMatching M.spanningCoe {0} F ∧ s(2, 3) ∈ F := by
   obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
   have htop : (⊤ : M.spanningCoe.Subgraph).IsPerfectMatching := by
     simpa only [Subgraph.isPerfectMatching_iff, Subgraph.top_adj, Subgraph.spanningCoe_adj] using hM
@@ -513,9 +516,9 @@ private example :
   subst y
   have h23 : M.spanningCoe.Adj 2 3 := hy.symm
   have he := (contractShore_mem_edgeSet_iff (S := {0}) 2 3).mpr ⟨h23, Or.inl (by decide)⟩
-  exact ⟨M, hM, hm10, exists_contractedPerfectMatching_of_mem_edgeSet htop
-    (fun _ => singleton_isTightCut _ 0 ⊤ htop)
-    (Subgraph.mem_edgeSet.mpr (Subgraph.top_adj.mpr h23)) he⟩
+  exact ⟨M, hM, hm10, isContractedPerfectMatching_inter_edgeSet htop
+    (fun _ => singleton_isTightCut _ 0 ⊤ htop),
+    ⟨Subgraph.mem_edgeSet.mpr (Subgraph.top_adj.mpr h23), he⟩⟩
 
 -- A single edge on Bool. Deleting its endpoints leaves both residual shores empty.
 private example :
