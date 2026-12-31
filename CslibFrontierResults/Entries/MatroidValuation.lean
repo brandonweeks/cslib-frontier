@@ -23,7 +23,8 @@ register_result "murota-valuated-matroid-exchange" where
   ]
   review := .agentReviewed
   reviewNote := "Independent Codex agent checked da1c6840b80bfa72bb58663a76735831ed0297b0 \
-    against Murota, Discrete Convex Analysis, SIAM 2003, printed p. 72 (PDF p. 93)."
+    against Murota, Discrete Convex Analysis, SIAM 2003, printed p. 72 (PDF p. 93). \
+    The agent rechecked the finite ground set formulation in PR #25182."
   scope := "A fixed finite matroid supplies the nonempty feasible family in (2.75). \
     Only bases are scored, ignoring values elsewhere in place of minus infinity. \
     Linearly ordered additive commutative groups generalize the real scores. \

@@ -36,8 +36,11 @@ variable {E Γ : Type*} [DecidableEq E] [AddCommGroup Γ] [LinearOrder Γ]
 
 /-- Murota's (VM) on the bases of a given finite matroid. For each specified element
 of the first difference some symmetric exchange preserves or increases the joint score. -/
-def IsBasisValuation [Finite E] (M : Matroid E) (v : Finset E → Γ) : Prop :=
-  ∀ ⦃A B : Finset E⦄, M.IsBase A → M.IsBase B → ∀ ⦃i⦄, i ∈ A → i ∉ B →
+structure IsBasisValuation (M : Matroid E) (v : Finset E → Γ) : Prop where
+  /-- The ground set is finite, so every basis is represented by a finset. -/
+  finite : M.Finite
+  /-- Exchanging a specified element need not decrease the combined value. -/
+  exchange : ∀ ⦃A B : Finset E⦄, M.IsBase A → M.IsBase B → ∀ ⦃i⦄, i ∈ A → i ∉ B →
     ∃ j ∈ B, j ∉ A ∧ M.IsBase (insert j (A.erase i) : Finset E) ∧
       M.IsBase (insert i (B.erase j) : Finset E) ∧
       v A + v B ≤ v (insert j (A.erase i)) + v (insert i (B.erase j))
@@ -52,12 +55,11 @@ private theorem exchange_sum (w : E → Γ) {A B : Finset E} {i j : E}
   conv => lhs; rw [← add_sum_erase A w hi, ← add_sum_erase B w hj]
   ac_rfl
 
-variable [Finite E]
-
 /-- Ordinary additive basis weights are valuations. A symmetric exchange preserves
 the combined weight because the same elements occur with the same multiplicities. -/
-theorem isBasisValuation_sum (M : Matroid E) (w : E → Γ) :
+theorem isBasisValuation_sum (M : Matroid E) [M.Finite] (w : E → Γ) :
     IsBasisValuation M (fun A => ∑ x ∈ A, w x) := by
+  refine ⟨inferInstance, ?_⟩
   intro A B hA hB i hi hiB
   obtain ⟨j, hj, hjA, hb, ha⟩ :=
     Cslib.ForMathlib.Matroid.exists_symm_exchange hB hA hi hiB
@@ -72,10 +74,10 @@ variable [IsOrderedAddMonoid Γ]
 of [Murota2003]. The same exchange partner works for every price vector. -/
 theorem IsBasisValuation.sub_sum (hv : IsBasisValuation M v) (p : E → Γ) :
     IsBasisValuation M (fun A => v A - ∑ x ∈ A, p x) := by
+  refine ⟨hv.finite, ?_⟩
   intro A B hA hB i hi hiB
-  obtain ⟨j, hj, hjA, hx, hy, h⟩ := hv hA hB hi hiB
+  obtain ⟨j, hj, hjA, hx, hy, h⟩ := hv.exchange hA hB hi hiB
   refine ⟨j, hj, hjA, hx, hy, ?_⟩
-  dsimp only
   rw [sub_add_sub_comm, sub_add_sub_comm, exchange_sum p hi hiB hj hjA]
   exact sub_le_sub h le_rfl
 
@@ -88,7 +90,7 @@ theorem IsBasisValuation.exchange_maximizers (hv : IsBasisValuation M v)
     ∃ j ∈ B, j ∉ A ∧ M.IsBase (insert j (A.erase i) : Finset E) ∧
       M.IsBase (insert i (B.erase j) : Finset E) ∧
       v (insert j (A.erase i)) = v A ∧ v (insert i (B.erase j)) = v B := by
-  obtain ⟨j, hj, hjA, hx, hy, h⟩ := hv hA hB hi hiB
+  obtain ⟨j, hj, hjA, hx, hy, h⟩ := hv.exchange hA hB hi hiB
   have hx' := ha _ hx
   have hy' := hb _ hy
   exact ⟨j, hj, hjA, hx, hy,
