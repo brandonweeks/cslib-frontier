@@ -44,6 +44,32 @@ instance (m : ℂ) (v : ℝ≥0) : IsProbabilityMeasure (gaussianComplex m v) :=
   (Measure.isProbabilityMeasure_map_iff
     Complex.measurableEquivRealProd.symm.measurable.aemeasurable).mpr inferInstance
 
+/-- Density on the complex plane, normalized using the total complex variance. -/
+theorem gaussianComplex_eq_withDensity (m : ℂ) {v : ℝ≥0} (hv : v ≠ 0) :
+    gaussianComplex m v = volume.withDensity (fun z =>
+      ENNReal.ofReal ((π * v)⁻¹ * exp (-(‖z - m‖ ^ 2) / v))) := by
+  have hv' : v / 2 ≠ 0 := by positivity
+  rw [gaussianComplex, gaussianReal_of_var_ne_zero _ hv', gaussianReal_of_var_ne_zero _ hv',
+    prod_withDensity (measurable_gaussianPDF _ _) (measurable_gaussianPDF _ _),
+    ← Measure.volume_eq_prod]
+  ext s hs
+  rw [Measure.map_apply Complex.measurableEquivRealProd.symm.measurable hs,
+    withDensity_apply _ (Complex.measurableEquivRealProd.symm.measurable hs),
+    withDensity_apply _ hs, ← MeasurableEquiv.image_eq_preimage_symm,
+    ← Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_emb
+      Complex.measurableEquivRealProd.measurableEmbedding]
+  refine lintegral_congr fun z => ?_
+  rw [gaussianPDF, gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
+  change ENNReal.ofReal (gaussianPDFReal m.re (v / 2) z.re *
+    gaussianPDFReal m.im (v / 2) z.im) = _
+  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_ofNat, Complex.sq_norm,
+    Complex.normSq_apply, Complex.sub_re, Complex.sub_im]
+  rw [mul_mul_mul_comm, ← mul_inv, mul_self_sqrt (by positivity), ← Real.exp_add]
+  congr 1
+  rw [show 2 * π * ((v : ℝ) / 2) = π * v by ring]
+  congr 2
+  ring
+
 /-- Divergence in nats between scalar complex Gaussians of positive variance.
 The mean term corrects (2.9) of [PolyanskiyWu2025], Example 2.3. -/
 theorem klDiv_gaussianComplex (m₁ m₀ : ℂ) {v₁ v₀ : ℝ≥0} (h₁ : v₁ ≠ 0) (h₀ : v₀ ≠ 0) :
