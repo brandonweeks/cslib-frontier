@@ -20,7 +20,7 @@ set. This representation keeps singular contributions even under a third law.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.5, p. 25.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.5 and Remark 2.1, p. 25.
 -/
 
 public section
@@ -32,14 +32,52 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α]
 
+/-- Extended logarithm of a quotient in nats, with value zero at a common zero.
+For finite inputs this is (2.10) of [PolyanskiyWu2025]. -/
+noncomputable def extendedLogRatio (a b : ℝ≥0∞) : EReal :=
+  if a = 0 ∧ b = 0 then 0 else ENNReal.log (a / b)
+
+/-- Exchanging finite arguments negates the log ratio, even at a common zero. -/
+theorem extendedLogRatio_swap {a b : ℝ≥0∞} (ha : a ≠ ⊤) :
+    extendedLogRatio b a = -extendedLogRatio a b := by
+  by_cases h : a = 0 ∧ b = 0
+  · simp [extendedLogRatio, h.1, h.2]
+  rw [extendedLogRatio, extendedLogRatio, ite_eq_right (mt And.symm h), ite_eq_right h,
+    ← ENNReal.log_inv, ENNReal.inv_div (Or.inr ha) (by tauto)]
+
+/-- A positive finite intermediate density splits the log ratio away from a common zero. -/
+theorem extendedLogRatio_chain {a b c : ℝ≥0∞} (h : ¬ (a = 0 ∧ b = 0))
+    (hc : c ≠ 0) (hct : c ≠ ⊤) :
+    extendedLogRatio a b = extendedLogRatio a c + extendedLogRatio c b := by
+  simp only [extendedLogRatio, h, hc, false_and, and_false, ↓reduceIte]
+  rw [← ENNReal.log_mul_add, div_eq_mul_inv c b, ← mul_assoc, ENNReal.div_mul_cancel hc hct,
+    div_eq_mul_inv]
+
+/-- Scaling the numerator by a positive finite factor adds its logarithm. -/
+theorem extendedLogRatio_mul_left {a b c : ℝ≥0∞} (h : ¬ (a = 0 ∧ b = 0))
+    (hc : c ≠ 0) (hct : c ≠ ⊤) :
+    extendedLogRatio a b = extendedLogRatio (a * c) b - ENNReal.log c := by
+  have hn : ¬ (a * c = 0 ∧ b = 0) := by simp [hc, h]
+  rw [extendedLogRatio, extendedLogRatio, ite_eq_right h, ite_eq_right hn,
+    div_eq_mul_inv (a * c), mul_right_comm, ← div_eq_mul_inv, ENNReal.log_mul_add,
+    ENNReal.log_pos_real hc hct,
+    EReal.add_sub_cancel_right]
+
 /-- The positive part of the log density ratio in nats. The negative part is obtained
 by exchanging the laws. At two zero densities both parts vanish. -/
 noncomputable def logRatioPos (P Q μ : Measure α) (x : α) : ℝ≥0∞ :=
-  (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal
+  (extendedLogRatio (P.rnDeriv μ x) (Q.rnDeriv μ x)).toENNReal
+
+private theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
+    logRatioPos P Q μ x = (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal := by
+  unfold logRatioPos extendedLogRatio
+  split
+  · next h => simp [h.1, h.2]
+  · rfl
 
 @[fun_prop]
 theorem measurable_logRatioPos (P Q μ : Measure α) : Measurable (logRatioPos P Q μ) := by
-  unfold logRatioPos
+  rw [show logRatioPos P Q μ = _ from funext (logRatioPos_eq P Q μ)]
   fun_prop
 
 variable {P Q R μ : Measure α} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -61,7 +99,7 @@ private theorem negPart_eq (hp : P ≪ μ) (Q : Measure α) [IsProbabilityMeasur
   filter_upwards [Measure.rnDeriv_ne_top P μ, Measure.rnDeriv_ne_top Q μ] with x ha hb
   rcases eq_or_ne (P.rnDeriv μ x) 0 with h | h
   · simp [h]
-  rw [logRatioPos, logPos_real hb ha (fun hz => (h hz).elim), ← inv_div, Real.log_inv,
+  rw [logRatioPos_eq, logPos_real hb ha (fun hz => (h hz).elim), ← inv_div, Real.log_inv,
     ← mul_neg, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ha]
 
 /-- The negative part has expectation at most one nat even without absolute continuity
@@ -86,7 +124,7 @@ theorem lintegral_logRatioPos_eq (hp : P ≪ μ) (hq : Q ≪ μ) :
       apply lintegral_congr_ae
       filter_upwards [Measure.rnDeriv_ne_top P μ, Measure.rnDeriv_ne_top Q μ, hzero]
         with x ha hb hz
-      rw [logRatioPos, logPos_real ha hb hz, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+      rw [logRatioPos_eq, logPos_real ha hb hz, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
         ENNReal.ofReal_toReal ha]
     rcases eq_or_ne (klDiv P Q) 0 with hz | hz
     · rw [hz, zero_add, klDiv_eq_zero_iff.mp hz]
@@ -102,7 +140,7 @@ theorem lintegral_logRatioPos_eq (hp : P ≪ μ) (hq : Q ≪ μ) :
     refine (absolutelyContinuous_iff_rnDeriv_zero hp hq).mpr ?_
     filter_upwards [ht] with x hx hz
     by_contra hn
-    simpa [logRatioPos, hz, ENNReal.div_zero hn] using hx hn
+    simpa [logRatioPos_eq, hz, ENNReal.div_zero hn] using hx hn
 
 private theorem logPos_cycle {a b c : ℝ≥0∞} (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc : c ≠ ⊤)
     (ha₀ : a ≠ 0) :
@@ -137,7 +175,7 @@ private theorem lintegral_reverse_ne_top (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     filter_upwards [Measure.rnDeriv_pos hp, hp.ae_le (Measure.rnDeriv_ne_top P μ),
       hp.ae_le (Measure.rnDeriv_ne_top Q μ), hp.ae_le (Measure.rnDeriv_ne_top R μ)]
       with x ha₀ ha hb hc
-    unfold logRatioPos
+    simp only [logRatioPos_eq]
     rcases eq_or_ne (R.rnDeriv μ x) 0 with hz | hz
     · simp [hz, ENNReal.div_zero ha₀.ne']
     rcases eq_or_ne (Q.rnDeriv μ x) 0 with hw | hw
@@ -170,6 +208,7 @@ theorem lintegral_logRatioPos_difference (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     filter_upwards [Measure.rnDeriv_pos hp, hp.ae_le (Measure.rnDeriv_ne_top P μ),
       hp.ae_le (Measure.rnDeriv_ne_top Q μ), hp.ae_le (Measure.rnDeriv_ne_top R μ)]
       with x ha₀ ha hb hc
+    simp only [logRatioPos_eq]
     exact logPos_cycle ha hb hc ha₀.ne'
   have he := lintegral_congr_ae hc
   rw [lintegral_add_right _ (measurable_logRatioPos _ _ _),
