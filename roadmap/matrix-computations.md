@@ -54,6 +54,42 @@ The proposed milestones select representative results and do not cover every exe
 - **Structure and tensors (§§12.1–12.5).** Prove displacement and structured-rank identities and exploit them in linear solvers.
   Fix the index order for Kronecker products and tensor unfoldings, prove contraction algorithms agree with indexed sums, and derive approximation bounds for truncated tensor decompositions under the stated rank assumptions.
 
+## Coverage by dependency
+
+This initial inventory classifies individual results, not whole chapters.
+“Missing” means no matching implementation was identified in the initial search.
+The mathematical prerequisites can be used independently of the algorithm that consumes them.
+
+| Chapter | Existing result or prerequisite | Open computational result |
+| --- | --- | --- |
+| 1 | Partial. `WordRAM.Freivalds` includes a modular matrix-vector kernel with a step bound. | Connect dense and sparse arithmetic schedules to their respective layouts and transfer costs. |
+| 2 | Formalized prerequisites include Mathlib’s `Matrix.Normed` and `InnerProductSpace.SingularValues` modules. | Derive finite error bounds for each reduction order used by Chapter 1. |
+| 3 | Partial. `Cslib.LinearAlgebra.backSubstitute` solves the upper system recursively. The Word RAM implementation treats a finite field. | [Row-oriented forward substitution](https://github.com/cslib-community/cslib-frontier/issues/25274) is missing. Use both orientations in LU. |
+| 4 | Partial. `LDLCert.map_eq_of_eq` provides a unit lower factor. `SparseRows.isLUOf` checks sparse factors. | Solve from certified factors, then prove the corresponding factorization routines and costs. |
+| 5 | Mathlib’s orthogonal reflections are a prerequisite. | Construct stable reflector parameters and apply the triangular solver to QR. |
+| 7 | Mathlib’s Rayleigh quotient is a prerequisite. | Use Chapter 5 transformations in Hessenberg reduction and shifted QR. |
+| 8 | Mathlib’s Hermitian spectral theorem is formalized. | Certify computed eigenpairs and singular triplets by residuals. |
+| 6 | Chapter 8 singular values and Chapter 5 QR are prerequisites. | Derive rank-sensitive least-squares guarantees with explicit cutoffs. |
+| 9 | Mathlib’s matrix exponential is a prerequisite. | Certify the approximation and repeated squaring errors separately. |
+| 10 | Partial overlap with finite-field `KrylovWiedemann` on repeated matrix-vector products. | Establish real orthogonal recurrences and handle breakdown. |
+| 11 | Partial. `ofSparse_sparseMul` relates sparse multiplication to the dense specification. | Combine sparse kernels with energy estimates for conjugate gradients. |
+| 12 | Partial. `KroneckerRank` and `KroneckerNorm` supply rank and norm results. | Verify structured application without materializing the full product. |
+
+Hardware-specific benchmark observations without a mathematical or operational model are outside scope.
+
+## Triangular systems beyond the first milestone
+
+- **Variants (§§3.1.2–3, pp. 107–108).** Compare Algorithm 3.1.2 with the existing upper solve.
+  Prove the column updates in Algorithms 3.1.3–4 preserve a residual on the unsolved rows.
+- **Blocking (§§3.1.4–5, pp. 108–109).** Refine (3.1.3) to (3.1.4) for multiple right-hand sides.
+  Handle a short final block (P3.1.3) before specializing the level-3 fraction to equal widths.
+- **Rectangular systems (§3.1.6, pp. 109–110).** With an invertible leading square block, characterize consistency by the remaining rows in the tall case and parameterize the free tail in the wide case.
+- **Triangular algebra (§3.1.7 and problems, p. 110).** Reuse Mathlib block triangular products for P3.1.4.
+  Construct a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
+  For P3.1.2 derive the finite inverse series and evaluate its Frobenius norm for the specified strictly lower matrix.
+- **Products (p. 110).** Maintain intermediate tail products to solve a nonsingular shifted product of two upper triangular factors in quadratic work (P3.1.5), then extend to p factors in O(p n²) work (P3.1.6).
+  For P3.1.7 solve LXK = B by left and right solves with nonsingular factors. State the extra hypothesis explicitly since L = 0 and B ≠ 0 preclude an unconditional solver.
+
 ## Completion criteria for each direction
 
 Use Mathlib matrices, Euclidean spaces and singular values as the mathematical specifications.
