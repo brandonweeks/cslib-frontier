@@ -14,6 +14,7 @@ import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
 import CslibFrontier.Foundations.Data.Code.HammingTriangles
 import CslibFrontier.Foundations.Data.Code.Puncturing
+import CslibFrontier.Foundations.Data.Code.RandomKernels
 import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
 import CslibFrontier.Foundations.Geometry.Euclidean.Angle.Cap
 import Mathlib.Algebra.Field.ZMod

@@ -7,7 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.Code.RandomKernels
+public import CslibFrontier.Foundations.Data.Code.RandomLinear
 public import Mathlib.Data.List.MinMax
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount

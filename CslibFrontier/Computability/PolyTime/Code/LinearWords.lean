@@ -8,11 +8,14 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Computability.PolyTime.Code.WordEnumeration
-public import Mathlib.InformationTheory.Hamming
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.Field.Defs
-import CslibFrontier.Foundations.Data.List.OfFn
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.InformationTheory.Hamming
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Captured
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Finite
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.FoldBounds
 import CslibFrontier.Foundations.Data.List.Lookup
+import CslibFrontier.Foundations.Data.List.OfFn
 
 /-!
 # Computing weights of linear images on a multi-tape machine

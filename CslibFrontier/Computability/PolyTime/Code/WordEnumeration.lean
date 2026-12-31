@@ -7,14 +7,17 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.TwoPow
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Captured
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.FoldBounds
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Finite
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pair
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Unary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds
 public import Mathlib.Data.List.Sections
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Finite
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.TwoPow
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Captured
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
 
 /-!
 # Enumerating fixed-alphabet words on a multi-tape machine
@@ -102,8 +105,6 @@ theorem wordTable_polyTime (F : Type) [Fintype F] {n : X → ℕ}
       rw [length_wordTable, ← pow_mul, mul_comm, pow_mul]
       exact (Nat.pow_le_pow_left Nat.lt_two_pow_self.le i).trans
         (Nat.pow_le_pow_right (by positivity) hi)
-
-
 
 /-- Eliminate an exponential-size word enumeration from the input by
 constructing the unary padding on the machine. The certified time and space
