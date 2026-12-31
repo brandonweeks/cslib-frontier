@@ -8,24 +8,20 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Data.Finset.Card
-public import Mathlib.LinearAlgebra.Matrix.Defs
 
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.IntegralTransportation
 import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Matrix.Basic
 
 /-!
-# Bounded transportation layers of indexed bipartite edges
+# A rectangular application of bounded transportation layers
 
 The integral transportation layers of the endpoint-pair count matrix give a partition
 of the edge IDs. The matrix is indexed by the finite endpoint images of the edge set.
 The endpoint maps can send distinct IDs to the same pair.
 
-## Main results
-
-* `Cslib.Combinatorics.exists_indexed_transportation_layers` assigns each edge ID to
-  a layer with prescribed pair bounds and vertex degrees.
+The checked example splits a two-by-four array of parallel edge IDs into two layers
+with prescribed degrees, a pair minimum, a pair capacity, and a forbidden entry.
 
 ## References
 
@@ -34,7 +30,8 @@ The endpoint maps can send distinct IDs to the same pair.
   for this formulation.
 -/
 
-public section
+-- This module checks an application of the matrix theorem and exports no declarations.
+set_option linter.privateModule false
 
 namespace Cslib.Combinatorics
 
@@ -63,20 +60,38 @@ private theorem exists_assignment_of_fiber_quotas {α P K : Type*}
       (Fintype.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _)).symm
     _ = quota p k := (Fintype.card_congr equiv).trans (Fintype.card_fin _)
 
-private theorem sum_card_pair_fibers {α L R : Type*}
-    [DecidableEq L] [DecidableEq R] [Fintype R]
-    (s : Finset α) (left : α → L) (right : α → R) (i : L) :
-    ∑ j, (s.filter fun e => left e = i ∧ right e = j).card =
-      (s.filter fun e => left e = i).card := by
-  simpa only [filter_filter, mem_univ, true_and, and_comm] using
-    sum_card_fiberwise_eq_card_filter (s.filter fun e => left e = i) univ right
+private theorem degrees_iff {ι L R : Type*} [DecidableEq L] [DecidableEq R]
+    {E : Finset ι} (s : Finset E) (left : ι → L) (right : ι → R) (d : L → ℕ)
+    (x : Matrix ↥(E.image left) ↥(E.image right) ℤ)
+    (hx : ∀ (i : E.image left) (j : E.image right),
+      ((s.filter fun (e : E) => left e = i ∧ right e = j).card : ℤ) = x i j) :
+    (∀ i, (s.filter fun (e : E) => left e = i).card = d i) ↔
+      (∀ i, ∑ j, x i j = (d i : ℤ)) ∧ ∀ i ∉ E.image left, d i = 0 := by
+  have active (i : E.image left) :
+      ∑ j, x i j = ((s.filter fun (e : E) => left e = i).card : ℤ) := by
+    simp only [← hx, ← Nat.cast_sum, Int.ofNat_inj]
+    rw [sum_coe_sort (E.image right)
+      (fun j => (s.filter fun (e : E) => left e = i ∧ right e = j).card)]
+    have hm (e : E) : right e ∈ E.image right := mem_image_of_mem right e.property
+    simpa only [filter_filter, hm, true_and, and_comm] using
+      sum_card_fiberwise_eq_card_filter (s.filter fun (e : E) => left e = i)
+        (E.image right) (fun e => right e)
+  have inactive (i : L) (hi : i ∉ E.image left) :
+      (s.filter fun (e : E) => left e = i).card = 0 :=
+    card_eq_zero.mpr (filter_eq_empty_iff.mpr fun e _ he =>
+      hi (he ▸ mem_image_of_mem left e.property))
+  refine ⟨fun h => ⟨fun i => by rw [active, h], fun i hi => (h i).symm.trans (inactive i hi)⟩,
+    fun ⟨ha, hi⟩ i => ?_⟩
+  by_cases h : i ∈ E.image left
+  · exact Int.ofNat_inj.mp ((active ⟨i, h⟩).symm.trans (ha ⟨i, h⟩))
+  · exact (inactive i h).trans (hi i h).symm
 
 /-- Assign each member of a finite set of bipartite edge IDs to one of `n` layers.
 The input pair counts and endpoint degrees must satisfy the scaled bounds and margins.
 Each layer meets the original bounds and margins, counting parallel IDs individually.
 On the endpoint images, the scaled degrees are the row and column sums of the count matrix.
 A negative lower bound is vacuous for a count. -/
-theorem exists_indexed_transportation_layers {ι L R : Type*}
+private theorem exists_indexed_transportation_layers {ι L R : Type*}
     [DecidableEq L] [DecidableEq R]
     (E : Finset ι) (left : ι → L) (right : ι → R) (n : ℕ)
     (lower upper : Matrix L R ℤ) (a : L → ℕ) (b : R → ℕ)
@@ -101,21 +116,19 @@ theorem exists_indexed_transportation_layers {ι L R : Type*}
   have card_attach_filter (p : ι → Prop) [DecidablePred p] :
       (E.attach.filter fun (e : E) => p e).card = (E.filter p).card := by
     rw [filter_attach, card_map, card_attach]
-  have row (i : L₀) : ∑ j, x i j = (n : ℤ) * a i := by
-    simp only [x, ← Nat.cast_sum, ← Nat.cast_mul, Int.ofNat_inj]
-    rw [← hleft, ← card_attach_filter (fun e => left e = i)]
-    simpa only [l, r, Subtype.ext_iff] using sum_card_pair_fibers E.attach l r i
-  have col (j : R₀) : ∑ i, x i j = (n : ℤ) * b j := by
-    simp only [x, ← Nat.cast_sum, ← Nat.cast_mul, Int.ofNat_inj]
-    rw [← hright, ← card_attach_filter (fun e => right e = j)]
-    simpa only [l, r, Subtype.ext_iff, @and_comm (right _ = _) (left _ = _)]
-      using sum_card_pair_fibers E.attach r l j
+  have row := (degrees_iff E.attach left right (fun i => n * a i) x (fun _ _ => rfl)).mp
+    (fun i => (card_attach_filter (fun e => left e = i)).trans (hleft i))
+  have col := (degrees_iff E.attach right left (fun j => n * b j) (fun j i => x i j)
+    (fun _ _ => by simp only [x, @and_comm (right _ = _) (left _ = _)])).mp
+    (fun j => (card_attach_filter (fun e => right e = j)).trans (hright j))
   obtain ⟨y, hy, hlayer⟩ := Cslib.Matrix.exists_integral_transportation_layers (L := L₀) (R := R₀) n
     (fun i j => max 0 (lower i j)) (fun i j => upper i j) x (fun i => a i) (fun j => b j)
     (fun i j => by
       simp only [x, card_attach_filter (fun e => left e = i ∧ right e = j),
         mul_max_of_nonneg _ _ (Int.natCast_nonneg n), mul_zero]
-      exact ⟨max_le (Int.natCast_nonneg _) (hpairs i j).1, (hpairs i j).2⟩) row col
+      exact ⟨max_le (Int.natCast_nonneg _) (hpairs i j).1, (hpairs i j).2⟩)
+    (fun i => by simpa only [Nat.cast_mul] using row.1 i)
+    (fun j => by simpa only [Nat.cast_mul] using col.1 j)
   let pair (e : E) := (l e, r e)
   have hcast (k : Fin n) (i : L₀) (j : R₀) : ((y k i j).toNat : ℤ) = y k i j :=
     Int.toNat_of_nonneg (le_trans (le_max_left _ _) ((hlayer k).1 i j).1)
@@ -123,11 +136,8 @@ theorem exists_indexed_transportation_layers {ι L R : Type*}
     (fun p k => (y k p.1 p.2).toNat) (fun (i, j) => by
       have hsum : ∑ k, y k i j = x i j := by
         simpa only [Matrix.sum_apply] using congrFun (congrFun hy i) j
-      have hcard : Fintype.card {e // pair e = (i, j)} =
-          (E.attach.filter fun (e : E) => left e = i ∧ right e = j).card := by
-        rw [Fintype.card_of_subtype (E.attach.filter fun (e : E) => left e = i ∧ right e = j)
-          (by simp [pair, l, r, Subtype.ext_iff])]
-      rw [hcard]
+      rw [Fintype.card_of_subtype (E.attach.filter fun (e : E) => left e = i ∧ right e = j)
+        (by simp [pair, l, r, Subtype.ext_iff])]
       apply Int.ofNat_inj.mp
       simpa only [Nat.cast_sum, hcast] using hsum)
   let layer (k : Fin n) := E.attach.filter fun e => assign e = k
@@ -135,59 +145,67 @@ theorem exists_indexed_transportation_layers {ι L R : Type*}
       (((layer k).filter fun (e : E) => left e = i ∧ right e = j).card : ℤ) = y k i j := by
     simpa only [pair, l, r, Prod.mk.injEq, Subtype.ext_iff, univ_eq_attach, layer, hcast] using
       congrArg (fun m : ℕ => (m : ℤ)) (hassign (i, j) k)
-  -- Outside the images, the input fiber and every layer fiber are empty.
-  have emptyFiber (p : ι → Prop) [DecidablePred p] (hp : ∀ e ∈ E, ¬p e) :
-      (E.filter p).card = 0 ∧ ∀ k, ((layer k).filter fun (e : E) => p e).card = 0 :=
-    ⟨card_eq_zero.mpr (filter_eq_empty_iff.mpr hp),
-      fun _ => card_eq_zero.mpr (filter_eq_empty_iff.mpr fun e _ => hp e e.property)⟩
-  refine ⟨assign, fun k => ⟨fun i j => ?_, fun i => ?_, fun j => ?_⟩⟩
+  refine ⟨assign, fun k => ⟨fun i j => ?_, ?_, ?_⟩⟩
   · by_cases h : i ∈ L₀ ∧ j ∈ R₀
     · rw [hcount k ⟨i, h.1⟩ ⟨j, h.2⟩]
       have hb := (hlayer k).1 ⟨i, h.1⟩ ⟨j, h.2⟩
       exact ⟨(le_max_right _ _).trans hb.1, hb.2⟩
-    · obtain ⟨hE, hk⟩ := emptyFiber (fun e => left e = i ∧ right e = j) fun e he hpair =>
-        h ⟨hpair.1 ▸ mem_image_of_mem left he, hpair.2 ▸ mem_image_of_mem right he⟩
+    · have absent (e : E) (hpair : left e = i ∧ right e = j) : False :=
+        h ⟨hpair.1 ▸ mem_image_of_mem left e.property, hpair.2 ▸ mem_image_of_mem right e.property⟩
+      have hE := card_attach_filter (fun e => left e = i ∧ right e = j)
       have hn : (0 : ℤ) < n := by exact_mod_cast k.isLt.pos
       have hp := hpairs i j
-      rw [hE, Nat.cast_zero] at hp
-      rw [hk k, Nat.cast_zero]
+      rw [← hE, filter_eq_empty_iff.mpr (fun e _ => absent e), card_empty, Nat.cast_zero] at hp
+      rw [filter_eq_empty_iff.mpr (fun e _ => absent e), card_empty, Nat.cast_zero]
       exact ⟨nonpos_of_mul_nonpos_right hp.1 hn, nonneg_of_mul_nonneg_right hp.2 hn⟩
-  · by_cases hi : i ∈ L₀
-    · apply Int.ofNat_inj.mp
-      have hrow := sum_card_pair_fibers (layer k) l r ⟨i, hi⟩
-      simp only [l, r, Subtype.ext_iff] at hrow
-      rw [← hrow, Nat.cast_sum]
-      exact (sum_congr rfl fun j _ => hcount k ⟨i, hi⟩ j).trans ((hlayer k).2.1 ⟨i, hi⟩)
-    · obtain ⟨hE, hk⟩ := emptyFiber (fun e => left e = i) fun e he hei =>
-        hi (hei ▸ mem_image_of_mem left he)
-      rw [hk k]
-      exact (mul_eq_zero.mp ((hleft i).symm.trans hE)).resolve_left k.isLt.pos.ne' |>.symm
-  · by_cases hj : j ∈ R₀
-    · apply Int.ofNat_inj.mp
-      have hcol := sum_card_pair_fibers (layer k) r l ⟨j, hj⟩
-      simp only [l, r, Subtype.ext_iff, @and_comm (right _ = _) (left _ = _)] at hcol
-      rw [← hcol, Nat.cast_sum]
-      exact (sum_congr rfl fun i _ => hcount k i ⟨j, hj⟩).trans ((hlayer k).2.2 ⟨j, hj⟩)
-    · obtain ⟨hE, hk⟩ := emptyFiber (fun e => right e = j) fun e he hej =>
-        hj (hej ▸ mem_image_of_mem right he)
-      rw [hk k]
-      exact (mul_eq_zero.mp ((hright j).symm.trans hE)).resolve_left k.isLt.pos.ne' |>.symm
+  · exact (degrees_iff (layer k) left right a (y k) (hcount k)).mpr
+      ⟨(hlayer k).2.1, fun i hi => (mul_eq_zero.mp (row.2 i hi)).resolve_left k.isLt.pos.ne'⟩
+  · exact (degrees_iff (layer k) right left b (fun j i => y k i j)
+      (fun j i => by simpa only [@and_comm (right _ = _) (left _ = _)] using hcount k i j)).mpr
+      ⟨(hlayer k).2.2, fun j hj => (mul_eq_zero.mp (col.2 j hj)).resolve_left k.isLt.pos.ne'⟩
 
--- Two distinct IDs with the same endpoints must go to different layers.
-private example :
-    ∃ assign : ↥(univ : Finset Bool) → Fin 2,
-      assign ⟨false, mem_univ _⟩ ≠ assign ⟨true, mem_univ _⟩ := by
-  obtain ⟨assign, h⟩ := exists_indexed_transportation_layers (univ : Finset Bool)
-    (fun _ => ()) (fun _ => ()) 2 (fun _ _ => 1) (fun _ _ => 1)
-    (fun _ => 1) (fun _ => 1) (by decide) (by decide) (by decide)
-  let e₀ : (univ : Finset Bool) := ⟨false, mem_univ _⟩
-  let e₁ : (univ : Finset Bool) := ⟨true, mem_univ _⟩
-  refine ⟨assign, fun heq => ?_⟩
-  have hone : (((univ : Finset Bool).attach).filter fun e => assign e = assign e₀).card = 1 := by
-    simpa only [filter_true] using (h (assign e₀)).2.1 ()
-  have hsame := card_le_one_iff.mp hone.le
-    (mem_filter.mpr ⟨mem_attach _ e₀, rfl⟩) (mem_filter.mpr ⟨mem_attach _ e₁, heq.symm⟩)
-  exact Bool.noConfusion (congrArg Subtype.val hsame)
+/-- Two IDs per allowed pair, with `(1, 3)` forbidden. The minimum at `(0, 0)` and the
+capacity at `(0, 1)` constrain how the IDs are split, in addition to the margins. -/
+private theorem rectangular_transportation_layers :
+    let E := (univ : Finset (Fin 2 × Fin 4 × Bool)).filter fun e => ¬(e.1 = 1 ∧ e.2.1 = 3)
+    let leftDegree (i : Fin 2) : ℕ := if i = 0 then 4 else 3
+    let rightDegree (j : Fin 4) : ℕ := if j = 3 then 1 else 2
+    ∃ assign : E → Fin 2,
+      assign ⟨(0, 1, false), by decide⟩ ≠ assign ⟨(0, 1, true), by decide⟩ ∧
+      ∀ k,
+        let layer := E.attach.filter fun e => assign e = k
+        let pairCount (i : Fin 2) (j : Fin 4) :=
+          (layer.filter fun e => e.val.1 = i ∧ e.val.2.1 = j).card
+        1 ≤ pairCount 0 0 ∧ pairCount 0 1 ≤ 1 ∧ pairCount 1 3 = 0 ∧
+          (∀ i, (layer.filter fun e => e.val.1 = i).card = leftDegree i) ∧
+          (∀ j, (layer.filter fun e => e.val.2.1 = j).card = rightDegree j) := by
+  intro E leftDegree rightDegree
+  let lower (i : Fin 2) (j : Fin 4) : ℤ := if i = 0 ∧ j = 0 then 1 else -1
+  let upper (i : Fin 2) (j : Fin 4) : ℤ :=
+    if i = 1 ∧ j = 3 then 0 else if i = 0 ∧ j = 1 then 1 else 2
+  obtain ⟨assign, h⟩ := exists_indexed_transportation_layers E Prod.fst (fun e => e.2.1) 2
+    lower upper leftDegree rightDegree (by decide) (by decide) (by decide)
+  have hcapacity (k : Fin 2) :
+      ((E.attach.filter fun e => assign e = k).filter
+        fun e => e.val.1 = 0 ∧ e.val.2.1 = 1).card ≤ 1 := by
+    have hu := (h k).1 0 1 |>.2
+    change _ ≤ (1 : ℤ) at hu
+    exact_mod_cast hu
+  refine ⟨assign, ?_, fun k => ⟨?_, hcapacity k, ?_, (h k).2⟩⟩
+  · let e₀ : E := ⟨(0, 1, false), by decide⟩
+    let e₁ : E := ⟨(0, 1, true), by decide⟩
+    intro heq
+    have hsame := card_le_one_iff.mp (hcapacity (assign e₀))
+      (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_attach _ e₀, rfl⟩, rfl, rfl⟩)
+      (mem_filter.mpr ⟨mem_filter.mpr ⟨mem_attach _ e₁, heq.symm⟩, rfl, rfl⟩)
+    exact Bool.noConfusion (congrArg (fun e : E => e.val.2.2) hsame)
+  · have hl := (h k).1 0 0 |>.1
+    change (1 : ℤ) ≤ _ at hl
+    exact_mod_cast hl
+  · apply Nat.le_zero.mp
+    have hu := (h k).1 1 3 |>.2
+    change _ ≤ (0 : ℤ) at hu
+    exact_mod_cast hu
 
 -- Both parallel IDs can occupy one layer of degree two, with isolated endpoints on both sides.
 private example :
