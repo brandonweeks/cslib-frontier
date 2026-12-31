@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Probability.Divergence.ChiSquareDensity
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.FDivergence.Generators
 import Mathlib.Analysis.Calculus.LHopital
@@ -228,12 +229,6 @@ theorem hasDerivWithinAt_klDiv_lawMix_right_zero_iff (P Q : Measure α) [IsProba
     exact (ENNReal.ofReal_toReal hx).symm
   · intro h
     simpa [Measure.integral_toReal_rnDeriv h] using hd
-
-/-- Pearson χ²-divergence for measures, infinite unless the first is absolutely
-continuous with respect to the second. -/
-noncomputable def chiSquareDiv (P Q : Measure α) : ℝ≥0∞ :=
-  open scoped Classical in
-  if P ≪ Q then ∫⁻ x, ENNReal.ofReal (((P.rnDeriv Q x).toReal - 1) ^ 2) ∂Q else ⊤
 
 private theorem klFun_quadratic (u : ℝ) (hu : 0 ≤ u) :
     Tendsto (fun t => klFun (t * u + (1 - t)) / t ^ 2) (𝓝[>] 0) (𝓝 ((u - 1) ^ 2 / 2)) := by
