@@ -32,6 +32,33 @@ open MeasureTheory Real Cslib.ForMathlib.Analysis
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
 
+/-- Adding the same independent first coordinate leaves the density unchanged. -/
+theorem rnDeriv_prod_right (μ : Measure α) [SigmaFinite μ] {Q : Measure β} [SigmaFinite Q]
+    (hm : Q ≪ ν) :
+    (μ.prod Q).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => Q.rnDeriv ν z.2 := by
+  have hd : μ.prod Q = (μ.prod ν).withDensity (fun z => Q.rnDeriv ν z.2) := by
+    rw [← prod_withDensity_right (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ hm]
+  rw [hd]
+  exact Measure.rnDeriv_withDensity _ (by fun_prop)
+
+/-- The joint log density splits into conditional and marginal terms. -/
+theorem llr_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
+    (hc : P ≪ μ.prod P.snd) (hm : P.snd ≪ ν) :
+    llr P (μ.prod ν) =ᵐ[P] fun z => llr P (μ.prod P.snd) z + llr P.snd ν z.2 := by
+  have he := rnDeriv_prod_right μ hm
+  have h : P ≪ μ.prod ν := hc.trans (Measure.AbsolutelyContinuous.rfl.prod hm)
+  filter_upwards [h.ae_le (Measure.rnDeriv_mul_rnDeriv (κ := μ.prod ν) hc),
+    h.ae_le he, Measure.rnDeriv_pos hc, hc.ae_le (Measure.rnDeriv_ne_top P _),
+    ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable (Measure.rnDeriv_pos hm),
+    ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable
+      (hm.ae_le (Measure.rnDeriv_ne_top P.snd ν))] with z hz he' ha hb hd₀ hd₁
+  change 0 < P.snd.rnDeriv ν z.2 at hd₀
+  change P.snd.rnDeriv ν z.2 ≠ ⊤ at hd₁
+  rw [llr, ← hz, Pi.mul_apply, he', ENNReal.toReal_mul,
+    log_mul (ENNReal.toReal_pos ha.ne' hb).ne' (ENNReal.toReal_pos hd₀.ne' hd₁).ne']
+  rfl
+
 /-- Two-coordinate chain rule. Integrability of the marginal and conditional log
 densities suffices. -/
 theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
@@ -41,24 +68,8 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure 
     diffEntropy (μ.prod ν) (fun z => (P.rnDeriv (μ.prod ν) z).toReal) =
       diffEntropy (μ.prod P.snd) (fun z => (P.rnDeriv (μ.prod P.snd) z).toReal) +
       diffEntropy ν (fun y => (P.snd.rnDeriv ν y).toReal) := by
-  have hd : μ.prod P.snd = (μ.prod ν).withDensity (fun z => P.snd.rnDeriv ν z.2) := by
-    rw [← prod_withDensity_right (Measure.measurable_rnDeriv _ _),
-      Measure.withDensity_rnDeriv_eq _ _ hm]
-  have he : (μ.prod P.snd).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => P.snd.rnDeriv ν z.2 := by
-    rw [hd]
-    exact Measure.rnDeriv_withDensity _ (by fun_prop)
   have h : P ≪ μ.prod ν := hc.trans (Measure.AbsolutelyContinuous.rfl.prod hm)
-  have hl : llr P (μ.prod ν) =ᵐ[P] fun z => llr P (μ.prod P.snd) z + llr P.snd ν z.2 := by
-    filter_upwards [h.ae_le (Measure.rnDeriv_mul_rnDeriv (κ := μ.prod ν) hc),
-      h.ae_le he, Measure.rnDeriv_pos hc, hc.ae_le (Measure.rnDeriv_ne_top P _),
-      ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable (Measure.rnDeriv_pos hm),
-      ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable
-        (hm.ae_le (Measure.rnDeriv_ne_top P.snd ν))] with z hz he' ha hb hd₀ hd₁
-    change 0 < P.snd.rnDeriv ν z.2 at hd₀
-    change P.snd.rnDeriv ν z.2 ≠ ⊤ at hd₁
-    rw [llr, ← hz, Pi.mul_apply, he', ENNReal.toReal_mul,
-      log_mul (ENNReal.toReal_pos ha.ne' hb).ne' (ENNReal.toReal_pos hd₀.ne' hd₁).ne']
-    rfl
+  have hl := llr_joint_eq_add hc hm
   refine ⟨(hi.add (hj.comp_measurable measurable_snd)).congr hl.symm, ?_⟩
   rw [diffEntropy_eq_neg_log h, diffEntropy_eq_neg_log hc, diffEntropy_eq_neg_log hm,
     integral_neg, integral_neg, integral_neg]

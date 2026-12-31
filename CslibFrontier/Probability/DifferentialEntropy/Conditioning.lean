@@ -32,12 +32,27 @@ open MeasureTheory InformationTheory Real Cslib.ForMathlib.Analysis
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} [SigmaFinite μ] {P : Measure (α × β)} [IsProbabilityMeasure P]
 
+/-- For two densities against a common reference, positivity of the second
+almost everywhere under the first gives absolute continuity. -/
+theorem absolutelyContinuous_of_rnDeriv_pos {M N ρ : Measure α}
+    [SigmaFinite N] [SigmaFinite ρ] (hm : M ≪ ρ) (hn : N ≪ ρ)
+    (hp : ∀ᵐ x ∂M, 0 < N.rnDeriv ρ x) : M ≪ N := by
+  rw [← Measure.ae_le_iff_absolutelyContinuous]
+  intro s hs
+  change ∀ᵐ x ∂N, x ∈ s at hs
+  rw [← Measure.withDensity_rnDeriv_eq N ρ hn,
+    ae_withDensity_iff (Measure.measurable_rnDeriv _ _)] at hs
+  change ∀ᵐ x ∂M, x ∈ s
+  filter_upwards [hm.ae_le hs, hp] with x hx hpos
+  exact hx hpos.ne'
+
 /-- Conditioning cannot increase finite differential entropy, in nats. The gap
 is the divergence of the joint law from the product of its marginals.
 The second coordinate may have any law. -/
 theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
     (hi : Integrable (llr P (μ.prod P.snd)) P)
     (hj : Integrable (llr P.fst μ) P.fst) :
+    klDiv P (P.fst.prod P.snd) ≠ ⊤ ∧
     diffEntropy μ (fun x => (P.fst.rnDeriv μ x).toReal) -
       diffEntropy (μ.prod P.snd) (fun z => (P.rnDeriv (μ.prod P.snd) z).toReal) =
         (klDiv P (P.fst.prod P.snd)).toReal := by
@@ -45,19 +60,12 @@ theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
     have ht : P.fst ≪ (μ.prod P.snd).fst := h.map measurable_fst
     rwa [Measure.fst_prod] at ht
   have he := rnDeriv_prod_left hx P.snd
-  have hd : P.fst.prod P.snd =
-      (μ.prod P.snd).withDensity (fun z => P.fst.rnDeriv μ z.1) := by
-    rw [← withDensity_congr_ae he, Measure.withDensity_rnDeriv_eq _ _ (hx.prod .rfl)]
   have hpos : ∀ᵐ z ∂P, 0 < P.fst.rnDeriv μ z.1 :=
     ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable (Measure.rnDeriv_pos hx)
   have hac : P ≪ P.fst.prod P.snd := by
-    rw [hd, ← Measure.ae_le_iff_absolutelyContinuous]
-    intro s hs
-    change ∀ᵐ z ∂(μ.prod P.snd).withDensity _, z ∈ s at hs
-    rw [ae_withDensity_iff (by fun_prop)] at hs
-    change ∀ᵐ z ∂P, z ∈ s
-    filter_upwards [h.ae_le hs, hpos] with z hz hzp
-    exact hz hzp.ne'
+    apply absolutelyContinuous_of_rnDeriv_pos h (hx.prod .rfl)
+    filter_upwards [h.ae_le he, hpos] with z hz hp
+    rwa [hz]
   have hl : llr P (P.fst.prod P.snd) =ᵐ[P]
       fun z => llr P (μ.prod P.snd) z - llr P.fst μ z.1 := by
     filter_upwards [hac.ae_le (Measure.rnDeriv_eq_div h (hx.prod .rfl)), h.ae_le he,
@@ -67,6 +75,7 @@ theorem diffEntropy_sub_conditional_eq_klDiv (h : P ≪ μ.prod P.snd)
     rw [llr, hz, hz', ENNReal.toReal_div, log_div (ENNReal.toReal_pos h₁.ne' h₃).ne'
       (ENNReal.toReal_pos h₂.ne' h₄).ne']
     rfl
+  refine ⟨klDiv_ne_top hac ((hi.sub (hj.comp_measurable measurable_fst)).congr hl.symm), ?_⟩
   rw [diffEntropy_eq_neg_log hx, diffEntropy_eq_neg_log h, integral_neg, integral_neg,
     toReal_klDiv_of_measure_eq hac (by simp),
     integral_congr_ae hl, integral_sub (g := fun z : α × β => llr P.fst μ z.1) hi
