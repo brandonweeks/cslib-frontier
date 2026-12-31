@@ -1,21 +1,24 @@
 Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverage,Notes,Issues
-1,§1.1,Algorithm,1.1.1,4,28,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.2,4,28,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.3,5,29,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.4,5,29,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.5,8,32,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.6,10,34,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.7,11,35,OCR candidate,Unassessed,,
-1,§1.1,Algorithm,1.1.8,11,35,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.1,13,37,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.2,13,37,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.3,13,37,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.4,13,37,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.5,13,37,OCR candidate,Unassessed,,
-1,§1.1,Exercise,1.1.6,14,38,OCR candidate,Unassessed,,
+1,§1.1,Algorithm,1.1.1,4,28,Checked,Partial,Dot product. Rounded recurrence verified.,25283
+1,§1.1,Algorithm,1.1.2,4,28,Checked,Partial,Saxpy. Componentwise error verified.,25290
+1,§1.1,Algorithm,1.1.3,5,29,Checked,Unassessed,Row-oriented gaxpy,
+1,§1.1,Algorithm,1.1.4,5,29,Checked,Unassessed,Column-oriented gaxpy,
+1,§1.1,Algorithm,1.1.5,8,32,Checked,Unassessed,ijk matrix update,
+1,§1.1,Algorithm,1.1.6,10,34,Checked,Partial,Dot-product matrix update. AB verified in the error model. Nonzero initial C open.,25290
+1,§1.1,Algorithm,1.1.7,11,35,Checked,Unassessed,Saxpy matrix update,
+1,§1.1,Algorithm,1.1.8,11,35,Checked,Partial,Outer-product matrix update. One rank-one update verified in the error model.,25290
+1,§1.1,Exercise,1.1.1,13,37,Checked,Unassessed,,
+1,§1.1,Exercise,1.1.2,13,37,Checked,Unassessed,,
+1,§1.1,Exercise,1.1.3,13,37,Checked,Unassessed,,
+1,§1.1,Exercise,1.1.4,13,37,Checked,Unassessed,,
+1,§1.1,Exercise,1.1.5,13,37,Checked,Unassessed,,
+1,§1.1,Exercise,1.1.6,14,38,Checked,Unassessed,,
 2,§2.7,Equation,2.7.9,98,122,Checked,Formalized on fork,roundedDot,25283
 2,§2.7,Equation,2.7.11,99,123,Checked,Formalized on fork,roundedDot_error_le,25283
 2,§2.7,Lemma,2.7.1,99,123,Checked,Formalized on fork,relativeError_prod_le,25283
+2,§2.7,Equation,2.7.17,100,124,Checked,Formalized on fork,roundedSaxpy_error_le,25290
+2,§2.7,Equation,2.7.18,100,124,Checked,Formalized on fork,roundedOuter_error_le,25290
+2,§2.7,Equation,2.7.19,100,124,Checked,Partial,roundedMul_error_le for the dot-product schedule,25290
 2,§2.7,Exercise,2.7.1,102,126,OCR candidate,Unassessed,,
 2,§2.7,Exercise,2.7.2,102,126,OCR candidate,Unassessed,,
 2,§2.7,Exercise,2.7.3,102,126,OCR candidate,Unassessed,,
