@@ -88,7 +88,14 @@ register_result "half-rate-tie-breaking" where
   corollaries := [
     Cslib.HalfRate.IsFirstDecoder.eq_of_errors₀_lt
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent fable-source-checker-ties (Claude Fable 5.2, \
+    authoring fleet, not human review), in a context separate from the code review, checked all \
+    registered statements, the definitions and the entry at commit 600137db452a against the page \
+    images of the standard, and by simulation with its own implementation. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25011#issuecomment-8249164651 It then \
+    checked the later changes of the documentation and the entry at commit 5c7abed92612. Record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25011#issuecomment-8249165057"
   scope := "The standard does not fix a method to decode the Golay codes and does not state the \
     results. The first theorem and the corollary compare decoders that find, for each first word \
     of a frame, the message of any nearest codeword. The number of errors in the second word is \
