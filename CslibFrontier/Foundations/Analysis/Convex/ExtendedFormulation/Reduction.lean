@@ -212,13 +212,10 @@ theorem convexHull_inter_mulVec_eq [Fintype ι] {V : ν → ι → K} {C : Matri
 theorem convexHull_inter_dotProduct_eq [Fintype ι] {V : ν → ι → K} {c : ι → K} {δ : K}
     (hV : ∀ j, c ⬝ᵥ V j ≤ δ) :
     convexHull K (Set.range V) ∩ {x | c ⬝ᵥ x = δ} = convexHull K (V '' {j | c ⬝ᵥ V j = δ}) := by
-  have hV' : ∀ j, Matrix.of (fun _ : Unit => c) *ᵥ V j ≤ fun _ => δ := fun j _ => hV j
-  have h1 : {x : ι → K | c ⬝ᵥ x = δ} = {x | Matrix.of (fun _ : Unit => c) *ᵥ x = fun _ => δ} :=
-    Set.ext fun _ => ⟨fun h => funext fun _ => h, fun h => congrFun h ()⟩
-  have h2 : {j : ν | c ⬝ᵥ V j = δ} = {j | Matrix.of (fun _ : Unit => c) *ᵥ V j = fun _ => δ} :=
-    Set.ext fun _ => ⟨fun h => funext fun _ => h, fun h => congrFun h ()⟩
-  rw [h1, h2]
-  exact convexHull_inter_mulVec_eq hV'
+  simpa only [Set.inter_ofPred_eq_sep, Set.image_univ, Set.mem_univ, true_and,
+    dotProductBilin_apply_apply]
+    using convexHull_image_linearMap_eq (S := Set.univ) (V := V)
+      (C := dotProductBilin K K c) (d := δ) (fun j _ => hV j)
 
 end ConvexHull
 
