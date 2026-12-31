@@ -13,10 +13,8 @@ public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.Matrix.Defs
 
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.IntegralTransportation
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Analysis.Convex.Combination
-import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.Rat.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Integer
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.NormNum
 
@@ -70,25 +68,13 @@ theorem convexHull_integral_transportation {L R : Type*} [Fintype L] [Fintype R]
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hxcol j, hycol j,
           ← add_mul, hcd, one_mul]
   · rintro x ⟨hx, hrow, hcol⟩
-    let n : ℕ := ∏ p : L × R, (x p.1 p.2).den
-    have hn : 0 < n := Finset.prod_pos fun p _ => (x p.1 p.2).pos
+    let n : ℕ := _root_.Matrix.den x
+    let z : Matrix L R ℤ := _root_.Matrix.num x
+    have hn : 0 < n := Nat.pos_of_ne_zero (_root_.Matrix.den_ne_zero x)
     have hnq : 0 < (n : ℚ) := Nat.cast_pos.mpr hn
-    have hscaled (i : L) (j : R) : ∃ z : ℤ, (z : ℚ) = (n : ℚ) * x i j := by
-      have hdvd : (x i j).den ∣ n :=
-        Finset.dvd_prod_of_mem (fun p : L × R => (x p.1 p.2).den) (Finset.mem_univ (i, j))
-      obtain ⟨k, hk⟩ := hdvd
-      refine ⟨(k : ℤ) * (x i j).num, ?_⟩
-      calc
-        (((k : ℤ) * (x i j).num : ℤ) : ℚ) = (k : ℚ) * ((x i j).den * x i j) := by
-          rw [Int.cast_mul, Int.cast_natCast]
-          congr 1
-          calc
-            ((x i j).num : ℚ) = (x i j) * (x i j).den :=
-              ((eq_div_iff (Nat.cast_ne_zero.mpr (x i j).den_ne_zero)).mp
-                (x i j).num_div_den.symm).symm
-            _ = (x i j).den * x i j := mul_comm _ _
-        _ = (n : ℚ) * x i j := by rw [← mul_assoc, mul_comm (k : ℚ), ← Nat.cast_mul, ← hk]
-    choose z hz using hscaled
+    have hz (i : L) (j : R) : (z i j : ℚ) = (n : ℚ) * x i j := by
+      rw [mul_comm]
+      exact (div_eq_iff hnq.ne').mp (_root_.Matrix.num_div_den x i j)
     have hzbox (i : L) (j : R) :
         (n : ℤ) * l i j ≤ z i j ∧ z i j ≤ (n : ℤ) * u i j := by
       exact_mod_cast (show (n : ℚ) * (l i j : ℚ) ≤ (z i j : ℚ) ∧
