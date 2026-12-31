@@ -33,12 +33,15 @@ register_result "generalized-reed-solomon-key-equation" where
   reviewNote := "Independent agent weighted6_source checked Roth (2006) on 2026-12-21 \
     (0 human reviews). \
     https://github.com/cslib-community/cslib-frontier/commit/4df8251b4357fa0728f1e99868f492be12307645"
-  scope := "Over any field with distinct nonzero points and nonzero check multipliers, \
-    assume twice the error weight is at most the number r of check rows. Within the \
-    separate bounds deg λ ≤ floor(r/2) and deg γ < ceil(r/2), solutions are precisely \
-    multiples of the true pair. Among nonzero locators, minimal degree is equivalent \
-    to coprimality and gives uniqueness up to a scalar. Both normalized solvers recover \
-    the true pair, and Forney evaluation recovers every error symbol."
+  scope := "Over any field with distinct points and nonzero check multipliers, assume for the \
+    solutions and the solvers that twice the error weight is at most the number r of check rows. \
+    Within the separate bounds deg λ ≤ floor(r/2) and deg γ < ceil(r/2), solutions are precisely \
+    multiples of the true pair. Among nonzero locators, minimal degree is equivalent to \
+    coprimality and gives uniqueness up to a scalar. Both normalized solvers recover the true \
+    pair, and Forney evaluation recovers every error symbol. Forney evaluation takes nonzero \
+    points and all these conditions at every position. The other results need the conditions \
+    only at the errors. There the points are nonzero for the description of the solutions and \
+    for the degree of the locator, while the solvers allow a zero point."
 
 register_result "generalized-reed-solomon-decoding" where
   title := "Reed–Solomon decoding by Euclid or Berlekamp–Massey with field-query bounds"
