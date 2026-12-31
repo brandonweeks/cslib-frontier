@@ -9,3 +9,7 @@ Checked equation (1.2.6) and Remark 1.2.5 on printed p. 14 (PDF 20) and the sing
 For §5.2 see printed pp. 226–235 (PDF 232–241).
 [TropicalHull.lean](../../CslibFrontier/Algorithms/ShortestPaths/TropicalHull.lean) uses Definition 5.2.1, the type on p. 230 and Propositions 5.2.6, 5.2.7, 5.2.10 and 5.2.17.
 [TropicalCell.lean](../../CslibFrontier/Algorithms/ShortestPaths/TropicalCell.lean) realizes the closed cell of (5.2.5) in Proposition 5.2.14 using shortest distances.
+
+For §1.2 see printed pp. 13–14 (PDF 19–20), equations (1.2.4)–(1.2.5), Proposition 1.2.3 and Example 1.2.4.
+[TropicalPolynomial.lean](../../CslibFrontier/Algorithms/Lean/Knapsack/TropicalPolynomial.lean) makes the necessary positive common column sum explicit.
+[TropicalDP.lean](../../CslibFrontier/Algorithms/Lean/Knapsack/TropicalDP.lean) computes the coefficients and counts candidate terms.
