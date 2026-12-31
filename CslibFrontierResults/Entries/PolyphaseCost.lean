@@ -30,7 +30,10 @@ register_result "polyphase-fir-cost" where
     Cslib.Query.Polyphase.compare_compress,
     Cslib.Query.Polyphase.compare_expand
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent fir_check verified the counts, hypotheses and diagrams \
+    at 6b5031641420 against the third edition MIT OCW PDF. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25313#issuecomment-8268126207"
   scope := "Derived counts for the textbook diagrams with supplied coefficients and samples. \
     For N taps and positive rate M, one retained sample costs N complex multiplications and \
     N−1 additions. Interleaving M outputs costs N multiplications and N−M additions, using \
