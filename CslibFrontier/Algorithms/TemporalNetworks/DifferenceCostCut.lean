@@ -48,8 +48,8 @@ that violate a bound.
   gives the exact capacity of each feasible move, including the common offset.
 * `differenceCostCut_decode_minimum` turns a minimum cut into a feasible move of least
   integer cost for the prescribed sign.
-* `differenceCostCut_exists_optimal_move` obtains an attained least-cost move from
-  the indexed max-flow/min-cut theorem.
+* `differenceCostCut_exists_optimal_move` obtains a minimum cut from the indexed
+  max-flow/min-cut theorem and certifies its decoded move.
 
 ## References
 
@@ -463,21 +463,28 @@ theorem differenceCostCut_decode_minimum {C : Finset (Option (Option V))}
   omega
 
 omit [Fintype V] in
-/-- The indexed max-flow/min-cut theorem yields a feasible anchored move attaining the
-least integer cost for the prescribed unit sign, under the incumbent curvature condition. -/
+/-- The indexed max-flow/min-cut theorem yields a minimum cut whose decoded anchored move
+is feasible and attains the least integer cost for the prescribed unit sign, under the
+incumbent curvature condition. -/
 theorem differenceCostCut_exists_optimal_move [Finite V]
     (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
     (hcurvature : ∀ i, let z := s (dst i) - s (src i)
       2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
-    ∃ S : Finset V, let t := anchoredScheduleMove (fun v => decide (v ∈ S)) q s
-      (distanceGraph D).IsFeasiblePotential (fun _ => True) t ∧
-        ∀ T : Finset V, let u := anchoredScheduleMove (fun v => decide (v ∈ T)) q s
-          (distanceGraph D).IsFeasiblePotential (fun _ => True) u →
-            integerDifferenceCost src dst penalty t ≤ integerDifferenceCost src dst penalty u := by
+    let := Fintype.ofFinite V
+    let N := differenceCostCutNetwork D src dst penalty s q
+    ∃ C : Finset (Option (Option V)),
+      N.aggregate.IsCut C ∧
+        (∀ T, N.aggregate.IsCut T → N.cutCapacity C ≤ N.cutCapacity T) ∧
+        let t := anchoredScheduleMove (fun v => decide (v ∈ differenceCostMoveOfCut C)) q s
+        (distanceGraph D).IsFeasiblePotential (fun _ => True) t ∧
+          ∀ T : Finset V, let u := anchoredScheduleMove (fun v => decide (v ∈ T)) q s
+            (distanceGraph D).IsFeasiblePotential (fun _ => True) u →
+              integerDifferenceCost src dst penalty t ≤
+                integerDifferenceCost src dst penalty u := by
   let := Fintype.ofFinite V
   let N := differenceCostCutNetwork D src dst penalty s q
   obtain ⟨_, C, hC, _, hmin, _⟩ := N.exists_maxFlow_eq_minCut (by simp [N])
-  exact ⟨differenceCostMoveOfCut C,
+  exact ⟨C, hC, hmin,
     differenceCostCut_decode_minimum D src dst penalty s q hC hmin hq hs hcurvature⟩
 
 -- Two parallel penalties give distinct negative coefficients at the free event.
@@ -558,9 +565,10 @@ private example :
   have hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s := by
     rw [isFeasiblePotential_distanceGraph_iff]
     simp [D]
-  obtain ⟨S, hf, _⟩ :=
+  obtain ⟨C, _, _, hf, _⟩ :=
     differenceCostCut_exists_optimal_move D src dst penalty s 1 (Or.inl rfl) hs
       (fun i => i.elim0)
+  let S := @differenceCostMoveOfCut _ (Fintype.ofFinite (Fin 0)) _ C
   have hS : S = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun i => i.elim0)
   exact ⟨S, hS, hf⟩
 
@@ -582,9 +590,10 @@ private example :
       (distanceGraph D).IsFeasiblePotential (fun _ => True) t := by
     rw [isFeasiblePotential_distanceGraph_iff]
     simp [D]
-  obtain ⟨S, hf, hbest⟩ :=
+  obtain ⟨C, _, _, hf, hbest⟩ :=
     differenceCostCut_exists_optimal_move D src dst penalty s 1 (Or.inl rfl) (feasible s)
       (fun i => by cases i; decide)
+  let S := @differenceCostMoveOfCut _ (Fintype.ofFinite Unit) _ C
   let T : Finset Unit := {()}
   let u := anchoredScheduleMove (fun v => decide (v ∈ T)) 1 s
   have hbetter : integerDifferenceCost src dst penalty u <
