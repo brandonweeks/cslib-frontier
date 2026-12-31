@@ -426,7 +426,7 @@ private def rigidFallbackPreferences : Fin 4 → DurationPreference (Fin 2) :=
 
 -- Both closure trials fail. The fallback receives both copies of the first preference
 -- and the incompatible second preference. The fixed difference contributes four to the full cost.
-private theorem rigidFallback_retainedIds :
+private example :
     let pivots := listAll (preferredTimePointIndex (Equiv.refl (Fin 2)))
     (close (tightenForZeroPenalty rigidFallbackWindow rigidFallbackPreferences) pivots).isRight =
         false ∧
