@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Matching
-public import Mathlib.SetTheory.Cardinal.Finite
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Connectivity.WalkTransport
 import Mathlib.Combinatorics.Graph.Delete
 import Mathlib.Combinatorics.Graph.Maps
@@ -50,10 +49,10 @@ their actual vertex sets and edge-covered.
   a perfect matching of the contraction under the conditional unique crossing hypothesis.
 * `exists_perfectMatching_edgeSet_union_of_contractShore` glues two selected edge sets
   that share a crossing edge.
+* `nonempty_perfectMatchingAdjEquiv_of_isTightCut` gives the fixed-edge correspondence
+  between original perfect matchings and pairs of contracted perfect matchings.
 * `exists_perfectMatching_adj_iff_of_isTightCut` characterizes which crossing edges belong
   to an original perfect matching.
-* `card_perfectMatching_adj_of_isTightCut` counts the perfect matchings containing a fixed
-  crossing edge by multiplying the corresponding counts in the two contractions.
 * `edge_coverage_iff_of_isTightCut` relates coverage of every original edge by a perfect
   matching to coverage of every surviving edge on each side.
 * `connected_edge_covered_contractShore_of_isTightCut` gives connectedness and edge coverage
@@ -70,6 +69,10 @@ derived using the edge retention convention of §37.1 (printed pp. 609–610), a
 edge-coverage equivalence for simple input graphs. The preservation of connectivity and
 edge coverage corresponds to the observation in the proof of Corollary 37.2a (printed p. 611)
 for a finite connected matching-covered graph and a nontrivial tight cut.
+
+The fixed-edge bijection specializes the projection and gluing correspondence in the proof
+of Proposition 1.8 of [Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019]
+(arXiv:1812.05461v3, §1.2, printed pp. 6–7) to simple graphs.
 -/
 
 public section
@@ -454,8 +457,7 @@ private noncomputable def perfectMatchingAdjEquiv
     let L := project (isTightCut_compl hS) (Or.inl (not_not.mpr hu)) M
     let R := project hS (Or.inr hv) M
     apply Subtype.ext
-    refine Subgraph.ext ((glue L R).choose.property.1.2.verts_eq_univ.trans
-      M.property.1.2.verts_eq_univ.symm) (Subgraph.spanningCoe_inj.mp (edgeSet_inj.mp ?_))
+    refine Subgraph.IsMatching.injOn_edgeSet (glue L R).choose.property.1.1 M.property.1.1 ?_
     change (glue L R).choose.val.edgeSet = M.val.edgeSet
     rw [(glue L R).choose_spec]
     refine le_antisymm (Set.union_subset Set.inter_subset_left Set.inter_subset_left) ?_
@@ -477,6 +479,17 @@ private noncomputable def perfectMatchingAdjEquiv
       rw [(glue L R).choose_spec, Set.union_comm]
       exact union_inter_contractShore_edgeSet R.property.1 L.property.1 R.property.2 L.property.2
 
+/-- For a fixed crossing pair of a tight cut, original perfect matchings containing the pair
+are equivalent to pairs of contracted perfect matchings selecting the same original edge ID.
+This is the simple-graph specialization of the projection and gluing correspondence in the
+proof of [Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019], Proposition 1.8. -/
+theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
+    (hS : IsTightCut G S) (hu : u ∈ S) (hv : v ∉ S) :
+    Nonempty ({M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} ≃
+      {L : Set (Sym2 V) // IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L} ×
+      {R : Set (Sym2 V) // IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R}) :=
+  ⟨perfectMatchingAdjEquiv hS hu hv⟩
+
 /-- Across a tight cut, a crossing pair belongs to some original perfect matching exactly
 when each shore contraction admits a perfect matching selecting the same original edge.
 The endpoint memberships ensure both shores are nonempty. Either side implies adjacency
@@ -486,19 +499,20 @@ theorem exists_perfectMatching_adj_iff_of_isTightCut
     (∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.Adj u v) ↔
       (∃ L, IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L) ∧
       (∃ R, IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R) := by
-  simpa only [nonempty_subtype, nonempty_prod] using
-    (perfectMatchingAdjEquiv hS hu hv).nonempty_congr
+  obtain ⟨e⟩ := nonempty_perfectMatchingAdjEquiv_of_isTightCut hS hu hv
+  simpa only [nonempty_subtype, nonempty_prod] using e.nonempty_congr
 
 /-- The fixed-edge count is the product of the counts on the two shore contractions,
 with the same original crossing edge selected in both factors. This is a derived consequence
 of the projection and gluing bijection. For finite vertex types, all three subtypes are finite.
 The identity also holds with the usual totalized `Nat.card` on arbitrary vertex types. -/
-theorem card_perfectMatching_adj_of_isTightCut
+private theorem card_perfectMatching_adj_of_isTightCut
     (hS : IsTightCut G S) (hu : u ∈ S) (hv : v ∉ S) :
     Nat.card {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} =
       Nat.card {L : Set (Sym2 V) // IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L} *
       Nat.card {R : Set (Sym2 V) // IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R} := by
-  rw [Nat.card_congr (perfectMatchingAdjEquiv hS hu hv), Nat.card_prod]
+  obtain ⟨e⟩ := nonempty_perfectMatchingAdjEquiv_of_isTightCut hS hu hv
+  rw [Nat.card_congr e, Nat.card_prod]
 
 private theorem exists_perfectMatching_of_empty_shore {F : Set (Sym2 V)}
     (hF : IsContractedPerfectMatching G ∅ F) :
@@ -837,14 +851,15 @@ private example :
   have eq_of_subset (N : {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj 0 1})
       (h : N.val.edgeSet ⊆ M.val.edgeSet) : M = N := by
     apply Subtype.ext
-    refine Subgraph.ext (M.property.1.2.verts_eq_univ.trans N.property.1.2.verts_eq_univ.symm) ?_
-    funext a b
-    apply propext
-    refine ⟨fun hab => ?_, fun hab => Subgraph.mem_edgeSet.mp (h (Subgraph.mem_edgeSet.mpr hab))⟩
-    obtain ⟨c, hac, _⟩ := Subgraph.isPerfectMatching_iff.mp N.property.1 a
-    have hbc := M.property.1.1.eq_of_adj_left hab
-      (Subgraph.mem_edgeSet.mp (h (Subgraph.mem_edgeSet.mpr hac)))
-    rwa [hbc]
+    refine Subgraph.IsMatching.injOn_edgeSet M.property.1.1 N.property.1.1 (le_antisymm ?_ h)
+    intro e he
+    induction e using Sym2.ind with
+    | _ a b =>
+      have hab := Subgraph.mem_edgeSet.mp he
+      obtain ⟨c, hac, _⟩ := Subgraph.isPerfectMatching_iff.mp N.property.1 a
+      have hbc := M.property.1.1.eq_of_adj_left hab
+        (Subgraph.mem_edgeSet.mp (h (Subgraph.mem_edgeSet.mpr hac)))
+      exact Subgraph.mem_edgeSet.mpr (hbc.symm ▸ hac)
   have choices₂ : ∀ b, G.Adj 2 b → b = 3 ∨ b = 5 := by decide
   have choices₄ : ∀ b, G.Adj 4 b → b = 3 ∨ b = 5 := by decide
   obtain ⟨a, h₂a, _⟩ := Subgraph.isPerfectMatching_iff.mp M.property.1 2
