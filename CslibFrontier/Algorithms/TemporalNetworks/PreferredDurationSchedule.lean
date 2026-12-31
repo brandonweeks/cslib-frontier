@@ -167,6 +167,31 @@ private example : ∃ t, minimizePreferredDurationSchedule (Equiv.refl (Fin 2)) 
       max_eq_left (show duration - 3 ≤ 0 by omega)]
     omega
 
+-- At elapsed time two, the first preference has an uncharged excess of one and the
+-- second has an uncharged shortfall of one.
+private example :
+    let oneSidedPreferences : Fin 2 → DurationPreference (Fin 1) :=
+      ![⟨none, some 0, 1, 2, 0⟩, ⟨none, some 0, 3, 0, 3⟩]
+    let elapsedTwo : Option (Fin 1) → ℤ := fun
+      | none => 7
+      | some _ => 9
+    preferredDurationCost oneSidedPreferences elapsedTwo = 0 ∧
+      ∃ t, minimizePreferredDurationSchedule (Equiv.refl (Fin 1)) (fun _ _ => ⊤)
+        oneSidedPreferences elapsedTwo = some t ∧
+        t none = 7 ∧ preferredDurationCost oneSidedPreferences t = 0 := by
+  intro preferences start
+  have hcost : preferredDurationCost preferences start = 0 := by decide
+  have hstart : (distanceGraph (fun _ _ => (⊤ : WithTop ℤ))).IsFeasiblePotential
+      (fun _ => True) start :=
+    isFeasiblePotential_distanceGraph_iff.mpr (by simp)
+  obtain ⟨t, ht, horigin, _, hbest⟩ :=
+    minimizePreferredDurationSchedule_spec (Equiv.refl (Fin 1)) (fun _ _ => ⊤)
+      preferences start hstart
+  have hnonneg : 0 ≤ preferredDurationCost preferences t := by
+    unfold preferredDurationCost integerDifferenceCost
+    exact Finset.sum_nonneg fun i _ => (preferences i).penalty_nonneg _
+  exact ⟨hcost, t, ht, horigin, le_antisymm ((hbest start rfl hstart).trans_eq hcost) hnonneg⟩
+
 -- Empty preferences and an empty set of events preserve the nonzero origin.
 private example : minimizePreferredDurationSchedule (Equiv.refl (Fin 0)) (fun _ _ => ⊤)
     (Fin.elim0 : Fin 0 → DurationPreference (Fin 0)) (fun _ => 7) = some (fun _ => 7) := by
