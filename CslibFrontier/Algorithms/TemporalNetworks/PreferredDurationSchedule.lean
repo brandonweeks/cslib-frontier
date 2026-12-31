@@ -22,9 +22,9 @@ preference whose source is the origin charges deviations from a preferred event 
 relative to that origin. Preferences are indexed independently, so parallel preferences
 contribute separately.
 
-`minimizePreferredDurationSchedule_spec` proves that the executable solver returns a
-feasible global minimizer with the starting origin value. The feasible slice may be
-unbounded. This independently derived application uses the signed cut descent formalized
+From a feasible start, `minimizePreferredDurationSchedule_spec` proves that the executable
+solver returns a feasible global minimizer with the starting origin value. The feasible slice
+may be unbounded. This independently derived application uses the signed cut descent formalized
 in `DifferenceCostCutAdapter` (cslib-frontier #24994).
 -/
 
@@ -191,6 +191,23 @@ private example :
     unfold preferredDurationCost integerDifferenceCost
     exact Finset.sum_nonneg fun i _ => (preferences i).penalty_nonneg _
   exact ⟨hcost, t, ht, horigin, le_antisymm ((hbest start rfl hstart).trans_eq hcost) hnonneg⟩
+
+-- A preference from an event to itself charges two for its fixed one-unit shortfall.
+private example :
+    let loopPreference : Fin 1 → DurationPreference (Fin 1) :=
+      fun _ => ⟨some 0, some 0, 1, 2, 1⟩
+    ∃ t, minimizePreferredDurationSchedule (Equiv.refl (Fin 1)) (fun _ _ => ⊤)
+      loopPreference (fun _ => 7) = some t ∧
+      t none = 7 ∧ preferredDurationCost loopPreference t = 2 := by
+  intro loopPreference
+  obtain ⟨t, ht, horigin, _, _⟩ :=
+    minimizePreferredDurationSchedule_spec (Equiv.refl (Fin 1)) (fun _ _ => ⊤)
+      loopPreference (fun _ => 7) (isFeasiblePotential_distanceGraph_iff.mpr (by simp))
+  refine ⟨t, ht, horigin, ?_⟩
+  rw [preferredDurationCost, integerDifferenceCost, Fin.sum_univ_one]
+  change (loopPreference 0).penalty (t (some 0) - t (some 0)) = 2
+  rw [sub_self]
+  decide
 
 -- Empty preferences and an empty set of events preserve the nonzero origin.
 private example : minimizePreferredDurationSchedule (Equiv.refl (Fin 0)) (fun _ _ => ⊤)
