@@ -31,9 +31,11 @@ register_result "tropical-hull-certificates" where
   review := .agentReviewed
   reviewNote := "Independent Codex agent spectral_source checked the 2014 draft, PDF pp. 232–241, \
     https://github.com/brandonweeks/cslib-frontier/commit/aeb49ad56fca1284fa82e9a0db1722e908e5f035."
-  scope := "Finite nonempty coordinate set over a linearly ordered additive commutative group. \
-    Finite-valued vectors represent projective points. Least generators for finitely generated \
-    hulls use one coordinate fixed at zero. No runtime claim."
+  scope := "Linearly ordered additive commutative group with finite-valued coordinates. \
+    Finite combinations and least generators allow any nonempty coordinate set. The latter \
+    uses a finite generating family and fixes one coordinate at zero. Carathéodory and \
+    separation use a finite nonempty coordinate set. The finite test also handles zero \
+    coordinates. No runtime claim."
 
 register_result "tropical-potential-cell" where
   title := "Bounded feasible potentials as a tropical cell of the shortest distance rows"
