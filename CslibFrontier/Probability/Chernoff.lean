@@ -245,10 +245,11 @@ theorem pi_sum_le_one_sub_mul (p : ∀ i, PMF (α i)) (score : ∀ i, α i → �
   nlinarith [mul_le_mul_of_nonpos_right hμ hexp,
     mul_le_mul_of_nonneg_left (Real.exp_neg_le_one_sub_add_sq_div_two hδ) hμ0]
 
-/-- Strict multiplicative bound [Guruswami, Rudra and Sudan, Theorem 3.1.12]
+/-- Strict two-sided multiplicative bound [Mitzenmacher and Upfal, §4.2][MitzenmacherUpfal2017],
+[Guruswami, Rudra and Sudan, Theorem 3.1.12]
 [GuruswamiRudraSudan2025]. The lower tail has a strictly better exponent when the
 mean and the deviation parameter are positive. -/
-theorem pi_sum_abs_sub_mean_ge_mul_lt (p : ∀ i, PMF (α i)) (score : ∀ i, α i → ℝ)
+theorem pi_sum_abs_sub_mean_ge_mul (p : ∀ i, PMF (α i)) (score : ∀ i, α i → ℝ)
     (hscore : ∀ i a, a ∈ (p i).support → score i a ∈ Set.Icc 0 1) {δ : ℝ}
     (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
     ((pi p).toOuterMeasure {outcome | δ * ∑ i, ∑ a, (p i a).toReal * score i a ≤
@@ -265,17 +266,6 @@ theorem pi_sum_abs_sub_mean_ge_mul_lt (p : ∀ i, PMF (α i)) (score : ∀ i, α
   linarith [pi_sum_ge_one_add_mul_of_le_one p score hscore le_rfl hδ hδ₁,
     pi_sum_le_one_sub_mul p score hscore le_rfl hδ,
     Real.exp_lt_exp.mpr (show -(δ ^ 2 * m / 2) < -(δ ^ 2 * m / 3) by linarith only [hz])]
-
-/-- **The two-sided multiplicative Chernoff bound** [Mitzenmacher and Upfal, Section 4.2]
-[MitzenmacherUpfal2017]: a sum of independent scores in `[0, 1]` deviates from its mean by at
-least `δ` times the mean with probability at most `2 exp (-δ² mean / 3)`, for `0 ≤ δ ≤ 1`. -/
-theorem pi_sum_abs_sub_mean_ge_mul (p : ∀ i, PMF (α i)) (score : ∀ i, α i → ℝ)
-    (hscore : ∀ i a, a ∈ (p i).support → score i a ∈ Set.Icc 0 1) {δ : ℝ}
-    (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
-    ((pi p).toOuterMeasure {outcome | δ * ∑ i, ∑ a, (p i a).toReal * score i a ≤
-      |∑ i, score i (outcome i) - ∑ i, ∑ a, (p i a).toReal * score i a|}).toReal ≤
-        2 * Real.exp (-(δ ^ 2 * (∑ i, ∑ a, (p i a).toReal * score i a) / 3)) := by
-  exact (pi_sum_abs_sub_mean_ge_mul_lt p score hscore hδ hδ₁).le
 
 /-- Algebraic rewrite of the multiplicative Chernoff exponent `δ² μ / (2 + δ)` at
 `δ = (a - μ) / μ` into `(a - μ)² / (a + μ)` when `0 < μ` and `0 ≤ a`. -/

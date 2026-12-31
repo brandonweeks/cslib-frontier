@@ -26,7 +26,7 @@ register_result "grs-multiplicative-chernoff" where
   sources := [
     { paper := GuruswamiRudraSudan2025, theorem := "Theorem 3.1.12, multiplicative part",
       locator := "§3.1, p. 59" }]
-  theorems := [Cslib.Probability.PMF.pi_sum_abs_sub_mean_ge_mul_lt]
+  theorems := [Cslib.Probability.PMF.pi_sum_abs_sub_mean_ge_mul]
   scope := "Finite independent scores in [0,1] include binary variables. The event includes \
     equality at the threshold. The probability bound is strict even at zero mean."
 

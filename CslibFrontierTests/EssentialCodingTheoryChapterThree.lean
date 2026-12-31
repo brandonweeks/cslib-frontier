@@ -8,7 +8,6 @@ module
 -- upstream: local-only (chapter examples)
 
 import CslibFrontier.Foundations.Data.Code.InverseEntropy
-import CslibFrontier.Foundations.Probability.EntropyBounds
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.ToReal
 import CslibFrontier.Probability.PMF.ExpectCalculus
