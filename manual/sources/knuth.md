@@ -15,3 +15,10 @@ Section 2(B) is covered for emptiness by `solve_emptiness`, using the order-isom
 The height interpretation in §2(B) gives unique minimum heights by `height_unique`.
 The additive cost constructor models the shared recurrence in §2(A–D), counting repeated arguments separately.
 The priority-queue time estimate on p. 3 and the remaining application reductions in §2 are outside these correctness statements.
+
+Independent Codex agent `knuth77-source` checked the scan and definitions at `7ec758af1e` against the passages above.
+The check covered all finite grammars with ordered and possibly repeated children, including nullary alternatives.
+Selection is deterministic, and the same solver appears in the optimality and equation statements for every nonterminal.
+Monotonicity and superiority are assumptions on productions, and strict growth enters only the uniqueness argument.
+The agent verified the §5 cycle for every constant value from zero through five and accepted the representation changes above.
+No runtime analysis was checked.
