@@ -9,7 +9,10 @@ module
 
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndependentCover
 import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
+import CslibFrontier.Foundations.Data.Code.ConditionalGenerator
+import CslibFrontier.Foundations.Data.Code.Griesmer
 import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
+import CslibFrontier.Foundations.Data.Code.HammingTriangles
 import CslibFrontier.Foundations.Data.Code.Puncturing
 import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
 import CslibFrontier.Foundations.Geometry.Euclidean.Angle.Cap
@@ -77,33 +80,13 @@ example {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α] (r : ℕ) :
       Fintype.card α ^ Fintype.card ι ≤
         #s * ∑ j ∈ range (r + 1), (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j := by
   classical
-  let G : SimpleGraph (ι → α) :=
-    { Adj := fun x y => x ≠ y ∧ hammingDist x y ≤ r
-      symm := ⟨fun x y h => ⟨Ne.symm h.1, (hammingDist_comm y x).trans_le h.2⟩⟩
-      loopless := ⟨fun _ h => h.1 rfl⟩ }
-  have separated (S : Set (ι → α)) (hind : G.IsIndepSet S) :
-      ↑(r + 1 : ℕ) ≤ minDist S := by
-    refine le_minDist_iff.mpr ?_
-    intro x hx y hy hne
-    exact ENat.natCast_le_natCast.mpr (Nat.lt_of_not_ge fun h =>
-      G.isIndepSet_iff.mp hind hx hy hne ⟨hne, h⟩)
+  let G := hammingGraph ι α r
   obtain ⟨s, hs⟩ := G.maximumIndepSet_exists
   have hm := hs.isMaximalIndepSet s
-  refine ⟨s, separated _ hm.1, ?_⟩
-  · rw [← Fintype.card_fun]
-    refine (card_le_sum_degree_add_one hm).trans ?_
-    have hb (x : ι → α) : insert x (G.neighborFinset x) =
-        univ.filter (fun y => hammingDist x y ≤ r) := by
-      ext y
-      by_cases h : x = y
-      · subst y
-        simp
-      · simp [G, h, Ne.symm h]
-    have hdeg (x : ι → α) := congrArg Finset.card (hb x)
-    simp only [card_insert_of_notMem (G.notMem_neighborFinset_self _),
-      SimpleGraph.card_neighborFinset_eq_degree,
-      card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl)] at hdeg
-    simp [hdeg]
+  refine ⟨s, le_minDist_of_isIndepSet_hammingGraph hm.1, ?_⟩
+  rw [← Fintype.card_fun]
+  refine (card_le_sum_degree_add_one hm).trans ?_
+  simp only [G, degree_hammingGraph_add_one, sum_const, smul_eq_mul, le_refl]
 
 -- Exercise 4.11. For length n + r and distance r + 1, puncture r times by Exercise 1.7.
 example {α : Type*} [Fintype α] [DecidableEq α] (n r : ℕ)
@@ -117,3 +100,32 @@ example {α : Type*} [Fintype α] [DecidableEq α] (n r : ℕ)
     obtain ⟨i, he, hd⟩ := exists_card_eq_minDist_puncture (n := n + r) (by omega) h
     rw [← he]
     exact ih _ hd
+
+-- With one binary input and target weight two, every column must be nonzero.
+example : conditionalGenerator [![0], ![1]] 2 (fun _ => 2) =
+    (!![1; 1] : Matrix (Fin 2) (Fin 1) (ZMod 2)) := by decide
+
+-- The entropy budget at zero radius allows full rate.
+example (n : ℕ) :
+    Fintype.card (ZMod 2) ^ n *
+      (∑ i ∈ range (0+1), n.choose i * (Fintype.card (ZMod 2) - 1) ^ i) ≤
+      Fintype.card (ZMod 2) ^ n := by
+  apply pow_mul_ball_le_pow (δ := 0)
+  · simp
+  · simp
+    norm_num
+  · simp
+  · simp [Real.qaryEntropy_zero]
+
+-- Exercises 4.19 and 4.20. Both bounds follow from the same Griesmer sum.
+example {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
+    (C : Submodule F (ι → F)) {d : ℕ} (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → F)))
+    (hd' : 1 ≤ d) (hk : 1 ≤ Module.finrank F C) :
+    let q := Fintype.card F
+    let k := Module.finrank F C
+    q ^ k * (q * d) ≤ q ^ k * (q - 1) * Fintype.card ι + q * d ∧
+      d + (k - 1) ≤ Fintype.card ι := by
+  have hg := sum_ceilDiv_pow_le_card C hd
+  exact ⟨(plotkin_le_sum_ceilDiv_pow Fintype.card_pos _ _).trans
+    (Nat.add_le_add_right (Nat.mul_le_mul_left _ hg) _),
+    (add_sub_one_le_sum_ceilDiv_pow hd' hk Fintype.card_pos).trans hg⟩

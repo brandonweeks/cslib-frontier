@@ -222,10 +222,10 @@ private theorem entropy_rate_pos {q : ℕ} (hq : 2 ≤ q)
     ⟨hd.1.trans hd.2.le, le_rfl⟩ hd.2
   exact sub_pos.mpr ((div_lt_one hlog).mpr (he.trans_eq (qaryEntropy_one_sub_one_div hq)))
 
-omit [Nontrivial α] in
+omit [Nontrivial α] [Fintype α] in
 private theorem relativeMinDist_of_floor_lt {m : ℕ} (hm : 0 < m) {D : Set (Fin m → α)}
-    (hr : 0 < rate D) (hd : (⌊δ * m⌋₊ : ℕ∞) < minDist D) : δ ≤ relativeMinDist D := by
-  obtain ⟨x, _, y, _, _, he⟩ := exists_hammingDist_eq_minDist (nontrivial_of_rate_pos hr)
+    (ht : D.Nontrivial) (hd : (⌊δ * m⌋₊ : ℕ∞) < minDist D) : δ ≤ relativeMinDist D := by
+  obtain ⟨x, _, y, _, _, he⟩ := exists_hammingDist_eq_minDist ht
   rw [relativeMinDist, Fintype.card_fin, ← he, ENat.toNat_natCast, le_div_iff₀ (by positivity)]
   rw [← he, ENat.natCast_lt_natCast] at hd
   exact (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast Nat.succ_le_of_lt hd)
@@ -251,7 +251,8 @@ theorem exists_linearCode_family_of_entropy (F : Type*) [Field F] [Fintype F] [D
     rw [rate_linearCode_eq_finrank_div_card (by simpa only [Fintype.card_fin] using hm i),
       Fintype.card_fin, hdim, le_div_iff₀ (by positivity), mul_comm]
     exact Nat.le_ceil _
-  have hd' (i : ℕ) := relativeMinDist_of_floor_lt (hm i) (hr.trans_le (hR i)) (hdist i)
+  have hd' (i : ℕ) := relativeMinDist_of_floor_lt (hm i)
+    (nontrivial_of_rate_pos (hr.trans_le (hR i))) (hdist i)
   obtain ⟨φ, R, d, _, hR', hd'', hh⟩ := exists_subseq_hasAsymptoticParameters
     (show StrictMono m from fun _ _ h => Nat.succ_lt_succ h) hr hR hd'
   exact ⟨m ∘ φ, fun i => D (φ i), R, d, hR', hd'', hh⟩
@@ -259,7 +260,7 @@ theorem exists_linearCode_family_of_entropy (F : Type*) [Field F] [Fintype F] [D
 /-- The finite rate guarantee for Algorithm 4.2.1 [GuruswamiRudraSudan2025].
 Any enumeration of all words works, and the same output has the required distance. -/
 theorem gilbertGreedy_rate {m : ℕ} (hm : 0 < m) (xs : List (Fin m → α))
-    (hall : ∀ x, x ∈ xs) (hd : δ ∈ Ico 0 (1 - 1 / (Fintype.card α : ℝ))) :
+    (hall : ∀ x, x ∈ xs) (hd : δ ∈ Icc 0 (1 - 1 / (Fintype.card α : ℝ))) :
     let D := (gilbertGreedy ⌊δ * m⌋₊ xs : Set (Fin m → α))
     1 - qaryEntropy (Fintype.card α) δ / log (Fintype.card α) ≤ rate D ∧
       δ ≤ relativeMinDist D := by
@@ -273,7 +274,7 @@ theorem gilbertGreedy_rate {m : ℕ} (hm : 0 < m) (xs : List (Fin m → α))
   have hv := pow_le_card_mul_sum_choose_of_cover (q := q) (fun _ => rfl)
     (fun y => hc y (hall y))
   rw [Fintype.card_fin] at hv
-  have hv' := sum_choose_mul_pow_le_exp_mul_qaryEntropy hq hd.1 hd.2.le
+  have hv' := sum_choose_mul_pow_le_exp_mul_qaryEntropy hq hd.1 hd.2
     (Nat.floor_le (mul_nonneg hd.1 hm'.le))
   have hb : (q : ℝ) ^ m ≤ (D.card : ℝ) * exp (m * qaryEntropy q δ) :=
     le_trans (by exact_mod_cast hv) (mul_le_mul_of_nonneg_left hv' (Nat.cast_nonneg D.card))
@@ -288,23 +289,89 @@ theorem gilbertGreedy_rate {m : ℕ} (hm : 0 < m) (xs : List (Fin m → α))
     change _ ≤ log D.card / log q
     rw [le_div_iff₀ hlog, mul_right_comm, sub_mul, one_mul, div_mul_cancel₀ _ hlog.ne']
     linarith
-  exact ⟨hR, relativeMinDist_of_floor_lt hm ((entropy_rate_pos hq hd).trans_le hR)
+  have ht : (D : Set (Fin m → α)).Nontrivial := by
+    obtain ⟨z⟩ := (inferInstance : Nonempty α)
+    obtain ⟨u, hu, _⟩ := hc _ (hall (fun _ => z))
+    choose v hv using fun i => exists_ne (u i)
+    obtain ⟨w, hw, hw'⟩ := hc v (hall v)
+    refine ⟨w, hw, u, hu, ?_⟩
+    rintro rfl
+    have hlt : δ < 1 := hd.2.trans_lt (sub_lt_self _ (by positivity))
+    have hm₁ : r < m := (Nat.floor_lt (mul_nonneg hd.1 hm'.le)).mpr
+      (by simpa using mul_lt_mul_of_pos_right hlt hm')
+    exact hm₁.not_ge (by simpa [hammingDist, fun i => (hv i).symm] using hw')
+  exact ⟨hR, relativeMinDist_of_floor_lt hm ht
     (natCast_lt_minDist_iff.mpr fun _ hx _ hy hne => hp hx hy hne)⟩
 
-/-- The general-alphabet family in Theorem 4.2.1 [GuruswamiRudraSudan2025].
-Every code is obtained by Gilbert's greedy algorithm on the full word space. -/
+private theorem exact_greedy (α : Type*) [Fintype α] [Nontrivial α] [DecidableEq α]
+    {m r : ℕ} (hr : r < m) :
+    ∃ xs : List (Fin m → α), (∀ x, x ∈ xs) ∧
+      minDist (gilbertGreedy r xs : Set (Fin m → α)) = ↑(r+1 : ℕ) := by
+  classical
+  obtain ⟨u⟩ := (inferInstance : Nonempty (Fin m → α))
+  have hs := card_filter_hammingDist_eq_choose_mul_pow (fun _ => rfl) u (r+1)
+  rw [Fintype.card_fin] at hs
+  have hq : 1 < Fintype.card α := Fintype.one_lt_card
+  obtain ⟨v, hv⟩ := Finset.card_pos.mp (hs.trans_gt
+    (Nat.mul_pos (Nat.choose_pos hr) (pow_pos (by omega) _)))
+  have he := (Finset.mem_filter.mp hv).2
+  let xs := (Finset.univ : Finset (Fin m → α)).toList ++ [v,u]
+  have hsub (l : List (Fin m → α)) :
+      gilbertGreedy r [v,u] ⊆ gilbertGreedy r (l ++ [v,u]) := by
+    induction l with
+    | nil => exact Finset.Subset.rfl
+    | cons a l ih =>
+      rw [List.cons_append]
+      conv_rhs => rw [gilbertGreedy]
+      dsimp only
+      split
+      · exact ih.trans (Finset.subset_insert _ _)
+      · exact ih
+  have hboth : u ∈ gilbertGreedy r [v,u] ∧ v ∈ gilbertGreedy r [v,u] := by
+    simp [gilbertGreedy, he]
+  refine ⟨xs, fun _ => by simp [xs], le_antisymm ?_ ?_⟩
+  · rw [← he]
+    exact minDist_le_hammingDist (hsub _ hboth.1) (hsub _ hboth.2)
+      (by rintro rfl; simp at he)
+  · exact le_minDist_iff.mpr fun x hx y hy hxy => ENat.natCast_le_natCast.mpr
+      (Nat.succ_le_of_lt ((gilbertGreedy_spec r xs).2.1 hx hy hxy))
+
+/-- Theorem 4.2.1 and the closed endpoint of Lemma 4.2.2
+[GuruswamiRudraSudan2025]. Start each greedy enumeration with a pair at
+the required distance so the limiting relative distance is exactly δ. -/
 theorem exists_gilbertGreedy_family (α : Type*) [Fintype α] [DecidableEq α] [Nontrivial α]
-    (hd : δ ∈ Ico 0 (1 - 1 / (Fintype.card α : ℝ))) :
-    ∃ (n : ℕ → ℕ) (R d : ℝ),
-      1 - qaryEntropy (Fintype.card α) δ / log (Fintype.card α) ≤ R ∧ δ ≤ d ∧
+    (hd : δ ∈ Icc 0 (1 - 1 / (Fintype.card α : ℝ))) :
+    ∃ (n : ℕ → ℕ) (xs : (i : ℕ) → List (Fin (n i) → α)) (R : ℝ),
+      (∀ i x, x ∈ xs i) ∧ 1 - qaryEntropy (Fintype.card α) δ / log (Fintype.card α) ≤ R ∧
       HasAsymptoticParameters (n := n) (fun i =>
-        (gilbertGreedy ⌊δ * n i⌋₊ (Finset.univ : Finset (Fin (n i) → α)).toList :
-          Set (Fin (n i) → α))) R d := by
-  have h (i : ℕ) := gilbertGreedy_rate (α := α) (Nat.succ_pos i) Finset.univ.toList
-    (fun x => by simp) hd
-  obtain ⟨φ, R, d, _, hR, hd', hh⟩ := exists_subseq_hasAsymptoticParameters
-    (n := Nat.succ) (fun _ _ h => Nat.succ_lt_succ h) (entropy_rate_pos Fintype.one_lt_card hd)
-    (fun i => (h i).1) (fun i => (h i).2)
-  exact ⟨Nat.succ ∘ φ, R, d, hR, hd', hh⟩
+        (gilbertGreedy ⌊δ * n i⌋₊ (xs i) : Set (Fin (n i) → α))) R δ := by
+  have hr (i : ℕ) : ⌊δ * (i.succ : ℝ)⌋₊ < i.succ := by
+    have hlt : δ < 1 := hd.2.trans_lt (sub_lt_self _ (by positivity))
+    exact (Nat.floor_lt (mul_nonneg hd.1 (by positivity))).mpr
+      (by simpa using mul_lt_mul_of_pos_right hlt (by positivity : (0 : ℝ) < i.succ))
+  choose xs hall he using fun i => exact_greedy α (hr i)
+  let D := fun i : ℕ => (gilbertGreedy ⌊δ * (i.succ : ℝ)⌋₊ (xs i) : Set (Fin i.succ → α))
+  have ht (i : ℕ) : (D i).Nontrivial := by
+    rw [← not_subsingleton_iff, ← minDist_eq_top_iff]
+    exact fun htop => ENat.natCast_ne_top _ ((he i).symm.trans htop)
+  have h (i : ℕ) := gilbertGreedy_rate (Nat.succ_pos i) (xs i) (hall i) hd
+  have hb (i : ℕ) : rate (D i) ∈ Icc
+      (1 - qaryEntropy (Fintype.card α) δ / log (Fintype.card α)) 1 :=
+    ⟨(h i).1, rate_le_one (ht i).nonempty⟩
+  obtain ⟨R, hR, φ, hφ, hl⟩ := isCompact_Icc.tendsto_subseq hb
+  have hn := (show StrictMono Nat.succ from fun _ _ h => Nat.succ_lt_succ h).comp hφ
+  refine ⟨Nat.succ ∘ φ, fun i => xs (φ i), R, fun i => hall (φ i), hR.1, hn,
+    fun i => ht (φ i), hl, ?_⟩
+  have hu := (tendsto_inv_atTop_zero.comp
+    (tendsto_natCast_atTop_atTop.comp hn.tendsto_atTop)).const_add δ
+  rw [add_zero] at hu
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hu
+    (fun i => (h (φ i)).2) ?_
+  intro i
+  simp only [relativeMinDist, Function.comp_apply, Fintype.card_fin, he, ENat.toNat_natCast]
+  rw [Nat.cast_add, Nat.cast_one]
+  have hp : 0 < ((φ i).succ : ℝ) := by positivity
+  rw [div_le_iff₀ hp, add_mul, inv_mul_cancel₀ hp.ne']
+  exact add_le_add_left (Nat.floor_le (mul_nonneg hd.1 hp.le)) _
 
 end Cslib.Code
