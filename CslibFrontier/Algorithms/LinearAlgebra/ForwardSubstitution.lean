@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -18,6 +19,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 * `forwardSubstituteRows` overwrites a prefix of the right-hand side, checking each pivot.
 * `forwardSubstitute` processes all rows in increasing order.
+* `forwardSubstituteArray` uses a flat row-major matrix and an array for the right-hand side.
 
 ## Main results
 
@@ -199,17 +201,61 @@ private theorem residual_eq (a x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
 
 variable [DecidableEq F] (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
 
-/-- Run the checked row loop, accumulating scalar operation counts on success. -/
-def forwardSubstituteCounted : (k : ℕ) → k ≤ n → Option (FlopCount (Fin n → F))
-  | 0, _ => some ⟨b, 0, 0, 0⟩
+private def solveBuffer {α : Type*} (read : α → Fin n → F)
+    (write : α → Fin n → F → α) (buf : α) :
+    (k : ℕ) → k ≤ n → Option (FlopCount α)
+  | 0, _ => some ⟨buf, 0, 0, 0⟩
   | k + 1, h => do
-    let s ← forwardSubstituteCounted k (Nat.le_of_succ_le h)
+    let s ← solveBuffer read write buf k (Nat.le_of_succ_le h)
     let i : Fin n := ⟨k, h⟩
     if L i i = 0 then none
     else
-      let r := residual (L i) s.value (s.value i) k h
-      return ⟨Function.update s.value i (r.value / L i i), s.muls + r.muls,
+      let x := read s.value
+      let r := residual (L i) x (x i) k h
+      return ⟨write s.value i (r.value / L i i), s.muls + r.muls,
         s.adds + r.adds, s.divs + r.divs + 1⟩
+
+/-- Run the checked row loop, accumulating scalar operation counts on success. -/
+def forwardSubstituteCounted : (k : ℕ) → k ≤ n → Option (FlopCount (Fin n → F)) :=
+  solveBuffer L id Function.update b
+
+/-- Run the same loop on a read-only row-major matrix and an updatable right-hand
+side. The lengths and the indices certify access bounds. Physical buffer reuse
+depends on runtime ownership. -/
+def forwardSubstituteArray (a : Vector F (n * n)) (v : Vector F n) :
+    (k : ℕ) → k ≤ n → Option (FlopCount (Vector F n)) :=
+  solveBuffer (Matrix.of fun i j => a.get (finProdFinEquiv (i, j))) Vector.get
+    (fun w i z => w.set i.val z i.isLt) v
+
+/-- Reading the array result recovers the functional loop with identical operation
+counts, for every prefix and even when a zero pivot aborts the solve. -/
+theorem forwardSubstituteArray_eq (a : Vector F (n * n)) (v : Vector F n)
+    (k : ℕ) (h : k ≤ n) :
+    (forwardSubstituteArray a v k h).map
+      (fun s => FlopCount.mk s.value.get s.muls s.adds s.divs) =
+    forwardSubstituteCounted (Matrix.of fun i j => a.get (finProdFinEquiv (i, j)))
+      v.get k h := by
+  unfold forwardSubstituteArray forwardSubstituteCounted
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    conv_rhs => rw [solveBuffer, ← ih]
+    rw [solveBuffer]
+    cases solveBuffer (Matrix.of fun i j : Fin n => a.get (finProdFinEquiv (i, j)))
+        Vector.get (fun w i z => w.set i.val z i.isLt) v k (Nat.le_of_succ_le h) with
+    | none => rfl
+    | some s =>
+      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure, id_eq]
+      split_ifs
+      · rfl
+      have hw (i : Fin n) (z : F) :
+          (s.value.set i.val z i.isLt).get = Function.update s.value.get i z := by
+        funext j
+        change (s.value.set i.val z i.isLt)[j.val] = _
+        rw [Vector.getElem_set, Function.update_apply]
+        simp only [Fin.ext_iff, eq_comm]
+        rfl
+      rw [Option.map_some, hw ⟨k, h⟩]
 
 /-- On every prefix the counted computation agrees with the exact solver, including
 failure. A successful prefix uses one multiplication and one additive operation per
@@ -217,14 +263,15 @@ strictly lower entry, and one division per row. -/
 theorem forwardSubstituteCounted_eq (k : ℕ) (h : k ≤ n) :
     forwardSubstituteCounted L b k h = (forwardSubstituteRows L b k h).map
       (fun x => ⟨x, k.choose 2, k.choose 2, k⟩) := by
+  unfold forwardSubstituteCounted
   induction k with
-  | zero => simp [forwardSubstituteCounted, forwardSubstituteRows]
+  | zero => simp [solveBuffer, forwardSubstituteRows]
   | succ k ih =>
-    rw [forwardSubstituteCounted, forwardSubstituteRows, ih]
+    rw [solveBuffer, forwardSubstituteRows, ih]
     cases forwardSubstituteRows L b k (Nat.le_of_succ_le h) with
     | none => rfl
     | some x =>
-      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure]
+      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure, id_eq]
       split_ifs
       · rfl
       rw [residual_eq, Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm k (k.choose 2)]
@@ -248,6 +295,11 @@ theorem forwardSubstituteCounted_flops (hL : L.IsLowerTriangular) (hd : L.det �
     cases n with
     | zero => rfl
     | succ k => exact (Nat.mul_succ _ k).symm
+
+private example :
+    (forwardSubstituteArray (#v[2, 0, 3, 4] : Vector ℚ (2 * 2)) #v[6, 5] 2 le_rfl).map
+      (fun s => s.value) = some #v[3, -1] := by
+  decide +kernel
 
 private example :
     (forwardSubstituteCounted !![(2 : ℚ), 0; 3, 4] ![6, 5] 2 le_rfl).map

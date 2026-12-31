@@ -23,6 +23,7 @@ register_result "gvl-row-oriented-forward-substitution" where
   theorems := [
     Cslib.LinearAlgebra.forwardSubstituteRows_spec,
     Cslib.LinearAlgebra.forwardSubstitute_spec,
+    Cslib.LinearAlgebra.forwardSubstituteArray_eq,
     Cslib.LinearAlgebra.forwardSubstituteCounted_eq,
     Cslib.LinearAlgebra.forwardSubstituteCounted_flops]
   review := .recorded
@@ -30,5 +31,5 @@ register_result "gvl-row-oriented-forward-substitution" where
     each successful prefix solves its rows and preserves the remaining right-hand side. \
     The full loop returns the unique solution on nonsingular inputs and rejects singular \
     inputs at a zero pivot. The left-associated implementation takes n² scalar operations \
-    on success. In-place storage and the rounding bound in \
-    equation (3.1.1) remain open."
+    on success. The array loop preserves the result and counts. Physical buffer reuse and \
+    the rounding bound in equation (3.1.1) remain open."
