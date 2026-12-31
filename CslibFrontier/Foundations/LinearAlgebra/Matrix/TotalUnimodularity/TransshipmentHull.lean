@@ -31,6 +31,9 @@ zero column, as in the source.
 * `bounded_transshipment_eq_convexHull`: real transshipments with integral balances and signed
   integral arc bounds form the convex hull of the coordinatewise casts of integral
   transshipments with the same data.
+* `bounded_transshipment_eq_convexHull_of_finite_arcs`: the same equality over arbitrary
+  ambient vertices, obtained by restricting the balance equations to the finite set of endpoints
+  when all other balances vanish.
 -/
 
 public section
@@ -120,6 +123,49 @@ theorem bounded_transshipment_eq_convexHull {V E : Type*} [Finite V] [Fintype E]
   · rintro _ ⟨y, hy, rfl⟩
     exact (hcast_mem y).2 hy
 
+/-- The equality in `bounded_transshipment_eq_convexHull` extends to arbitrary ambient vertices
+when the arc index is finite. A nonzero balance away from the arc endpoints makes both feasible
+sets empty.
+Otherwise, the balance equations reduce to those on the finite subtype of endpoints. -/
+theorem bounded_transshipment_eq_convexHull_of_finite_arcs {V E : Type*}
+    [Fintype E] [DecidableEq V]
+    (tail head : E → V) (l u : E → ℤ) (b : V → ℤ) :
+    {x : E → ℝ | (∀ e, (l e : ℝ) ≤ x e ∧ x e ≤ (u e : ℝ)) ∧
+      signedIncidence ℝ head tail *ᵥ x = fun v => (b v : ℝ)} =
+    convexHull ℝ ((fun y : E → ℤ => fun e => (y e : ℝ)) ''
+      {y : E → ℤ | (∀ e, l e ≤ y e ∧ y e ≤ u e) ∧ signedIncidence ℤ head tail *ᵥ y = b}) := by
+  let S := Finset.univ.image tail ∪ Finset.univ.image head
+  let tail' (e : E) : ↥S :=
+    ⟨tail e, Finset.mem_union_left _ (Finset.mem_image_of_mem tail (Finset.mem_univ e))⟩
+  let head' (e : E) : ↥S :=
+    ⟨head e, Finset.mem_union_right _ (Finset.mem_image_of_mem head (Finset.mem_univ e))⟩
+  have hrow {R : Type} [Ring R] (f : E → R) (v : ↥S) :
+      (signedIncidence R head' tail' *ᵥ f) v = (signedIncidence R head tail *ᵥ f) v := by
+    simp only [signedIncidence_mulVec, Subtype.ext_iff, head', tail']
+  have hrow_zero {R : Type} [Ring R] (f : E → R) {v : V} (hv : v ∉ S) :
+      (signedIncidence R head tail *ᵥ f) v = 0 := by
+    have ht (e : E) : v ≠ tail e := fun h => hv (h ▸ (tail' e).property)
+    have hh (e : E) : v ≠ head e := fun h => hv (h ▸ (head' e).property)
+    exact signedIncidence_mulVec_eq_zero_of_ne head tail f v hh ht
+  have hbalance {R : Type} [Ring R] (f : E → R) (d : V → R) :
+      signedIncidence R head tail *ᵥ f = d ↔
+        (signedIncidence R head' tail' *ᵥ f = fun v : ↥S => d v) ∧
+          ∀ v ∉ S, d v = 0 := by
+    constructor
+    · intro hf
+      exact ⟨funext fun v => (hrow f v).trans (congrFun hf v),
+        fun v hv => (congrFun hf v).symm.trans (hrow_zero f hv)⟩
+    · rintro ⟨hf, hd⟩
+      funext v
+      by_cases hv : v ∈ S
+      · exact (hrow f ⟨v, hv⟩).symm.trans (congrFun hf ⟨v, hv⟩)
+      · exact (hrow_zero f hv).trans (hd v hv).symm
+  by_cases hb : ∀ v ∉ S, b v = 0
+  · simpa only [hbalance, Int.cast_eq_zero, eq_true hb, and_true] using
+      bounded_transshipment_eq_convexHull tail' head' l u (fun v => b v)
+  · simp only [hbalance, Int.cast_eq_zero, hb, and_false, ofPred_false, image_empty,
+      convexHull_empty]
+
 -- Two parallel arcs carry different fractional flows in the hull.
 private example :
     (fun e : Fin 2 => if e = 0 then (1 / 3 : ℝ) else 2 / 3) ∈
@@ -143,5 +189,39 @@ private example :
     (fun _ => -1) (fun _ => 0)]
   refine ⟨fun _ => by norm_num, funext fun v => ?_⟩
   simp [signedIncidence_mulVec]
+
+-- A single arc from 0 to 1 cannot serve a demand at the isolated vertex 2.
+private example :
+    let tail : Unit → ℕ := fun _ => 0
+    let head : Unit → ℕ := fun _ => 1
+    let b : ℕ → ℤ := fun v => if v = 2 then 1 else 0
+    {x : Unit → ℝ | (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧
+      signedIncidence ℝ head tail *ᵥ x = fun v => (b v : ℝ)} = ∅ ∧
+    convexHull ℝ ((fun y : Unit → ℤ => fun e => (y e : ℝ)) ''
+      {y : Unit → ℤ | (∀ e, 0 ≤ y e ∧ y e ≤ 1) ∧
+        signedIncidence ℤ head tail *ᵥ y = b}) = ∅ := by
+  intro tail head b
+  have hhull := bounded_transshipment_eq_convexHull_of_finite_arcs tail head
+    (fun _ => 0) (fun _ => 1) b
+  simp only [Int.cast_zero, Int.cast_one] at hhull
+  have hempty : {x : Unit → ℝ | (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧
+      signedIncidence ℝ head tail *ᵥ x = fun v => (b v : ℝ)} = ∅ := by
+    refine Set.eq_empty_iff_forall_notMem.mpr ?_
+    rintro x ⟨_, hx⟩
+    have hzero := signedIncidence_mulVec_eq_zero_of_ne head tail x 2
+      (fun _ => by decide) (fun _ => by decide)
+    have h := hzero.symm.trans (congrFun hx 2)
+    norm_num [b] at h
+  exact ⟨hempty, hhull.symm.trans hempty⟩
+
+-- With no arcs and zero balances, the unique empty flow belongs to the hull.
+private example :
+    (Fin.elim0 : Fin 0 → ℝ) ∈
+      convexHull ℝ ((fun y : Fin 0 → ℤ => fun e => (y e : ℝ)) ''
+        {y : Fin 0 → ℤ | (∀ e, 0 ≤ y e ∧ y e ≤ 0) ∧
+          signedIncidence ℤ (Fin.elim0 : Fin 0 → ℕ) Fin.elim0 *ᵥ y = fun _ => 0}) := by
+  rw [← bounded_transshipment_eq_convexHull_of_finite_arcs Fin.elim0
+    (Fin.elim0 : Fin 0 → ℕ) (fun _ => 0) (fun _ => 0) (fun _ => 0)]
+  exact ⟨fun e => e.elim0, funext fun _ => by simp [signedIncidence_mulVec]⟩
 
 end Cslib.Matrix.TotalUnimodularity
