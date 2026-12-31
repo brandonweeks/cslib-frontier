@@ -122,9 +122,28 @@ def differenceCostCutNetwork : IndexedNetwork (Option (Option V)) (DifferenceCos
   cap := Sum.elim (ordinary src dst penalty s q).cap fun p =>
     if D p.1 p.2 = ↑(s p.2 - s p.1) then differenceCostCutThreshold src dst penalty s q else 0
 
+omit [Fintype V] [DecidableEq V] in
+/-- The source terminal is the extra vertex, distinct from all schedule vertices. -/
+@[simp] theorem differenceCostCutNetwork_source :
+    (differenceCostCutNetwork D src dst penalty s q).s = none := by
+  unfold differenceCostCutNetwork
+  rfl
+
+omit [Fintype V] [DecidableEq V] in
+/-- The sink terminal represents the fixed schedule origin. -/
+@[simp] theorem differenceCostCutNetwork_sink :
+    (differenceCostCutNetwork D src dst penalty s q).t = some none := by
+  unfold differenceCostCutNetwork
+  rfl
+
 /-- Decode the free events on the source side of a cut. -/
 def differenceCostMoveOfCut (C : Finset (Option (Option V))) : Finset V :=
   Finset.univ.filter fun v => some (some v) ∈ C
+
+/-- A free event is decoded exactly when its vertex lies on the source side. -/
+@[simp] theorem mem_differenceCostMoveOfCut {C : Finset (Option (Option V))} {v : V} :
+    v ∈ differenceCostMoveOfCut C ↔ some (some v) ∈ C := by
+  simp only [differenceCostMoveOfCut, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- Move the selected free events by `q`, leaving the origin fixed. -/
 @[expose] def differenceCostMove (S : Finset V) : Option V → ℤ
@@ -155,14 +174,14 @@ private theorem moveCut_isCut (S : Finset V) :
 
 private theorem moveOf_moveCut (S : Finset V) : differenceCostMoveOfCut (moveCut S) = S := by
   ext v
-  simp only [differenceCostMoveOfCut, Finset.mem_filter, Finset.mem_univ, true_and, moveCut,
+  simp only [mem_differenceCostMoveOfCut, moveCut,
     Finset.mem_insert, Option.some_ne_none, false_or]
   exact Finset.mem_map' eventEmbedding
 
 private theorem move_of_cut (C : Finset (Option (Option V))) (ht : some none ∉ C) (v : Option V) :
     differenceCostMove s q (differenceCostMoveOfCut C) v =
       s v + (if some v ∈ C then q else 0) := by
-  cases v <;> simp [differenceCostMove, differenceCostMoveOfCut, ht]
+  cases v <;> simp [differenceCostMove, ht]
 
 private def cutTerm {E : Type*} (N : IndexedNetwork (Option (Option V)) E)
     (C : Finset (Option (Option V))) (e : E) : ℕ :=
@@ -395,5 +414,21 @@ private example :
     let N := differenceCostCutNetwork D src dst penalty s 1
     N.cutCapacity {none} = 0 ∧ differenceCostCutThreshold src dst penalty s 1 = 1 ∧
       differenceCostMoveOfCut ({none} : Finset (Option (Option (Fin 0)))) = ∅ := by decide
+
+-- A quadratic penalty creates positive crossing capacity on the soft loop, and the
+-- tight hard loop has positive capacity as well. Neither loop crosses any cut.
+private example :
+    let D : Option Bool → Option Bool → WithTop ℤ := fun u v =>
+      if u = some true ∧ v = some true then 0 else ⊤
+    let src : Bool → Option Bool := some
+    let dst : Bool → Option Bool := fun _ => some true
+    let penalty : Bool → ℤ → ℤ := fun _ z => z * z
+    let s : Option Bool → ℤ := fun _ => 0
+    let N := differenceCostCutNetwork D src dst penalty s 1
+    N.cap (.inl (.inl true)) = 2 ∧ N.cap (.inr (some true, some true)) = 9 ∧
+      N.cutCapacity {none} = 2 ∧
+      N.cutCapacity {none, some (some false)} = 3 ∧
+      N.cutCapacity {none, some (some true)} = 3 ∧
+      N.cutCapacity {none, some (some false), some (some true)} = 2 := by decide
 
 end Cslib.Algorithms.TemporalNetworks
