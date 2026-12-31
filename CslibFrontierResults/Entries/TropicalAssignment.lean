@@ -25,8 +25,9 @@ register_result "tropical-determinant-assignment" where
     Cslib.Algorithms.Lean.Assignment.isTropicallySingular_iff_hungarian
   ]
   review := .agentReviewed
-  reviewNote := "Independent Codex agent check of the August 2014 draft, printed pp. 14–16, \
-    https://github.com/brandonweeks/cslib-frontier/commit/412f7b6085a1409581adadcb84cfa3531db2ea7a."
+  reviewNote := "Independent Codex agent primary24749 checked the 11 August 2014 draft, \
+    printed pp. 14–16, at a07972856eba. See \
+    https://github.com/cslib-community/cslib-frontier/pull/24749#issuecomment-8234200440"
   scope := "For complete square assignments with finite costs in a linearly ordered cancellative \
     additive commutative monoid with monotone addition, the min-plus permanent equals the cost \
     of any optimal perfect matching. For integers the Hungarian method supplies the matching. \
