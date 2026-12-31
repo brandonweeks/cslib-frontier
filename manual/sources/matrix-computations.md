@@ -15,3 +15,10 @@ Each subsequent row takes a dot product against the solved prefix, subtracts it 
 The text counts n² flops without fixing the association of the dot product.
 An empty solve, a zero-pivot failure result and generalization to exact fields are extensions.
 Neither the exact recurrence nor the count establishes the rounded guarantee.
+
+Problem P2.7.2, printed p. 102, asks for the nearest-rounding estimate (2.7.4) of §2.7.3, p. 96.
+Equation (2.7.5) specifies half the gap above one.
+For p significant binary bits this gives 2^(−p).
+We require zero or a magnitude within a finite normal binade and allow either nearest value for ties.
+An original underflow example shows why the estimate cannot cover every real input in a finite format.
+The mathematical grid uses Lean’s binary format parameters and does not assert equivalence to bit-level operations.
