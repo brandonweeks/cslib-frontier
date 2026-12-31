@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.PMF.Event
+import CslibFrontier.Probability.PMF.UniformPowerset
 
 /-!
 # Shearer's lemma and Han's inequality
@@ -371,6 +373,35 @@ theorem mul_meanRestrictionEntropy_succ_le (P : PMF (∀ i, κ i)) {k : ℕ}
   classical
   exact avg_ratio _ (isSubmodular_extendedEntropy_map_restrict P)
     (monotone_extendedEntropy_map_restrict P) hk
+
+/-- Shearer's random-subset bound for a uniform size-`k` selection
+([PolyanskiyWu2025], Remark 1.2, p. 18). Every coordinate has inclusion probability `k/n`. -/
+theorem extendedEntropy_mul_div_le_meanRestrictionEntropy (P : PMF (∀ i, κ i))
+    {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    extendedEntropy P * (k / (Fintype.card ι : ℝ≥0∞)) ≤ meanRestrictionEntropy P k := by
+  classical
+  let s : Finset ι := univ
+  have hks : k ≤ s.card := by simpa only [s, card_univ] using hk
+  let Q := uniformOfFinset (s.powersetCard k) (powersetCard_nonempty.mpr hks)
+  refine le_trans (mul_le_mul_right (le_iInf fun i => ?_) _)
+    ((extendedEntropy_mul_iInf_le_tsum_restrict P Q).trans_eq ?_)
+  · have hi : i ∈ s := mem_univ _
+    have hp := toOuterMeasure_add_compl_ennreal Q {t | i ∈ t}
+    have hc := toOuterMeasure_uniformOfFinset_powersetCard_notMem hi hks
+    change Q.toOuterMeasure {t | i ∈ t}ᶜ = _ at hc
+    rw [hc, show s.card = Fintype.card ι from card_univ] at hp
+    have hn : (Fintype.card ι : ℝ≥0∞) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Fintype.card_pos_iff.mpr ⟨i⟩).ne'
+    apply ENNReal.le_of_add_le_add_right (a := (↑(Fintype.card ι - k) : ℝ≥0∞) *
+      (Fintype.card ι : ℝ≥0∞)⁻¹) (ENNReal.mul_ne_top (by finiteness) (ENNReal.inv_ne_top.mpr hn))
+    rw [hp, div_eq_mul_inv, ← add_mul, ← Nat.cast_add, Nat.add_sub_of_le hk,
+      ENNReal.mul_inv_cancel hn (by finiteness)]
+  · rw [tsum_eq_sum (s := s.powersetCard k) fun t ht => by
+      simp [Q, uniformOfFinset_apply, ht]]
+    unfold meanRestrictionEntropy
+    rw [div_eq_mul_inv, mul_comm, mul_sum]
+    refine sum_congr rfl fun t ht => ?_
+    simp only [Q, uniformOfFinset_apply, ite_eq_left ht, card_powersetCard, s, card_univ]
 
 end ExtendedHan
 
