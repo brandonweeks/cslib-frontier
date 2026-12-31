@@ -29,7 +29,7 @@ open scoped DiscreteConvolution FourierTransform
 namespace Cslib.DiscreteTime
 
 /-- Insert `M - 1` zeros between successive samples, keeping the origin fixed for positive `M`. -/
-def expand (M : ℕ) (x : ℤ → ℂ) (n : ℤ) : ℂ :=
+@[expose] def expand (M : ℕ) (x : ℤ → ℂ) (n : ℤ) : ℂ :=
   if (M : ℤ) ∣ n then x (n / M) else 0
 
 variable {M : ℕ} (hM : M ≠ 0) (h x : ℤ → ℂ)
