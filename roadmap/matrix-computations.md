@@ -41,6 +41,7 @@ The index covers selected equations only and omits unnumbered results.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
 - **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness on nonsingular inputs. The vector implementation saves the multipliers and updated trailing block at each step.
+- **Leading minors (§3.2.5).** The packed prefix verifies (3.2.6) and P3.2.1 through any defined pivot, including a final zero. Pivoted variants require a separate permutation invariant.
   On success it uses `(4n³ − 3n² − n)/6` scalar operations. In-place storage, machine time and rounding remain open.
 - **Dense systems (§§3.1–3.6).** [The exact unpivoted solve](../CslibFrontier/Algorithms/LinearAlgebra/LUSolve.lean) verifies (3.2.1) using both triangular solvers. Extend it to pivoted LU.
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.

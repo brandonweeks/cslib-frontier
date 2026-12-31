@@ -179,6 +179,81 @@ theorem packedLU_factorization (A : Matrix (Fin n) (Fin n) F)
   · intro hn L U hL hD hU hLU
     exact lu_unique hL hD hU hl hd hu (hLU.trans he.symm) (hLU.symm ▸ hn)
 
+/-- Later columns cannot affect any entry packed into a leading block. -/
+theorem packedLU_leadingBlock (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
+    {m : ℕ} (hm : m ≤ n) :
+    packedLU (A.submatrix (Fin.castLE hm) (Fin.castLE hm)) =
+      some (P.submatrix (Fin.castLE hm) (Fin.castLE hm)) := by
+  induction n generalizing m with
+  | zero =>
+    have : m = 0 := by omega
+    subst m
+    rw [packedLU]
+    exact congrArg some (Subsingleton.elim _ _)
+  | succ n ih =>
+    cases m with
+    | zero =>
+      rw [packedLU]
+      exact congrArg some (Subsingleton.elim _ _)
+    | succ m =>
+      rw [packedLU] at h
+      split at h
+      · contradiction
+      · rename_i hp
+        obtain ⟨Q, hQ, rfl⟩ := Option.map_eq_some_iff.mp h
+        have ht : ¬(m ≠ 0 ∧ A.submatrix (Fin.castLE hm) (Fin.castLE hm) 0 0 = 0) :=
+          fun e => hp ⟨by omega, e.2⟩
+        rw [packedLU, ite_eq_right ht]
+        have hb := ih _ _ hQ (Nat.le_of_succ_le_succ hm)
+        change packedLU (trailing (A.submatrix (Fin.castLE hm) (Fin.castLE hm))) = _ at hb
+        rw [hb, Option.map_some]
+        congr 1
+        ext i j
+        cases i using Fin.cases with
+        | zero => rfl
+        | succ i => cases j using Fin.cases <;> rfl
+
+/-- Equation (3.2.6), P3.2.1. Stop after k.val eliminations, before testing
+the next pivot. The last diagonal entry may vanish and later steps may fail. -/
+theorem packedLU_pivot_product (A : Matrix (Fin n) (Fin n) F) (k : Fin n)
+    (P : Matrix (Fin (k.val + 1)) (Fin (k.val + 1)) F)
+    (h : packedLU (A.submatrix (Fin.castLE k.isLt) (Fin.castLE k.isLt)) = some P) :
+    sylvesterLeadingMinor A k = ∏ i, P i i := by
+  obtain ⟨hl, hd, hu, he⟩ := packedLU_spec _ P h
+  change (A.submatrix (Fin.castLE k.isLt) (Fin.castLE k.isLt)).det = _
+  rw [← he, det_mul_of_unitLower_upper hl hd hu]
+  simp [packedUpper]
+
+/-- The prefix ending at k is defined exactly when all earlier pivots can be used.
+No condition on the minor at k or on any larger minor is required. -/
+theorem packedLU_leadingBlock_isSome_iff (A : Matrix (Fin n) (Fin n) F) (k : Fin n) :
+    (packedLU (A.submatrix (Fin.castLE k.isLt) (Fin.castLE k.isLt))).isSome ↔
+      ∀ j : Fin n, j < k → sylvesterLeadingMinor A j ≠ 0 := by
+  rw [packedLU_isSome_iff]
+  constructor
+  · intro h j hj
+    exact h ⟨j.val, by omega⟩ (by simp; omega)
+  · intro h j hj
+    exact h ⟨j.val, by omega⟩ (show j.val < k.val by omega)
+
+/-- Every leading minor is a product of the corresponding diagonal prefix
+of the single packed result. -/
+theorem packedLU_leadingMinor (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
+    (k : Fin n) :
+    sylvesterLeadingMinor A k =
+      ∏ i : Fin (k.val + 1), P (i.castLE k.isLt) (i.castLE k.isLt) :=
+  packedLU_pivot_product A k _ (packedLU_leadingBlock A P h k.isLt)
+
+example :
+    let A : Matrix (Fin 3) (Fin 3) ℚ := !![1, 2, 3; 2, 4, 7; 3, 5, 3]
+    let e := Fin.castLE (show 2 ≤ 3 by decide)
+    (packedLU (A.submatrix e e)).isSome ∧
+      packedLU A = none := by
+    dsimp only
+    constructor
+    · norm_num [packedLU, trailing, Fin.castLE]
+    · norm_num [packedLU, trailing]
+
 /-! ## Materialized arithmetic schedule
 
 Each cell records the scalar operations that produced it. Tabulation saves the computed

@@ -80,3 +80,8 @@ The checked binary dot product combines (2.7.4), p. 96, with (2.7.9) and (2.7.11
 The range guard and failure result are original.
 Each exact product and subsequent sum of rounded operands must be zero or within the normal range.
 Ties use a fixed nearest selection.
+
+Problem P3.2.1, printed p. 120, requests verification of (3.2.6) in the proof of Theorem 3.2.1 on p. 114.
+The leading block through pivot k undergoes k−1 elimination steps, since its final column has no tail.
+The packed prefix agrees with every larger successful factorization.
+The example on p. 114 succeeds through the second diagonal entry but cannot use it as a divisor.

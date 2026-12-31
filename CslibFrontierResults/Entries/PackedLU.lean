@@ -60,3 +60,19 @@ register_result "gvl-reverse-row-upper-solve" where
   scope := "Reversing row and column order gives the exact upper solve with n² scalar \
     operations on success. The separate real recurrence admits bounded local errors \
     with n u ≤ 0.01 and original relative remainder 8 (n u)². Concrete formats remain open."
+
+register_result "gvl-pivot-product" where
+  title := "Leading minors as products of elimination pivots"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equation (3.2.6) and P3.2.1",
+      locator := "Fourth edition, §3.2.5, p. 114 and problems, p. 120" }]
+  theorems := [
+    Cslib.LinearAlgebra.packedLU_leadingBlock,
+    Cslib.LinearAlgebra.packedLU_leadingBlock_isSome_iff,
+    Cslib.LinearAlgebra.packedLU_pivot_product,
+    Cslib.LinearAlgebra.packedLU_leadingMinor]
+  review := .recorded
+  scope := "Over exact fields the leading block through pivot k needs only the earlier \
+    leading minors to be nonzero. Its determinant equals the product of its packed pivots, \
+    even if the last is zero. Successful larger blocks give the same prefix."
