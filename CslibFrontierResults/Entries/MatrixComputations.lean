@@ -22,10 +22,13 @@ register_result "gvl-row-oriented-forward-substitution" where
       locator := "Fourth edition, §3.1.1, p. 106" }]
   theorems := [
     Cslib.LinearAlgebra.forwardSubstituteRows_spec,
-    Cslib.LinearAlgebra.forwardSubstitute_spec]
+    Cslib.LinearAlgebra.forwardSubstitute_spec,
+    Cslib.LinearAlgebra.forwardSubstituteCounted_eq,
+    Cslib.LinearAlgebra.forwardSubstituteCounted_flops]
   review := .recorded
   scope := "For lower triangular matrices over an exact field with decidable equality, \
     each successful prefix solves its rows and preserves the remaining right-hand side. \
     The full loop returns the unique solution on nonsingular inputs and rejects singular \
-    inputs at a zero pivot. Arithmetic costs, in-place storage and the rounding bound in \
+    inputs at a zero pivot. The left-associated implementation takes n² scalar operations \
+    on success. In-place storage and the rounding bound in \
     equation (3.1.1) remain open."

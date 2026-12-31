@@ -23,6 +23,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 * `forwardSubstituteRows_spec` gives the solved prefix and untouched suffix after each row.
 * `forwardSubstitute_spec` characterizes failure and gives uniqueness on success.
+* `forwardSubstituteCounted_flops` proves the scalar operation count for a left fold.
 
 ## References
 
@@ -133,6 +134,125 @@ theorem forwardSubstitute_spec (hL : L.IsLowerTriangular) :
     have he : L *ᵥ x = b := funext fun i => (hp i i.isLt).2
     exact ⟨hd, fun y => ⟨fun hy => mulVec_injective_of_isUnit hu (hy.trans he.symm),
       fun hy => hy.symm ▸ he⟩⟩
+
+end Cslib.LinearAlgebra
+
+/-! ## Scalar operation counts
+
+Accumulate from the first product, left to right. Tests, indexing and updates are
+outside this model. Only successful runs report counts.
+-/
+
+namespace Cslib.LinearAlgebra
+
+open Finset Matrix
+
+/-- A computed value and the scalar arithmetic used to obtain it. -/
+structure FlopCount (α : Type*) where
+  /-- Output of the computation. -/
+  value : α
+  /-- Scalar multiplications. -/
+  muls : ℕ
+  /-- Scalar additions and subtractions together. -/
+  adds : ℕ
+  /-- Scalar divisions. -/
+  divs : ℕ
+
+variable {F : Type*} [Field F] {n : ℕ}
+
+private def countedDot (a x : Fin n → F) : (k : ℕ) → k < n → FlopCount F
+  | 0, h => ⟨a ⟨0, h⟩ * x ⟨0, h⟩, 1, 0, 0⟩
+  | k + 1, h =>
+    let d := countedDot a x k (Nat.lt_of_succ_lt h)
+    ⟨d.value + a ⟨k + 1, h⟩ * x ⟨k + 1, h⟩, d.muls + 1, d.adds + 1, d.divs⟩
+
+private theorem dot_eq (a x : Fin n → F) (k : ℕ) (h : k < n) :
+    countedDot a x k h = ⟨∑ j : Fin (k + 1), a (j.castLE h) * x (j.castLE h), k + 1, k, 0⟩ := by
+  induction k with
+  | zero =>
+    rw [countedDot, Fin.sum_univ_one]
+    rfl
+  | succ k ih =>
+    rw [countedDot, Fin.sum_univ_castSucc, ih]
+    rfl
+
+private def residual (a x : Fin n → F) (b : F) : (k : ℕ) → k < n → FlopCount F
+  | 0, _ => ⟨b, 0, 0, 0⟩
+  | k + 1, h =>
+    let d := countedDot a x k (Nat.lt_of_succ_lt h)
+    ⟨b - d.value, d.muls, d.adds + 1, d.divs⟩
+
+private theorem residual_eq (a x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
+    residual a x b k h = ⟨b - ∑ j ∈ Iio (⟨k, h⟩ : Fin n), a j * x j, k, k, 0⟩ := by
+  cases k with
+  | zero =>
+    have he : Iio (⟨0, h⟩ : Fin n) = ∅ := by ext j; simp [Fin.lt_def]
+    simp [residual, he]
+  | succ k =>
+    have le : k + 1 ≤ n := h.le
+    have hs : ∑ j : Fin (k + 1), a (j.castLE le) * x (j.castLE le) =
+        ∑ j ∈ Iio (⟨k + 1, h⟩ : Fin n), a j * x j := by
+      refine sum_bij (fun j _ => j.castLE le) (fun j _ => mem_Iio.mpr j.isLt)
+        (fun _ _ _ _ he => Fin.ext (congrArg (@Fin.val n) he)) ?_ (fun _ _ => rfl)
+      exact fun j hj => ⟨⟨j.val, (mem_Iio.mp hj : j < (⟨k + 1, h⟩ : Fin n))⟩, mem_univ _, rfl⟩
+    rw [residual, dot_eq, hs]
+
+variable [DecidableEq F] (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+
+/-- Run the checked row loop, accumulating scalar operation counts on success. -/
+def forwardSubstituteCounted : (k : ℕ) → k ≤ n → Option (FlopCount (Fin n → F))
+  | 0, _ => some ⟨b, 0, 0, 0⟩
+  | k + 1, h => do
+    let s ← forwardSubstituteCounted k (Nat.le_of_succ_le h)
+    let i : Fin n := ⟨k, h⟩
+    if L i i = 0 then none
+    else
+      let r := residual (L i) s.value (s.value i) k h
+      return ⟨Function.update s.value i (r.value / L i i), s.muls + r.muls,
+        s.adds + r.adds, s.divs + r.divs + 1⟩
+
+/-- On every prefix the counted computation agrees with the exact solver, including
+failure. A successful prefix uses one multiplication and one additive operation per
+strictly lower entry, and one division per row. -/
+theorem forwardSubstituteCounted_eq (k : ℕ) (h : k ≤ n) :
+    forwardSubstituteCounted L b k h = (forwardSubstituteRows L b k h).map
+      (fun x => ⟨x, k.choose 2, k.choose 2, k⟩) := by
+  induction k with
+  | zero => simp [forwardSubstituteCounted, forwardSubstituteRows]
+  | succ k ih =>
+    rw [forwardSubstituteCounted, forwardSubstituteRows, ih]
+    cases forwardSubstituteRows L b k (Nat.le_of_succ_le h) with
+    | none => rfl
+    | some x =>
+      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure]
+      split_ifs
+      · rfl
+      rw [residual_eq, Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm k (k.choose 2)]
+      rfl
+
+/-- The nonsingular lower triangular solve uses exactly `n²` scalar operations. -/
+theorem forwardSubstituteCounted_flops (hL : L.IsLowerTriangular) (hd : L.det ≠ 0) :
+    ∃ s, forwardSubstituteCounted L b n le_rfl = some s ∧ L *ᵥ s.value = b ∧
+      s.muls = n * (n - 1) / 2 ∧ s.adds = n * (n - 1) / 2 ∧ s.divs = n ∧
+      s.muls + s.adds + s.divs = n ^ 2 := by
+  have hs := forwardSubstitute_spec L b hL
+  rw [forwardSubstituteCounted_eq]
+  change ∃ s, (forwardSubstitute L b).map _ = some s ∧ _
+  cases he : forwardSubstitute L b with
+  | none => rw [he] at hs; exact (hd hs).elim
+  | some x =>
+    rw [he] at hs
+    refine ⟨_, rfl, (hs.2 x).mpr rfl, Nat.choose_two_right n, Nat.choose_two_right n, rfl, ?_⟩
+    change n.choose 2 + n.choose 2 + n = n ^ 2
+    rw [← two_mul, Nat.two_mul_choose_two, sq]
+    cases n with
+    | zero => rfl
+    | succ k => exact (Nat.mul_succ _ k).symm
+
+private example :
+    (forwardSubstituteCounted !![(2 : ℚ), 0; 3, 4] ![6, 5] 2 le_rfl).map
+      (fun s => s.muls + s.adds + s.divs) = some 4 := by
+  decide +kernel
 
 private example : (forwardSubstitute (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).isSome := by
   decide
