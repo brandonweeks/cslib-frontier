@@ -38,7 +38,7 @@ namespace Cslib.DiscreteTime
 variable {M : ℕ} {x : ℤ → ℂ} {ι : Type} [Fintype ι] {a b : ι → ℤ → ℂ}
 
 /-- A uniform analysis and synthesis bank with analysis taps `a` and synthesis taps `b`. -/
-noncomputable def filterBank (M : ℕ) (a b : ι → ℤ → ℂ) (x : ℤ → ℂ) :=
+@[expose] noncomputable def filterBank (M : ℕ) (a b : ι → ℤ → ℂ) (x : ℤ → ℂ) :=
   ∑ i, b i ⋆ᵣ₊ expand M (decimate M (a i ⋆ᵣ₊ x))
 
 /-- A bank of stable filters preserves absolute summability at positive rates. -/
