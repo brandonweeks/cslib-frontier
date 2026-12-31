@@ -57,4 +57,10 @@ The exact field extension checks intermediate pivots and also proves the determi
 
 The two triangular systems in equation (3.2.1), printed p. 111, reduce a square solve to the lower and upper factors.
 The checked procedure first runs unpivoted elimination, so nonsingularity of the whole matrix alone does not ensure success.
-It checks the upper diagonal before substitution and reports failure for a singular final factor.
+It checks each upper pivot before dividing and reports failure for a singular final factor.
+
+Section 3.1.2, printed p. 107, Algorithm 3.1.2, starts with the last division and overwrites the right-hand side in descending row order.
+Simultaneous reversal of the indices accumulates each suffix dot product from the last column down.
+This is a choice of evaluation order.
+Equation (3.1.2) has the same first-order term as (3.1.1).
+The explicit remainder follows by reversing both indices of the lower solve perturbation.

@@ -9,6 +9,7 @@ module
 
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
+import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import CslibFrontierResults.Registry
 
 /-!
@@ -40,5 +41,19 @@ register_result "gvl-unpivoted-lu-solve" where
   theorems := [Cslib.LinearAlgebra.solvePackedLU_spec]
   review := .recorded
   scope := "The checked solve succeeds for precisely the matrices with all nonempty \
-    leading principal blocks nonsingular. The exact upper solver is noncomputable. \
+    leading principal blocks nonsingular. Both substitutions use checked pivots. \
     No runtime or numerical accuracy claim."
+
+register_result "gvl-reverse-row-upper-solve" where
+  title := "Checked upper triangular solve and componentwise backward error"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 3.1.2 and equation (3.1.2)",
+      locator := "Fourth edition, §3.1.2, p. 107" }]
+  theorems := [
+    Cslib.LinearAlgebra.checkedBackSubstitute_spec,
+    Cslib.LinearAlgebra.roundedBack_backward]
+  review := .recorded
+  scope := "Reversing row and column order gives the exact upper solve with n² scalar \
+    operations on success. The separate real recurrence admits bounded local errors \
+    with n u ≤ 0.01 and original relative remainder 8 (n u)². Concrete formats remain open."

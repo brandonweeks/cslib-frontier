@@ -93,7 +93,7 @@ Hardware-specific benchmark observations without a mathematical or operational m
 
 ## Triangular systems beyond the first milestone
 
-- **Variants (§§3.1.2–3, pp. 107–108).** Compare Algorithm 3.1.2 with the existing upper solve.
+- **Variants (§§3.1.2–3, pp. 107–108).** [Reverse row traversal](../CslibFrontier/Algorithms/LinearAlgebra/UpperSolve.lean) agrees with the existing upper solve and verifies the operation count and (3.1.2) under bounded relative errors.
   Prove the column updates in Algorithms 3.1.3–4 preserve a residual on the unsolved rows.
 - **Blocking (§§3.1.4–5, pp. 108–109).** Refine (3.1.3) to (3.1.4) for multiple right-hand sides.
   Handle a short final block (P3.1.3) before specializing the level-3 fraction to equal widths.

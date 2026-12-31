@@ -10,16 +10,15 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
-public import CslibFrontier.Algorithms.LinearAlgebra.FieldElimination
+public import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Solve a system by unpivoted LU
 
 [GolubVanLoan2013], §3.2, equation (3.2.1), p. 111. The packed factorization
-can succeed with a zero final pivot. The solve must check the upper diagonal
-before back substitution. This exact field procedure uses the library's
-noncomputable upper solver and makes no machine runtime claim.
+can succeed with a zero final pivot. Checked back substitution rejects such a pivot.
+The exact field procedure makes no machine runtime claim.
 -/
 
 public section
@@ -33,12 +32,11 @@ variable {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
 
 /-- Factor once, solve the unit lower system, then the upper system.
 The guards use pivots only, without computing any determinants. -/
-noncomputable def solvePackedLU : Option (Fin n → F) := do
+def solvePackedLU : Option (Fin n → F) := do
   let P ← packedLU A
-  if ∀ i, packedUpper P i i ≠ 0 then
-    let y ← forwardSubstitute (packedLower P) b
-    return backSubstitute (packedUpper P) y
-  else none
+  let y ← forwardSubstitute (packedLower P) b
+  let s ← checkedBackSubstitute (packedUpper P) y
+  return s.value
 
 /-- The solve succeeds exactly under the proper leading-minor conditions and
 nonsingularity of the whole matrix. On success its output uniquely solves the
@@ -58,25 +56,31 @@ theorem solvePackedLU_spec :
     rw [hp] at hc
     obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P hp
     have hl' := hl.det_ne_zero_iff.mpr (fun i => by rw [diag_apply, hd]; exact one_ne_zero)
-    have hiff : A.det ≠ 0 ↔ ∀ i, packedUpper P i i ≠ 0 := by
+    have hiff : A.det ≠ 0 ↔ (packedUpper P).det ≠ 0 := by
       rw [← he, det_mul, mul_ne_zero_iff, and_iff_right hl']
-      exact hu.det_ne_zero_iff
+    have hs := forwardSubstitute_spec (packedLower P) b hl
     simp only [Option.bind_eq_bind, Option.bind_some]
-    split_ifs with hdiag
-    · have hs := forwardSubstitute_spec (packedLower P) b hl
-      cases hy : forwardSubstitute (packedLower P) b with
-      | none => rw [hy] at hs; exact (hl' hs).elim
-      | some y =>
-        rw [hy] at hs
-        have hdet := hiff.mpr hdiag
-        have hx : A *ᵥ backSubstitute (packedUpper P) y = b := by
-          rw [← he, ← mulVec_mulVec, mulVec_backSubstitute _ _ hu hdiag]
+    cases hy : forwardSubstitute (packedLower P) b with
+    | none => rw [hy] at hs; exact (hl' hs).elim
+    | some y =>
+      rw [hy] at hs
+      have ht := checkedBackSubstitute_spec (packedUpper P) y hu
+      rw [Option.bind_some]
+      cases hz : checkedBackSubstitute (packedUpper P) y with
+      | none =>
+        rw [hz] at ht
+        exact fun h => (hiff.mp h.2) ht
+      | some s =>
+        rw [hz] at ht
+        have hdet := hiff.mpr ht.1
+        have hx : A *ᵥ s.value = b := by
+          rw [← he, ← mulVec_mulVec, ht.2.1,
+            mulVec_backSubstitute _ _ hu (hu.det_ne_zero_iff.mp ht.1)]
           exact (hs.2 y).mpr rfl
         have hunit := A.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hdet)
         exact ⟨⟨hc.mp rfl, hdet⟩, fun z =>
           ⟨fun hz => mulVec_injective_of_isUnit hunit (hz.trans hx.symm),
             fun hz => hz.symm ▸ hx⟩⟩
-    · exact fun h => hdiag (hiff.mp h.2)
 
 private example (b : Fin 2 → ℚ) : solvePackedLU !![1, 2; 3, 6] b = none := by
   have h := solvePackedLU_spec !![(1 : ℚ), 2; 3, 6] b
