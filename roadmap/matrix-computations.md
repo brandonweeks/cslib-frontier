@@ -33,6 +33,7 @@ The index covers selected equations only and omits unnumbered results.
 - **Kernels (§§1.1–1.6).** Generalize the dot product to matrix-vector products, rank-one updates and blocked multiplication.
   Prove equivalence over exact scalars and give separate rounding bounds for each accumulation order.
   For structured, parallel and cache-aware variants, specify the layout and cost model before bounding work, communication or memory transfers.
+- **Dense kernel roundoff (§2.7.8).** [Finite bounds](../CslibFrontier/Algorithms/LinearAlgebra/KernelRoundoff.lean) cover saxpy, a rank-one update and dot-product multiplication. Extend the latter to nonzero initial outputs and verify the other loop orders.
 - **Dot-product roundoff completed in the relative-error model (§2.7.6).** [The recurrence](../CslibFrontier/Algorithms/LinearAlgebra/DotProductError.lean) satisfies (2.7.11) for `n u ≤ 0.01`. Establish local bounds and range checks separately for each concrete format.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
