@@ -18,8 +18,8 @@ import CslibFrontier.Foundations.Combinatorics.Matroid.Exchange
 
 The greedy algorithm optimizes sums of element weights. A valuation allows a basis to
 have a score that depends on interactions among its elements. The exchange inequality
-still guarantees that two maximizing bases can trade elements without losing value. A basis is optimal precisely when no
-feasible one-element exchange strictly improves its score.
+still guarantees that two maximizing bases can trade elements without losing value.
+A basis is optimal exactly when no feasible single exchange improves its score.
 
 We use the maximization convention of [Murota2003], §2.4.2, p. 72, (VM) and (2.75).
 The underlying matroid supplies the nonempty base family. Scores off that family are
@@ -100,7 +100,8 @@ theorem IsBasisValuation.exchange_maximizers (hv : IsBasisValuation M v)
 
 /-- A better basis gives an improving single exchange using only elements on which
 the two bases disagree. Keep the candidate fixed and move the comparison basis
-closer whenever the proposed exchange does not improve the candidate. -/
+closer whenever the proposed exchange does not improve the candidate. This specializes
+[Murota2003], Proposition 6.23, (6.50), pp. 146–147, to negative basis scores. -/
 theorem IsBasisValuation.exists_improving_exchange (hv : IsBasisValuation M v)
     {A B : Finset E} (hA : M.IsBase A) (hB : M.IsBase B) (hlt : v A < v B) :
     ∃ i ∈ A, i ∉ B ∧ ∃ j ∈ B, j ∉ A ∧ M.IsBase (insert j (A.erase i) : Finset E) ∧
