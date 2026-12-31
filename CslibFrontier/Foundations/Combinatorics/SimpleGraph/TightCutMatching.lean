@@ -33,6 +33,9 @@ selected edge on each side and glues the residual matchings along it.
 ## Main results
 
 * `contractShore_mem_edgeSet_iff` characterizes the original edges that survive.
+* `contractShore_crossing_link` identifies the contracted endpoints of a crossing edge.
+* `exists_edgePerfectMatching_contractShore_iff_residual` characterizes perfect matchings
+  of one contraction that select a specified crossing edge.
 * `exists_perfectMatching_adj_iff_of_isTightCut` characterizes which crossing edges belong
   to an original perfect matching.
 
@@ -218,7 +221,7 @@ private theorem contractShore_inc_some (x : {x // x ∉ S}) (e : Sym2 V) :
 
 /-- A crossing edge keeps its original identity and links the collapsed vertex to its
 original exterior endpoint. -/
-private theorem contractShore_crossing_link (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) :
+theorem contractShore_crossing_link (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) :
     (contractShore G S).IsLink s(u, v) none (some ⟨v, hv⟩) := by
   have hlink : (Graph.ofSimpleGraph G).IsLink s(u, v) u v :=
     ⟨rfl, (SimpleGraph.mem_edgeSet (G := G)).mpr huv⟩
@@ -332,7 +335,7 @@ private theorem exists_contractShore_of_residual
 
 /-- A perfect matching of the contraction selecting `s(u, v)` exists exactly when the
 exterior induced graph with `v` removed has a perfect matching. -/
-private theorem exists_edgePerfectMatching_contractShore_iff_residual
+theorem exists_edgePerfectMatching_contractShore_iff_residual
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) :
     (∃ F, IsContractedPerfectMatching G S F ∧ s(u, v) ∈ F) ↔
     (∃ N : (G.induce (Sᶜ \ {v})).Subgraph, N.IsPerfectMatching) :=
