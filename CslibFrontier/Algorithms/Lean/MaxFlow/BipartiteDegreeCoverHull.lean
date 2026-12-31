@@ -649,17 +649,17 @@ private example :
   · norm_num [Fintype.sum_bool]
   · norm_num [Fintype.sum_bool]
 
--- The sole row demands zero while the sole column demands one.
+-- Both margins are one, but the sole entry is forbidden.
 private example :
     convexHull ℝ (matchingIndicator '' {M : Finset (Unit × Unit) |
-      (∀ e ∈ M, (fun _ : Unit × Unit => true) e = true) ∧
-      (∀ i, #(M.filter fun e => e.1 = i) = 0) ∧
+      (∀ e ∈ M, (fun _ : Unit × Unit => false) e = true) ∧
+      (∀ i, #(M.filter fun e => e.1 = i) = 1) ∧
       ∀ j, #(M.filter fun e => e.2 = j) = 1}) = ∅ := by
-  rw [← exactMarginPolytope_eq_convexHull (fun _ => true) (fun _ => 0) (fun _ => 1)]
+  rw [← exactMarginPolytope_eq_convexHull (fun _ => false) (fun _ => 1) (fun _ => 1)]
   apply Set.eq_empty_iff_forall_notMem.mpr
-  rintro x ⟨_, _, hrow, hcol⟩
-  have hzero : x () () = 0 := by simpa only [Fintype.sum_unique, Nat.cast_zero] using hrow ()
-  have hone : x () () = 1 := by simpa only [Fintype.sum_unique, Nat.cast_one] using hcol ()
+  rintro x ⟨_, hsupport, hrow, _⟩
+  have hzero : x () () = 0 := hsupport () () rfl
+  have hone : x () () = 1 := by simpa only [Fintype.sum_unique, Nat.cast_one] using hrow ()
   exact zero_ne_one (hzero.symm.trans hone)
 
 -- Both edges have price -1. The left cap of one excludes their joint indicator.
