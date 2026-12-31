@@ -72,7 +72,7 @@ theorem exists_integral_minimizer_bounded_transshipment {V E : Type*}
       (signedIncidence R head tail *ᵥ f) v = 0 := by
     have ht (e : E) : v ≠ tail e := fun h => hv (h ▸ (tail' e).property)
     have hh (e : E) : v ≠ head e := fun h => hv (h ▸ (head' e).property)
-    simp [signedIncidence_mulVec, hh, ht]
+    exact signedIncidence_mulVec_eq_zero_of_ne head tail f v hh ht
   have hb_zero {v : V} (hv : v ∉ S) : b v = 0 := by
     simpa only [Int.cast_eq_zero] using (congrFun hbal v).symm.trans (hrow_zero x hv)
   have extendBalance {R : Type} [Ring R] {f : E → R} {d : V → R}
