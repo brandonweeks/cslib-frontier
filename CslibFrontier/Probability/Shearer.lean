@@ -24,7 +24,10 @@ least `k` times, **Shearer's lemma** states `k H(X) ≤ ∑ j, H(X_{S j})`. Taki
 subsets of fixed size gives the full monotone chain of averages (`han_chain_powersetCard`,
 [CoverThomas2006], Theorem 17.6.1); taking singletons gives subadditivity `H(X) ≤ ∑ i, H(X_i)`.
 
-The proof orders the coordinates and uses the chain rule
+For Han’s full chain we average submodularity over pairs of distinct deletions. This gives
+concavity without subtracting infinite entropies.
+
+The finite cover proof orders the coordinates and uses the chain rule
 `H(X_s) = ∑ i ∈ s, H(X_i | X_{j ∈ s, j < i})` together with the fact that conditioning on more
 coordinates cannot increase entropy (`conditionalEntropy_map_fst_ge`).
 
@@ -46,6 +49,7 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 
 * [F. R. K. Chung, R. L. Graham, P. Frankl, J. B. Shearer, *Some intersection theorems for
   ordered sets and graphs*][ChungGrahamFranklShearer1986]
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 17–18, Theorems 1.7 and 1.8.
 * [T. M. Cover, J. A. Thomas, *Elements of Information Theory*][CoverThomas2006],
   Theorems 2.5.1 (chain rule), 2.6.6 (independence bound on entropy) and 17.6.1 (Han's
   inequality chain).
@@ -200,9 +204,13 @@ theorem sub_one_mul_entropy_le_sum_entropy_map_restrict_erase [Fintype ι] [Deci
         rw [show (univ.filter fun j => i ∈ univ.erase j) = univ.erase i from
           Finset.ext fun j => by simp [eq_comm], card_erase_of_mem (mem_univ i), card_univ]
 
-private lemma sum_powersetCard_erase [Fintype ι] [DecidableEq ι] (f : Finset ι → ℝ) (k : ℕ) :
+section Han
+
+variable [Fintype ι] [DecidableEq ι]
+
+private lemma sum_powersetCard_erase (f : Finset ι → ℝ≥0∞) (k : ℕ) :
     ∑ T ∈ (Finset.univ : Finset ι).powersetCard (k + 1), ∑ j ∈ T, f (T.erase j) =
-      ((Fintype.card ι - k : ℕ) : ℝ) *
+      ((Fintype.card ι - k : ℕ) : ℝ≥0∞) *
         ∑ S ∈ (Finset.univ : Finset ι).powersetCard k, f S := by
   calc ∑ T ∈ (univ : Finset ι).powersetCard (k + 1), ∑ j ∈ T, f (T.erase j)
       = ∑ p ∈ ((univ : Finset ι).powersetCard (k + 1)).sigma id, f (p.1.erase p.2) :=
@@ -221,17 +229,150 @@ private lemma sum_powersetCard_erase [Fintype ι] [DecidableEq ι] (f : Finset �
         exact sum_congr rfl fun S hS => by
           simp [card_sdiff_of_subset, (mem_powersetCard.1 hS).2]
 
-private lemma han_term_le [Finite ι] [DecidableEq ι] (P : PMF (∀ i, α i)) {k : ℕ}
-    {T : Finset ι} (hT : T.card = k + 1) :
-    (k : ℝ) * entropy (P.map T.restrict) ≤ ∑ j ∈ T, entropy (P.map (T.erase j).restrict) := by
-  have h := sub_one_mul_entropy_le_sum_entropy_map_restrict_erase (P.map T.restrict)
-  rw [Fintype.card_coe, hT, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at h
-  refine h.trans_eq <| (sum_congr rfl fun j _ => ?_).trans (sum_coe_sort T _)
-  rw [PMF.map_comp]
-  exact entropy_map_eq_of_eq_iff P _ _ fun x y => by
-    simp only [Function.comp_apply, funext_iff, Finset.restrict, Subtype.forall, mem_erase,
-      mem_univ, and_true, ne_eq, Subtype.ext_iff]
-    exact ⟨fun h i ⟨hij, hiT⟩ => h i hiT hij, fun h i hiT hij => h i ⟨hij, hiT⟩⟩
+private noncomputable def avg (f : Finset ι → ℝ≥0∞) (k : ℕ) : ℝ≥0∞ :=
+  (∑ s ∈ (univ : Finset ι).powersetCard k, f s) / (Fintype.card ι).choose k
+
+-- Each k-subset arises once per coordinate outside it.
+private lemma avg_erase (f : Finset ι → ℝ≥0∞) {k : ℕ} (hk : k < Fintype.card ι) :
+    avg (fun s => ∑ i ∈ s, f (s.erase i)) (k + 1) = (k + 1 : ℝ≥0∞) * avg f k := by
+  let n := Fintype.card ι
+  have h₁ : (n.choose k : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk.le).ne'
+  have h₂ : (n.choose (k + 1) : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk).ne'
+  have he : (k + 1 : ℝ≥0∞) * (n.choose (k + 1) : ℝ≥0∞) = (↑(n - k) : ℝ≥0∞) * n.choose k := by
+    rw [mul_comm, mul_comm (↑(n - k) : ℝ≥0∞)]
+    exact_mod_cast Nat.choose_succ_right_eq n k
+  unfold avg
+  apply le_antisymm <;> apply (ENNReal.mul_le_mul_iff_left h₂ (by finiteness)).mp <;>
+    rw [sum_powersetCard_erase, ENNReal.div_mul_cancel h₂ (by finiteness),
+      mul_right_comm, he, mul_assoc, mul_comm (n.choose k : ℝ≥0∞),
+      ENNReal.div_mul_cancel h₁ (by finiteness)]
+
+-- Sum submodularity over ordered pairs of distinct deletions.
+omit [Fintype ι] in
+private lemma erase_twice (f : Finset ι → ℝ≥0∞) (hf : IsSubmodular f)
+    {s : Finset ι} {k : ℕ} (hs : s.card = k + 2) :
+    (↑(k + 1 : ℕ) : ℝ≥0∞) * (↑(k + 2 : ℕ) * f s) +
+        (∑ i ∈ s, ∑ j ∈ s.erase i, f ((s.erase i).erase j)) ≤
+      (↑(k + 1 : ℕ) : ℝ≥0∞) * (∑ i ∈ s, f (s.erase i)) +
+        (↑(k + 1 : ℕ) : ℝ≥0∞) * (∑ i ∈ s, f (s.erase i)) := by
+  have hc (g : ι → ℝ≥0∞) :
+      ∑ i ∈ s, ∑ _j ∈ s.erase i, g i = ↑(k + 1 : ℕ) * ∑ i ∈ s, g i := by
+    rw [mul_sum]
+    exact sum_congr rfl fun i hi => by rw [sum_const, card_erase_of_mem hi, hs, nsmul_eq_mul]; rfl
+  have hx : ∑ i ∈ s, ∑ j ∈ s.erase i, f (s.erase j) =
+      ∑ j ∈ s, ∑ _i ∈ s.erase j, f (s.erase j) :=
+    sum_comm' (by simp only [mem_erase]; grind)
+  have h := show (∑ i ∈ s, ∑ j ∈ s.erase i, (f s + f ((s.erase i).erase j))) ≤
+      ∑ i ∈ s, ∑ j ∈ s.erase i, (f (s.erase i) + f (s.erase j)) from by
+    refine sum_le_sum fun i _ => sum_le_sum fun j hj => ?_
+    have hu : s.erase i ∪ s.erase j = s := by
+      ext a
+      simp only [mem_union, mem_erase]
+      have := (mem_erase.mp hj).1
+      grind
+    have hi : s.erase i ∩ s.erase j = (s.erase i).erase j := by
+      ext a
+      simp only [mem_inter, mem_erase]
+      tauto
+    simpa only [hu, hi] using hf (s.erase i) (s.erase j)
+  simp only [sum_add_distrib, hx, hc] at h
+  rw [sum_const, hs, nsmul_eq_mul] at h
+  exact h
+
+private lemma avg_concave (f : Finset ι → ℝ≥0∞) (hf : IsSubmodular f)
+    {k : ℕ} (hk : k + 2 ≤ Fintype.card ι) :
+    avg f (k + 2) + avg f k ≤ avg f (k + 1) + avg f (k + 1) := by
+  let g := fun s : Finset ι => ∑ i ∈ s, f (s.erase i)
+  let a : ℝ≥0∞ := ↑(k + 1 : ℕ)
+  let b : ℝ≥0∞ := ↑(k + 2 : ℕ)
+  have h : avg (fun s => a * (b * f s) + ∑ i ∈ s, g (s.erase i)) (k + 2) ≤
+      avg (fun s => a * g s + a * g s) (k + 2) :=
+    ENNReal.div_le_div_right (sum_le_sum fun s hs =>
+      erase_twice f hf (mem_powersetCard.mp hs).2) _
+  have he (u v : Finset ι → ℝ≥0∞) (m : ℕ) :
+      avg (fun s => u s + v s) m = avg u m + avg v m := by
+    simp only [avg, sum_add_distrib, div_eq_mul_inv, add_mul]
+  have hm (c : ℝ≥0∞) (u : Finset ι → ℝ≥0∞) (m : ℕ) :
+      avg (fun s => c * u s) m = c * avg u m := by
+    simp only [avg, ← mul_sum, div_eq_mul_inv, mul_assoc]
+  have hg : avg g (k + 2) = b * avg f (k + 1) := by
+    simpa only [b, ← Nat.cast_succ] using avg_erase f hk
+  have hga : avg g (k + 1) = a * avg f k := by
+    simpa only [a, Nat.cast_add, Nat.cast_one] using avg_erase f (show k < Fintype.card ι by omega)
+  rw [he, he, hm, hm, hm, avg_erase g hk, hg, hga] at h
+  have hb : (↑(k + 1 : ℕ) + 1 : ℝ≥0∞) = b := by rw [← Nat.cast_succ]
+  rw [hb, mul_left_comm b a, ← mul_add, ← mul_add, ← mul_add, ← mul_add] at h
+  exact (ENNReal.mul_le_mul_iff_right (by simp [b]) (by simp [b])).mp
+    ((ENNReal.mul_le_mul_iff_right (by simp [a]) (by simp [a])).mp h)
+
+omit [DecidableEq ι] in
+private lemma avg_mono (f : Finset ι → ℝ≥0∞) (hf : Monotone f)
+    {k : ℕ} (hk : k < Fintype.card ι) : avg f k ≤ avg f (k + 1) := by
+  classical
+  apply (ENNReal.mul_le_mul_iff_right (show (k + 1 : ℝ≥0∞) ≠ 0 by simp)
+    (by finiteness)).mp
+  rw [← avg_erase f hk]
+  unfold avg
+  rw [← mul_div_assoc, mul_sum]
+  refine ENNReal.div_le_div_right (sum_le_sum fun s hs => ?_) _
+  have h := sum_le_sum (s := s) fun i _ => hf (erase_subset i s)
+  simpa only [sum_const, nsmul_eq_mul, (mem_powersetCard.mp hs).2, Nat.cast_succ] using h
+
+private lemma avg_ratio (f : Finset ι → ℝ≥0∞) (hf : IsSubmodular f) (hm : Monotone f)
+    {k : ℕ} (hk : k < Fintype.card ι) :
+    (k : ℝ≥0∞) * avg f (k + 1) ≤ (↑k + 1) * avg f k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    -- Only cancel a finite average. An infinite right side settles the other case.
+    by_cases ht : avg f (k + 1) = ⊤
+    · simp [ht, ENNReal.mul_top]
+    have h := add_le_add (mul_le_mul_right (avg_concave f hf hk) (↑k + 1)) (ih (by omega))
+    rw [Nat.cast_succ]
+    apply ENNReal.le_of_add_le_add_right (show
+      (↑k + 1 : ℝ≥0∞) * avg f k + ↑k * avg f (k + 1) ≠ ⊤ from ?_)
+    · convert h using 1 <;> ring
+    · have := ne_top_of_le_ne_top ht (show avg f k ≤ avg f (k + 1) from avg_mono f hm (by omega))
+      finiteness
+
+end Han
+
+section ExtendedHan
+
+variable [Fintype ι] {κ : ι → Type*}
+
+/-- Average entropy in bits of a uniformly selected size-`k` subtuple, for `k ≤ |ι|`.
+The sum is empty for larger sizes. -/
+noncomputable def meanRestrictionEntropy (P : PMF (∀ i, κ i)) (k : ℕ) : ℝ≥0∞ :=
+  (∑ s ∈ (univ : Finset ι).powersetCard k, extendedEntropy (P.map s.restrict)) /
+    (Fintype.card ι).choose k
+
+/-- The average entropy increases with subset size ([PolyanskiyWu2025], Theorem 1.7). -/
+theorem meanRestrictionEntropy_le_succ (P : PMF (∀ i, κ i)) {k : ℕ}
+    (hk : k < Fintype.card ι) :
+    meanRestrictionEntropy P k ≤ meanRestrictionEntropy P (k + 1) := by
+  classical
+  exact avg_mono _ (monotone_extendedEntropy_map_restrict P) hk
+
+/-- Discrete concavity of average entropy ([PolyanskiyWu2025], Theorem 1.7, (1.16)).
+The additive form also makes sense for infinite entropy. -/
+theorem meanRestrictionEntropy_concave (P : PMF (∀ i, κ i)) {k : ℕ}
+    (hk : k + 2 ≤ Fintype.card ι) :
+    meanRestrictionEntropy P (k + 2) + meanRestrictionEntropy P k ≤
+      meanRestrictionEntropy P (k + 1) + meanRestrictionEntropy P (k + 1) := by
+  classical
+  exact avg_concave _ (isSubmodular_extendedEntropy_map_restrict P) hk
+
+/-- Han's inequality ([PolyanskiyWu2025], Theorem 1.7, (1.15)). After clearing the
+denominators, the average entropy per coordinate decreases with subset size. -/
+theorem mul_meanRestrictionEntropy_succ_le (P : PMF (∀ i, κ i)) {k : ℕ}
+    (hk : k < Fintype.card ι) :
+    k * meanRestrictionEntropy P (k + 1) ≤ (↑k + 1) * meanRestrictionEntropy P k := by
+  classical
+  exact avg_ratio _ (isSubmodular_extendedEntropy_map_restrict P)
+    (monotone_extendedEntropy_map_restrict P) hk
+
+end ExtendedHan
 
 /-- **Full Han's inequality chain ([CoverThomas2006], Theorem 17.6.1):** for `1 ≤ k` and
 `k + 1 ≤ |ι|`, the average per-coordinate entropy over size-`(k + 1)` subsets is at most that
@@ -243,20 +384,20 @@ theorem han_chain_powersetCard [Fintype ι] {κ : ι → Type*} [∀ i, Finite (
         ((k + 1 : ℝ) * (Nat.choose (Fintype.card ι) (k + 1) : ℝ)) ≤
       (∑ S ∈ (Finset.univ : Finset ι).powersetCard k, entropy (P.map S.restrict)) /
         ((k : ℝ) * (Nat.choose (Fintype.card ι) k : ℝ)) := by
-  classical
-  have hsum_le :
-      (k : ℝ) * ∑ T ∈ (univ : Finset ι).powersetCard (k + 1), entropy (P.map T.restrict) ≤
-        ((Fintype.card ι - k : ℕ) : ℝ) *
-          ∑ S ∈ (univ : Finset ι).powersetCard k, entropy (P.map S.restrict) := by
-    rw [mul_sum, ← sum_powersetCard_erase (fun A => entropy (P.map A.restrict)) k]
-    exact sum_le_sum fun T hT => han_term_le P (mem_powersetCard.mp hT).2
-  have hch : (0 : ℝ) < Nat.choose (Fintype.card ι) k :=
-    Nat.cast_pos.2 (Nat.choose_pos (by omega))
-  rw [show (k + 1 : ℝ) * Nat.choose (Fintype.card ι) (k + 1) =
-        (Fintype.card ι - k : ℕ) * Nat.choose (Fintype.card ι) k by
-      exact_mod_cast (show (k + 1) * _ = _ by rw [mul_comm, Nat.choose_succ_right_eq, mul_comm]),
-    div_le_div_iff₀ (mul_pos (Nat.cast_pos.2 (by omega)) hch) (mul_pos (Nat.cast_pos.2 hk) hch)]
-  nlinarith
+  have h := mul_meanRestrictionEntropy_succ_le P hkn
+  unfold meanRestrictionEntropy at h
+  simp only [extendedEntropy_eq_ofReal] at h
+  have hp : (↑((Fintype.card ι).choose k) : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (Nat.choose_pos (show k ≤ Fintype.card ι by omega)).ne'
+  have hh := ENNReal.toReal_mono (ENNReal.mul_ne_top (by finiteness)
+    (ENNReal.div_ne_top (ENNReal.sum_ne_top.mpr fun _ _ => ENNReal.ofReal_ne_top) hp)) h
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_natCast,
+    ENNReal.toReal_add (ENNReal.natCast_ne_top k) ENNReal.one_ne_top, ENNReal.toReal_one,
+    ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top),
+    ENNReal.toReal_ofReal (entropy_nonneg _)] at hh
+  rw [mul_comm (↑k + 1 : ℝ), mul_comm (↑k : ℝ), ← div_div,
+    ← div_div, div_le_div_iff₀ (by positivity) (by positivity)]
+  simpa only [mul_comm] using hh
 
 /-- **Subadditivity of entropy**: the entropy of a tuple is at most the sum of the entropies of
 its coordinates ([CoverThomas2006], Theorem 2.6.6). -/
