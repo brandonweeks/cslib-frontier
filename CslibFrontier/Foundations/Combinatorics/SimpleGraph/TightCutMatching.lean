@@ -16,14 +16,14 @@ import Mathlib.Combinatorics.Graph.Simple
 import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 /-!
-# Perfect matchings across a tight cut
+# Fixed-edge perfect matching reconstruction across a tight cut
 
 Contracting a shore identifies its vertices and deletes the resulting loops. Each surviving
 edge retains its original unordered pair as its identity, so parallel edges remain distinct.
+A perfect matching projects across a tight cut while retaining each surviving edge ID.
 For a tight cut, a crossing edge belongs to an original perfect matching exactly when both
 shore contractions have perfect matchings selecting that same edge. The proof removes the
-selected edge on each side and glues the residual matchings along it. Projection and gluing
-also preserve the selected internal edge IDs, yielding an edge-coverage equivalence.
+selected edge on each side and glues the residual matchings along it.
 
 ## Main definitions
 
@@ -37,23 +37,21 @@ also preserve the selected internal edge IDs, yielding an edge-coverage equivale
 * `contractShore_crossing_link` identifies the contracted endpoints of a crossing edge.
 * `exists_edgePerfectMatching_contractShore_iff_residual` characterizes perfect matchings
   of one contraction that select a specified crossing edge.
+* `exists_contractedPerfectMatching_of_mem_edgeSet` projects a perfect matching while retaining
+  a given surviving edge.
 * `exists_perfectMatching_adj_iff_of_isTightCut` characterizes which crossing edges belong
   to an original perfect matching.
-* `edge_coverage_iff_of_isTightCut` relates edge coverage in the original graph and both
-  contractions for a tight cut with nonempty shores.
 
 ## References
 
 Chapter 37 of [A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003],
 Vol. A (Springer, 2003), provides the background. The author's contents list the chapter at
 p. 610 and the brick decomposition in §37.3 at p. 613. The chapter text was unavailable
-during the fixed-edge development. Section 37.1 defines matching-coveredness by edge
-coverage (p. 609) and treats each contraction's edge set as a subset of the original edge set
-for projection (pp. 609–610). The proof of Corollary 37.2a (p. 611) observes that both
-contractions are connected and matching-covered in its setting. The edge-coverage
-equivalence here is independently derived for simple input graphs. Both formal results
-retain original edge identities after contraction and apply without a matching-covered
-hypothesis.
+during the fixed-edge development. The fixed-edge result is an independent proof for simple
+input graphs and applies without a matching-covered hypothesis. The projection is independently
+derived using the edge retention convention of §37.1 (printed pp. 609–610). The proof of
+Corollary 37.2a (printed p. 611) discusses the connectivity and matching-coveredness of both
+contractions in its setting.
 -/
 
 public section
@@ -69,15 +67,11 @@ private theorem map_verts_eq {T : Set V} {N : (G.induce T).Subgraph}
   change Set.image Subtype.val N.verts = T
   rw [hN.verts_eq_univ, Set.image_univ, Subtype.range_coe]
 
-/-- Glue the residual matchings and the crossing edge, keeping their original edge IDs. -/
-private theorem glue_residual_matchings
+private theorem exists_perfectMatching_of_residual
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v)
     {L : (G.induce (S \ {u})).Subgraph} (hL : L.IsPerfectMatching)
     {R : (G.induce (Sᶜ \ {v})).Subgraph} (hR : R.IsPerfectMatching) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching ∧
-      M.edgeSet = insert s(u, v)
-        ((L.map (Hom.comap Subtype.val G)).edgeSet ∪
-          (R.map (Hom.comap Subtype.val G)).edgeSet) := by
+    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.Adj u v := by
   classical
   let L' := L.map (Hom.comap Subtype.val G)
   let R' := R.map (Hom.comap Subtype.val G)
@@ -101,7 +95,8 @@ private theorem glue_residual_matchings
       (hLR.mono L'.support_subset_verts R'.support_subset_verts)).sup
       (Subgraph.IsMatching.subgraphOfAdj huv)
       (hLRE.mono (L' ⊔ R').support_subset_verts E.support_subset_verts)
-  refine ⟨(L' ⊔ R') ⊔ E, ⟨hmatch, ?_⟩, ?_⟩
+  refine ⟨(L' ⊔ R') ⊔ E, ⟨hmatch, ?_⟩,
+    Subgraph.sup_adj.mpr (.inr (subgraphOfAdj_adj_self huv))⟩
   · intro x
     rw [Subgraph.verts_sup, Subgraph.verts_sup, hLverts, hRverts, hEverts]
     by_cases hxu : x = u
@@ -111,8 +106,6 @@ private theorem glue_residual_matchings
     by_cases hx : x ∈ S
     · exact Or.inl (Or.inl ⟨hx, hxu⟩)
     · exact Or.inl (Or.inr ⟨hx, hxv⟩)
-  · rw [Subgraph.edgeSet_sup, Subgraph.edgeSet_sup, edgeSet_subgraphOfAdj,
-      Set.union_singleton]
 
 open Classical in
 private noncomputable abbrev collapse (S : Set V) (x : V) : Option {x // x ∉ S} :=
@@ -227,13 +220,25 @@ private theorem contractShore_inc_none (e : Sym2 V) :
   · rintro ⟨x, hx, y, hy, hxy, rfl⟩
     exact (contractShore_crossing_link hx hy hxy).inc_left
 
-private theorem project_perfectMatching (hS : IsTightCut G S)
-    {M : G.Subgraph} (hM : M.IsPerfectMatching) :
-    IsContractedPerfectMatching G S (M.edgeSet ∩ (contractShore G S).edgeSet) := by
-  refine ⟨Set.inter_subset_right, fun w _ => ?_⟩
+/-- Project a perfect matching to a shore contraction while retaining the given surviving
+edge ID. The selected edges are exactly the original matching edges that survive. For a
+nonempty shore the matching must select exactly one crossing edge, as it does for a tight cut.
+An empty shore only relabels vertices by `some`. A full shore has no surviving edges. -/
+theorem exists_contractedPerfectMatching_of_mem_edgeSet {M : G.Subgraph}
+    (hM : M.IsPerfectMatching)
+    (hcross : S.Nonempty → ∃! e : Sym2 V, ∃ x ∈ S, ∃ y ∉ S, M.Adj x y ∧ e = s(x, y))
+    {e : Sym2 V} (he : e ∈ M.edgeSet) (hsurvives : e ∈ (contractShore G S).edgeSet) :
+    ∃ F, IsContractedPerfectMatching G S F ∧ e ∈ F := by
+  refine ⟨M.edgeSet ∩ (contractShore G S).edgeSet, ⟨Set.inter_subset_right, fun w hw => ?_⟩,
+    ⟨he, hsurvives⟩⟩
   cases w with
   | none =>
-    obtain ⟨e, ⟨x, hx, y, hy, hxy, rfl⟩, huniq⟩ := hS M hM
+    change none ∈ collapse S '' Set.univ at hw
+    obtain ⟨a, _, ha⟩ := hw
+    have haS : a ∈ S := by
+      by_contra haS
+      simp [collapse, haS] at ha
+    obtain ⟨_, ⟨x, hx, y, hy, hxy, rfl⟩, huniq⟩ := hcross ⟨a, haS⟩
     have hi := (contractShore_crossing_link hx hy (M.adj_sub hxy)).inc_left
     refine ⟨s(x, y), ⟨⟨Subgraph.mem_edgeSet.mpr hxy, hi.edge_mem⟩, hi⟩, ?_⟩
     intro e he
@@ -250,8 +255,7 @@ private theorem project_perfectMatching (hS : IsTightCut G S)
 private theorem exists_residual_of_contractShore
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) {F : Set (Sym2 V)}
     (hF : IsContractedPerfectMatching G S F) (he : s(u, v) ∈ F) :
-    ∃ N : (G.induce (Sᶜ \ {v})).Subgraph, N.IsPerfectMatching ∧
-      F = insert s(u, v) (N.map (Hom.comap Subtype.val G)).edgeSet := by
+    ∃ N : (G.induce (Sᶜ \ {v})).Subgraph, N.IsPerfectMatching := by
   let T := Sᶜ \ {v}
   have hlink := contractShore_crossing_link hu hv huv
   let N : (G.induce T).Subgraph :=
@@ -260,55 +264,30 @@ private theorem exists_residual_of_contractShore
     change (G.Adj x.val y.val ∧ (fromEdgeSet F).Adj x.val y.val) ↔ _
     rw [fromEdgeSet_adj]
     exact ⟨fun h => ⟨h.1, h.2.1⟩, fun h => ⟨h.1, h.2, h.1.ne⟩⟩
-  have exterior {x y : V} (hx : x ∉ S) (hxy : G.Adj x y)
-      (hsel : s(x, y) ∈ F) (hne : s(x, y) ≠ s(u, v)) : x ∈ T := by
-    refine ⟨hx, fun hxv => hne ?_⟩
-    subst x
-    have hi := (contractShore_inc_some ⟨v, hv⟩ _).mpr ⟨y, hxy, rfl⟩
-    exact (hF.2 _ hlink.right_mem).unique ⟨hsel, hi⟩ ⟨he, hlink.inc_right⟩
-  have partner_mem {x y : V} (hx : x ∈ T) (hxy : G.Adj x y) (hsel : s(x, y) ∈ F) :
-      y ∈ T := by
-    have hne : s(x, y) ≠ s(u, v) := by
-      intro h
-      rcases Sym2.eq_iff.mp h with ⟨hxu, _⟩ | ⟨hxv, _⟩
-      · exact hx.1 (hxu ▸ hu)
-      · exact hx.2 hxv
-    have hy : y ∉ S := by
-      intro hy
-      have hi : (contractShore G S).Inc s(x, y) none :=
-        (contractShore_crossing_link hy hx.1 hxy.symm).inc_left |> (Sym2.eq_swap ▸ ·)
-      have h := (hF.2 _ hlink.left_mem).unique ⟨hsel, hi⟩ ⟨he, hlink.inc_left⟩
-      exact hne h
-    exact exterior hy hxy.symm (Sym2.eq_swap ▸ hsel) (Sym2.eq_swap ▸ hne)
-  refine ⟨N, Subgraph.isPerfectMatching_iff.mpr fun x => ?_, ?_⟩
-  · obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x.val, x.property.1⟩)
-    obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some _ _).mp hsel.2
-    refine ⟨⟨y, partner_mem x.property hxy hsel.1⟩, (hNadj _ _).mpr ⟨hxy, hsel.1⟩, fun z hz => ?_⟩
-    have hz' := (hNadj _ _).mp hz
-    exact Subtype.ext (Sym2.congr_right.mp
-      (huniq _ ⟨hz'.2, (contractShore_inc_some _ _).mpr ⟨z.val, hz'.1, rfl⟩⟩))
-  ext e
-  induction e using Sym2.ind with
-  | _ a b =>
-    rw [Set.mem_insert_iff]
-    constructor
-    · intro hab
-      by_cases hp : s(a, b) = s(u, v)
-      · exact Or.inl hp
-      have ⟨hGab, hout⟩ := (contractShore_mem_edgeSet_iff a b).mp (hF.1 hab)
-      have mapped {x y : V} (hx : x ∈ T) (hxy : G.Adj x y) (hsel : s(x, y) ∈ F) :
-          s(x, y) ∈ (N.map (Hom.comap Subtype.val G)).edgeSet :=
-        Subgraph.mem_edgeSet.mpr
-          ⟨⟨x, hx⟩, ⟨y, partner_mem hx hxy hsel⟩, (hNadj _ _).mpr ⟨hxy, hsel⟩, rfl, rfl⟩
-      rcases hout with ha | hb
-      · exact Or.inr (mapped (exterior ha hGab hab hp) hGab hab)
-      · rw [Sym2.eq_swap]
-        have hba : s(b, a) ∈ F := Sym2.eq_swap ▸ hab
-        exact Or.inr (mapped (exterior hb hGab.symm hba (Sym2.eq_swap ▸ hp)) hGab.symm hba)
-    · rintro (hp | hN')
-      · exact hp ▸ he
-      obtain ⟨x, y, hxy, rfl, rfl⟩ := Subgraph.mem_edgeSet.mp hN'
-      exact ((hNadj x y).mp hxy).2
+  refine ⟨N, Subgraph.isPerfectMatching_iff.mpr fun x => ?_⟩
+  obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x.val, x.property.1⟩)
+  obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some _ _).mp hsel.2
+  have hne : s(x.val, y) ≠ s(u, v) := by
+    intro h
+    rcases Sym2.eq_iff.mp h with ⟨hx, _⟩ | ⟨hx, _⟩
+    · exact x.property.1 (hx ▸ hu)
+    · exact x.property.2 hx
+  have hy : y ∉ S := by
+    intro hy
+    have hi : (contractShore G S).Inc s(x.val, y) none :=
+      (contractShore_crossing_link hy x.property.1 hxy.symm).inc_left |> (Sym2.eq_swap ▸ ·)
+    have h := (hF.2 _ hlink.left_mem).unique ⟨hsel.1, hi⟩ ⟨he, hlink.inc_left⟩
+    exact hne h
+  have hyv : y ≠ v := by
+    intro hyv
+    have hi : (contractShore G S).Inc s(x.val, y) (some ⟨v, hv⟩) :=
+      (contractShore_inc_some _ _).mpr ⟨x.val, (hyv ▸ hxy).symm, by rw [hyv, Sym2.eq_swap]⟩
+    have h := (hF.2 _ hlink.right_mem).unique ⟨hsel.1, hi⟩ ⟨he, hlink.inc_right⟩
+    exact hne h
+  refine ⟨⟨y, hy, hyv⟩, (hNadj _ _).mpr ⟨hxy, hsel.1⟩, fun z hz => ?_⟩
+  have hz' := (hNadj _ _).mp hz
+  exact Subtype.ext (Sym2.congr_right.mp
+    (huniq _ ⟨hz'.2, (contractShore_inc_some _ _).mpr ⟨z.val, hz'.1, rfl⟩⟩))
 
 private theorem exists_contractShore_of_residual
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v)
@@ -372,22 +351,8 @@ theorem exists_edgePerfectMatching_contractShore_iff_residual
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) :
     (∃ F, IsContractedPerfectMatching G S F ∧ s(u, v) ∈ F) ↔
     (∃ N : (G.induce (Sᶜ \ {v})).Subgraph, N.IsPerfectMatching) :=
-  ⟨fun ⟨_, hF, he⟩ => let ⟨N, hN, _⟩ := exists_residual_of_contractShore hu hv huv hF he
-    ⟨N, hN⟩,
+  ⟨fun ⟨_, hF, he⟩ => exists_residual_of_contractShore hu hv huv hF he,
     fun ⟨N, hN⟩ => exists_contractShore_of_residual hu hv huv N hN⟩
-
-private theorem glue_contracted_matchings (hu : u ∈ S) (hv : v ∉ S)
-    {L R : Set (Sym2 V)} (hL : IsContractedPerfectMatching G Sᶜ L)
-    (hR : IsContractedPerfectMatching G S R) (heL : s(u, v) ∈ L) (heR : s(u, v) ∈ R) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = L ∪ R := by
-  have huv := ((contractShore_mem_edgeSet_iff u v).mp (hR.1 heR)).1
-  obtain ⟨N, hN, hNe⟩ := exists_residual_of_contractShore hu hv huv hR heR
-  have heL' : s(v, u) ∈ L := Sym2.eq_swap ▸ heL
-  have hleft := exists_residual_of_contractShore hv (not_not.mpr hu) huv.symm hL heL'
-  rw [compl_compl, (Sym2.eq_swap : s(v, u) = s(u, v))] at hleft
-  obtain ⟨P, hP, hPe⟩ := hleft
-  obtain ⟨M, hM, hMe⟩ := glue_residual_matchings hu hv huv hP hN
-  exact ⟨M, hM, by rw [hMe, hPe, hNe, Set.insert_union, Set.union_insert, Set.insert_idem]⟩
 
 private theorem isTightCut_compl (hS : IsTightCut G S) : IsTightCut G Sᶜ := by
   intro M hM
@@ -406,70 +371,23 @@ theorem exists_perfectMatching_adj_iff_of_isTightCut
       (∃ L, IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L) ∧
       (∃ R, IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R) := by
   constructor
-  · rintro ⟨M, hM, huv⟩
-    have he := Subgraph.mem_edgeSet.mpr huv
-    exact ⟨⟨_, project_perfectMatching (isTightCut_compl hS) hM,
-      he, (contractShore_mem_edgeSet_iff u v).mpr ⟨M.adj_sub huv, Or.inl (not_not.mpr hu)⟩⟩,
-      ⟨_, project_perfectMatching hS hM,
-        he, (contractShore_mem_edgeSet_iff u v).mpr ⟨M.adj_sub huv, Or.inr hv⟩⟩⟩
+  · rintro ⟨M, hM, hmuv⟩
+    have he := Subgraph.mem_edgeSet.mpr hmuv
+    have huv := M.adj_sub hmuv
+    exact ⟨exists_contractedPerfectMatching_of_mem_edgeSet hM
+      (fun _ => isTightCut_compl hS M hM) he
+      ((contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inl (not_not.mpr hu)⟩),
+      exists_contractedPerfectMatching_of_mem_edgeSet hM (fun _ => hS M hM) he
+      ((contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inr hv⟩)⟩
   · rintro ⟨⟨L, hL, heL⟩, ⟨R, hR, heR⟩⟩
-    obtain ⟨M, hM, hMe⟩ := glue_contracted_matchings hu hv hL hR heL heR
-    exact ⟨M, hM, Subgraph.mem_edgeSet.mp (hMe.symm ▸ Or.inl heL)⟩
-
-private theorem contractShore_none_mem (hS : S.Nonempty) :
-    none ∈ (contractShore G S).vertexSet := by
-  obtain ⟨x, hx⟩ := hS
-  change none ∈ collapse S '' Set.univ
-  exact ⟨x, Set.mem_univ _, by simp [collapse, hx]⟩
-
-private theorem exists_matching_of_contraction_edge
-    (hS : S.Nonempty) {e : Sym2 V} (he : e ∈ (contractShore G S).edgeSet)
-    (hcover : ∀ e ∈ (contractShore G S).edgeSet,
-      ∃ F, IsContractedPerfectMatching G S F ∧ e ∈ F)
-    (hcover' : ∀ e ∈ (contractShore G Sᶜ).edgeSet,
-      ∃ F, IsContractedPerfectMatching G Sᶜ F ∧ e ∈ F) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet := by
-  obtain ⟨R, hR, heR⟩ := hcover e he
-  obtain ⟨p, ⟨hpR, hpInc⟩, _⟩ := hR.2 none (contractShore_none_mem hS)
-  obtain ⟨u, hu, v, hv, huv, rfl⟩ := (contractShore_inc_none p).mp hpInc
-  have hp : s(u, v) ∈ (contractShore G Sᶜ).edgeSet :=
-    (contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inl (not_not.mpr hu)⟩
-  obtain ⟨L, hL, hpL⟩ := hcover' _ hp
-  obtain ⟨M, hM, hMe⟩ := glue_contracted_matchings hu hv hL hR hpL hpR
-  exact ⟨M, hM, hMe.symm ▸ Or.inr heR⟩
-
-/-- For a tight cut with two nonempty shores, every original edge belongs to a perfect
-matching if and only if every surviving edge of each shore contraction belongs to a
-contracted perfect matching. This is an independently derived edge-coverage equivalence
-using the convention in [Schrijver2003], §37.1 (pp. 609–610). -/
-theorem edge_coverage_iff_of_isTightCut (hS : IsTightCut G S)
-    (h : S.Nonempty) (hc : Sᶜ.Nonempty) :
-    (∀ e ∈ G.edgeSet, ∃ M : G.Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet) ↔
-      (∀ e ∈ (contractShore G S).edgeSet,
-        ∃ F, IsContractedPerfectMatching G S F ∧ e ∈ F) ∧
-      (∀ e ∈ (contractShore G Sᶜ).edgeSet,
-        ∃ F, IsContractedPerfectMatching G Sᶜ F ∧ e ∈ F) := by
-  classical
-  constructor
-  · intro hcover
-    have project {T : Set V} (ht : IsTightCut G T) (e) (he : e ∈ (contractShore G T).edgeSet) :
-        ∃ F, IsContractedPerfectMatching G T F ∧ e ∈ F := by
-      have heG : e ∈ G.edgeSet := (show e ∈ G.edgeSet ∧ _ from he).1
-      obtain ⟨M, hM, heM⟩ := hcover e heG
-      exact ⟨_, project_perfectMatching ht hM, heM, he⟩
-    exact ⟨project hS, project (isTightCut_compl hS)⟩
-  · rintro ⟨hcover, hcover'⟩ e he
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hab := (SimpleGraph.mem_edgeSet (G := G)).mp he
-      by_cases ha : a ∈ S
-      · have he' : s(a, b) ∈ (contractShore G Sᶜ).edgeSet :=
-          (contractShore_mem_edgeSet_iff a b).mpr ⟨hab, Or.inl (not_not.mpr ha)⟩
-        have hcover'' := hcover
-        rw [← compl_compl S] at hcover''
-        exact exists_matching_of_contraction_edge hc he' hcover' hcover''
-      · exact exists_matching_of_contraction_edge h
-          ((contractShore_mem_edgeSet_iff a b).mpr ⟨hab, Or.inl ha⟩) hcover hcover'
+    have huv := ((contractShore_mem_edgeSet_iff u v).mp (hR.1 heR)).1
+    have hleft := exists_edgePerfectMatching_contractShore_iff_residual
+      (S := Sᶜ) hv (not_not.mpr hu) huv.symm
+    rw [compl_compl, (Sym2.eq_swap : s(v, u) = s(u, v))] at hleft
+    obtain ⟨P, hP⟩ := hleft.mp ⟨L, hL, heL⟩
+    obtain ⟨N, hN⟩ := (exists_edgePerfectMatching_contractShore_iff_residual hu hv huv).mp
+      ⟨R, hR, heR⟩
+    exact exists_perfectMatching_of_residual hu hv huv hP hN
 
 private theorem singleton_isTightCut (G : SimpleGraph V) (x : V) :
     IsTightCut G {x} := by
@@ -524,8 +442,7 @@ private theorem path_four_leaf_matching :
 -- On the four-vertex path, both original crossing edges become parallel. The leaf edge
 -- lifts to a perfect matching, while the middle edge leaves vertex 0 without a partner.
 -- The edge from 2 to 3 becomes a loop and is deleted. The shore {0, 1} is not tight
--- because the matching lifted across {1} uses no edge crossing {0, 1}. The surviving
--- middle edge prevents edge coverage across the singleton cut.
+-- because the matching lifted across {1} uses no edge crossing {0, 1}.
 private example :
     let S : Set (Fin 4) := {1}
     let x : {x : Fin 4 // x ∉ Sᶜ} := ⟨1, not_not.mpr rfl⟩
@@ -535,16 +452,14 @@ private example :
     s(2, 3) ∉ (contractShore (pathGraph 4) Sᶜ).edgeSet ∧
     (∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 0) ∧
     (¬ ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 2) ∧
-    (¬ IsTightCut (pathGraph 4) {0, 1}) ∧
-    ¬ (∀ e ∈ (pathGraph 4).edgeSet,
-      ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet) := by
+    ¬ IsTightCut (pathGraph 4) {0, 1} := by
   dsimp only
   let S : Set (Fin 4) := {1}
   have hleaf : (pathGraph 4).Adj 1 0 := pathGraph_adj.mpr (Or.inr rfl)
   have hmiddle : (pathGraph 4).Adj 1 2 := pathGraph_adj.mpr (Or.inl rfl)
   have htight : IsTightCut (pathGraph 4) S := singleton_isTightCut _ 1
   have hlift := path_four_leaf_matching
-  refine ⟨?_, ?_, by decide, ?_, hlift, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, by decide, ?_, hlift, ?_, ?_⟩
   · rw [Sym2.eq_swap]
     exact contractShore_crossing_link (S := Sᶜ) (by decide) (not_not.mpr rfl) hleaf.symm
   · rw [Sym2.eq_swap]
@@ -569,13 +484,14 @@ private example :
     · have hb0 : b = 0 := hM.1.eq_of_adj_left hab hm10
       subst b
       exact hb (by decide)
-  · intro hcover
-    have h2 : (2 : Fin 4) ∈ Sᶜ := by decide
-    have he := (contractShore_mem_edgeSet_iff (S := S) 1 2).mpr ⟨hmiddle, Or.inr h2⟩
-    have hcontract := (edge_coverage_iff_of_isTightCut htight ⟨1, rfl⟩ ⟨2, h2⟩).mp hcover
-    exact path_four_internal_residual
-      ((exists_edgePerfectMatching_contractShore_iff_residual rfl h2 hmiddle).mp
-        (hcontract.1 _ he))
+
+-- Contracting the empty shore relabels the four-vertex path and keeps the leaf edge.
+private example :
+    ∃ F, IsContractedPerfectMatching (pathGraph 4) ∅ F ∧ s(1, 0) ∈ F := by
+  obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
+  exact exists_contractedPerfectMatching_of_mem_edgeSet hM
+    (fun ⟨_, hx⟩ => hx.elim) (Subgraph.mem_edgeSet.mpr hm10)
+    ((contractShore_mem_edgeSet_iff 1 0).mpr ⟨M.adj_sub hm10, Or.inl (by decide)⟩)
 
 -- The two outer edges form a disconnected graph. Contracting its leaf shore
 -- preserves the matching edge between 2 and 3 inside the uncontracted shore.
@@ -583,26 +499,23 @@ private example :
     ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 0 ∧
       ∃ F, IsContractedPerfectMatching M.spanningCoe ({0} : Set (Fin 4)) F ∧ s(2, 3) ∈ F := by
   obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
-  let S : Set (Fin 4) := {0}
   have htop : (⊤ : M.spanningCoe.Subgraph).IsPerfectMatching := by
     simpa only [Subgraph.isPerfectMatching_iff, Subgraph.top_adj, Subgraph.spanningCoe_adj] using hM
-  have h2 : (2 : Fin 4) ∈ Sᶜ := by decide
-  have h23 : M.Adj 2 3 := by
-    obtain ⟨y, hy, _⟩ := Subgraph.isPerfectMatching_iff.mp hM (3 : Fin 4)
+  obtain ⟨y, hy, _⟩ := Subgraph.isPerfectMatching_iff.mp hM (3 : Fin 4)
+  have hy2 : y = 2 := by
     rcases pathGraph_adj.mp (M.adj_sub hy) with h | h
     · have hylt := y.isLt
       change 3 + 1 = y.val at h
       omega
-    · have hy2 : y = 2 := Fin.ext (by
-        change y.val + 1 = 3 at h
-        change y.val = 2
-        omega)
-      exact hy2 ▸ hy.symm
-  have he := (contractShore_mem_edgeSet_iff (G := M.spanningCoe) (S := S) 2 3).mpr
-    ⟨h23, Or.inl h2⟩
-  have hcover := (edge_coverage_iff_of_isTightCut (singleton_isTightCut M.spanningCoe 0)
-    ⟨0, rfl⟩ ⟨2, h2⟩).mp (fun e he => ⟨⊤, htop, Subgraph.edgeSet_top.symm ▸ he⟩)
-  exact ⟨M, hM, hm10, hcover.1 _ he⟩
+    · apply Fin.ext
+      change y.val + 1 = 3 at h
+      omega
+  subst y
+  have h23 : M.spanningCoe.Adj 2 3 := hy.symm
+  have he := (contractShore_mem_edgeSet_iff (S := {0}) 2 3).mpr ⟨h23, Or.inl (by decide)⟩
+  exact ⟨M, hM, hm10, exists_contractedPerfectMatching_of_mem_edgeSet htop
+    (fun _ => singleton_isTightCut _ 0 ⊤ htop)
+    (Subgraph.mem_edgeSet.mpr (Subgraph.top_adj.mpr h23)) he⟩
 
 -- A single edge on Bool. Deleting its endpoints leaves both residual shores empty.
 private example :
