@@ -10,7 +10,9 @@ module
 public import CslibFrontier.Foundations.Data.Finset.Submodular
 public import CslibFrontier.Probability.Entropy
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Entropy.Pi
 import CslibFrontier.Probability.Entropy.Submodularity
+import CslibFrontier.Probability.PMF.Map
 
 /-!
 # Shearer's lemma and Han's inequality
@@ -36,6 +38,10 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 
 ## Main results
 
+* `Cslib.Probability.PMF.extendedEntropy_map_restrict_eq_sum` gives the discrete chain rule.
+* `Cslib.Probability.PMF.extendedEntropy_map_restrict_le_sum` bounds it by the marginal sum.
+* `Cslib.Probability.PMF.extendedEntropy_eq_sum_eval_iff` characterizes equality, including
+  the case of infinite joint entropy.
 * `Cslib.Probability.PMF.mul_iInf_le_tsum_of_isSubmodular` gives the random coverage bound.
 * `Cslib.Probability.PMF.extendedEntropy_mul_iInf_le_tsum_restrict` applies it to discrete laws.
 * `Cslib.Probability.PMF.entropy_map_restrict_eq_sum`: the chain rule over ordered coordinates.
@@ -53,7 +59,7 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 * [T. M. Cover, J. A. Thomas, *Elements of Information Theory*][CoverThomas2006],
   Theorems 2.5.1 (chain rule), 2.6.6 (independence bound on entropy) and 17.6.1 (Han's
   inequality chain).
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 18, Theorem 1.8.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 12, 18, Theorems 1.4(g) and 1.8.
 -/
 
 public section
@@ -118,6 +124,110 @@ theorem extendedEntropy_mul_iInf_le_tsum_restrict [Finite ι]
     (monotone_extendedEntropy_map_restrict P)
     ((extendedEntropy_eq_zero_iff _).mpr fun _ _ _ _ => Subsingleton.elim _ _)
 
+private lemma restrict_insert_fiber [DecidableEq ι] (a : ι) (s : Finset ι) (x y : ∀ i, α i) :
+    (s.restrict x, x a) = (s.restrict y, y a) ↔
+      (insert a s).restrict x = (insert a s).restrict y := by
+  simp only [Prod.mk.injEq, funext_iff, Finset.restrict, Subtype.forall, mem_insert]
+  exact ⟨fun ⟨hs, ha⟩ i hi => hi.elim (· ▸ ha) (hs i),
+    fun h => ⟨fun i hi => h i (.inr hi), h a (.inl rfl)⟩⟩
+
+private lemma extendedEntropy_restrict_insert [DecidableEq ι] (P : PMF (∀ i, α i))
+    (a : ι) (s : Finset ι) :
+    extendedEntropy (P.map (insert a s).restrict) =
+      extendedEntropy (P.map s.restrict) +
+        extendedConditionalEntropy (P.map fun x => (s.restrict x, x a)) := by
+  rw [← extendedEntropy_map_eq_of_eq_iff P _ _ (restrict_insert_fiber a s),
+    extendedEntropy_chain_rule]
+  simp only [PMF.map_comp, Function.comp_def]
+
+/-- The full chain rule for discrete tuples ([PolyanskiyWu2025], Theorem 1.4(g), (1.3)).
+Each coordinate is conditioned on all earlier selected coordinates. -/
+theorem extendedEntropy_map_restrict_eq_sum [LinearOrder ι] (P : PMF (∀ i, α i)) (s : Finset ι) :
+    extendedEntropy (P.map s.restrict) =
+      ∑ i ∈ s, extendedConditionalEntropy
+        (P.map fun x => ((s.filter (· < i)).restrict x, x i)) := by
+  induction s using Finset.induction_on_max with
+  | empty =>
+    exact ((extendedEntropy_eq_zero_iff _).2 fun _ _ _ _ =>
+      funext fun i => (notMem_empty _ i.property).elim).trans sum_empty.symm
+  | insert a s hlt ih =>
+    rw [extendedEntropy_restrict_insert, sum_insert fun h => lt_irrefl a (hlt a h), ih,
+      add_comm, filter_insert, ite_eq_right (lt_irrefl a), filter_true_of_mem hlt]
+    exact congrArg (_ + ·) (sum_congr rfl fun i hi => by
+      rw [filter_insert, ite_eq_right (not_lt.mpr (hlt i hi).le)])
+
+/-- The entropy of selected coordinates is bounded by the sum of their marginal entropies. -/
+theorem extendedEntropy_map_restrict_le_sum (P : PMF (∀ i, α i))
+    (s : Finset ι) :
+    extendedEntropy (P.map s.restrict) ≤ ∑ i ∈ s, extendedEntropy (P.map (· i)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [sum_empty, (extendedEntropy_eq_zero_iff _).mpr fun _ _ _ _ => Subsingleton.elim _ _]
+  | @insert a s ha ih =>
+    rw [extendedEntropy_restrict_insert, sum_insert ha, add_comm]
+    refine add_le_add ?_ ih
+    simpa only [PMF.map_comp, Function.comp_def] using
+      extendedConditionalEntropy_le_extendedEntropy_map_snd (P.map fun x => (s.restrict x, x a))
+
+private theorem restrict_factorization (P : PMF (∀ i, α i))
+    (s : Finset ι) (hf : extendedEntropy (P.map s.restrict) ≠ ⊤)
+    (he : extendedEntropy (P.map s.restrict) = ∑ i ∈ s, extendedEntropy (P.map (· i)))
+    (x : ∀ i, α i) :
+    P.map s.restrict (s.restrict x) = ∏ i ∈ s, P.map (· i) (x i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [prod_empty, PMF.map_apply]
+    refine (tsum_congr fun y => ?_).trans P.tsum_coe
+    exact ite_eq_left (Subsingleton.elim _ _)
+  | @insert a s ha ih =>
+    let q := P.map fun x => (s.restrict x, x a)
+    rw [extendedEntropy_restrict_insert] at hf he
+    rw [sum_insert ha, add_comm (extendedEntropy (P.map (· a)))] at he
+    have h₁ := extendedEntropy_map_restrict_le_sum P s
+    have h₂ := extendedConditionalEntropy_le_extendedEntropy_map_snd q
+    have hm : q.map Prod.snd = P.map (· a) := by simp only [q, PMF.map_comp, Function.comp_def]
+    rw [hm] at h₂
+    obtain ⟨hs, hc⟩ := ENNReal.add_ne_top.mp hf
+    have es := h₁.antisymm (ENNReal.le_of_add_le_add_right hc
+      ((add_le_add_right h₂ _).trans_eq he.symm))
+    have ec := h₂.antisymm (ENNReal.le_of_add_le_add_left hs
+      ((add_le_add_left h₁ _).trans_eq he.symm))
+    rw [← hm] at ec
+    have hi := ((extendedConditionalEntropy_eq_iff q).mp ec).resolve_left hc
+    have hv : P.map (insert a s).restrict ((insert a s).restrict x) = q (s.restrict x, x a) := by
+      unfold q
+      rw [PMF.map_apply, PMF.map_apply]
+      refine tsum_congr fun y => ?_
+      have := restrict_insert_fiber a s x y
+      split_ifs <;> tauto
+    rw [hv, hi, bind_map_prodMk_apply, hm, prod_insert ha, mul_comm]
+    have hfst : q.map Prod.fst = P.map s.restrict := by
+      simp only [q, PMF.map_comp, Function.comp_def]
+    rw [hfst]
+    exact congrArg (P.map (· a) (x a) * ·) (ih hs es)
+
+/-- In the discrete full chain rule ([PolyanskiyWu2025], Theorem 1.4(g), p. 12), equality
+with the sum of the marginal entropies holds exactly when the joint entropy is infinite or
+the joint mass factors into the product of its marginals. -/
+theorem extendedEntropy_eq_sum_eval_iff [Fintype ι] (P : PMF (∀ i, α i)) :
+    extendedEntropy P = ∑ i, extendedEntropy (P.map (· i)) ↔
+      extendedEntropy P = ⊤ ∨ ∀ x, P x = ∏ i, P.map (· i) (x i) := by
+  classical
+  have hu : Function.Injective ((univ : Finset ι).restrict (π := α)) :=
+    fun _ _ h => funext fun i => congrFun h ⟨i, mem_univ i⟩
+  have he := extendedEntropy_map_of_injOn P hu.injOn
+  constructor
+  · intro h
+    refine or_iff_not_imp_left.mpr fun hf x => ?_
+    rw [← map_apply_of_injective P hu x]
+    exact restrict_factorization P univ (he ▸ hf) (he.trans h) x
+  · rintro (ht | hp)
+    · exact (he.symm.le.trans (extendedEntropy_map_restrict_le_sum P univ)).antisymm
+        (ht ▸ le_top)
+    exact extendedEntropy_of_factorization P hp
+
 variable [∀ i, Finite (α i)]
 
 /-- Conditioning a coordinate on a larger set of coordinates cannot increase its entropy. -/
@@ -129,35 +239,17 @@ theorem conditionalEntropy_map_restrict_le (P : PMF (∀ i, α i)) {s t : Finset
     (Finset.restrict₂ hst)
   rwa [PMF.map_comp] at h
 
-/-- Restricting a tuple to `insert a s` records exactly its restriction to `s` and its value at
-`a`. -/
-private theorem entropy_map_restrict_insert [DecidableEq ι] (P : PMF (∀ i, α i))
-    (a : ι) (s : Finset ι) :
-    entropy (P.map (insert a s).restrict) =
-      entropy (P.map s.restrict) + conditionalEntropy (P.map fun x => (s.restrict x, x a)) := by
-  have h : entropy (P.map fun x => (s.restrict x, x a)) = entropy (P.map (insert a s).restrict) :=
-    entropy_map_eq_of_eq_iff P _ _ fun x y => by
-      simp only [Prod.mk.injEq, funext_iff, Finset.restrict, Subtype.forall, mem_insert]
-      exact ⟨fun ⟨hs, ha⟩ i hi => hi.elim (· ▸ ha) (hs i),
-        fun h => ⟨fun i hi => h i (.inr hi), h a (.inl rfl)⟩⟩
-  simp only [conditionalEntropy, PMF.map_comp, Function.comp_def, h]
-  ring
-
 /-- **The chain rule** over linearly ordered coordinates ([CoverThomas2006], Theorem 2.5.1): the
 entropy of the restriction to `s` is the sum, over `i ∈ s`, of the entropy of `X_i` given the
 earlier coordinates of `s`. -/
 theorem entropy_map_restrict_eq_sum [LinearOrder ι] (P : PMF (∀ i, α i)) (s : Finset ι) :
     entropy (P.map s.restrict) =
       ∑ i ∈ s, conditionalEntropy (P.map fun x => ((s.filter (· < i)).restrict x, x i)) := by
-  induction s using Finset.induction_on_max with
-  | empty =>
-    exact ((entropy_eq_zero_iff _).2 fun _ _ _ _ =>
-      funext fun i => (notMem_empty _ i.property).elim).trans sum_empty.symm
-  | insert a s hlt ih =>
-    rw [entropy_map_restrict_insert, sum_insert fun h => lt_irrefl a (hlt a h), ih, add_comm,
-      filter_insert, ite_eq_right (lt_irrefl a), filter_true_of_mem hlt]
-    exact congrArg (_ + ·) (sum_congr rfl fun i hi => by
-      rw [filter_insert, ite_eq_right (not_lt.mpr (hlt i hi).le)])
+  have h := congrArg ENNReal.toReal (extendedEntropy_map_restrict_eq_sum P s)
+  simp only [extendedEntropy_eq_ofReal, extendedConditionalEntropy_eq_ofReal] at h
+  rw [ENNReal.toReal_sum fun _ _ => ENNReal.ofReal_ne_top] at h
+  simpa only [ENNReal.toReal_ofReal (entropy_nonneg _),
+    ENNReal.toReal_ofReal (conditionalEntropy_nonneg _)] using h
 
 /-- The restriction of a tuple to all coordinates carries the tuple's entropy. -/
 theorem entropy_map_restrict_univ [Fintype ι] (P : PMF (∀ i, α i)) :
