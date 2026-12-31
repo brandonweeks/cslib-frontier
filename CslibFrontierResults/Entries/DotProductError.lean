@@ -48,13 +48,14 @@ register_result "gvl-basic-matrix-roundoff" where
   title := "Finite componentwise error bounds for dense kernels"
   topic := "linear algebra"
   sources := [
-    { paper := GolubVanLoan2013, theorem := "Equations (2.7.17)–(2.7.19)",
-      locator := "Fourth edition, §2.7.8, p. 100" }]
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.1.6 and equations (2.7.17)–(2.7.19)",
+      locator := "Fourth edition, §1.1, p. 10 and §2.7.8, p. 100" }]
   theorems := [
     Cslib.LinearAlgebra.roundedSaxpy_error_le,
     Cslib.LinearAlgebra.roundedOuter_error_le,
-    Cslib.LinearAlgebra.roundedMul_error_le]
+    Cslib.LinearAlgebra.roundedMul_error_le,
+    Cslib.LinearAlgebra.roundedMulAdd_error_le]
   review := .recorded
   scope := "Saxpy and rank-one updates allow bounded local relative errors. \
     Matrix multiplication uses dot products with inner dimension r and r u ≤ 0.01. \
-    The finite remainders are original. Other evaluation orders remain open."
+    The remainders and nonzero output update estimate are original."

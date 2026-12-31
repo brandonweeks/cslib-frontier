@@ -4,7 +4,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 1,§1.1,Algorithm,1.1.3,5,29,Checked,Unassessed,Row-oriented gaxpy,
 1,§1.1,Algorithm,1.1.4,5,29,Checked,Unassessed,Column-oriented gaxpy,
 1,§1.1,Algorithm,1.1.5,8,32,Checked,Unassessed,ijk matrix update,
-1,§1.1,Algorithm,1.1.6,10,34,Checked,Partial,Dot-product matrix update. AB verified in the error model. Nonzero initial C open.,25290
+1,§1.1,Algorithm,1.1.6,10,34,Checked,Partial,Dot-product matrix update. Product and final addition verified in the error model.,25290
 1,§1.1,Algorithm,1.1.7,11,35,Checked,Unassessed,Saxpy matrix update,
 1,§1.1,Algorithm,1.1.8,11,35,Checked,Partial,Outer-product matrix update. One rank-one update verified in the error model.,25290
 1,§1.1,Exercise,1.1.1,13,37,Checked,Unassessed,,

@@ -30,6 +30,7 @@ The model leaves the concrete arithmetic format and the exclusion of exceptional
 
 Section 2.7.8, printed p. 100, equations (2.7.17)–(2.7.19), treats saxpy, rank-one updates and matrix multiplication.
 Algorithm 1.1.2 (p. 4) updates the vector, and Algorithm 1.1.6 (p. 10) adds a product to the output matrix.
-The multiplication bound here covers the product AB alone.
+Equation (2.7.19) covers the product AB alone.
+For Algorithm 1.1.6 the additional update bound charges the final rounded addition and propagates the product error through it.
 With inner dimension r, the original finite estimate uses r u + (r u)² for r u ≤ 0.01.
 The two update bounds charge a separate product and addition, yielding a quadratic term u² times the absolute product.

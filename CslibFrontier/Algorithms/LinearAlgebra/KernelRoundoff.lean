@@ -87,6 +87,37 @@ theorem roundedMul_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r)
     abs_mul, abs_mul]
   exact mul_le_mul_of_nonneg_right (hb k) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
 
+/-- Algorithm 1.1.6 in the relative-error model. The output entries are updated
+only after the dot products have been formed. -/
+noncomputable def roundedMulAdd (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r) (Fin n) ℝ)
+    (C : Matrix (Fin m) (Fin n) ℝ) (δ ε : Fin m → Fin n → Fin r → ℝ)
+    (η : Matrix (Fin m) (Fin n) ℝ) : Matrix (Fin m) (Fin n) ℝ :=
+  Matrix.of fun i j => (C i j + roundedMul A B δ ε i j) * (1 + η i j)
+
+/-- An original bound for the additional rounding in Algorithm 1.1.6.
+The update error includes the contribution from the preexisting output. -/
+theorem roundedMulAdd_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r) (Fin n) ℝ)
+    (C : Matrix (Fin m) (Fin n) ℝ) (δ ε : Fin m → Fin n → Fin r → ℝ)
+    (η : Matrix (Fin m) (Fin n) ℝ) (hu : 0 ≤ u) (hr : r * u ≤ 0.01)
+    (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, |ε i j k| ≤ u)
+    (hη : ∀ i j, |η i j| ≤ u) (i : Fin m) (j : Fin n) :
+    |roundedMulAdd A B C δ ε η i j - (C + A * B) i j| ≤
+      u * |(C + A * B) i j| +
+        (1 + u) * ((r * u + (r * u)^2) * (A.map abs * B.map abs) i j) := by
+  have h : |1 + η i j| ≤ 1 + u :=
+    (abs_add_le _ _).trans (add_le_add (le_of_eq abs_one) (hη i j))
+  rw [show roundedMulAdd A B C δ ε η i j - (C + A * B) i j =
+      η i j * (C + A * B) i j +
+      (1 + η i j) * (roundedMul A B δ ε i j - (A * B) i j) by
+        rw [roundedMulAdd, of_apply, Matrix.add_apply]
+        ring]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (hη i j) (abs_nonneg _)
+  · rw [abs_mul]
+    exact mul_le_mul h (roundedMul_error_le A B δ ε hu hr hδ hε i j)
+      (abs_nonneg _) (add_nonneg zero_le_one hu)
+
 -- With exact cancellation, a local multiplication error survives the addition.
 private example :
     roundedSaxpy 2 (fun _ : Fin 1 => 3) (fun _ => -6)
