@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.PMF.Uniform
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Probability.Coding.GaussianNoise
 import CslibFrontier.Probability.Entropy.Fano
 
@@ -64,36 +65,38 @@ private lemma fair_mass (b : Bool) : π₂ {b} = (2 : ℝ≥0∞)⁻¹ := by
     Fintype.card_bool, Nat.cast_two]
 
 /-- The output law for a fair bit is the balanced mixture of the two Gaussian translates. -/
-theorem binaryGaussian_comp_uniform (v : ℝ≥0) :
-    binaryGaussian v ∘ₘ π₂ =
-      (2 : ℝ≥0∞)⁻¹ • (gaussianReal 1 v + gaussianReal 0 v) := by
-  rw [binaryGaussian, boolKernel_comp_measure, fair_mass, fair_mass, smul_add]
+theorem binaryGaussian_comp_uniform (m₀ m₁ : ℝ) (v : ℝ≥0) :
+    Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v) ∘ₘ π₂ =
+      (2 : ℝ≥0∞)⁻¹ • (gaussianReal m₁ v + gaussianReal m₀ v) := by
+  rw [boolKernel_comp_measure, fair_mass, fair_mass, smul_add]
 
 /-- With a fair prior the posterior probability of one is the normalized likelihood
 of the shifted Gaussian. The two densities have the same scale factor. -/
-theorem posterior_binaryGaussian_true {v : ℝ≥0} (hv : v ≠ 0) :
-    ∀ᵐ y ∂(binaryGaussian v ∘ₘ π₂), ((binaryGaussian v)†π₂) y {true} =
-      gaussianPDF 1 v y / (gaussianPDF 1 v y + gaussianPDF 0 v y) := by
-  let f := (2 : ℝ≥0∞)⁻¹ • (gaussianPDF 1 v + gaussianPDF 0 v)
+theorem posterior_binaryGaussian_true (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    ∀ᵐ y ∂(Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v) ∘ₘ π₂),
+      ((Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v))†π₂) y {true} =
+      gaussianPDF m₁ v y / (gaussianPDF m₁ v y + gaussianPDF m₀ v y) := by
+  let f := (2 : ℝ≥0∞)⁻¹ • (gaussianPDF m₁ v + gaussianPDF m₀ v)
   have hf : Measurable f :=
-    ((measurable_gaussianPDF 1 v).add (measurable_gaussianPDF 0 v)).const_smul _
-  have hμ : binaryGaussian v ∘ₘ π₂ = volume.withDensity f := by
+    ((measurable_gaussianPDF m₁ v).add (measurable_gaussianPDF m₀ v)).const_smul _
+  have hμ : Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v) ∘ₘ π₂ =
+      volume.withDensity f := by
     rw [binaryGaussian_comp_uniform, gaussianReal_of_var_ne_zero _ hv,
       gaussianReal_of_var_ne_zero _ hv, ← withDensity_add_left (measurable_gaussianPDF _ _),
       ← withDensity_smul _ ((measurable_gaussianPDF _ _).add (measurable_gaussianPDF _ _))]
-  have hac : binaryGaussian v ∘ₘ π₂ ≪ volume := hμ ▸ withDensity_absolutelyContinuous _ _
-  have hder := Measure.rnDeriv_withDensity_right (gaussianReal 1 v) volume hf.aemeasurable
+  have hac : Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v) ∘ₘ π₂ ≪
+      volume := hμ ▸ withDensity_absolutelyContinuous _ _
+  have hder := Measure.rnDeriv_withDensity_right (gaussianReal m₁ v) volume hf.aemeasurable
     (Filter.Eventually.of_forall fun y => show f y ≠ 0 from
       mul_ne_zero (by simp) (ne_of_gt (add_pos_of_pos_of_nonneg
-        (gaussianPDF_pos 1 hv y) bot_le)))
+        (gaussianPDF_pos m₁ hv y) bot_le)))
     (Filter.Eventually.of_forall fun y => show f y ≠ ⊤ from
       ENNReal.mul_ne_top (by simp)
         (ENNReal.add_ne_top.mpr ⟨gaussianPDF_ne_top, gaussianPDF_ne_top⟩))
   rw [← hμ] at hder
-  filter_upwards [posterior_boolKernel_apply_true (gaussianReal 0 v) (gaussianReal 1 v) π₂,
-    hac.ae_le hder, hac.ae_le (rnDeriv_gaussianReal 1 v)] with y hy hd hg
+  filter_upwards [posterior_boolKernel_apply_true (gaussianReal m₀ v) (gaussianReal m₁ v) π₂,
+    hac.ae_le hder, hac.ae_le (rnDeriv_gaussianReal m₁ v)] with y hy hd hg
   refine hy.trans ?_
-  unfold binaryGaussian at hd
   rw [fair_mass, hd, hg]
   simp only [f, Pi.smul_apply, smul_eq_mul, Pi.add_apply, div_eq_mul_inv]
   rw [ENNReal.mul_inv (by simp) (by simp), inv_inv, ← mul_assoc, ← mul_assoc,
@@ -107,12 +110,14 @@ private lemma measurable_bitLoss (v : ℝ≥0) : Measurable (bitLoss v) := by
   apply Measurable.ennreal_ofReal
   exact (show Continuous _ from by fun_prop (disch := intro x; positivity)).measurable
 
-private lemma posterior_real {v : ℝ≥0} (hv : v ≠ 0) (y : ℝ) :
-    (gaussianPDF 1 v y / (gaussianPDF 1 v y + gaussianPDF 0 v y)).toReal =
-      (1 + Real.exp ((1 / 2 - y) / v))⁻¹ := by
+/-- For any two signal levels the log odds are affine in the observation. -/
+theorem gaussian_likelihood_ratio (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (y : ℝ) :
+    (gaussianPDF m₁ v y / (gaussianPDF m₁ v y + gaussianPDF m₀ v y)).toReal =
+      (1 + Real.exp ((m₁ - m₀) * ((m₁ + m₀) / 2 - y) / v))⁻¹ := by
   rw [ENNReal.toReal_div, ENNReal.toReal_add gaussianPDF_ne_top gaussianPDF_ne_top]
   simp only [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
-  have h : gaussianPDFReal 0 v y = gaussianPDFReal 1 v y * Real.exp ((1 / 2 - y) / v) := by
+  have h : gaussianPDFReal m₀ v y =
+      gaussianPDFReal m₁ v y * Real.exp ((m₁ - m₀) * ((m₁ + m₀) / 2 - y) / v) := by
     rw [gaussianPDFReal, gaussianPDFReal, mul_assoc _ (Real.exp _) _, ← Real.exp_add]
     congr 2
     ring
@@ -125,18 +130,10 @@ theorem kernelConditionalEntropy_binaryGaussian {v : ℝ≥0} (hv : v ≠ 0) :
       ∫⁻ y, ENNReal.ofReal (Real.binEntropy (1 + Real.exp ((1 / 2 - y) / v))⁻¹ /
         Real.log 2) ∂(binaryGaussian v ∘ₘ π₂) := by
   refine lintegral_congr_ae ?_
-  filter_upwards [posterior_binaryGaussian_true hv] with y hy
-  rw [PMF.extendedEntropy_eq_ofReal, PMF.entropy_bool, Measure.toPMF_apply, hy, posterior_real hv]
-
-private lemma standard_loss (m : ℝ) (v : ℝ≥0) :
-    ∫⁻ y, bitLoss v y ∂gaussianReal m v =
-      ∫⁻ z, bitLoss v (Real.sqrt v * z + m) ∂gaussianReal 0 1 := by
-  have hs : (NNReal.mk ((Real.sqrt v) ^ 2) (sq_nonneg _)) = v :=
-    NNReal.eq (Real.sq_sqrt v.coe_nonneg)
-  have he : ((gaussianReal 0 1).map (Real.sqrt v * ·)).map (· + m) = gaussianReal m v := by
-    rw [gaussianReal_map_const_mul, hs, mul_one, mul_zero, gaussianReal_map_add_const, zero_add]
-  rw [← he, lintegral_map (measurable_bitLoss _) (by fun_prop)]
-  exact lintegral_map ((measurable_bitLoss v).comp (measurable_id.add_const m)) (by fun_prop)
+  unfold binaryGaussian
+  filter_upwards [posterior_binaryGaussian_true 0 1 hv] with y hy
+  rw [PMF.extendedEntropy_eq_ofReal, PMF.entropy_bool, Measure.toPMF_apply, hy,
+    gaussian_likelihood_ratio 0 1 hv, sub_zero, add_zero, one_mul]
 
 private lemma entropy_limit {l : Filter ℝ≥0} [l.IsCountablyGenerated]
     (hl : ∀ᶠ v in l, v ≠ 0) {c : ℝ≥0∞}
@@ -146,7 +143,10 @@ private lemma entropy_limit {l : Filter ℝ≥0} [l.IsCountablyGenerated]
       l (𝓝 c) := by
   have hlim (m : ℝ) (hm : m = 1 ∨ m = 0) :
       Tendsto (fun v => ∫⁻ y, bitLoss v y ∂gaussianReal m v) l (𝓝 c) := by
-    simp_rw [standard_loss]
+    have hstd (v : ℝ≥0) : ∫⁻ y, bitLoss v y ∂gaussianReal m v =
+        ∫⁻ z, bitLoss v (Real.sqrt v * z + m) ∂gaussianReal 0 1 := by
+      rw [← gaussianReal_map_affine m, lintegral_map (measurable_bitLoss _) (by fun_prop)]
+    simp_rw [hstd]
     have hc : c = ∫⁻ _ : ℝ, c ∂gaussianReal 0 1 := by simp
     rw [hc]
     refine tendsto_lintegral_filter_of_dominated_convergence (fun _ => 1)
@@ -160,7 +160,7 @@ private lemma entropy_limit {l : Filter ℝ≥0} [l.IsCountablyGenerated]
   rw [← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul] at ht
   refine ht.congr' ?_
   filter_upwards [hl] with v hv
-  rw [kernelConditionalEntropy_binaryGaussian hv, binaryGaussian_comp_uniform,
+  rw [kernelConditionalEntropy_binaryGaussian hv, binaryGaussian, binaryGaussian_comp_uniform,
     lintegral_smul_measure,
     lintegral_add_measure, smul_eq_mul]
   rfl

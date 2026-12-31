@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Samuel Schlesinger. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Samuel Schlesinger
+Authors: Samuel Schlesinger, Davide Paglieri
 -/
 
 module
@@ -193,5 +193,13 @@ theorem integral_sub_mean_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
   simpa [integral_id_gaussianReal] using
     (variance_eq_integral (μ := gaussianReal m v) aemeasurable_id).symm.trans
       variance_id_gaussianReal
+
+/-- An affine image of the standard normal realizes any real Gaussian law. -/
+theorem gaussianReal_map_affine (μ : ℝ) {v : NNReal} :
+    Measure.map (fun x : ℝ => Real.sqrt (v : ℝ) * x + μ) (gaussianReal 0 1) =
+      gaussianReal μ v := by
+  refine (gaussianReal_add_const (gaussianReal_const_mul HasLaw.id _) μ).map_eq.trans ?_
+  rw [mul_zero, zero_add, mul_one]
+  exact congrArg _ (NNReal.eq (Real.sq_sqrt v.coe_nonneg))
 
 end ProbabilityTheory
