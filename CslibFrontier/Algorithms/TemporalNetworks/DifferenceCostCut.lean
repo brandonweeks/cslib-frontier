@@ -100,8 +100,8 @@ of the magnitudes of its negative unary coefficients. -/
 def differenceCostCutOffset : ℤ :=
   ∑ i, ((slope src dst penalty s q i).natAbs : ℤ)
 
-/-- One more than the sum of all ordinary arc capacities. A violated hard bound contributes
-at least this much to the cut. -/
+/-- One more than the sum of all ordinary arc capacities. If a cut encodes a unit move from a
+feasible schedule and that move violates a bound, the cut has at least this capacity. -/
 def differenceCostCutThreshold : ℕ :=
   (∑ e, (ordinary src dst penalty s q).cap e) + 1
 
@@ -139,7 +139,9 @@ theorem differenceCostCutThreshold_eq :
   rfl
 
 omit [Fintype V] [DecidableEq V] in
-/-- A penalty's crossing arc follows its endpoints and has the adjacent curvature as capacity. -/
+/-- A penalty's crossing arc follows its endpoints. Its capacity is the sum of the two signed
+penalty increments, clipped at zero. For a unit sign this sum is the adjacent second difference
+at the incumbent duration. -/
 theorem differenceCostCutNetwork_crossing (i : ι) :
     let N := differenceCostCutNetwork D src dst penalty s q
     let e : DifferenceCostCutArc V ι := .inl (.inl i)
@@ -175,7 +177,7 @@ theorem differenceCostCutNetwork_sourceUnary (i : ι) :
   exact ⟨rfl, rfl, rfl⟩
 
 omit [Fintype V] [DecidableEq V] in
-/-- A hard arc reverses the bound orientation for a positive move. It has threshold capacity
+/-- A hard arc reverses the bound orientation exactly when `q = 1`. It has threshold capacity
 exactly when the bound is tight and has zero capacity otherwise. -/
 theorem differenceCostCutNetwork_hard (u v : Option V) :
     let N := differenceCostCutNetwork D src dst penalty s q
@@ -210,20 +212,25 @@ def differenceCostMoveOfCut (C : Finset (Option (Option V))) : Finset V :=
     v ∈ differenceCostMoveOfCut C ↔ some (some v) ∈ C := by
   simp only [differenceCostMoveOfCut, Finset.mem_filter, Finset.mem_univ, true_and]
 
-/-- Move the selected free events by `q`, leaving the origin fixed. -/
-@[expose] def differenceCostMove (S : Finset V) : Option V → ℤ :=
-  anchoredScheduleMove (fun v => decide (v ∈ S)) q s
-
 /-- Integer cost of the moved schedule minus integer cost of the original schedule,
 before testing the hard bounds. -/
-@[expose] def differenceCostMoveDelta (S : Finset V) : ℤ :=
-  integerDifferenceCost src dst penalty (differenceCostMove s q S) -
+def differenceCostMoveDelta (S : Finset V) : ℤ :=
+  integerDifferenceCost src dst penalty (anchoredScheduleMove (fun v => decide (v ∈ S)) q s) -
     integerDifferenceCost src dst penalty s
 
+omit [Fintype V] in
+/-- The move delta is the difference of the integer costs after and before the anchored move. -/
+theorem differenceCostMoveDelta_eq (S : Finset V) :
+    differenceCostMoveDelta src dst penalty s q S =
+      integerDifferenceCost src dst penalty (anchoredScheduleMove (fun v => decide (v ∈ S)) q s) -
+        integerDifferenceCost src dst penalty s := by
+  unfold differenceCostMoveDelta
+  rfl
+
 private theorem move_of_cut (C : Finset (Option (Option V))) (ht : some none ∉ C) (v : Option V) :
-    differenceCostMove s q (differenceCostMoveOfCut C) v =
+    anchoredScheduleMove (fun u => decide (u ∈ differenceCostMoveOfCut C)) q s v =
       s v + (if some v ∈ C then q else 0) := by
-  cases v <;> simp [differenceCostMove, anchoredScheduleMove, ht]
+  cases v <;> simp [anchoredScheduleMove, ht]
 
 private def cutTerm {E : Type*} (N : IndexedNetwork (Option (Option V)) E)
     (C : Finset (Option (Option V))) (e : E) : ℕ :=
@@ -239,7 +246,7 @@ private theorem capacity_split (C : Finset (Option (Option V))) :
 private theorem bound_iff (C : Finset (Option (Option V))) (ht : some none ∉ C)
     {q : ℤ} (hq : q = 1 ∨ q = -1) (u v : Option V)
     (hs : (s v : WithTop ℤ) ≤ s u + D u v) :
-    let t := differenceCostMove s q (differenceCostMoveOfCut C)
+    let t := anchoredScheduleMove (fun a => decide (a ∈ differenceCostMoveOfCut C)) q s
     (t v : WithTop ℤ) ≤ t u + D u v ↔
       ¬ ((hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C) ∧ D u v = ↑(s v - s u)) := by
   dsimp only
@@ -268,7 +275,7 @@ private theorem hard_zero_iff (C : Finset (Option (Option V))) (ht : some none �
     (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
     (p : Option V × Option V) :
     cutTerm (differenceCostCutNetwork D src dst penalty s q) C (.inr p) = 0 ↔
-      let t := differenceCostMove s q (differenceCostMoveOfCut C)
+      let t := anchoredScheduleMove (fun a => decide (a ∈ differenceCostMoveOfCut C)) q s
       (t p.2 : WithTop ℤ) ≤ t p.1 + D p.1 p.2 := by
   have hb := (isFeasiblePotential_distanceGraph_iff.mp hs) p.1 p.2
   obtain ⟨u, v⟩ := p
@@ -282,7 +289,7 @@ private theorem below_threshold (C : Finset (Option (Option V))) (ht : some none
     let N := differenceCostCutNetwork D src dst penalty s q
     N.cutCapacity C < differenceCostCutThreshold src dst penalty s q ↔
       (distanceGraph D).IsFeasiblePotential (fun _ => True)
-        (differenceCostMove s q (differenceCostMoveOfCut C)) := by
+        (anchoredScheduleMove (fun a => decide (a ∈ differenceCostMoveOfCut C)) q s) := by
   dsimp only
   rw [capacity_split D src dst penalty s q C, isFeasiblePotential_distanceGraph_iff]
   constructor
@@ -341,7 +348,7 @@ private theorem ordinary_value (C : Finset (Option (Option V))) (hs : none ∈ C
   rw [IndexedNetwork.cutCapacity_eq_sum]
   change ((∑ e, cutTerm (ordinary src dst penalty s q) C e : ℕ) : ℤ) = _
   simp only [Fintype.sum_sum_type, Nat.cast_add, Nat.cast_sum,
-    differenceCostMoveDelta, integerDifferenceCost,
+    differenceCostMoveDelta_eq, integerDifferenceCost,
     differenceCostCutOffset, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
@@ -372,7 +379,8 @@ theorem differenceCostCut_encoding {C : Finset (Option (Option V))}
       2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
     let N := differenceCostCutNetwork D src dst penalty s q
     let S := differenceCostMoveOfCut C
-    let feasible := (distanceGraph D).IsFeasiblePotential (fun _ => True) (differenceCostMove s q S)
+    let t := anchoredScheduleMove (fun v => decide (v ∈ S)) q s
+    let feasible := (distanceGraph D).IsFeasiblePotential (fun _ => True) t
     (N.cutCapacity C < differenceCostCutThreshold src dst penalty s q ↔ feasible) ∧
     (feasible → (N.cutCapacity C : ℤ) =
       differenceCostMoveDelta src dst penalty s q S +
@@ -396,6 +404,15 @@ private example :
     differenceCostCutOffset src dst penalty s 1 = 3 ∧
       N.cutCapacity {none} = 3 ∧ N.cutCapacity {none, some (some ())} = 0 ∧
       differenceCostMoveDelta src dst penalty s 1 {()} = -3 := by decide
+
+-- At duration zero the concave quadratic has negative adjacent second difference.
+private example :
+    let D : Option Unit → Option Unit → WithTop ℤ := fun _ _ => ⊤
+    let src : Unit → Option Unit := fun _ => none
+    let dst : Unit → Option Unit := fun _ => some ()
+    let penalty : Unit → ℤ → ℤ := fun _ z => -(z * z)
+    let s : Option Unit → ℤ := fun _ => 0
+    (differenceCostCutNetwork D src dst penalty s 1).cap (.inl (.inl ())) = 0 := by decide
 
 -- At the tight false-to-true bound, the forbidden singleton switches with the sign.
 private example :
