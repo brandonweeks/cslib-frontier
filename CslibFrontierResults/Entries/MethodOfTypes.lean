@@ -25,10 +25,9 @@ register_result "type-class-entropy" where
     Cslib.Probability.PMF.typeClass_entropy_sandwich
   ]
   review := .agentReviewed
-  reviewNote := "Independent non-author agent source checked Proposition 1.5 against the \
-    theorem and definitions in MethodOfTypes.lean (blob 8650b87dcf54), PDF SHA-256 \
-    c76c5cd867818ef6. The alphabet is finite, zero counts are allowed, and the histogram \
-    bound and maximal probability under the exact empirical product law are proved."
+  reviewNote := "Independent AI agent codex-pw-source verified \
+    Proposition 1.5 at commit eca02ed98ec9623729f8d60f1e13c2aaa9c037ae \
+    (https://github.com/cslib-community/cslib-frontier/pull/25005#issuecomment-8249560548)."
   scope := "For nonnegative counts of positive total n on k symbols, the type class has \
     multinomial cardinality by typeClass_card_mul_prod_factorial. Its size is between \
     2^(n H)/(n+1)^(k-1) and 2^(n H), using the common base two permitted on p. 1."
