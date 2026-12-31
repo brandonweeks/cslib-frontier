@@ -171,29 +171,27 @@ private def tryProjectedClosure {V ι : Type*} [DecidableEq V] [Fintype ι]
     (close (tightenForZeroPenalty D projected) pivots).getRight?
   else none
 
--- A zero sum requires two finite bounds, and makes the upper and lower bounds coincide.
 private abbrev omitPreference {V : Type*} (closed : Option V → Option V → WithTop ℤ)
     (p : DurationPreference V) : Prop :=
   (p.belowWeight = 0 ∧ p.aboveWeight = 0) ∨
-    p.src = p.dst ∨ closed p.src p.dst + closed p.dst p.src = 0
+    p.src = p.dst ∨ AtFixedDistance closed p.src p.dst
 
 private def retainedPreferences {V ι : Type*} (closed : Option V → Option V → WithTop ℤ)
     (preferences : ι → DurationPreference V) :
     {k // ¬ omitPreference closed (preferences k)} → DurationPreference V :=
   fun k => preferences k.val
 
-private theorem difference_eq_of_bounds_add_eq_zero {V : Type*}
+private theorem difference_eq_of_atFixedDistance {V : Type*}
     {closed : Option V → Option V → WithTop ℤ} {s : Option V → ℤ}
     (hs : (distanceGraph closed).IsFeasiblePotential (fun _ => True) s) {i j : Option V}
-    (h : closed i j + closed j i = 0) :
+    (h : AtFixedDistance closed i j) :
     s j - s i = (closed i j).untopD 0 := by
+  obtain ⟨upper, hupper⟩ := WithTop.ne_top_iff_exists.mp h.ne_top
+  obtain ⟨reverse, hreverse⟩ := WithTop.ne_top_iff_exists.mp h.symm.ne_top
   have hu := closedDifference_le hs i j
   have hr := closedDifference_le hs j i
-  generalize closed i j = upper at hu h ⊢
-  generalize closed j i = reverse at hr h
-  cases upper <;> cases reverse <;>
-    simp only [WithTop.top_add, WithTop.add_top, ← WithTop.coe_add, ← WithTop.coe_zero,
-      WithTop.top_ne_coe, WithTop.coe_eq_coe, WithTop.untopD_coe, WithTop.coe_le_coe] at *
+  simp only [AtFixedDistance, ← hupper, ← hreverse, ← WithTop.coe_add, ← WithTop.coe_zero,
+    WithTop.coe_eq_coe, WithTop.untopD_coe, WithTop.coe_le_coe] at hu hr h ⊢
   omega
 
 private theorem penalty_eq_of_omitPreference {V : Type*}
@@ -205,8 +203,7 @@ private theorem penalty_eq_of_omitPreference {V : Type*}
   rcases h with ⟨hb, ha⟩ | heq | hfixed
   · simp [DurationPreference.penalty, hb, ha]
   · simp [heq]
-  · rw [difference_eq_of_bounds_add_eq_zero hs hfixed,
-      difference_eq_of_bounds_add_eq_zero ht hfixed]
+  · rw [difference_eq_of_atFixedDistance hs hfixed, difference_eq_of_atFixedDistance ht hfixed]
 
 private theorem preferredDurationCost_le_iff_retained {V ι : Type*} [DecidableEq V] [Fintype ι]
     {closed : Option V → Option V → WithTop ℤ} {s t : Option V → ℤ}
