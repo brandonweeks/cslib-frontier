@@ -11,7 +11,6 @@ public import CslibFrontier.Algorithms.Lean.Matroid.Valuation
 public import CslibFrontier.Init
 public import Mathlib.Data.List.MinMax
 import Mathlib.Data.Finset.Max
-import Mathlib.Data.Finset.Powerset
 
 /-!
 # Steepest ascent on valuated matroids
