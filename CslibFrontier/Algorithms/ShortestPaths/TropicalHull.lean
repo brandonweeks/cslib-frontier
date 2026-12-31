@@ -120,14 +120,22 @@ section Fintype
 
 variable [Fintype ι]
 
-/-- Finite decision procedure for min-plus hull membership. -/
-@[expose] def contains [Nonempty ι] {α : Type*} [Fintype α] (v : α → ι → G) (x : ι → G) : Bool :=
-  decide (∀ j, ∃ i, ∀ k, x k - x j ≤ v i k - v i j)
-
-variable [Nonempty ι]
+/-- Finite decision procedure for min-plus hull membership. Even in zero coordinates,
+a combination needs at least one generator. -/
+@[expose] def contains {α : Type*} [Fintype α] (v : α → ι → G) (x : ι → G) : Bool :=
+  decide ((∃ _ : α, True) ∧ ∀ j, ∃ i, ∀ k, x k - x j ≤ v i k - v i j)
 
 theorem contains_eq_true {α : Type*} [Fintype α] (v : α → ι → G) :
     contains v x = true ↔ x ∈ hull (Set.range v) := by
+  rcases isEmpty_or_nonempty α with ha | ha
+  · have h : hull (Set.range v) ⊆ ∅ :=
+      fun _ hx => hx ∅ (by simpa using ha) (by simp [Convex])
+    simp [contains, Set.eq_empty_of_subset_empty h]
+  rcases isEmpty_or_nonempty ι with hi | hi
+  · have i := Classical.choice ha
+    have hx : x ∈ hull (Set.range v) :=
+      subset_hull ⟨i, funext fun j => isEmptyElim j⟩
+    simp [contains, hx]
   simp [contains, mem_hull_iff, Covers]
 
 private example : contains (fun i j : Bool => if i = j then (0 : ℤ) else 2)
@@ -138,6 +146,14 @@ private example : contains (fun i j : Bool => if i = j then (0 : ℤ) else 2)
 
 private example : contains (fun _ : Empty => fun _ : Bool => (0 : ℤ))
     (fun _ => 0) = false := by decide
+
+private example : contains (fun _ : Empty => fun _ : Empty => (0 : ℤ))
+    (fun _ => 0) = false := by decide
+
+private example : contains (fun _ : Unit => fun _ : Empty => (0 : ℤ))
+    (fun _ => 0) = true := by decide
+
+variable [Nonempty ι]
 
 /-- Tropical Carathéodory (Proposition 5.2.7). One witness per coordinate suffices. -/
 theorem exists_small_generators (hx : x ∈ hull V) :

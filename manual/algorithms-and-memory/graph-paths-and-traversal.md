@@ -138,7 +138,7 @@ The graph retains parallel arcs and ignores player ownership.
 To test a proposed vector `x`, translate each generator until it lies above `x` and touches it somewhere.
 The query belongs to the hull exactly when these contacts cover every coordinate.
 For example, the generators (0, 2) and (2, 0) cover (0, 0), but neither can touch the first coordinate of (0, 3) while staying above its second coordinate.
-Use `Cslib.Algorithms.Tropical.contains` from [TropicalHull.lean](../../CslibFrontier/Algorithms/ShortestPaths/TropicalHull.lean) on a finite family with a finite nonempty coordinate set.
+Use `Cslib.Algorithms.Tropical.contains` from [TropicalHull.lean](../../CslibFrontier/Algorithms/ShortestPaths/TropicalHull.lean) on a finite family with a finite coordinate set. With no coordinates, the test accepts exactly when there is at least one generator.
 One witness per coordinate suffices on success. On failure, a missing coordinate separates the query from the whole hull by `notMem_hull_iff_separates`.
 
 For a difference system with finite shortest distances, take the **rows** of the distance matrix as generators.
