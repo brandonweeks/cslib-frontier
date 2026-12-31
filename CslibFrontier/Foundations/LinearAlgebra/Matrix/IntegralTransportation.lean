@@ -34,6 +34,11 @@ network, with one arc directed from its row to its column for each entry.
   `Cslib.ForMathlib.Matrix.signedIncidence_mulVec`.
 * `Cslib.Matrix.exists_integral_transportation_layers` decomposes a matrix with scaled bounds
   and margins into layers with the original bounds and margins.
+
+## References
+
+* [A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003], Vol. A,
+  §20.1a, p. 322, for background on regular bipartite edge coloring.
 -/
 
 public section
@@ -192,7 +197,6 @@ private example :
     (fun _ => 0) (fun _ _ => 0) (fun i => Fin.elim0 i) (fun i => Fin.elim0 i) (by simp)
 
 -- A rectangular multiplicity matrix with prescribed margins and a forbidden entry.
--- Schrijver, Vol. A, §20.1a (p. 322), gives regular bipartite edge-coloring background.
 private example :
     let x : Matrix (Fin 2) (Fin 4) ℤ := !![2, 2, 2, 2; 2, 2, 2, 0]
     ∃ y : Fin 2 → Matrix (Fin 2) (Fin 4) ℤ, (∀ i j, ∑ k, y k i j = x i j) ∧
