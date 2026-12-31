@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
 # Fisher information matrices
@@ -23,7 +24,7 @@ contribution to the information matrix is a rank-one update.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, (2.32), p. 38,
-  Remark 2.3, (2.35)–(2.36), pp. 39–40, and Example 2.6, (2.37)–(2.39), p. 40.
+  Remark 2.3, (2.35)–(2.36), pp. 39–40, and Examples 2.6–2.7, (2.37)–(2.40), p. 40.
 -/
 
 public section
@@ -271,5 +272,63 @@ theorem fisherMatrix_prod (μ : Measure Ω) [SigmaFinite μ] (n : ℕ)
       simp
 
 end Independent
+
+section Location
+
+variable {p : (ι → ℝ) → ℝ}
+
+/-- Spatial derivative of the log density in the indicated coordinate. -/
+noncomputable def spatialScore (p : (ι → ℝ) → ℝ) (i : ι) (x : ι → ℝ) : ℝ :=
+  fderiv ℝ (log ∘ p) x (Pi.single i 1)
+
+/-- Translation does not change the information matrix. The location score
+is the negative spatial score, so the two signs cancel in the product (2.40). -/
+theorem fisherMatrix_location (hd : Differentiable ℝ p) (θ : ι → ℝ) :
+    fisherMatrix volume (fun t x => p (x - t)) θ =
+      of fun i j => ∫ x, p x * spatialScore p i x * spatialScore p j x := by
+  ext i j
+  rw [fisherMatrix, of_apply, of_apply, ← integral_sub_right_eq_self
+    (fun x => p x * spatialScore p i x * spatialScore p j x) θ]
+  apply integral_congr_ae
+  apply Filter.Eventually.of_forall
+  intro x
+  by_cases hx : p (x - θ) = 0
+  · simp [hx]
+  have he (k : ι) : score (fun t y => p (y - t)) θ x k = -spatialScore p k (x - θ) := by
+    have hh : DifferentiableAt ℝ (log ∘ p) (x - θ) := (hd _).log hx
+    have hl := (hh.hasFDerivAt.comp θ ((hasFDerivAt_id (𝕜 := ℝ) θ).const_sub x)).fderiv
+    change fderiv ℝ ((log ∘ p) ∘ fun t => x - t) θ (Pi.single k 1) = _
+    rw [hl]
+    simp [spatialScore]
+  simp only [he, mul_neg, neg_mul, neg_neg]
+
+/-- Integration by parts gives the negative expected Hessian of the log
+density (2.40). The three integrability conditions concern the products in
+the integration-by-parts formula. -/
+theorem fisherMatrix_location_eq_neg_hessian (hp : ∀ x, 0 ≤ p x)
+    (hd : Differentiable ℝ p) (θ : ι → ℝ)
+    (hs : ∀ j, ∀ x ∈ tsupport p, DifferentiableAt ℝ (spatialScore p j) x)
+    (hi : ∀ j, Integrable (fun x => p x * spatialScore p j x))
+    (hij : ∀ i j, Integrable (fun x => p x * spatialScore p i x * spatialScore p j x))
+    (hh : ∀ i j, Integrable (fun x => p x * fderiv ℝ (spatialScore p j) x (Pi.single i 1))) :
+    fisherMatrix volume (fun t x => p (x - t)) θ =
+      of fun i j => -∫ x, p x * fderiv ℝ (spatialScore p j) x (Pi.single i 1) := by
+  rw [fisherMatrix_location hd]
+  ext i j
+  have he (x : ι → ℝ) : p x * spatialScore p i x = fderiv ℝ p x (Pi.single i 1) := by
+    by_cases hx : p x = 0
+    · have hmin : IsLocalMin p x := Filter.Eventually.of_forall fun y => hx ▸ hp y
+      rw [hx, zero_mul, hmin.fderiv_eq_zero]
+      rfl
+    · change p x * fderiv ℝ (fun y => log (p y)) x (Pi.single i 1) = _
+      rw [((hd x).hasFDerivAt.log hx).fderiv]
+      simp [hx]
+  have h := hij i j
+  simp_rw [he] at h
+  simp only [of_apply, he]
+  rw [integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable h (hh i j) (hi j)
+    (fun x _ => hd x) (hs j), neg_neg]
+
+end Location
 
 end Cslib.Probability
