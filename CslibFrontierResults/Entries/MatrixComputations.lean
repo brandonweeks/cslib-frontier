@@ -16,7 +16,7 @@ import CslibFrontierResults.Registry
 
 register_result "gvl-row-oriented-forward-substitution" where
   title := "Row-oriented forward substitution"
-  topic := "linear algebra"
+  topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 3.1.1",
       locator := "Fourth edition, §3.1.1, p. 106" }]
