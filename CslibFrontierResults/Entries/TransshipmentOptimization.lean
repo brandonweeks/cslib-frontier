@@ -22,11 +22,10 @@ register_result "schrijver-bounded-transshipment-integral-optimum" where
   theorems := [Cslib.Matrix.TotalUnimodularity.exists_integral_minimizer_bounded_transshipment]
   scope := "Theorem 13.11 supplies integrality of the bounded transshipment polytope. Lean \
     uses its signed-bound generalization, allowing negative integral lower and upper bounds \
-    in place of the nonnegative bounds in the source setup. The vertices and arc indices are \
-    finite. Separate endpoint maps retain parallel arcs, and passing the head before the tail \
-    to signedIncidence gives net inflow, with zero incidence for a loop. A real feasible flow \
-    makes the closed, bounded relaxation nonempty, so the minimum of any real linear objective \
-    defines a nonempty optimal face. The integer polytope property in Section 5.15 gives an \
-    integral flow on that face. Lean selects a minimum among the finitely many integral feasible \
-    flows and extends its objective bound to their real convex hull. The resulting integral \
-    flow attains the minimum over all real feasible flows."
+    in place of the nonnegative bounds in the source setup. The source uses a finite vertex \
+    set. Lean allows arbitrary ambient vertices with finitely many arc indices by applying the \
+    hull theorem to the finite subtype of arc endpoints. A real feasible flow forces zero \
+    balance at all other vertices. Separate endpoint maps retain parallel arcs, and passing \
+    the head before the tail to signedIncidence gives net inflow, with zero incidence for a loop. \
+    As in Section 5.15, a minimum among the finitely many integral feasible flows also minimizes \
+    the real linear objective over their convex hull."
