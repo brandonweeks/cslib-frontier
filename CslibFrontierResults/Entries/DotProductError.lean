@@ -18,9 +18,7 @@ register_result "gvl-dot-product-roundoff" where
   title := "Accumulated relative errors and the dot product"
   topic := "linear algebra"
   sources := [
-    { paper := GolubVanLoan2013, theorem := "Lemma 2.7.1",
-      locator := "Fourth edition, §2.7.6, p. 99" },
-    { paper := GolubVanLoan2013, theorem := "Equation (2.7.11)",
+    { paper := GolubVanLoan2013, theorem := "Lemma 2.7.1 and equation (2.7.11)",
       locator := "Fourth edition, §2.7.6, pp. 98–99, recurrence (2.7.9)" }]
   theorems := [
     Cslib.LinearAlgebra.relativeError_prod_le,
