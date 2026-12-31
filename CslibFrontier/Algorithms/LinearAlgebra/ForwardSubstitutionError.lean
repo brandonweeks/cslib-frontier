@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.DotProductError
 public import Mathlib.LinearAlgebra.Matrix.Block
+import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -208,5 +209,24 @@ private example :
 
 private example (L : Matrix (Fin 0) (Fin 0) ℝ) (b : Fin 0 → ℝ) (e : ForwardErrors 0) :
     roundedForward L b e = b := by rfl
+
+-- With no rounding the numerical procedure agrees with the exact checked solver.
+private example {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ) (b : Fin n → ℝ)
+    (hL : L.IsLowerTriangular) (hd : L.det ≠ 0) :
+    forwardSubstitute L b =
+      some (roundedForward L b ⟨fun _ _ => 0, fun _ _ => 0, 0, 0⟩) := by
+  let e : ForwardErrors n := ⟨fun _ _ => 0, fun _ _ => 0, 0, 0⟩
+  obtain ⟨E, he, hb⟩ := roundedForward_backward L b e hL hd (u := 0) le_rfl
+    (by norm_num) (by simp [e]) (by simp [e]) (by simp [e]) (by simp [e])
+  have hzero : E = 0 := by
+    ext i j
+    simpa using hb i j
+  rw [hzero, add_zero] at he
+  have hs := forwardSubstitute_spec L b hL
+  cases hx : forwardSubstitute L b with
+  | none => rw [hx] at hs; exact (hd hs).elim
+  | some x =>
+    rw [hx] at hs
+    exact congrArg some ((hs.2 _).mp he).symm
 
 end Cslib.LinearAlgebra
