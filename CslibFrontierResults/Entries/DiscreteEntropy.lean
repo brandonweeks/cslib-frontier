@@ -11,8 +11,10 @@ import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.MixtureDerivative
+import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Submodularity
+import CslibFrontier.Probability.Entropy.SubsetCoupling
 import CslibFrontier.Probability.LoomisWhitney
 import CslibFrontier.Probability.Shearer
 
@@ -76,6 +78,39 @@ register_result "finite-entropy-uniform-maximum" where
   scope := "A PMF on a finite type supported in a nonempty set s has entropy at most \
     log₂ |s|, with equality exactly for the uniform law on s. Taking s to be the full \
     alphabet gives the stated bound and equality criterion."
+
+register_result "entropy-uniform-divergence" where
+  title := "Entropy as the uniform maximum minus divergence from uniform"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.2",
+      locator := "CUP prepublication 2024-08-16, p. 22 (PDF p. 47)" }
+  ]
+  theorems := [Cslib.Probability.PMF.entropy_eq_logb_card_sub_klDiv]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7b811e07fb72d15934b242607fd36ed30459990f \
+    (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
+  scope := "A finite nonempty discrete alphabet. Entropy is in bits and divergence in nats."
+
+register_result "discrete-cross-entropy-minimum" where
+  title := "The true discrete law minimizes expected logarithmic loss"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Corollary 2.4",
+      locator := "CUP prepublication 2024-08-16, p. 24 (PDF p. 49)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.crossEntropy_self,
+    Cslib.Probability.PMF.extendedEntropy_le_crossEntropy,
+    Cslib.Probability.PMF.crossEntropy_eq_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7b811e07fb72d15934b242607fd36ed30459990f \
+    (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
+  scope := "Discrete laws with expected loss in bits. The minimizer is unique at finite entropy. \
+    At infinite entropy all models incur infinite loss."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
@@ -235,6 +270,62 @@ register_result "discrete-entropy-submodularity" where
     (https://github.com/cslib-community/cslib-frontier/pull/25180#independent-source-check)."
   scope := "Entropy in bits can be infinite. Submodularity holds for finite selections from \
     arbitrary index types."
+
+register_result "discrete-full-entropy-chain" where
+  title := "The full entropy chain rule and equality cases for discrete subadditivity"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 1.4(g), corrected equality criterion",
+      locator := "CUP prepublication 2024-08-16, p. 12 (PDF p. 37), (1.3)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.extendedEntropy_map_restrict_eq_sum,
+    Cslib.Probability.PMF.extendedEntropy_map_restrict_le_sum,
+    Cslib.Probability.PMF.extendedEntropy_eq_sum_eval_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked the correction at commit \
+    ac3dd73db1fa9634f4e31f154aca99bda884f794 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
+  scope := "Finite ordered selections of discrete coordinates. Entropy in bits can be infinite. \
+    Equality with the sum of marginal entropies is equivalent to mutual independence when \
+    joint entropy is finite and holds automatically when it is infinite."
+
+register_result "submodular-subset-averages" where
+  title := "Concavity, ratio bounds and weighted covers for submodular functions"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Remark 1.3",
+      locator := "CUP prepublication 2024-08-16, p. 19 (PDF p. 44)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.expect_powersetCard_concave,
+    Cslib.Probability.PMF.mul_expect_powersetCard_succ_le,
+    Cslib.Probability.PMF.mul_iInf_le_tsum_of_isSubmodular
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    b5493e901406d4958e8c19a6247953482119d0e6 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
+  scope := "Real subset averages and nonnegative extended values for weighted covers."
+
+register_result "subset-coupling-ratios" where
+  title := "Mean subset coupling per coordinate decreases to zero for finite alphabets"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.5, finite alphabets",
+      locator := "CUP prepublication 2024-08-16, p. 19 (PDF p. 44)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.isSubmodular_subsetCoupling,
+    Cslib.Probability.PMF.mul_expect_subsetCoupling_succ_le,
+    Cslib.Probability.PMF.subsetCoupling_univ
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    fe2f73ac3f205ef56557783f50e422681d271bcb \
+    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
+  scope := "Finite vectors with finite alphabets. General laws remain open."
 
 register_result "discrete-entropy-random-subset" where
   title := "Shearer's random-subset bound for discrete entropy"
