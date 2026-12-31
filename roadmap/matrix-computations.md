@@ -39,7 +39,8 @@ The index covers selected equations only and omits unnumbered results.
 - **Nearest rounding (P2.7.2).** [The finite binary grid](../CslibFrontier/Algorithms/LinearAlgebra/BinaryRoundoff.lean) gives the normal-range relative bound for either tie choice and a counterexample below the least subnormal. Connect this model to concrete bit patterns and algorithm-specific range guarantees.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
-- **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness on nonsingular inputs. Refine the functional updates to shared storage before charging the stated cubic work.
+- **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness on nonsingular inputs. The vector implementation saves the multipliers and updated trailing block at each step.
+  On success it uses `(4n³ − 3n² − n)/6` scalar operations. In-place storage, machine time and rounding remain open.
 - **Dense systems (§§3.1–3.6).** [The exact unpivoted solve](../CslibFrontier/Algorithms/LinearAlgebra/LUSolve.lean) verifies (3.2.1) using both triangular solvers. Extend it to pivoted LU.
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.
 - **Structured systems (§§4.1–4.8).** Start with Cholesky on symmetric positive definite inputs and prove positivity of successive pivots in exact arithmetic.
