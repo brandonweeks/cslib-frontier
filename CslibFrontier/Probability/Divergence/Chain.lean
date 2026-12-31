@@ -59,8 +59,8 @@ private theorem klDiv_pi_replace {β : Fin (n + 1) → Type*} [∀ i, Measurable
     rfl
   have hr : (fun j => μ (i.succAbove j)) = fun j => ν (i.succAbove j) :=
     funext fun j => he _ (Fin.succAbove_ne _ _)
-  rw [← klDiv_map_measurableEquiv e P (Measure.pi μ),
-    ← klDiv_map_measurableEquiv e P (Measure.pi ν)]
+  rw [← klDiv_map_measurableEmbedding e.measurableEmbedding P (Measure.pi μ),
+    ← klDiv_map_measurableEmbedding e.measurableEmbedding P (Measure.pi ν)]
   unfold e
   rw [(measurePreserving_piFinSuccAbove μ i).map_eq,
     (measurePreserving_piFinSuccAbove ν i).map_eq, klDiv_prod_eq_add_fst, hr, hi]
@@ -170,8 +170,8 @@ theorem klDiv_eq_sum_conditional (P Q : Measure (∀ i, α i))
         exact hL i.castSucc)
     have hp : P.map (splitLast α) = P.map g ⊗ₘ K (Fin.last n) := hK (Fin.last n)
     have hq : Q.map (splitLast α) = Q.map g ⊗ₘ L (Fin.last n) := hL (Fin.last n)
-    rw [← klDiv_map_measurableEquiv (splitLast α), hp, hq, klDiv_compProd_eq_add_lintegral,
-      hs, Fin.sum_univ_castSucc]
+    rw [← klDiv_map_measurableEmbedding (splitLast α).measurableEmbedding, hp, hq,
+      klDiv_compProd_eq_add_lintegral, hs, Fin.sum_univ_castSucc]
     congr 1
     apply Finset.sum_congr rfl
     intro i _

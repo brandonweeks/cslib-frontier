@@ -48,7 +48,7 @@ pair of its arguments, for mixtures with the same weights.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.13,
-  Definition 2.14, Theorem 2.15 and Theorem 2.16(a,e), pp. 31–34.
+  Definition 2.14, Theorems 2.15, 2.16(a,e) and 2.17, pp. 31–35.
 -/
 
 public section
@@ -138,6 +138,26 @@ theorem klDiv_comp_le_lintegral (π : Measure α) [IsFiniteMeasure π] (κ η : 
   rw [← Measure.snd_compProd, ← Measure.snd_compProd, ← klDiv_compProd_right_eq_lintegral]
   exact klDiv_map_le _ _ measurable_snd
 
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
+    {π ρ : Measure α} [IsProbabilityMeasure π] [IsProbabilityMeasure ρ]
+    {κ η : Kernel α β} [IsMarkovKernel κ] [IsMarkovKernel η]
+    {K L : Kernel β α} [IsMarkovKernel K] [IsMarkovKernel L]
+    (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
+    (hL : (ρ ⊗ₘ η).map Prod.swap = (η ∘ₘ ρ) ⊗ₘ L) :
+    klDiv (κ ∘ₘ π) (η ∘ₘ ρ) = klDiv (π ⊗ₘ κ) (ρ ⊗ₘ η) ↔
+      klDiv (κ ∘ₘ π) (η ∘ₘ ρ) = ⊤ ∨ (∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) = 0 := by
+  have he := klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding
+    (π ⊗ₘ κ) (ρ ⊗ₘ η)
+  change klDiv ((π ⊗ₘ κ).map Prod.swap) ((ρ ⊗ₘ η).map Prod.swap) = _ at he
+  rw [hK, hL, klDiv_compProd_eq_add_lintegral] at he
+  rw [← he]
+  by_cases h : klDiv (κ ∘ₘ π) (η ∘ₘ ρ) = ⊤
+  · simp [h]
+  · rw [or_iff_right h, eq_comm]
+    simpa only [add_zero] using (ENNReal.add_right_inj h
+      (b := ∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) (c := 0))
+
 /-- Equality in joint convexity for any versions of the two reverse kernels.
 Theorem 2.16(e) needs an extra case when the output divergence is infinite. -/
 theorem klDiv_comp_eq_lintegral_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
@@ -147,14 +167,20 @@ theorem klDiv_comp_eq_lintegral_iff [MeasurableSpace.CountableOrCountablyGenerat
     (hL : (π ⊗ₘ η).map Prod.swap = (η ∘ₘ π) ⊗ₘ L) :
     klDiv (κ ∘ₘ π) (η ∘ₘ π) = (∫⁻ a, klDiv (κ a) (η a) ∂π) ↔
       klDiv (κ ∘ₘ π) (η ∘ₘ π) = ⊤ ∨ (∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) = 0 := by
-  have he := klDiv_map_measurableEquiv MeasurableEquiv.prodComm (π ⊗ₘ κ) (π ⊗ₘ η)
-  change klDiv ((π ⊗ₘ κ).map Prod.swap) ((π ⊗ₘ η).map Prod.swap) = _ at he
-  rw [hK, hL, klDiv_compProd_eq_add_lintegral, klDiv_compProd_right_eq_lintegral] at he
-  rw [← he]
-  by_cases h : klDiv (κ ∘ₘ π) (η ∘ₘ π) = ⊤
-  · simp [h]
-  · rw [or_iff_right h, eq_comm]
-    simpa only [add_zero] using (ENNReal.add_right_inj h
-      (b := ∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) (c := 0))
+  rw [← klDiv_compProd_right_eq_lintegral]
+  exact klDiv_comp_eq_joint_iff hK hL
+
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+/-- Equality in data processing (`InformationTheory.klDiv_comp_right_le`) for
+any versions of the reverse kernels. The printed criterion in Theorem 2.17
+requires the extra alternative of infinite output divergence. -/
+theorem klDiv_comp_right_eq_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
+    (π ρ : Measure α) [IsProbabilityMeasure π] [IsProbabilityMeasure ρ]
+    (κ : Kernel α β) [IsMarkovKernel κ] (K L : Kernel β α) [IsMarkovKernel K] [IsMarkovKernel L]
+    (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
+    (hL : (ρ ⊗ₘ κ).map Prod.swap = (κ ∘ₘ ρ) ⊗ₘ L) :
+    klDiv (κ ∘ₘ π) (κ ∘ₘ ρ) = klDiv π ρ ↔
+      klDiv (κ ∘ₘ π) (κ ∘ₘ ρ) = ⊤ ∨ (∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) = 0 := by
+  simpa only [klDiv_compProd_left] using klDiv_comp_eq_joint_iff hK hL
 
 end Cslib.Probability
