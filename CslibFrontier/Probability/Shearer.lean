@@ -7,8 +7,8 @@ Authors: Samuel Schlesinger
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.Finset.Submodular
 public import CslibFrontier.Probability.Entropy
+import CslibFrontier.Foundations.Data.Finset.Submodular
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Entropy.Pi
 import CslibFrontier.Probability.Entropy.Submodularity
@@ -42,8 +42,7 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 * `Cslib.Probability.PMF.extendedEntropy_map_restrict_le_sum` bounds it by the marginal sum.
 * `Cslib.Probability.PMF.extendedEntropy_eq_sum_eval_iff` characterizes equality, including
   the case of infinite joint entropy.
-* `Cslib.Probability.PMF.mul_iInf_le_tsum_of_isSubmodular` gives the random coverage bound.
-* `Cslib.Probability.PMF.extendedEntropy_mul_iInf_le_tsum_restrict` applies it to discrete laws.
+* `Cslib.Probability.PMF.extendedEntropy_mul_iInf_le_tsum_restrict` gives the random coverage bound.
 * `Cslib.Probability.PMF.entropy_map_restrict_eq_sum`: the chain rule over ordered coordinates.
 * `Cslib.Probability.PMF.mul_entropy_le_sum_entropy_map_restrict`: Shearer's lemma.
 * `Cslib.Probability.PMF.sub_one_mul_entropy_le_sum_entropy_map_restrict_erase`: Han's
@@ -75,7 +74,7 @@ open Cslib.Algorithms.Lean.Submodular
 
 /-- A random subset covers a monotone submodular function in expectation in proportion to
 the smallest inclusion probability. The function may take infinite values. -/
-theorem mul_iInf_le_tsum_of_isSubmodular [Fintype ι] [DecidableEq ι]
+private theorem mul_iInf_le_tsum_of_isSubmodular [Fintype ι] [DecidableEq ι]
     (Q : PMF (Finset ι)) {f : Finset ι → ℝ≥0∞}
     (hf : IsSubmodular f) (hm : Monotone f) (h0 : f ∅ = 0) :
     f univ * (⨅ i, Q.toOuterMeasure {s | i ∈ s}) ≤ ∑' s, Q s * f s := by

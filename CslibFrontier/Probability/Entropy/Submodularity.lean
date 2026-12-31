@@ -276,8 +276,8 @@ private lemma restrict_right_eq_iff [DecidableEq ι] (S T : Finset ι) (x y : �
 /-- Strong subadditivity for discrete laws, including infinite entropies. -/
 theorem extendedEntropy_triple_add_le (p : PMF (α × β × γ)) :
     extendedEntropy p + extendedEntropy (p.map Prod.fst) ≤
-      extendedEntropy (p.map fun x => (x.1, x.2.1)) +
-        extendedEntropy (p.map fun x => (x.1, x.2.2)) := by
+      extendedEntropy (p.map fun (a, b, _) => (a, b)) +
+        extendedEntropy (p.map fun (a, _, c) => (a, c)) := by
   let q := p.map Prod.fst
   let k := conditionalSnd p
   have h : (∑' a, q a * extendedEntropy (k a)) ≤
