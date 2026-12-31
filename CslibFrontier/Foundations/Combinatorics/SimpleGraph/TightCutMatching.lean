@@ -47,10 +47,13 @@ also preserve the selected internal edge IDs, yielding an edge-coverage equivale
 Chapter 37 of [A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003],
 Vol. A (Springer, 2003), provides the background. The author's contents list the chapter at
 p. 610 and the brick decomposition in §37.3 at p. 613. The chapter text was unavailable
-during the fixed-edge development. The edge-coverage equivalence uses the convention of
-§37.1 (pp. 609–610) and is independently derived for simple input graphs. The observation
-before Corollary 37.2a also treats connectivity. Both formal results retain original edge
-identities after contraction and apply without a matching-covered hypothesis.
+during the fixed-edge development. Section 37.1 defines matching-coveredness by edge
+coverage (p. 609) and treats each contraction's edge set as a subset of the original edge set
+for projection (pp. 609–610). The proof of Corollary 37.2a (p. 611) observes that both
+contractions are connected and matching-covered in its setting. The edge-coverage
+equivalence here is independently derived for simple input graphs. Both formal results
+retain original edge identities after contraction and apply without a matching-covered
+hypothesis.
 -/
 
 public section
