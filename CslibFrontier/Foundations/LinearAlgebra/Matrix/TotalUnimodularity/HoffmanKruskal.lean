@@ -23,9 +23,9 @@ integral rational polyhedra for totally unimodular integer matrices:
 
 * `inRatPolyhedron`, `IsPolyhedronExtremePt`: standard rational polyhedron
   `{x ∈ ℚ^n | 0 ≤ x ∧ A x ≤ b}` and its extreme points.
-* `inRatBoxPolyhedron`, `IsBoxPolyhedronExtremePt`, `IsIntegralVec`: two-sided rational box
-  polyhedron `{x ∈ ℚ^n | l ≤ x ≤ u ∧ c ≤ A x ≤ d}`, its extreme points, and integer-valued rational
-  vectors.
+* `inBoxPolyhedron`: two-sided box polyhedron `{x | l ≤ x ≤ u ∧ c ≤ A x ≤ d}` with integral data.
+* `IsBoxPolyhedronExtremePt`, `IsIntegralVec`: extreme points of the rational box polyhedron
+  and integer-valued rational vectors.
 * `intCast_of_box_midpoint_extreme`: vertex integrality for two-sided boxes over an ordered field.
 * `hoffman_kruskal_integral_polyhedra_iff`: A. J. Hoffman and J. B. Kruskal's (1956) and
   A. F. Veinott and G. B. Dantzig's (1968) integral polyhedra characterization (`iff`) over `ℚ`
@@ -72,18 +72,12 @@ with integer data cast to the coefficient type of `x`. -/
     ∀ i, (c i : K) ≤ (A.map (Int.cast : ℤ → K)).mulVec x i ∧
       (A.map (Int.cast : ℤ → K)).mulVec x i ≤ (d i : K)
 
-/-- Membership in the two-sided rational box polyhedron
-`{x ∈ ℚ^n | l ≤ x ≤ u ∧ c ≤ A x ≤ d}`. -/
-@[expose] def inRatBoxPolyhedron {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ)
-    (l u : Fin n → ℤ) (c d : Fin m → ℤ) (x : Fin n → ℚ) : Prop :=
-  inBoxPolyhedron A l u c d x
-
-/-- Extreme point of the two-sided rational box polyhedron `inRatBoxPolyhedron A l u c d`. -/
+/-- Extreme point of the two-sided box polyhedron `inBoxPolyhedron A l u c d` over `ℚ`. -/
 @[expose] def IsBoxPolyhedronExtremePt {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ)
     (l u : Fin n → ℤ) (c d : Fin m → ℤ) (x : Fin n → ℚ) : Prop :=
-  inRatBoxPolyhedron A l u c d x ∧
+  inBoxPolyhedron A l u c d x ∧
     ∀ y z : Fin n → ℚ,
-      inRatBoxPolyhedron A l u c d y → inRatBoxPolyhedron A l u c d z →
+      inBoxPolyhedron A l u c d y → inBoxPolyhedron A l u c d z →
       (∀ j : Fin n, x j = (1 / 2 : ℚ) * (y j + z j)) → y = x ∧ z = x
 
 /-- Predicate asserting that every coordinate of `x : Fin n → ℚ` is the cast of an integer. -/
@@ -260,8 +254,8 @@ theorem hoffman_kruskal_integral_polyhedra_iff {m n : ℕ} (A : Matrix (Fin m) (
         IsBoxPolyhedronExtremePt A l u c d x → IsIntegralVec x) ∧
     (IsTotallyUnimodular A →
       ∀ (l u : Fin n → ℤ) (c d : Fin m → ℤ),
-        (∃ x : Fin n → ℚ, inRatBoxPolyhedron A l u c d x) →
-        ∃ z : Fin n → ℤ, inRatBoxPolyhedron A l u c d (fun j => (z j : ℚ))) := by
+        (∃ x : Fin n → ℚ, inBoxPolyhedron A l u c d x) →
+        ∃ z : Fin n → ℤ, inBoxPolyhedron A l u c d (fun j => (z j : ℚ))) := by
   have toTU := (isTotallyUnimodular_iff_ordered_and_mathlib A).2.2.1.mp
   have hbox_fwd (hTU : IsTotallyUnimodular A) (l u c d x)
       (hext : IsBoxPolyhedronExtremePt A l u c d x) : IsIntegralVec x := by

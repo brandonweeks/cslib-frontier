@@ -8,14 +8,20 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Geometry.Polyhedra.Polytope
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.Families
+public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Basic.Real.Basic
+
+import CslibFrontier.Foundations.Geometry.Polyhedra.Polytope
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.Families
 
 /-!
 # Convex hull of bounded integral transshipments
 
-[Schrijver2003], §13.2c, Theorem 13.11, pp. 207–208, display (13.24).
+This is a signed-bound generalization of [Schrijver2003], §13.2c, Theorem 13.11,
+printed pp. 207–208. The printed theorem quantifies over integral bounds and balances.
+Restricting both arc bounds to be nonnegative gives the feasible set in display (13.24)
+with the source setup and expresses its integrality as a convex hull equality.
 The incidence matrix uses the source's net inflow convention by passing the head before the
 tail to `signedIncidence`. Separate arc indices allow parallel arcs. A loop contributes a
 zero column, as in the source.
@@ -58,9 +64,11 @@ private theorem isHPolytope_box_mulVec_eq {V E : Type*} [Finite V] [Fintype E]
     forall_and, le_antisymm_iff, Pi.le_def]
   tauto
 
-/-- Schrijver's bounded transshipment hull theorem. The real feasible set with signed integral
-arc bounds and prescribed integral net inflows is exactly the convex hull of its integral flows.
-The equality holds even for infeasible data. -/
+/-- Signed-bound generalization of [Schrijver2003], §13.2c, Theorem 13.11, printed pp. 207–208.
+The real feasible set with integral arc bounds and net inflows is the convex hull of its integral
+flows, including for infeasible data. When both arc bounds are nonnegative, as in the source
+setup, the left-hand side is (13.24) and the equality asserts that this polytope is integral.
+Passing `head` before `tail` gives the source's net inflow convention. -/
 theorem bounded_transshipment_eq_convexHull {V E : Type*} [Finite V] [Fintype E] [DecidableEq V]
     (tail head : E → V) (l u : E → ℤ) (b : V → ℤ) :
     {x : E → ℝ | (∀ e, (l e : ℝ) ≤ x e ∧ x e ≤ (u e : ℝ)) ∧
