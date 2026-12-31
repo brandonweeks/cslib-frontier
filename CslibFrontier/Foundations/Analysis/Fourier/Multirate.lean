@@ -81,7 +81,8 @@ theorem expand_convolution :
       fun hd => hn ((dvd_sub_left (dvd_mul_right _ k)).mp hd)
     simp [expand, hn, hd]
 
-/-- Expansion and decimation commute on every input exactly when the two positive rates are
+omit hM in
+/-- For positive expansion rate `L`, the two orders agree on every input iff the rates are
 coprime. If the rates share a factor, at output index `L / gcd M L` one order sees a unit
 impulse and the other inserts zero. -/
 theorem decimate_expand_eq_expand_decimate_iff {L : ℕ} (hL : L ≠ 0) :
@@ -90,7 +91,7 @@ theorem decimate_expand_eq_expand_decimate_iff {L : ℕ} (hL : L ≠ 0) :
   constructor
   · intro h
     by_contra hc
-    have hg := Nat.gcd_pos_of_pos_left L (Nat.pos_of_ne_zero hM)
+    have hg := Nat.gcd_pos_of_pos_right M (Nat.pos_of_ne_zero hL)
     have hne : M.gcd L ≠ 1 := hc
     have hlt := Nat.div_lt_self (Nat.pos_of_ne_zero hL) (show 1 < M.gcd L by omega)
     have hp := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hL) (Nat.gcd_dvd_right M L)) hg

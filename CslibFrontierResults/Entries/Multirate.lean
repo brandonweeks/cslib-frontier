@@ -50,5 +50,6 @@ register_result "rate-change-commutation" where
     Figure P4.38 in the third edition MIT OCW PDF at 379701f43f. Evidence \
     https://github.com/cslib-community/cslib-frontier/pull/25249#issuecomment-8265986921"
   scope := "Both orders give the same bilateral complex sequence for every input exactly \
-    when the positive integer rates are coprime. This includes the example with rates 2 and 3. \
+    when the rates are coprime, with positive expansion rate. This covers rates 2 and 3 and \
+    extends the textbook to decimation by zero, which repeats the sample at index zero. \
     The necessity proof separates the outputs with a single impulse. Neither diagram filters."
