@@ -30,6 +30,7 @@ to both shores gives the lift to an original perfect matching with the same sole
 
 ## Main results
 
+* `contractShore_mem_edgeSet_iff` characterizes the original edges that survive.
 * `contractShore_inc_some` characterizes incidence at exterior vertices.
 * `contractShore_crossing_link` gives the contracted endpoints of an original crossing edge.
 * `contractShore_some_mem` and `contractShore_none_mem_iff` characterize the vertex set.
@@ -144,14 +145,15 @@ private theorem exists_perfectMatching_crossing_iff
         exact he
 
 open Classical in
+private noncomputable abbrev collapse (S : Set V) (x : V) : Option {x // x ∉ S} :=
+  if hx : x ∉ S then some ⟨x, hx⟩ else none
+
 /-- Collapse the shore `S` to `none`, retaining each vertex outside `S` as `some x`.
 Delete loops and keep the original edge identities of all surviving edges. The collapsed
 vertex is present exactly when the shore is nonempty. -/
-@[expose] noncomputable def contractShore (G : SimpleGraph V) (S : Set V) :
+noncomputable def contractShore (G : SimpleGraph V) (S : Set V) :
     Graph (Option {x // x ∉ S}) (Sym2 V) :=
-  let collapse : V → Option {x // x ∉ S} :=
-    fun x => if hx : x ∉ S then some ⟨x, hx⟩ else none
-  ((Graph.ofSimpleGraph G).map collapse).restrict {e | ¬ (Sym2.map collapse e).IsDiag}
+  ((Graph.ofSimpleGraph G).map (collapse S)).restrict {e | ¬ (Sym2.map (collapse S) e).IsDiag}
 
 /-- The selected original edges survive the shore contraction and cover each contracted
 vertex by exactly one edge. -/
@@ -160,9 +162,18 @@ vertex by exactly one edge. -/
   F ⊆ (contractShore G S).edgeSet ∧
     ∀ x ∈ (contractShore G S).vertexSet, ∃! e, e ∈ F ∧ (contractShore G S).Inc e x
 
-open Classical in
-private noncomputable abbrev collapse (S : Set V) (x : V) : Option {x // x ∉ S} :=
-  if hx : x ∉ S then some ⟨x, hx⟩ else none
+/-- An original edge survives contraction exactly when at least one endpoint is outside
+the contracted shore. -/
+theorem contractShore_mem_edgeSet_iff (a b : V) :
+    s(a, b) ∈ (contractShore G S).edgeSet ↔ G.Adj a b ∧ (a ∉ S ∨ b ∉ S) := by
+  change (s(a, b) ∈ G.edgeSet ∧ ¬ (Sym2.map (collapse S) s(a, b)).IsDiag) ↔ _
+  rw [SimpleGraph.mem_edgeSet, Sym2.map_mk, Sym2.mk_isDiag_iff]
+  refine and_congr_right fun hab => ?_
+  by_cases ha : a ∉ S <;> by_cases hb : b ∉ S
+  · simp [collapse, ha, hb, hab.ne]
+  · simp [collapse, ha, hb]
+  · simp [collapse, ha, hb]
+  · simp [collapse, ha, hb]
 
 private theorem contractShore_inc_mk (w : Option {x // x ∉ S}) (a b : V) :
     (contractShore G S).Inc s(a, b) w ↔
@@ -238,11 +249,11 @@ private theorem exists_residual_of_contractShore
   let T := Sᶜ \ {v}
   have hlink := contractShore_crossing_link hu hv huv
   let N : (G.induce T).Subgraph :=
-    { verts := Set.univ
-      Adj := fun x y => G.Adj x.val y.val ∧ s(x.val, y.val) ∈ F
-      adj_sub := fun h => h.1
-      edge_vert := fun _ => Set.mem_univ _
-      symm := ⟨fun _ _ h => ⟨h.1.symm, Sym2.eq_swap ▸ h.2⟩⟩ }
+    (G.induce T).toSubgraph (G.induce T ⊓ (fromEdgeSet F).comap Subtype.val) inf_le_left
+  have hNadj (x y : T) : N.Adj x y ↔ G.Adj x.val y.val ∧ s(x.val, y.val) ∈ F := by
+    change (G.Adj x.val y.val ∧ (fromEdgeSet F).Adj x.val y.val) ↔ _
+    rw [fromEdgeSet_adj]
+    exact ⟨fun h => ⟨h.1, h.2.1⟩, fun h => ⟨h.1, h.2, h.1.ne⟩⟩
   refine ⟨N, Subgraph.isPerfectMatching_iff.mpr fun x => ?_⟩
   obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x.val, x.property.1⟩)
   obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some _ _).mp hsel.2
@@ -263,8 +274,8 @@ private theorem exists_residual_of_contractShore
       (contractShore_inc_some _ _).mpr ⟨x.val, (hyv ▸ hxy).symm, by rw [hyv, Sym2.eq_swap]⟩
     have h := (hF.2 _ hlink.right_mem).unique ⟨hsel.1, hi⟩ ⟨he, hlink.inc_right⟩
     exact hne h
-  refine ⟨⟨y, hy, hyv⟩, ⟨hxy, hsel.1⟩, fun z hz => ?_⟩
-  have hz' : G.Adj x.val z.val ∧ s(x.val, z.val) ∈ F := hz
+  refine ⟨⟨y, hy, hyv⟩, (hNadj _ _).mpr ⟨hxy, hsel.1⟩, fun z hz => ?_⟩
+  have hz' := (hNadj _ _).mp hz
   exact Subtype.ext (Sym2.congr_right.mp
     (huniq _ ⟨hz'.2, (contractShore_inc_some _ _).mpr ⟨z.val, hz'.1, rfl⟩⟩))
 
@@ -350,7 +361,7 @@ theorem exists_perfectMatching_contractShore_iff (hu : u ∈ S) (hv : v ∉ S) :
       (exists_perfectMatching_crossing_iff hu hv huv).symm
   · refine ⟨?_, fun ⟨M, _, hmuv, _⟩ => (huv (M.adj_sub hmuv)).elim⟩
     rintro ⟨_, R, hR, he⟩
-    exact (huv ((hR.1 he).1)).elim
+    exact (huv ((contractShore_mem_edgeSet_iff u v).mp (hR.1 he)).1).elim
 
 private theorem path_four_leaf_residual :
     ∃ R : ((pathGraph 4).induce (({1} : Set (Fin 4))ᶜ \ {0})).Subgraph,
@@ -404,11 +415,7 @@ private example :
   · intro he
     have h2 : (2 : Fin 4) ∈ Sᶜ := by decide
     have h3 : (3 : Fin 4) ∈ Sᶜ := by decide
-    have hcollapse (a : Fin 4) (ha : a ∈ Sᶜ) : collapse Sᶜ a = none :=
-      dite_eq_right (fun h => h ha)
-    have hdiag : ¬ (Sym2.map (collapse Sᶜ) s(2, 3)).IsDiag := he.2
-    apply hdiag
-    rw [Sym2.map_mk, Sym2.mk_isDiag_iff, hcollapse 2 h2, hcollapse 3 h3]
+    exact ((contractShore_mem_edgeSet_iff 2 3).mp he).2.elim (fun h => h h2) (fun h => h h3)
   · have hleft := exists_edgePerfectMatching_contractShore_iff_residual
       (S := Sᶜ) (u := 0) (v := 1) (by decide) (not_not.mpr rfl) hleaf.symm
     rw [compl_compl, (Sym2.eq_swap : s((0 : Fin 4), 1) = s(1, 0))] at hleft
