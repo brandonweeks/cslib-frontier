@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.DotProductError
+import CslibFrontier.Algorithms.LinearAlgebra.EuclideanNormError
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitutionError
 import CslibFrontier.Algorithms.LinearAlgebra.KernelRoundoff
 import CslibFrontierResults.Registry
@@ -59,3 +60,18 @@ register_result "gvl-basic-matrix-roundoff" where
   scope := "Saxpy and rank-one updates allow bounded local relative errors. \
     Matrix multiplication uses dot products with inner dimension r and r u ≤ 0.01. \
     The remainders and nonzero output update estimate are original."
+
+register_result "gvl-euclidean-norm-roundoff" where
+  title := "Relative error of the sum of squares and Euclidean norm"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Problems P2.7.1 and P2.7.4",
+      locator := "Fourth edition, §2.7, p. 102, using (2.7.8) and (2.7.9), p. 98" }]
+  theorems := [
+    Cslib.LinearAlgebra.roundedDot_self_relative,
+    Cslib.LinearAlgebra.roundedEuclideanNorm_relative]
+  review := .recorded
+  scope := "For local relative errors bounded by u and n u ≤ 0.01, the self dot product \
+    is nonnegative and its relative error is at most ρ = n u + (n u)². One rounded \
+    square root yields relative error at most u + (1 + u)ρ/(1 + √(1 − ρ)). These finite \
+    bounds are original. Concrete range and format guarantees remain open."

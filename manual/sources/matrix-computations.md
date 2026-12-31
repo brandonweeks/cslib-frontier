@@ -40,3 +40,10 @@ For a tall system the lower rows must agree with the candidate from the nonsingu
 In the wide case the trailing columns vanish and the authors allow an arbitrary tail.
 Applying forward substitution here also requires a nonsingular leading block.
 Otherwise a zero leading block and a nonzero right-hand side can make the system inconsistent.
+
+Problems P2.7.1 and P2.7.4 on printed p. 102 concern the self dot product and the Euclidean norm.
+The first asks for relative error with leading term n u, using the summation (2.7.8) on p. 98.
+The second assumes a square root with local relative error at most the unit roundoff.
+With n u ≤ 0.01, the original finite estimate ρ = n u + (n u)² bounds the self dot product’s relative error even for zero input.
+Rationalizing the square-root difference gives a relative norm bound u + (1 + u)ρ/(1 + √(1 − ρ)).
+These bounds require the local error model throughout the computation.
