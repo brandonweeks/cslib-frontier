@@ -26,8 +26,8 @@ by support constraints, bounds in `[0, 1]`, and natural lower and upper bounds o
 column sums.
 The extreme points of the degree-interval region are exactly those indicators, and a real linear
 objective on a nonempty region attains its minimum at one of them.
-The slice at any valid lower objective bound is the convex hull of the feasible indicators
-attaining that bound.
+Given a lower objective bound on the degree-feasible indicators, the slice at that bound
+is the convex hull of the indicators attaining it.
 Taking the cardinalities of the opposite sides as upper bounds gives the corresponding
 hull and extreme-point descriptions for lower degree demands alone.
 The proof gives each possible edge a pair of auxiliary vertices. The complement of the
@@ -47,7 +47,8 @@ at both ports of each edge and at the slots for the lower demands.
 * `matchingIndicator_mem_degreeIntervalPolytope_iff` adds both upper degree counts to that
   characterization.
 * `degreeIntervalPolytope_eq_convexHull` gives the hull for simultaneous degree bounds.
-* `degreeIntervalPolytope_objective_eq_convexHull` describes the slice at a lower objective bound.
+* `degreeIntervalPolytope_objective_eq_convexHull` describes the slice at a lower objective bound
+  on the degree-feasible indicators.
 * `extremePoints_degreeIntervalPolytope` identifies its extreme points with feasible indicators.
 * `exists_degreeInterval_extremePoint_isLeast` gives a minimizing indicator for a real linear
   objective.
@@ -487,12 +488,16 @@ theorem degreeIntervalPolytope_eq_convexHull (G : L × R → Bool)
   · rintro _ ⟨M, hM, rfl⟩
     exact (matchingIndicator_mem_degreeIntervalPolytope_iff _ _ _ _ _ _).mpr hM
 
-/-- The slice at a valid lower bound for a real linear objective is the convex hull of
-degree-feasible indicators attaining that bound. The coefficients may have any sign. -/
+/-- Given a lower bound for a real linear objective on the degree-feasible indicators, the
+slice of the polytope at that bound is the convex hull of the indicators attaining it.
+The coefficients may have any sign. -/
 theorem degreeIntervalPolytope_objective_eq_convexHull (G : L × R → Bool)
     (dL : L → ℕ) (dR : R → ℕ) (uL : L → ℕ) (uR : R → ℕ)
     (objective : Matrix L R ℝ →ₗ[ℝ] ℝ) (c : ℝ)
-    (hc : ∀ x ∈ degreeIntervalPolytope G dL dR uL uR, c ≤ objective x) :
+    (hc : ∀ M, IsDegreeCover G dL dR M →
+      (∀ i, #(M.filter fun e => e.1 = i) ≤ uL i) →
+      (∀ j, #(M.filter fun e => e.2 = j) ≤ uR j) →
+      c ≤ objective (matchingIndicator M)) :
     {x | x ∈ degreeIntervalPolytope G dL dR uL uR ∧ objective x = c} =
       convexHull ℝ (matchingIndicator '' {M |
         (IsDegreeCover G dL dR M ∧
@@ -505,9 +510,8 @@ theorem degreeIntervalPolytope_objective_eq_convexHull (G : L × R → Bool)
       (S := {M | IsDegreeCover G dL dR M ∧
         (∀ i, #(M.filter fun e => e.1 = i) ≤ uL i) ∧
         ∀ j, #(M.filter fun e => e.2 = j) ≤ uR j})
-      (V := matchingIndicator) (C := -objective) (d := -c) (fun M hM =>
-        neg_le_neg (hc _ ((matchingIndicator_mem_degreeIntervalPolytope_iff G dL dR uL uR M).mpr
-          hM)))
+      (V := matchingIndicator) (C := -objective) (d := -c) (fun M ⟨hcover, hL, hR⟩ =>
+        neg_le_neg (hc M hcover hL hR))
 
 /-- The extreme points of the unit-box degree-interval region are exactly the indicators of
 graph edge sets satisfying both endpoint degree intervals. -/
@@ -626,7 +630,8 @@ private example :
   have hcap := h.2.1 ()
   norm_num [Fintype.sum_bool, matchingIndicator] at hcap
 
--- The binding left degree is one. At price -1 per edge, their midpoint is a fractional optimum.
+-- The two single-edge indicators tie at price -1 per edge with left degree one.
+-- Their midpoint is a fractional optimum.
 private example :
     let G : Unit × Bool → Bool := fun _ => true
     let objective := -(entryLinearMap ℝ ℝ () false + entryLinearMap ℝ ℝ () true)
@@ -638,12 +643,14 @@ private example :
       objective (matchingIndicator M) = -1}) ∧
     ∀ M, x ≠ matchingIndicator M := by
   intro G objective x
-  have hbound (y) (hy : y ∈ degreeIntervalPolytope G (fun _ => 1) (fun _ => 0)
-      (fun _ => 1) (fun _ => 1)) : -1 ≤ objective y := by
-    have hcap := hy.2.1 ()
-    simp only [Fintype.sum_bool, Nat.cast_one] at hcap
-    change -1 ≤ -(y () false + y () true)
-    exact neg_le_neg (by simpa only [add_comm] using hcap)
+  have hbound (M : Finset (Unit × Bool)) (_ : IsDegreeCover G (fun _ => 1) (fun _ => 0) M)
+      (hL : ∀ i, #(M.filter fun e => e.1 = i) ≤ 1)
+      (_ : ∀ j, #(M.filter fun e => e.2 = j) ≤ 1) : -1 ≤ objective (matchingIndicator M) := by
+    have hrow := (sum_degree_indicators (A := ℝ) M).1 ()
+    change (∑ j : Bool, matchingIndicator M () j) = _ at hrow
+    have hcap : (#(M.filter fun e => e.1 = ()) : ℝ) ≤ 1 := by exact_mod_cast hL ()
+    change -1 ≤ -(matchingIndicator M () false + matchingIndicator M () true)
+    exact neg_le_neg (by simpa only [Fintype.sum_bool, add_comm] using hrow.le.trans hcap)
   refine ⟨?_, ?_⟩
   · rw [← degreeIntervalPolytope_objective_eq_convexHull _ _ _ _ _ _ _ hbound]
     refine ⟨?_, ?_⟩
