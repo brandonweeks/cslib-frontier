@@ -10,7 +10,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.MaxFlow.Indexed
-public import CslibFrontier.Algorithms.ShortestPaths.DistanceMatrix
+public import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Prod
@@ -122,6 +122,72 @@ def differenceCostCutNetwork : IndexedNetwork (Option (Option V)) (DifferenceCos
     if D p.1 p.2 = ↑(s p.2 - s p.1) then differenceCostCutThreshold src dst penalty s q else 0
 
 omit [Fintype V] [DecidableEq V] in
+/-- Each penalty contributes the magnitude of its signed first difference to the offset. -/
+theorem differenceCostCutOffset_eq :
+    differenceCostCutOffset src dst penalty s q =
+      ∑ i, let z := s (dst i) - s (src i)
+           ((penalty i (z + q) - penalty i z).natAbs : ℤ) := by
+  unfold differenceCostCutOffset slope
+  rfl
+
+omit [Fintype V] [DecidableEq V] in
+/-- The threshold exceeds the sum of the penalty crossing and unary capacities by one. -/
+theorem differenceCostCutThreshold_eq :
+    differenceCostCutThreshold src dst penalty s q =
+      (∑ e : ι ⊕ (ι ⊕ ι), (differenceCostCutNetwork D src dst penalty s q).cap (.inl e)) + 1 := by
+  unfold differenceCostCutThreshold differenceCostCutNetwork
+  rfl
+
+omit [Fintype V] [DecidableEq V] in
+/-- A penalty's crossing arc follows its endpoints and has the adjacent curvature as capacity. -/
+theorem differenceCostCutNetwork_crossing (i : ι) :
+    let N := differenceCostCutNetwork D src dst penalty s q
+    let e : DifferenceCostCutArc V ι := .inl (.inl i)
+    let z := s (dst i) - s (src i)
+    N.tail e = some (src i) ∧ N.head e = some (dst i) ∧
+      N.cap e = ((penalty i (z + q) - penalty i z) + (penalty i (z - q) - penalty i z)).toNat := by
+  unfold differenceCostCutNetwork ordinary slope
+  exact ⟨rfl, rfl, by simp only [sub_eq_add_neg, Sum.elim_inl]⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- The destination unary arc sends a negative coefficient from the source terminal and a
+nonnegative coefficient to the sink terminal. Its capacity is the coefficient's magnitude. -/
+theorem differenceCostCutNetwork_destinationUnary (i : ι) :
+    let N := differenceCostCutNetwork D src dst penalty s q
+    let e : DifferenceCostCutArc V ι := .inl (.inr (.inl i))
+    let z := s (dst i) - s (src i)
+    let w := penalty i (z + q) - penalty i z
+    N.tail e = (if w < 0 then N.s else some (dst i)) ∧
+      N.head e = (if w < 0 then some (dst i) else N.t) ∧ N.cap e = w.natAbs := by
+  unfold differenceCostCutNetwork ordinary slope unaryTail unaryHead
+  exact ⟨rfl, rfl, rfl⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- The source unary arc uses the opposite coefficient at the penalty's source event. -/
+theorem differenceCostCutNetwork_sourceUnary (i : ι) :
+    let N := differenceCostCutNetwork D src dst penalty s q
+    let e : DifferenceCostCutArc V ι := .inl (.inr (.inr i))
+    let z := s (dst i) - s (src i)
+    let w := -(penalty i (z + q) - penalty i z)
+    N.tail e = (if w < 0 then N.s else some (src i)) ∧
+      N.head e = (if w < 0 then some (src i) else N.t) ∧ N.cap e = w.natAbs := by
+  unfold differenceCostCutNetwork ordinary slope unaryTail unaryHead
+  exact ⟨rfl, rfl, rfl⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- A hard arc reverses the bound orientation for a positive move. It has threshold capacity
+exactly when the bound is tight and has zero capacity otherwise. -/
+theorem differenceCostCutNetwork_hard (u v : Option V) :
+    let N := differenceCostCutNetwork D src dst penalty s q
+    let e : DifferenceCostCutArc V ι := .inr (u, v)
+    N.tail e = some (if q = 1 then v else u) ∧
+      N.head e = some (if q = 1 then u else v) ∧
+      N.cap e = (if D u v = ↑(s v - s u) then differenceCostCutThreshold src dst penalty s q
+                  else 0) := by
+  unfold differenceCostCutNetwork hardTail hardHead
+  exact ⟨rfl, rfl, rfl⟩
+
+omit [Fintype V] [DecidableEq V] in
 /-- The source terminal is the extra vertex, distinct from all schedule vertices. -/
 @[simp] theorem differenceCostCutNetwork_source :
     (differenceCostCutNetwork D src dst penalty s q).s = none := by
@@ -145,38 +211,29 @@ def differenceCostMoveOfCut (C : Finset (Option (Option V))) : Finset V :=
   simp only [differenceCostMoveOfCut, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- Move the selected free events by `q`, leaving the origin fixed. -/
-@[expose] def differenceCostMove (S : Finset V) : Option V → ℤ
-  | none => s none
-  | some v => s (some v) + if v ∈ S then q else 0
+@[expose] def differenceCostMove (S : Finset V) : Option V → ℤ :=
+  anchoredScheduleMove (fun v => decide (v ∈ S)) q s
 
 /-- Integer cost of the moved schedule minus integer cost of the original schedule,
 before testing the hard bounds. -/
 @[expose] def differenceCostMoveDelta (S : Finset V) : ℤ :=
-  (∑ i, penalty i (differenceCostMove s q S (dst i) - differenceCostMove s q S (src i))) -
-    ∑ i, penalty i (s (dst i) - s (src i))
+  integerDifferenceCost src dst penalty (differenceCostMove s q S) -
+    integerDifferenceCost src dst penalty s
 
 private theorem move_of_cut (C : Finset (Option (Option V))) (ht : some none ∉ C) (v : Option V) :
     differenceCostMove s q (differenceCostMoveOfCut C) v =
       s v + (if some v ∈ C then q else 0) := by
-  cases v <;> simp [differenceCostMove, ht]
+  cases v <;> simp [differenceCostMove, anchoredScheduleMove, ht]
 
 private def cutTerm {E : Type*} (N : IndexedNetwork (Option (Option V)) E)
     (C : Finset (Option (Option V))) (e : E) : ℕ :=
   if N.tail e ∈ C ∧ N.head e ∉ C then N.cap e else 0
 
-omit [Fintype V] in
-private theorem cutCapacity_eq_sum_cutTerm {E : Type*} [Fintype E]
-    (N : IndexedNetwork (Option (Option V)) E) (C : Finset (Option (Option V))) :
-    N.cutCapacity C = ∑ e, cutTerm N C e := by
-  unfold IndexedNetwork.cutCapacity Multidigraph.outArcs
-  rw [Finset.sum_filter]
-  rfl
-
 private theorem capacity_split (C : Finset (Option (Option V))) :
     let N := differenceCostCutNetwork D src dst penalty s q
     N.cutCapacity C = (ordinary src dst penalty s q).cutCapacity C + ∑ p, cutTerm N C (.inr p) := by
   dsimp only
-  simp only [cutCapacity_eq_sum_cutTerm, Fintype.sum_sum_type]
+  simp only [IndexedNetwork.cutCapacity_eq_sum, Fintype.sum_sum_type]
   rfl
 
 private theorem bound_iff (C : Finset (Option (Option V))) (ht : some none ∉ C)
@@ -184,17 +241,28 @@ private theorem bound_iff (C : Finset (Option (Option V))) (ht : some none ∉ C
     (hs : (s v : WithTop ℤ) ≤ s u + D u v) :
     let t := differenceCostMove s q (differenceCostMoveOfCut C)
     (t v : WithTop ℤ) ≤ t u + D u v ↔
-      ¬ (D u v = ↑(s v - s u) ∧ hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C) := by
+      ¬ ((hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C) ∧ D u v = ↑(s v - s u)) := by
   dsimp only
   rw [move_of_cut s q C ht, move_of_cut s q C ht]
   cases hD : D u v with
-  | top => simp
+  | top =>
+    simp only [WithTop.add_top, le_top, WithTop.top_ne_coe, and_false, not_false_eq_true]
   | coe w =>
     rw [hD, ← WithTop.coe_add, WithTop.coe_le_coe] at hs
     simp only [← WithTop.coe_add, WithTop.coe_le_coe, WithTop.coe_inj]
     rcases hq with rfl | rfl <;>
       by_cases hu : some u ∈ C <;> by_cases hv : some v ∈ C <;>
       simp [hardTail, hardHead, hu, hv] <;> omega
+
+omit [Fintype V] in
+private theorem hard_cutTerm (C : Finset (Option (Option V))) (u v : Option V) :
+    cutTerm (differenceCostCutNetwork D src dst penalty s q) C (.inr (u, v)) =
+      if (hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C) ∧ D u v = ↑(s v - s u) then
+        differenceCostCutThreshold src dst penalty s q else 0 := by
+  change (if hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C then
+    (if D u v = ↑(s v - s u) then differenceCostCutThreshold src dst penalty s q else 0)
+    else 0) = _
+  simp only [ite_and]
 
 private theorem hard_zero_iff (C : Finset (Option (Option V))) (ht : some none ∉ C)
     (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
@@ -206,10 +274,8 @@ private theorem hard_zero_iff (C : Finset (Option (Option V))) (ht : some none �
   obtain ⟨u, v⟩ := p
   have hbound := bound_iff D s C ht hq u v hb
   dsimp only at hbound ⊢
-  rw [hbound]
-  by_cases hsat : D u v = ↑(s v - s u) <;>
-    by_cases hcross : hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C <;>
-    simp [cutTerm, differenceCostCutNetwork, hsat, hcross, differenceCostCutThreshold]
+  rw [hbound, hard_cutTerm]
+  split <;> simp_all [differenceCostCutThreshold]
 
 private theorem below_threshold (C : Finset (Option (Option V))) (ht : some none ∉ C)
     (hq : q = 1 ∨ q = -1) (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s) :
@@ -225,9 +291,9 @@ private theorem below_threshold (C : Finset (Option (Option V))) (ht : some none
     by_contra hn
     let N := differenceCostCutNetwork D src dst penalty s q
     have hterm : cutTerm N C (.inr (u, v)) = differenceCostCutThreshold src dst penalty s q := by
-      by_cases hsat : D u v = ↑(s v - s u) <;>
-        by_cases hcross : hardTail q (u, v) ∈ C ∧ hardHead q (u, v) ∉ C <;>
-        simp_all [N, cutTerm, differenceCostCutNetwork]
+      dsimp only [N] at hn ⊢
+      rw [hard_cutTerm] at hn ⊢
+      split <;> simp_all
     have hle := Finset.single_le_sum (s := Finset.univ)
       (f := fun p => cutTerm N C (.inr p)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ (u, v))
     rw [hterm] at hle
@@ -272,8 +338,10 @@ private theorem ordinary_value (C : Finset (Option (Option V))) (hs : none ∈ C
     ((ordinary src dst penalty s q).cutCapacity C : ℤ) =
       differenceCostMoveDelta src dst penalty s q (differenceCostMoveOfCut C) +
         differenceCostCutOffset src dst penalty s q := by
-  simp only [cutCapacity_eq_sum_cutTerm, Fintype.sum_sum_type, Nat.cast_add, Nat.cast_sum,
-    differenceCostMoveDelta,
+  rw [IndexedNetwork.cutCapacity_eq_sum]
+  change ((∑ e, cutTerm (ordinary src dst penalty s q) C e : ℕ) : ℤ) = _
+  simp only [Fintype.sum_sum_type, Nat.cast_add, Nat.cast_sum,
+    differenceCostMoveDelta, integerDifferenceCost,
     differenceCostCutOffset, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
