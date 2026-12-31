@@ -10,6 +10,7 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Entropy.Infinite
+import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.Shearer
 
 /-!
@@ -107,7 +108,7 @@ register_result "discrete-entropy-chain-rule" where
     be infinite. Both variables are discrete and neither independence nor full support is assumed."
 
 register_result "discrete-entropy-submodularity" where
-  title := "Discrete entropy is submodular and obeys Shearer's submodularity bound"
+  title := "Discrete entropy is submodular on finite coordinate selections"
   topic := "probability"
   sources := [
     { paper := PolyanskiyWu2025, theorem := "Theorem 1.6",

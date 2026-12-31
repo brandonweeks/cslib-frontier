@@ -7,8 +7,10 @@ Authors: Samuel Schlesinger
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.Entropy.Submodularity
+public import CslibFrontier.Foundations.Data.Finset.Submodular
+public import CslibFrontier.Probability.Entropy
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.UniformPowerset
 
@@ -39,10 +41,17 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 
 ## Main results
 
+* `Cslib.Probability.PMF.mul_iInf_le_tsum_of_isSubmodular` gives the random coverage bound.
+* `Cslib.Probability.PMF.extendedEntropy_mul_iInf_le_tsum_restrict` applies it to discrete laws.
 * `Cslib.Probability.PMF.entropy_map_restrict_eq_sum`: the chain rule over ordered coordinates.
 * `Cslib.Probability.PMF.mul_entropy_le_sum_entropy_map_restrict`: Shearer's lemma.
 * `Cslib.Probability.PMF.sub_one_mul_entropy_le_sum_entropy_map_restrict_erase`: Han's
   inequality (top step comparing sizes `n - 1` and `n`).
+* `Cslib.Probability.PMF.meanRestrictionEntropy_le_succ` and
+  `Cslib.Probability.PMF.meanRestrictionEntropy_concave` give increasing, concave averages.
+* `Cslib.Probability.PMF.mul_meanRestrictionEntropy_succ_le` gives Han's chain.
+* `Cslib.Probability.PMF.extendedEntropy_mul_div_le_meanRestrictionEntropy` compares the
+  average to the entropy of the full vector.
 * `Cslib.Probability.PMF.han_chain_powersetCard`: Han's full monotone chain over `powersetCard k`.
 * `Cslib.Probability.PMF.entropy_le_sum_entropy_map_eval`: subadditivity of entropy.
 * `Cslib.Finset.card_pow_le_prod_card_image_restrict`: Shearer's lemma for counting.
@@ -51,10 +60,10 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 
 * [F. R. K. Chung, R. L. Graham, P. Frankl, J. B. Shearer, *Some intersection theorems for
   ordered sets and graphs*][ChungGrahamFranklShearer1986]
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 17–18, Theorems 1.7 and 1.8.
 * [T. M. Cover, J. A. Thomas, *Elements of Information Theory*][CoverThomas2006],
   Theorems 2.5.1 (chain rule), 2.6.6 (independence bound on entropy) and 17.6.1 (Han's
   inequality chain).
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 17–18, Theorems 1.7–1.8 and Remark 1.2.
 -/
 
 public section
