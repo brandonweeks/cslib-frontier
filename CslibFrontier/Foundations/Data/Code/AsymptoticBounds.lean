@@ -56,47 +56,59 @@ private theorem packing_rate {m : ℕ} (hm : 0 < m) {D : Set (Fin m → α)}
   rw [rate, Fintype.card_fin, div_right_comm _ (m : ℝ) _, ← logb, ← add_div, div_le_one hm']
   exact le_sub_iff_add_le.mp h
 
-/-- Proposition 4.1.1 of [Guruswami, Rudra and Sudan][GuruswamiRudraSudan2025].
-Entropy in nats is converted to base the alphabet size. -/
-theorem HasAsymptoticParameters.hamming_bound (h : HasAsymptoticParameters C R δ) :
-    R ≤ 1 - qaryEntropy (Fintype.card α) (δ / 2) / log (Fintype.card α) := by
-  have hd : δ ≤ 1 := le_of_tendsto h.relativeMinDist_tendsto <| Eventually.of_forall fun i => by
+/-- Exercise 4.1 of [Guruswami, Rudra and Sudan][GuruswamiRudraSudan2025].
+The cutoff is a block length, even when the family skips lengths. Only relative
+distance needs to converge. -/
+theorem eventually_rate_lt_of_tendsto_relativeMinDist (hg : StrictMono n)
+    (hC : ∀ i, (C i).Nontrivial)
+    (hdist : Tendsto (fun i => relativeMinDist (C i)) atTop (𝓝 δ))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ N, ∀ i, N ≤ n i →
+      rate (C i) < 1 - qaryEntropy (Fintype.card α) (δ / 2) / log (Fintype.card α) + ε := by
+  have hd : δ ≤ 1 := le_of_tendsto hdist <| Eventually.of_forall fun i => by
     rw [relativeMinDist]
     apply div_le_one_of_le₀ _ (by positivity)
-    exact_mod_cast ENat.toNat_le_of_le_natCast (minDist_le_card (h.nontrivial i))
-  have h0 : 0 ≤ δ := ge_of_tendsto h.relativeMinDist_tendsto <| Eventually.of_forall
+    exact_mod_cast ENat.toNat_le_of_le_natCast (minDist_le_card (hC i))
+  have h0 : 0 ≤ δ := ge_of_tendsto hdist <| Eventually.of_forall
     fun i => by unfold relativeMinDist; positivity
   rcases h0.eq_or_lt with hzero | hpos
   · rw [← hzero, zero_div, qaryEntropy_zero, zero_div, sub_zero]
-    exact le_of_tendsto h.rate_tendsto <| Eventually.of_forall fun i =>
-      rate_le_one (h.nontrivial i).nonempty
-  have hn := h.length_strictMono.tendsto_atTop
+    exact ⟨0, fun i _ => (rate_le_one (hC i).nonempty).trans_lt (lt_add_of_pos_right _ hε)⟩
+  have hn := hg.tendsto_atTop
   have hq : 2 ≤ Fintype.card α := Fintype.one_lt_card
   have hq' : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast hq
   have hc := ((qaryEntropy_continuous (q := Fintype.card α)).continuousWithinAt
     (s := Iio (δ / 2)) (x := δ / 2)).tendsto
-  apply ge_of_tendsto ((hc.div_const (log (Fintype.card α))).const_sub 1)
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-    (Ioi_mem_nhds (half_pos hpos))] with p hp hp0
+  let B := 1 - qaryEntropy (Fintype.card α) (δ / 2) / log (Fintype.card α) + ε
+  have hb := ((hc.div_const (log (Fintype.card α))).const_sub 1).eventually
+    (gt_mem_nhds (show _ < B from lt_add_of_pos_right _ hε))
+  have hnear : ∀ᶠ p in 𝓝[<] (δ / 2), p < δ / 2 ∧ 0 < p ∧
+      1 - qaryEntropy (Fintype.card α) p / log (Fintype.card α) < B := by
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
+      (Ioi_mem_nhds (half_pos hpos)), hb] with p hp hp0 hbp using ⟨hp, hp0, hbp⟩
+  obtain ⟨p, hp, hp0, hbp⟩ := hnear.exists
   have hp' : 2 * p < δ := by linarith [show p < δ / 2 from hp]
   have hlim := (tendsto_log_sum_choose_mul_pow_div hq
     (show p ∈ Icc 0 (1 - 1 / (Fintype.card α : ℝ)) from
       ⟨le_of_lt hp0, by linarith [one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 2) hq']⟩))
-  apply le_sub_iff_add_le.mpr
-  apply le_of_tendsto (h.rate_tendsto.add ((hlim.comp hn).div_const _))
-  filter_upwards [hn.eventually (eventually_gt_atTop 0),
-    h.relativeMinDist_tendsto.eventually (lt_mem_nhds hp')] with i hi hi'
-  exact packing_rate hi (h.nontrivial i).nonempty (le_of_lt hp0) hi'
+  have hev : ∀ᶠ i in atTop, rate (C i) < B := by
+    filter_upwards [hn.eventually (eventually_gt_atTop 0),
+      hdist.eventually (lt_mem_nhds hp'),
+      (((hlim.comp hn).div_const (log (Fintype.card α))).const_sub 1).eventually
+        (gt_mem_nhds hbp)] with i hi hi' hi''
+    exact (le_sub_iff_add_le.mpr (packing_rate hi (hC i).nonempty hp0.le hi')).trans_lt hi''
+  obtain ⟨i, hi⟩ := eventually_atTop.1 hev
+  exact ⟨n i, fun j hj => hi j (hg.le_iff_le.mp hj)⟩
 
-/-- Exercise 4.1 of [Guruswami, Rudra and Sudan][GuruswamiRudraSudan2025].
-The cutoff is a block length, even when the family skips lengths. -/
-theorem HasAsymptoticParameters.eventually_rate_lt (h : HasAsymptoticParameters C R δ)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ N, ∀ i, N ≤ n i →
-      rate (C i) < 1 - qaryEntropy (Fintype.card α) (δ / 2) / log (Fintype.card α) + ε := by
-  obtain ⟨i, hi⟩ := eventually_atTop.1 (h.rate_tendsto.eventually
-    (gt_mem_nhds (h.hamming_bound.trans_lt (lt_add_of_pos_right _ hε))))
-  exact ⟨n i, fun j hj => hi j (h.length_strictMono.le_iff_le.mp hj)⟩
+/-- Proposition 4.1.1 of [Guruswami, Rudra and Sudan][GuruswamiRudraSudan2025].
+Entropy in nats is converted to base the alphabet size. -/
+theorem HasAsymptoticParameters.hamming_bound (h : HasAsymptoticParameters C R δ) :
+    R ≤ 1 - qaryEntropy (Fintype.card α) (δ / 2) / log (Fintype.card α) := by
+  refine le_of_forall_pos_le_add fun ε hε => le_of_tendsto h.rate_tendsto ?_
+  obtain ⟨N, hN⟩ := eventually_rate_lt_of_tendsto_relativeMinDist h.length_strictMono
+    h.nontrivial h.relativeMinDist_tendsto hε
+  filter_upwards [h.length_strictMono.tendsto_atTop.eventually (eventually_ge_atTop N)]
+    with i hi using (hN i hi).le
 
 /-- The asymptotic Singleton bound [GuruswamiRudraSudan2025, Theorem 4.3.1].
 The alphabets may grow with the block lengths. -/

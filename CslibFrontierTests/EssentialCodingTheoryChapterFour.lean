@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (chapter examples)
 
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndependentCover
 import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
 import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
 import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
@@ -58,3 +59,44 @@ example (ι : Type*) [Fintype ι] [DecidableEq ι] :
     · subst j
       cases b <;> cases c <;> simp_all [EuclideanSpace.inner_single_left]
     · simp [EuclideanSpace.inner_single_left, hij]
+
+open Finset Cslib.ForMathlib.SimpleGraph
+
+-- Exercise 4.9(ii). Bound every closed neighborhood by Δ + 1.
+example {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∃ s : Finset V, G.IsIndepSet (s : Set V) ∧ Fintype.card V ≤ #s * (G.maxDegree + 1) := by
+  obtain ⟨s, hs⟩ := G.maximumIndepSet_exists
+  have hm := hs.isMaximalIndepSet s
+  refine ⟨s, hm.1, (card_le_sum_degree_add_one hm).trans ?_⟩
+  simpa using sum_le_sum (s := s) fun x _ => Nat.add_le_add_right (G.degree_le_maxDegree x) 1
+
+-- Exercise 4.9(i, iii). Radius r corresponds to target distance r + 1.
+example {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α] (r : ℕ) :
+    ∃ s : Finset (ι → α), ↑(r + 1 : ℕ) ≤ minDist (s : Set (ι → α)) ∧
+      Fintype.card α ^ Fintype.card ι ≤
+        #s * ∑ j ∈ range (r + 1), (Fintype.card ι).choose j * (Fintype.card α - 1) ^ j := by
+  classical
+  let G : SimpleGraph (ι → α) :=
+    { Adj := fun x y => x ≠ y ∧ hammingDist x y ≤ r
+      symm := ⟨fun x y h => ⟨Ne.symm h.1, (hammingDist_comm y x).trans_le h.2⟩⟩
+      loopless := ⟨fun _ h => h.1 rfl⟩ }
+  obtain ⟨s, hs⟩ := G.maximumIndepSet_exists
+  have hm := hs.isMaximalIndepSet s
+  refine ⟨s, le_minDist_iff.mpr ?_, ?_⟩
+  · intro x hx y hy hne
+    exact ENat.natCast_le_natCast.mpr (Nat.lt_of_not_ge fun h =>
+      G.isIndepSet_iff.mp hm.1 hx hy hne ⟨hne, h⟩)
+  · rw [← Fintype.card_fun]
+    refine (card_le_sum_degree_add_one hm).trans ?_
+    have hb (x : ι → α) : insert x (G.neighborFinset x) =
+        univ.filter (fun y => hammingDist x y ≤ r) := by
+      ext y
+      by_cases h : x = y
+      · subst y
+        simp
+      · simp [G, h, Ne.symm h]
+    have hdeg (x : ι → α) := congrArg Finset.card (hb x)
+    simp only [card_insert_of_notMem (G.notMem_neighborFinset_self _),
+      SimpleGraph.card_neighborFinset_eq_degree,
+      card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl)] at hdeg
+    simp [hdeg]

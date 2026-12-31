@@ -10,6 +10,7 @@ module
 import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
+import CslibFrontier.Foundations.Geometry.Euclidean.Obtuse
 import CslibFrontierResults.Registry
 
 /-!
@@ -22,7 +23,8 @@ register_result "grs-asymptotic-upper-bounds" where
   title := "Hamming, Singleton and Plotkin bounds for convergent code families"
   topic := "coding theory"
   sources := [
-    { paper := GuruswamiRudraSudan2025, theorem := "Proposition 4.1.1, Theorem 4.3.1, Corollary 4.4.2",
+    { paper := GuruswamiRudraSudan2025,
+      theorem := "Proposition 4.1.1, Theorem 4.3.1, Corollary 4.4.2",
       locator := "pp. 74, 79, 81" }]
   theorems := [Cslib.Code.HasAsymptoticParameters.hamming_bound,
     Cslib.Code.HasAsymptoticParameters.singleton_bound,
@@ -52,6 +54,14 @@ register_result "grs-random-generator" where
   scope := "Use integral dimension k, slack t = εn and distance floor(δn) + 1. \
     Separation of distinct messages implies injectivity, \
     including when δ = 0. For k = 0 the separation condition is vacuous."
+
+register_result "grs-geometric-lemma" where
+  title := "At most twice the dimension many pairwise obtuse vectors"
+  topic := "coding theory"
+  sources := [
+    { paper := GuruswamiRudraSudan2025, theorem := "Lemma 4.4.3, part 1", locator := "§4.4, p. 83" }]
+  theorems := [Cslib.ForMathlib.InnerProductGeometry.card_le_two_mul_finrank_of_inner_nonpos]
+  scope := "Nonzero vectors with pairwise nonpositive inner products in finite real dimension."
 
 register_result "grs-geometric-plotkin" where
   title := "A simplex embedding and the geometric Plotkin bound"
