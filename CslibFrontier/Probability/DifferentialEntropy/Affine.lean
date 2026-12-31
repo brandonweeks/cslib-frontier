@@ -34,12 +34,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   [BorelSpace E] [FiniteDimensional ℝ E] {μ P : Measure E} [μ.IsAddHaarMeasure]
   [IsProbabilityMeasure P]
 
-/-- Differential entropy in nats under an invertible affine change of variables.
-Setting the linear part to the identity gives translation invariance. -/
-theorem diffEntropy_map_affine (h : P ≪ μ) (hi : Integrable (fun x =>
-    log (P.rnDeriv μ x).toReal) P) (A : E ≃ₗ[ℝ] E) (b : E) :
-    diffEntropy μ (fun y => ((P.map (fun x => A x + b)).rnDeriv μ y).toReal) =
-      diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) + log |LinearMap.det A.toLinearMap| := by
+/-- The density of the affine image exists and its log loss shifts by the log
+Jacobian, almost surely under the original law. -/
+theorem logDensity_map_affine (h : P ≪ μ) (A : E ≃ₗ[ℝ] E) (b : E) :
+    P.map (fun x => A x + b) ≪ μ ∧
+    ∀ᵐ x ∂P, -log ((P.map (fun x => A x + b)).rnDeriv μ (A x + b)).toReal =
+      -log (P.rnDeriv μ x).toReal + log |LinearMap.det A.toLinearMap| := by
   let f := fun x => A x + b
   have hf : MeasurableEmbedding f :=
     (A.toContinuousLinearEquiv.toHomeomorph.trans (Homeomorph.addRight b)).measurableEmbedding
@@ -57,16 +57,10 @@ theorem diffEntropy_map_affine (h : P ≪ μ) (hi : Integrable (fun x =>
     refine (h.map hf.measurable).trans ?_
     rw [hm]
     exact Measure.smul_absolutelyContinuous
-  let : IsProbabilityMeasure (P.map f) :=
-    (Measure.isProbabilityMeasure_map_iff hf.measurable.aemeasurable).mpr inferInstance
-  rw [diffEntropy_eq_neg_log hh, diffEntropy_eq_neg_log h, hf.integral_map,
-    ← show (∫ _ : E, log |LinearMap.det A.toLinearMap| ∂P) =
-      log |LinearMap.det A.toLinearMap| by simp,
-    ← integral_add (f := fun x => -log (P.rnDeriv μ x).toReal) hi.neg (integrable_const _)]
+  refine ⟨hh, ?_⟩
   have he := hf.rnDeriv_map P μ
   rw [hm] at he
   have hs := Measure.rnDeriv_smul_right_of_ne_top (P.map f) μ hc ENNReal.ofReal_ne_top
-  apply integral_congr_ae
   filter_upwards [h.ae_le he, ae_of_ae_map hf.measurable.aemeasurable (hh.ae_le hs),
     ae_of_ae_map hf.measurable.aemeasurable (Measure.rnDeriv_pos hh),
     ae_of_ae_map hf.measurable.aemeasurable (hh.ae_le (Measure.rnDeriv_ne_top (P.map f) μ))]
@@ -76,5 +70,23 @@ theorem diffEntropy_map_affine (h : P ≪ μ) (hi : Integrable (fun x =>
     simp [c, abs_inv]
   rw [hc', inv_inv, log_mul (abs_ne_zero.mpr hd) (ENNReal.toReal_pos hz.ne' ht).ne']
   ring
+
+/-- Differential entropy in nats under an invertible affine change of variables.
+Setting the linear part to the identity gives translation invariance. -/
+theorem diffEntropy_map_affine (h : P ≪ μ) (hi : Integrable (fun x =>
+    log (P.rnDeriv μ x).toReal) P) (A : E ≃ₗ[ℝ] E) (b : E) :
+    diffEntropy μ (fun y => ((P.map (fun x => A x + b)).rnDeriv μ y).toReal) =
+      diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) + log |LinearMap.det A.toLinearMap| := by
+  let f := fun x => A x + b
+  have hf : MeasurableEmbedding f :=
+    (A.toContinuousLinearEquiv.toHomeomorph.trans (Homeomorph.addRight b)).measurableEmbedding
+  obtain ⟨hh, he⟩ := logDensity_map_affine h A b
+  let : IsProbabilityMeasure (P.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.measurable.aemeasurable).mpr inferInstance
+  rw [diffEntropy_eq_neg_log hh, diffEntropy_eq_neg_log h, hf.integral_map,
+    ← show (∫ _ : E, log |LinearMap.det A.toLinearMap| ∂P) =
+      log |LinearMap.det A.toLinearMap| by simp,
+    ← integral_add (f := fun x => -log (P.rnDeriv μ x).toReal) hi.neg (integrable_const _)]
+  exact integral_congr_ae he
 
 end Cslib.Probability

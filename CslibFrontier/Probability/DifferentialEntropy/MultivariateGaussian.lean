@@ -41,10 +41,10 @@ private theorem stdGaussian_ac : stdGaussian E ≪ volume := by
   rw [stdGaussian_eq_withDensity]
   exact withDensity_absolutelyContinuous _ _
 
-private theorem stdGaussian_log_density :
-    (fun x => log (((stdGaussian E).rnDeriv volume x).toReal)) =ᵐ[stdGaussian E]
+/-- Log density of the standard Gaussian relative to volume. -/
+theorem stdGaussian_log_density :
+    (fun x => log (((stdGaussian E).rnDeriv volume x).toReal)) =ᵐ[volume]
       fun x => -‖x‖ ^ 2 / 2 - finrank ℝ E * (log (2 * π) / 2) := by
-  apply stdGaussian_ac.ae_le
   rw [stdGaussian_eq_withDensity]
   filter_upwards [Measure.rnDeriv_withDensity (volume : Measure E)
     (f := fun x => ENNReal.ofReal (exp (-‖x‖ ^ 2 / 2) / √(2 * π) ^ finrank ℝ E))
@@ -59,14 +59,14 @@ private theorem stdGaussian_sq_integrable :
 private theorem integrable_stdGaussian_log_density :
     Integrable (fun x => log (((stdGaussian E).rnDeriv volume x).toReal)) (stdGaussian E) :=
   ((stdGaussian_sq_integrable.neg.div_const 2).sub (integrable_const _)).congr
-    stdGaussian_log_density.symm
+    (stdGaussian_ac.ae_le stdGaussian_log_density.symm)
 
 /-- Differential entropy of the standard Gaussian in nats. -/
 theorem diffEntropy_stdGaussian :
     diffEntropy volume (fun x => ((stdGaussian E).rnDeriv volume x).toReal) =
       finrank ℝ E * log (2 * π * exp 1) / 2 := by
   rw [diffEntropy_eq_neg_log stdGaussian_ac, integral_neg,
-    integral_congr_ae stdGaussian_log_density,
+    integral_congr_ae (stdGaussian_ac.ae_le stdGaussian_log_density),
     integral_sub (f := fun x : E => -‖x‖ ^ 2 / 2) (stdGaussian_sq_integrable.neg.div_const 2)
       (integrable_const _), integral_div, integral_neg,
     integral_norm_sq_stdGaussian, integral_const, probReal_univ, one_smul,
