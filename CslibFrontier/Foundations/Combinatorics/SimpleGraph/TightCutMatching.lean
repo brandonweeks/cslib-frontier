@@ -70,9 +70,10 @@ edge-coverage equivalence for simple input graphs. The preservation of connectiv
 edge coverage corresponds to the observation in the proof of Corollary 37.2a (printed p. 611)
 for a finite connected matching-covered graph and a nontrivial tight cut.
 
-The fixed-edge bijection specializes the projection and gluing correspondence in the proof
+The fixed-edge bijection uses the projection and gluing correspondence in the proof
 of Proposition 1.8 of [Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019]
-(arXiv:1812.05461v3, §1.2, printed pp. 6–7) to simple graphs.
+(arXiv:1812.05461v3, §1.2, printed pp. 6–7). It specializes the edge model to simple graphs
+and extends the ambient setting to arbitrary vertex types without a matching-covered hypothesis.
 -/
 
 public section
@@ -481,8 +482,10 @@ private noncomputable def perfectMatchingAdjEquiv
 
 /-- For a fixed crossing pair of a tight cut, original perfect matchings containing the pair
 are equivalent to pairs of contracted perfect matchings selecting the same original edge ID.
-This is the simple-graph specialization of the projection and gluing correspondence in the
-proof of [Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019], Proposition 1.8. -/
+This uses the projection and gluing correspondence in the proof of Proposition 1.8 of
+[Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019]. It specializes the edge
+model to simple graphs and extends the ambient setting to arbitrary vertex types without a
+matching-covered hypothesis. -/
 theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
     (hS : IsTightCut G S) (hu : u ∈ S) (hv : v ∉ S) :
     Nonempty ({M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} ≃
@@ -621,6 +624,16 @@ private theorem singleton_isTightCut (G : SimpleGraph V) (x : V) :
   subst a
   rw [huniq b hab]
 
+private theorem exists_perfectMatching_of_finset (F : Finset (Sym2 V))
+    (hF : ∀ a b, s(a, b) ∈ F → G.Adj a b)
+    (hpartner : ∀ a, ∃ b, (G.Adj a b ∧ s(a, b) ∈ F) ∧
+      ∀ c, G.Adj a c ∧ s(a, c) ∈ F → c = b) :
+    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F := by
+  refine exists_perfectMatching_of_edgeSet ?_ hpartner
+  intro e he
+  induction e using Sym2.ind with
+  | _ a b => exact (SimpleGraph.mem_edgeSet (G := G)).mpr (hF a b he)
+
 -- The two crossing edges of a singleton shore in a 4-cycle survive as distinct parallel edges.
 private example :
     let G := cycleGraph 4
@@ -634,24 +647,15 @@ private example :
   intro G S T x
   let F₀ : Finset (Sym2 (Fin 4)) := {s(0, 1), s(2, 3)}
   let F₁ : Finset (Sym2 (Fin 4)) := {s(1, 2), s(3, 0)}
-  have matching (F : Finset (Sym2 (Fin 4)))
-      (hF : ∀ a b, s(a, b) ∈ F → G.Adj a b)
-      (hpartner : ∀ a, ∃ b, (G.Adj a b ∧ s(a, b) ∈ F) ∧
-        ∀ c, G.Adj a c ∧ s(a, c) ∈ F → c = b) :
-      ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F := by
-    refine exists_perfectMatching_of_edgeSet ?_ hpartner
-    intro e he
-    induction e using Sym2.ind with
-    | _ a b => exact (SimpleGraph.mem_edgeSet (G := G)).mpr (hF a b he)
   have hcover : ∀ e ∈ G.edgeSet, ∃ M : G.Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet := by
     intro e he
     induction e using Sym2.ind with
     | _ a b =>
       have hor : ∀ a b, G.Adj a b → s(a, b) ∈ F₀ ∨ s(a, b) ∈ F₁ := by decide
       rcases hor a b ((SimpleGraph.mem_edgeSet (G := G)).mp he) with h | h
-      · obtain ⟨M, hM, hMF⟩ := matching F₀ (by decide) (by decide)
+      · obtain ⟨M, hM, hMF⟩ := exists_perfectMatching_of_finset (G := G) F₀ (by decide) (by decide)
         exact ⟨M, hM, hMF.symm ▸ h⟩
-      · obtain ⟨M, hM, hMF⟩ := matching F₁ (by decide) (by decide)
+      · obtain ⟨M, hM, hMF⟩ := exists_perfectMatching_of_finset (G := G) F₁ (by decide) (by decide)
         exact ⟨M, hM, hMF.symm ▸ h⟩
   obtain ⟨_, hconn, hcov⟩ := connected_edge_covered_contractShore_of_isTightCut
     (connected_cycleGraph_add_one (n := 3)) hcover (singleton_isTightCut G 1)
@@ -836,10 +840,7 @@ private example :
       (hpartner : ∀ a, ∃ b, (G.Adj a b ∧ s(a, b) ∈ F) ∧
         ∀ c, G.Adj a c ∧ s(a, c) ∈ F → c = b) :
       ∃ M : {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj 0 1}, M.val.edgeSet = ↑F := by
-    obtain ⟨M, hM, hMe⟩ := exists_perfectMatching_of_edgeSet (G := G) (F := ↑F) (by
-      intro e he
-      induction e using Sym2.ind with
-      | _ a b => exact (SimpleGraph.mem_edgeSet (G := G)).mpr (hF a b he)) hpartner
+    obtain ⟨M, hM, hMe⟩ := exists_perfectMatching_of_finset F hF hpartner
     exact ⟨⟨M, hM, Subgraph.mem_edgeSet.mp (hMe.symm ▸ hfixed)⟩, hMe⟩
   obtain ⟨M₀, hM₀⟩ := build F₀ (by decide) (by decide) (by decide)
   obtain ⟨M₁, hM₁⟩ := build F₁ (by decide) (by decide) (by decide)

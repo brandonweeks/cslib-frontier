@@ -32,9 +32,14 @@ register_result "beckenbach-hatzel-wiederrecht-tight-cut-matching-correspondence
     perfect matchings that select images of the same original crossing edge. The entry fixes \
     that edge in the correspondence and covers only this part of the proof. There is no \
     algorithmic resource bound, adversary, randomness or security claim. The paper defines \
-    finite hypergraphs and works in a matching-covered setting. Definition 1.5 presents tightness \
-    for matching-covered uniformable hypergraphs, and Proposition 1.8 assumes a perfect matching \
-    and a tight cut. Lean takes simple 2-uniform input on an arbitrary vertex type. The conditions \
+    finite hypergraphs and works in a matching-covered setting. Definition 1.4 requires \
+    connectedness, a nonempty edge set and coverage of every edge by some perfect matching. \
+    Definition 1.5 presents tightness for matching-covered uniformable hypergraphs, and \
+    Proposition 1.8 assumes a perfect matching and a tight cut. Lean takes simple 2-uniform input \
+    on an arbitrary vertex type and drops the three matching-covered requirements. In a finite \
+    loopless 2-uniform graph or contraction with vertex set V, disjoint matching edges each \
+    cover two vertices. A spanning matching therefore has |V|/2 edges and is maximum, so it \
+    meets Definition 1.2's maximum-cardinality requirement for a perfect matching. The conditions \
     u ∈ S and v ∉ S make both shores nonempty. Contracting Sᶜ retains S, and contracting S \
     retains Sᶜ. Both contractions use the original unordered pair as the ID for its image, \
     preserving distinct parallel edges. Tightness is the same unique-crossing condition. Lean \
