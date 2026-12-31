@@ -69,3 +69,20 @@ register_result "geometric-entropy" where
     ratio r is one minus the success probability and includes the deterministic case r = 0."
   scope := "For 0 ≤ r < 1 the entropy is the binary entropy of r in bits divided by 1 − r. \
     Real.binEntropy_one_sub gives symmetry, and division by log 2 converts nats to bits."
+
+register_result "logarithmic-tail-infinite-entropy" where
+  title := "An inverse logarithmic tail with infinite Shannon entropy"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.3",
+      locator := "CUP prepublication 2024-08-16, §1.1, p. 10 (PDF p. 35)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.exists_logTail_extendedEntropy_eq_top
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent non-author agent source checked Infinite.lean (blob 878e40bbdeb2) \
+    against PDF SHA-256 c76c5cd867818ef6. The proof constructs both the normalized PMF and \
+    its positive constant. Condensation and comparison establish the two series claims."
+  scope := "The masses are c/(n ln² n) for n ≥ 2 and zero at 0 and 1 by totalized inversion. \
+    The entropy of this same law is infinite in bits."
