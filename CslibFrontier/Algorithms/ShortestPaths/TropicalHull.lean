@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Bounds.Defs
-import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Set.Finite.Lemmas
