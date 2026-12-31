@@ -239,7 +239,9 @@ register_result "integer-stn-difference-cost-cut-encoding" where
   review := .recorded
   reviewNote := "Recorded for #24862 as an independent formulation. The module credits Murota, \
     Discrete Convex Analysis (SIAM, 2003), Section 10.3.1, printed pp. 305–307, for background \
-    on signed subset moves."
+    on signed subset moves. Kolmogorov and Zabih (2004), Section 4.1 and Table 2, printed p. 151, \
+    provide background for the classical binary pairwise cut construction. The STN \
+    specialization fixes the origin and uses a threshold on saturated bound arcs."
   scope := "For either unit sign (+1 or -1), start at a feasible integer schedule and keep \
     its origin time fixed. Each source-sink cut moves the free events on its source side by \
     the chosen sign. Each integer penalty must have nonnegative adjacent second difference \

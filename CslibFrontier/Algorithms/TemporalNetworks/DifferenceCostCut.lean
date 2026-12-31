@@ -30,9 +30,12 @@ For a penalty at duration `z`, let `a = ψ (z + q) - ψ z` and `b = ψ (z - q) -
 With membership indicators `x`, the penalty change is the sum of the two unary terms
 `a * x_dst - a * x_src` and a capacity `a + b` on the tail-only crossing. A negative
 unary coefficient contributes a constant offset through its source terminal arc. The
-adjacent second difference at `z` makes `a + b` nonnegative for either unit sign. The
-hard arcs encode only saturated bounds, with capacity one greater than all ordinary
-capacities combined.
+adjacent second difference at `z` makes `a + b` nonnegative for either unit sign.
+
+The STN specialization fixes the origin at the sink and encodes saturated bounds
+with hard arcs of capacity one greater than all ordinary capacities combined.
+For a unit move from a feasible schedule, this threshold detects exactly the moves
+that violate a bound.
 
 ## Main definitions
 
@@ -47,7 +50,13 @@ capacities combined.
 ## References
 
 [Murota, *Discrete Convex Analysis*][Murota2003], §10.3.1, pp. 305–307, gives background
-on signed subset steps. The delta here equals the full integer cost difference, which
+on signed subset steps. [Kolmogorov and Zabih (2004)][KolmogorovZabih2004], §4.1 and
+Table 2, p. 151, describe the classical binary pairwise cut construction used for
+the ordinary arcs. With label 0 on the source side, their crossing coefficient
+`B + C - A - D` is `a + b`. Their unary terminal arcs represent the unary terms
+up to a constant.
+
+The delta here equals the full integer cost difference, which
 is also the quantity computed by the private `crossingScore` in `DifferenceCostDescent`.
 Executable integration would require choosing and connecting a cut solver to a descent
 routine and proving the resulting step selection and termination.
