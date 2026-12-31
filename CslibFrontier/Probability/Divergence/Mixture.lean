@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
@@ -47,7 +48,7 @@ pair of its arguments, for mixtures with the same weights.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.13,
-  Definition 2.14 and Theorem 2.15, pp. 31–32.
+  Definition 2.14, Theorem 2.15 and Theorem 2.16(a,e), pp. 31–34.
 -/
 
 public section
@@ -136,5 +137,24 @@ theorem klDiv_comp_le_lintegral (π : Measure α) [IsFiniteMeasure π] (κ η : 
     klDiv (κ ∘ₘ π) (η ∘ₘ π) ≤ ∫⁻ a, klDiv (κ a) (η a) ∂π := by
   rw [← Measure.snd_compProd, ← Measure.snd_compProd, ← klDiv_compProd_right_eq_lintegral]
   exact klDiv_map_le _ _ measurable_snd
+
+/-- Equality in joint convexity for any versions of the two reverse kernels.
+Theorem 2.16(e) needs an extra case when the output divergence is infinite. -/
+theorem klDiv_comp_eq_lintegral_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
+    (π : Measure α) [IsProbabilityMeasure π] (κ η : Kernel α β)
+    [IsMarkovKernel κ] [IsMarkovKernel η] (K L : Kernel β α) [IsMarkovKernel K] [IsMarkovKernel L]
+    (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
+    (hL : (π ⊗ₘ η).map Prod.swap = (η ∘ₘ π) ⊗ₘ L) :
+    klDiv (κ ∘ₘ π) (η ∘ₘ π) = (∫⁻ a, klDiv (κ a) (η a) ∂π) ↔
+      klDiv (κ ∘ₘ π) (η ∘ₘ π) = ⊤ ∨ (∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) = 0 := by
+  have he := klDiv_map_measurableEquiv MeasurableEquiv.prodComm (π ⊗ₘ κ) (π ⊗ₘ η)
+  change klDiv ((π ⊗ₘ κ).map Prod.swap) ((π ⊗ₘ η).map Prod.swap) = _ at he
+  rw [hK, hL, klDiv_compProd_eq_add_lintegral, klDiv_compProd_right_eq_lintegral] at he
+  rw [← he]
+  by_cases h : klDiv (κ ∘ₘ π) (η ∘ₘ π) = ⊤
+  · simp [h]
+  · rw [or_iff_right h, eq_comm]
+    simpa only [add_zero] using (ENNReal.add_right_inj h
+      (b := ∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) (c := 0))
 
 end Cslib.Probability
