@@ -75,3 +75,8 @@ For p significant binary bits this gives 2^(−p).
 We require zero or a magnitude within a finite normal binade and allow either nearest value for ties.
 An original underflow example shows why the estimate cannot cover every real input in a finite format.
 The mathematical grid uses Lean’s binary format parameters and does not assert equivalence to bit-level operations.
+
+The checked binary dot product combines (2.7.4), p. 96, with (2.7.9) and (2.7.11), pp. 98–99.
+The range guard and failure result are original.
+Each exact product and subsequent sum of rounded operands must be zero or within the normal range.
+Ties use a fixed nearest selection.

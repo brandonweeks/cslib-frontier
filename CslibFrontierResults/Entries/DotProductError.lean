@@ -75,3 +75,16 @@ register_result "gvl-euclidean-norm-roundoff" where
     is nonnegative and its relative error is at most ρ = n u + (n u)². One rounded \
     square root yields relative error at most u + (1 + u)ρ/(1 + √(1 − ρ)). These finite \
     bounds are original. Concrete range and format guarantees remain open."
+
+register_result "gvl-binary-dot" where
+  title := "Dot product with checked nearest binary rounding"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equations (2.7.4), (2.7.9) and (2.7.11)",
+      locator := "Fourth edition, §§2.7.3 and 2.7.6, pp. 96, 98–99" }]
+  theorems := [
+    Cslib.LinearAlgebra.Binary.checkedDot_error_le]
+  review := .recorded
+  scope := "Original composition on a finite real grid. A successful checked dot product \
+    satisfies the absolute bound with u determined by precision and n u ≤ 0.01. \
+    Range checks may reject subnormal intermediate results. No hardware guarantee."

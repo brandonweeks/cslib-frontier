@@ -133,11 +133,66 @@ theorem underflow_counterexample :
     rw [hδ, abs_neg, abs_one] at hu
     exact (not_le_of_gt (inv_lt_one_of_one_lt₀ hp)) hu
 
-private example : inRange Format.binary64 1 := by
-  right
-  refine ⟨-52, ?_, ?_⟩
-  · rw [mem_Icc]; decide
-  norm_num [limit, lastExponent, Format.binary64, Format.exponentBias, Format.mantissaBits]
+/-- Select a nearest grid value only in the range certified for relative error. -/
+def checkedRound (x : ℝ) : Option ℝ := by
+  classical
+  exact if inRange f x then some (exists_nearest f x).choose else none
+
+/-- A failed check identifies exactly the excluded inputs. -/
+theorem checkedRound_success (x : ℝ) : (∃ y, checkedRound f x = some y) ↔ inRange f x := by
+  unfold checkedRound
+  split <;> simp_all
+
+/-- Each successful round admits a bounded relative error. -/
+theorem checkedRound_spec {x y : ℝ} (h : checkedRound f x = some y) :
+    ∃ d : ℝ, y = x * (1 + d) ∧ |d| ≤ ((2 : ℝ) ^ f.mantissaBits)⁻¹ := by
+  unfold checkedRound at h
+  split at h
+  · cases h
+    exact Nearest.relative f (exists_nearest f x).choose_spec (by assumption)
+  · contradiction
+
+/-- The range guard permits exact cancellation to zero. -/
+theorem checkedRound_zero : checkedRound f 0 = some 0 := by
+  have hr : inRange f 0 := Or.inl rfl
+  obtain ⟨d, hd, _⟩ := Nearest.relative f (exists_nearest f 0).choose_spec hr
+  simp [checkedRound, hr, hd]
+
+/-- In-range grid values are fixed points of nearest rounding. -/
+theorem checkedRound_exact {x : ℝ} (hr : inRange f x) (hm : x ∈ values f) :
+    checkedRound f x = some x := by
+  have h := (exists_nearest f x).choose_spec.2 x hm
+  rw [sub_self, abs_zero, abs_nonpos_iff, sub_eq_zero] at h
+  unfold checkedRound
+  split
+  · exact congrArg some h.symm
+  · contradiction
+
+private theorem grid_mem {e m : ℤ} (he : e ∈ Icc f.minExponent (lastExponent f))
+    (hm : m ∈ Icc (-(limit f e)) (limit f e)) : (m : ℝ) * 2 ^ e ∈ values f := by
+  rw [values, mem_insert]
+  exact Or.inr (mem_biUnion.mpr ⟨e, he, mem_image.mpr ⟨m, hm, rfl⟩⟩)
+
+/-- Binary64 rounds either signed unit exactly, independently of the tie rule. -/
+theorem checkedRound_binary64_unit (x : ℝ) (hx : |x| = 1) :
+    checkedRound Format.binary64 x = some x := by
+  have hr : inRange Format.binary64 x := by
+    right
+    refine ⟨-52, ?_, ?_⟩
+    · rw [mem_Icc]; decide
+    norm_num [hx, limit, lastExponent, Format.binary64, Format.exponentBias, Format.mantissaBits]
+  generalize hf : Format.binary64 = g at hr ⊢
+  have hm : x ∈ values g := by
+    have he : (-52 : ℤ) ∈ Icc g.minExponent (lastExponent g) := by
+      rw [← hf, mem_Icc]; decide
+    have hp := grid_mem g (m := 2 ^ 52) he (by rw [← hf, mem_Icc]; decide)
+    have hn := grid_mem g (m := -(2 ^ 52)) he (by rw [← hf, mem_Icc]; decide)
+    generalize values g = S at hp hn ⊢
+    norm_num at hp hn
+    rcases eq_or_eq_neg_of_abs_eq (hx.trans (abs_one : |(1 : ℝ)| = 1).symm) with rfl | rfl
+    · simpa using hp
+    · simpa using hn
+  exact checkedRound_exact _ hr hm
 
 end
 

@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.LinearAlgebra.BinaryRoundoff
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
@@ -126,4 +127,84 @@ private example : roundedDot ![1, 1] ![1, -1] ![0, 0] ![0, 1/1000] = 0 := by
 /-- Empty accumulation has no local operations. -/
 theorem roundedDot_empty (x y δ ε : Fin 0 → ℝ) : roundedDot x y δ ε = 0 := by rw [roundedDot]
 
+namespace Binary
+
+open Float.Model
+noncomputable section
+
+variable (f : Format)
+
+/-- Round each product and each subsequent sum. A failed range check stops the computation. -/
+def checkedDot : {m : ℕ} → (Fin m → ℝ) → (Fin m → ℝ) → Option ℝ
+  | 0, _, _ => some 0
+  | m + 1, x, y => do
+    let s ← checkedDot (x ∘ Fin.castSucc) (y ∘ Fin.castSucc)
+    let p ← checkedRound f (x (Fin.last m) * y (Fin.last m))
+    if m = 0 then some p else checkedRound f (s + p)
+
+private theorem checkedDot_spec (x y : Fin n → ℝ) {z : ℝ} (h : checkedDot f x y = some z) :
+    ∃ δ ε : Fin n → ℝ, z = roundedDot x y δ ε ∧
+      (∀ i, |δ i| ≤ ((2 : ℝ) ^ f.mantissaBits)⁻¹) ∧
+      (∀ i, |ε i| ≤ ((2 : ℝ) ^ f.mantissaBits)⁻¹) := by
+  induction n generalizing z with
+  | zero =>
+    rw [checkedDot] at h
+    cases h
+    exact ⟨0, 0, (roundedDot_empty ..).symm, fun i => i.elim0, fun i => i.elim0⟩
+  | succ m ih =>
+    simp only [checkedDot, bind, Option.bind_eq_some_iff] at h
+    obtain ⟨s, hs, p, hp, hz⟩ := h
+    obtain ⟨δ, ε, rfl, hd, he⟩ := ih _ _ hs
+    obtain ⟨d, rfl, hd'⟩ := checkedRound_spec f hp
+    have aux : ∃ e : ℝ, z = (roundedDot (x ∘ Fin.castSucc) (y ∘ Fin.castSucc) δ ε +
+        x (Fin.last m) * y (Fin.last m) * (1 + d)) * (1 + if m = 0 then 0 else e) ∧
+        |e| ≤ ((2 : ℝ) ^ f.mantissaBits)⁻¹ := by
+      split at hz
+      · subst m
+        cases hz
+        exact ⟨0, by simp [roundedDot_empty], by simp⟩
+      · simp only [ite_eq_right ‹m ≠ 0›]
+        exact checkedRound_spec f hz
+    obtain ⟨e, hz', he'⟩ := aux
+    refine ⟨Fin.snoc δ d, Fin.snoc ε e, ?_, ?_, ?_⟩
+    · simpa [roundedDot, Function.comp_def] using hz'
+    · intro i
+      cases i using Fin.lastCases with
+      | last => simpa using hd'
+      | cast j => simpa using hd j
+    · intro i
+      cases i using Fin.lastCases with
+      | last => simpa using he'
+      | cast j => simpa using he j
+
+/-- Equation (2.7.11) for successful nearest binary rounding with range checks. -/
+theorem checkedDot_error_le (x y : Fin n → ℝ) {z : ℝ} (h : checkedDot f x y = some z)
+    (hn : n * ((2 : ℝ) ^ f.mantissaBits)⁻¹ ≤ 0.01) :
+    |z - ∑ i, x i * y i| ≤
+      1.01 * (n * ((2 : ℝ) ^ f.mantissaBits)⁻¹) * ∑ i, |x i| * |y i| := by
+  obtain ⟨δ, ε, rfl, hd, he⟩ := checkedDot_spec f x y h
+  exact roundedDot_error_le x y δ ε (by positivity) hd he hn
+
+example (y : Fin n → ℝ) : checkedDot f 0 y = some 0 := by
+  induction n with
+  | zero => rw [checkedDot]
+  | succ m ih =>
+    rw [checkedDot, show (0 : Fin (m + 1) → ℝ) ∘ Fin.castSucc = 0 from rfl, ih]
+    simp [checkedRound_zero]
+
+example : checkedDot Format.binary64 ![1, -1] ![1, 1] = some 0 := by
+  simp [checkedDot, Fin.last, Fin.castSucc, checkedRound_zero,
+    checkedRound_binary64_unit 1 (by simp), checkedRound_binary64_unit (-1) (by simp)]
+
+example : checkedDot f (fun _ : Fin 1 => (2 : ℝ) ^ f.minExponent / 4)
+    (fun _ => 1) = none := by
+  obtain ⟨h, bad⟩ := underflow_counterexample f
+  suffices checkedRound f (2 ^ f.minExponent / 4) = none by simp [checkedDot, this]
+  cases hr : checkedRound f (2 ^ f.minExponent / 4) with
+  | none => rfl
+  | some y =>
+    exact False.elim (bad (Nearest.relative f h ((checkedRound_success f _).mp ⟨y, hr⟩)))
+
+end
+end Binary
 end Cslib.LinearAlgebra
