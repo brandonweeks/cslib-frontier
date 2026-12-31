@@ -19,14 +19,16 @@ import Mathlib.Tactic.Ring
 
 The half-rate vocoder of Project 25 digital radio codes binary logarithms of the spectral
 amplitudes. The encoder adds a term for the number of harmonics and, for an unvoiced harmonic, one
-for the fundamental frequency. The decoder takes them away again. It does so with the decimal
-constants `0.693` and `0.2046`, which stand for `log 2` and `2 ^ (-2.289)`.
+for the fundamental frequency. The decoder takes them away again. For the change to amplitudes and
+the term of an unvoiced harmonic it uses the decimal constants `0.693` and `0.2046`, which stand for
+`log 2` and `2 ^ (-2.289)`.
 
 This file has both conversions and the prediction residuals of the encoder, and proves facts that
 the standard does not state. The error of a decoded amplitude comes from the quantization of the
 same frame and from the decimal constants. The frames before it have no influence, as long as the
-encoder and the decoder predict from the same logarithms. If they do not, because of channel errors,
-the ratio of the amplitudes tends to one.
+encoder and the decoder predict from the same logarithms. If two decoders differ because of earlier
+channel errors and then receive the same valid voice frames, with few errors, the ratio of their
+amplitudes tends to one.
 
 ## Main definitions
 
@@ -54,7 +56,8 @@ the ratio of the amplitudes tends to one.
 * The encoder quantizes the differential gain, equation (10), and both sides add half the previous
   decoded gain. So the error of the gain is that of the differential gain.
 * The encoder and the decoder are assumed to use the same voicing decisions, fundamental frequency
-  and number of harmonics. The standard uses the decoded ones in both.
+  and number of harmonics. The standard uses the decoded decisions and frequency in both, and
+  requires the numbers of harmonics to be equal.
 
 ## References
 
