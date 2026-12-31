@@ -77,22 +77,26 @@ private theorem sqrtRelative {α ρ σ : ℝ} (hα : |α| ≤ ρ) (hρ : ρ ≤ 
   exact mul_le_mul ((abs_add_le _ _).trans (add_le_add (le_of_eq abs_one) hσ))
     hs (abs_nonneg _) (by linarith [abs_nonneg σ])
 
-/-- P2.7.4. The square root receives a nonnegative input. With
+/-- P2.7.4. Both the radicand and the result are nonnegative. With
 `ρ = n u + (n u)²`, the bound rationalizes the square-root perturbation
 and accounts separately for rounding the square root itself. -/
 theorem roundedEuclideanNorm_relative (x : EuclideanSpace ℝ (Fin n)) (δ ε : Fin n → ℝ)
     (σ : ℝ) (hu : 0 ≤ u) (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u)
     (hσ : |σ| ≤ u) (hn : n * u ≤ 0.01) :
     let ρ := n * u + (n * u) ^ 2
-    0 ≤ roundedDot x x δ ε ∧
+    0 ≤ roundedDot x x δ ε ∧ 0 ≤ roundedEuclideanNorm x δ ε σ ∧
       ∃ β : ℝ, roundedEuclideanNorm x δ ε σ = ‖x‖ * (1 + β) ∧
         |β| ≤ u + (1 + u) * (ρ / (1 + Real.sqrt (1 - ρ))) := by
   obtain ⟨α, h, ha⟩ := roundedDot_self_relative x δ ε hu hδ hε hn
   have hρ : n * u + (n * u) ^ 2 ≤ 1 := by
     nlinarith [show 0 ≤ n * u by positivity]
-  constructor
+  refine ⟨?_, ?_, ?_⟩
   · rw [h]
     exact mul_nonneg (sq_nonneg _) (by linarith [(abs_le.mp ha).1])
+  · rcases Nat.eq_zero_or_pos n with rfl | hn'
+    · simp [roundedEuclideanNorm, roundedDot_empty]
+    have hnu : u ≤ n * u := le_mul_of_one_le_left hu (by exact_mod_cast hn')
+    exact mul_nonneg (Real.sqrt_nonneg _) (by linarith [(abs_le.mp hσ).1])
   · refine ⟨Real.sqrt (1 + α) * (1 + σ) - 1, ?_, sqrtRelative ha hρ hσ⟩
     rw [roundedEuclideanNorm, h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
       add_sub_cancel, mul_assoc]
@@ -101,13 +105,13 @@ theorem roundedEuclideanNorm_relative (x : EuclideanSpace ℝ (Fin n)) (δ ε : 
 private example (δ ε : Fin n → ℝ) (σ : ℝ) (hu : 0 ≤ u)
     (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (hσ : |σ| ≤ u) (hn : n * u ≤ 0.01) :
     roundedEuclideanNorm 0 δ ε σ = 0 := by
-  obtain ⟨_, β, he, _⟩ := roundedEuclideanNorm_relative 0 δ ε σ hu hδ hε hσ hn
+  obtain ⟨_, _, β, he, _⟩ := roundedEuclideanNorm_relative 0 δ ε σ hu hδ hε hσ hn
   simpa using he
 
 -- With all errors zero the computation agrees with the Euclidean norm in every dimension.
 private example (x : EuclideanSpace ℝ (Fin n)) :
     roundedEuclideanNorm x 0 0 0 = ‖x‖ := by
-  obtain ⟨_, β, he, hb⟩ := roundedEuclideanNorm_relative x 0 0 0 (u := 0)
+  obtain ⟨_, _, β, he, hb⟩ := roundedEuclideanNorm_relative x 0 0 0 (u := 0)
     le_rfl (by simp) (by simp) (by simp) (by norm_num)
   have hz : β = 0 := by simpa using hb
   simpa [hz] using he
