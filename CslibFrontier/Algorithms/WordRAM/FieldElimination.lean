@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.AffineElimination
-public import CslibFrontier.Algorithms.LinearAlgebra.FieldElimination
+public import Mathlib.LinearAlgebra.Matrix.Block
+import CslibFrontier.Algorithms.LinearAlgebra.FieldElimination
 public import CslibFrontier.Computability.WordRAM.Notation
 import CslibFrontier.Computability.WordRAM.SymbolicExec.Havoc
 

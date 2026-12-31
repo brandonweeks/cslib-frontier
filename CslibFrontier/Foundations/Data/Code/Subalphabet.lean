@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.HammingCode
-public import CslibFrontier.Foundations.Data.Code.ProjectiveHammingParameters
+import CslibFrontier.Foundations.Data.Code.ProjectiveHammingParameters
 import Mathlib.Algebra.Field.ZMod
 
 /-!

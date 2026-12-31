@@ -28,10 +28,10 @@ enumerators `W_C(x, y) = ∑_{c ∈ C} x ^ (n - |c|) y ^ |c|`, Theorem 1 of
 `W_C(x, y) = |C| / 2 ^ n · W_{C⊥}(x + y, x - y)`. Our sum is `W_C(1, λ)`, and the identity reads
 `W_C(1, λ) = |C| · W_{C⊥}((1 + λ) / 2, (1 - λ) / 2)`.
 
-The homogeneous form is not formalized here. For `x ≠ 0`, substituting `λ = y / x` and multiplying
-by `x ^ n` gives it, since `W_C` and `W_{C⊥}` are homogeneous of degree `n`. For `x = 0` it follows
-because both sides are polynomials in `(x, y)` that agree wherever `x ≠ 0`, hence everywhere (by
-continuity, or by the identity theorem for polynomials).
+The coordinatewise identity in `Cslib.Code.sum_wordMonomial_add_sub` allows arbitrary real
+weights. Constant weight functions specialize it to the homogeneous form, including
+zero weights. The rational specialization in `Cslib.Code.sum_pow_hammingNorm_orthogonal`
+requires a nonzero denominator.
 
 The proof is the standard Fourier argument. Pointwise, `λ ^ |x|` is a product of one-coordinate
 factors, and each factor `[b = 0] + λ [b ≠ 0]` expands in the two characters of `𝔽₂`, so

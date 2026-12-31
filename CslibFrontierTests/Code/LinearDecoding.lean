@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brandon Weeks
 -/
 
+-- module: exempt (kernel evaluation of internal decoder and elimination definitions)
 -- upstream: local-only (executable decoding tests)
 
 import CslibFrontier.Algorithms.WordRAM.LinearCode

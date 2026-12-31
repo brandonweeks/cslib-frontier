@@ -99,11 +99,11 @@ private theorem scan_eq {n : ℕ} (y : Fin n → Bool) (mem : ℕ → ℕ)
     rfl
 
 /-- Accumulate the current index when its bit is set. -/
-@[expose] def scanStep : Code .standard 7 := ram[
+private def scanStep : Code .standard 7 := ram[
   idx ← idx + one; value ← *idx; value ← idx * value; addr ← addr ^^^ value ]
 
 /-- One-based input, with cell zero reserved as scratch for a zero syndrome. -/
-@[expose] def decoder : Code .standard 7 := ram[
+def decoder : Code .standard 7 := ram[
   idx ← #0; one ← #1; addr ← #0; while idx < len do [ ⟪scanStep⟫ ];
   value ← *addr; value ← one - value; *addr ← value ]
 

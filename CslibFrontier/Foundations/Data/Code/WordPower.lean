@@ -133,9 +133,11 @@ theorem hammingDist_parityPower_le_iff (hm : Odd m) (x y u v : ι → ZMod 2) :
 /-- The tuple power preserves cardinality and has the distance obtained by counting
 all tuples outside the agreement set of a closest pair. -/
 theorem tuplePower_parameters [DecidableEq α] (hm : 0 < m) {C : Set (ι → α)}
-    (hc : C.Nontrivial) {d : ℕ} (hd : minDist C = d) :
+    {d : ℕ} (hd : minDist C = d) :
     (tuplePower m '' C).ncard = C.ncard ∧
     minDist (tuplePower m '' C) = ↑(Fintype.card ι ^ m - (Fintype.card ι - d) ^ m) := by
+  have hc : C.Nontrivial := Set.not_subsingleton_iff.mp fun h =>
+    ENat.natCast_ne_top d (hd.symm.trans (minDist_eq_top_iff.mpr h))
   obtain ⟨x, hx, y, hy, hn, hxy⟩ := exists_hammingDist_eq_minDist hc
   have he := Nat.cast_injective (R := ℕ∞) (hxy.trans hd)
   refine ⟨Set.ncard_image_of_injective _ (tuplePower_injective hm), le_antisymm ?_
@@ -152,12 +154,14 @@ theorem tuplePower_parameters [DecidableEq α] (hm : 0 < m) {C : Set (ι → α)
 /-- The odd parity power preserves dimension. Its distance satisfies the signed
 power identity even when the input relative distance exceeds one half. -/
 theorem parityPower_parameters (hm : Odd m) (C : Submodule (ZMod 2) (ι → ZMod 2))
-    (hc : (C : Set (ι → ZMod 2)).Nontrivial) {d : ℕ}
+    {d : ℕ}
     (hd : minDist (C : Set (ι → ZMod 2)) = d) :
     let D := C.map (parityPower ι m)
     Module.finrank (ZMod 2) D = Module.finrank (ZMod 2) C ∧
     ∃ t : ℕ, minDist (D : Set ((Fin m → ι) → ZMod 2)) = t ∧
       (Fintype.card ι : ℤ) ^ m - 2 * t = ((Fintype.card ι : ℤ) - 2 * d) ^ m := by
+  have hc : (C : Set (ι → ZMod 2)).Nontrivial := Set.not_subsingleton_iff.mp fun h =>
+    ENat.natCast_ne_top d (hd.symm.trans (minDist_eq_top_iff.mpr h))
   obtain ⟨x, hx, y, hy, hn, hxy⟩ := exists_hammingDist_eq_minDist hc
   have he := Nat.cast_injective (R := ℕ∞) (hxy.trans hd)
   refine ⟨(Submodule.equivMapOfInjective _ (parityPower_injective hm) C).finrank_eq.symm,

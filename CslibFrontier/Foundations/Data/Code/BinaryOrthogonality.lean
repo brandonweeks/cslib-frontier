@@ -34,8 +34,6 @@ theorem inf_orthogonal_eq_bot {F : Type*} [Field F] [LinearOrder F] [IsStrictOrd
   rw [Submodule.eq_bot_iff]
   exact fun _ hx => dotProduct_self_eq_zero.mp (mem_orthogonal.mp hx.2 _ hx.1)
 
-private theorem bool_add_self (x : Bool) : x + x = 0 := by cases x <;> rfl
-
 /-- Even multiplicity makes every binary repetition code self-orthogonal. -/
 theorem range_repetitionEncode_le_orthogonal (ι : Type*) [Fintype ι] {r : ℕ} (hr : Even r) :
     LinearMap.range (repetitionEncode ι r) ≤
@@ -44,7 +42,7 @@ theorem range_repetitionEncode_le_orthogonal (ι : Type*) [Fintype ι] {r : ℕ}
   rw [mem_orthogonal]
   rintro _ ⟨y, rfl⟩
   obtain ⟨k, rfl⟩ := hr
-  simp [dotProduct, Fintype.sum_prod_type, repetitionEncode_apply, bool_add_self]
+  simp [dotProduct, Fintype.sum_prod_type, repetitionEncode_apply, BooleanRing.add_self]
 
 /-- Two copies give a self-dual code, including a nonzero common word for every
 nonempty message index type. -/
@@ -81,7 +79,7 @@ theorem dotProduct_hadamardCode_eq_zero [DecidableEq ι] (h : 3 ≤ Fintype.card
   simp only [mem_insert, mem_singleton, not_or] at hk
   refine sum_involution (fun v _ => update v k (!v k)) ?_ ?_ (fun _ _ => mem_univ _) ?_
   · intro v _
-    simp [Ne.symm hk.1, Ne.symm hk.2, bool_add_self]
+    simp [Ne.symm hk.1, Ne.symm hk.2, BooleanRing.add_self]
   · intro v _ _ he
     simpa using congrFun he k
   · intro v _
