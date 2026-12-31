@@ -30,7 +30,10 @@ register_result "multistage-rate-conversion" where
     Cslib.DiscreteTime.RateStage.cascade_down,
     Cslib.DiscreteTime.RateStage.cascade_up
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent stage_source checked the statements and diagrams at \
+    6605ff0ed2 against the third edition MIT OCW PDF. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25294#issuecomment-8267520117"
   scope := "For bounded bilateral complex inputs and absolutely summable filters, a finite \
     cascade of positive integer rate changes has the product rate. Lifting slower filters \
     by zero insertion and convolving gives the same effective taps for decimation and the \
