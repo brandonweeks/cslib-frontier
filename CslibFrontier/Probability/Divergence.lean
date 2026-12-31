@@ -138,9 +138,9 @@ theorem klDiv_toMeasure_eq_ofReal [Fintype α] {p q : PMF α} (h : p.support ⊆
       ENNReal.ofReal (∑ a, (p a).toReal * Real.log ((p a).toReal / (q a).toReal)) := by
   rw [← toReal_klDiv_toMeasure h, ENNReal.ofReal_toReal (klDiv_toMeasure_ne_top_iff.mpr h)]
 
-/-- Identification of Kullback–Leibler divergence on finite discrete distributions with the
+/-- Identification of Kullback–Leibler divergence on countable discrete distributions with the
 Csiszár `f`-divergence for `InformationTheory.klFun` and recession slope `⊤`. -/
-theorem klDiv_toMeasure_eq_efDiv [Finite α] (p q : PMF α) :
+theorem klDiv_toMeasure_eq_efDiv [Countable α] (p q : PMF α) :
     klDiv p.toMeasure q.toMeasure = efDiv InformationTheory.klFun ⊤ p q := by
   by_cases h : p.support ⊆ q.support
   · rw [klDiv_eq_lintegral_klFun_of_ac (toMeasure_absolutelyContinuous_iff.2 h),
