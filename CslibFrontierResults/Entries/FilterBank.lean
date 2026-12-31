@@ -30,7 +30,10 @@ register_result "uniform-filter-bank-reconstruction" where
     Cslib.DiscreteTime.le_card_of_filterBank_delay,
     Cslib.DiscreteTime.filterBank_delayLine
   ]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent bank_check verified the statements and diagram at \
+    09a7939861 against the third edition MIT OCW PDF. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25322#issuecomment-8268325517"
   scope := "For absolutely summable bilateral inputs and filters, the two-channel spectrum \
     splits into direct and aliased terms. For finite banks with common positive rate M, \
     delayed reconstruction holds exactly when the direct response matches the delay and \
