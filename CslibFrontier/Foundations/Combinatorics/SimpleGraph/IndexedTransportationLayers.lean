@@ -26,9 +26,11 @@ of the edge IDs. The endpoint maps can send distinct IDs to the same pair.
 * `Cslib.Combinatorics.exists_indexed_transportation_layers` assigns each edge ID to
   a layer with prescribed pair bounds and vertex degrees.
 
-## Background
+## References
 
-Schrijver §20.1a motivates this formulation.
+* [A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003], Vol. A,
+  §20.1a (p. 322), discusses edge coloring of regular bipartite graphs and provides background
+  for this formulation.
 -/
 
 public section
