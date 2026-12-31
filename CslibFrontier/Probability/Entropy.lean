@@ -16,7 +16,6 @@ import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.RealExpect
 import CslibFrontier.Probability.PMF.ToReal
-import Mathlib.Analysis.Convex.Jensen
 
 /-!
 # Discrete Shannon entropy
