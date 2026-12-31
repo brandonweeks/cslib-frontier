@@ -8,10 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Combinatorics.Graph.Delete
-public import Mathlib.Combinatorics.Graph.Maps
-public import Mathlib.Combinatorics.Graph.Simple
+public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+import Mathlib.Combinatorics.Graph.Delete
+import Mathlib.Combinatorics.Graph.Maps
+import Mathlib.Combinatorics.Graph.Simple
 import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 /-!
