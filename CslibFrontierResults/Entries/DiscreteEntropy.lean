@@ -10,8 +10,10 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Submodularity
+import CslibFrontier.Probability.LoomisWhitney
 import CslibFrontier.Probability.Shearer
 
 /-!
@@ -74,6 +76,39 @@ register_result "finite-entropy-uniform-maximum" where
   scope := "A PMF on a finite type supported in a nonempty set s has entropy at most \
     log₂ |s|, with equality exactly for the uniform law on s. Taking s to be the full \
     alphabet gives the stated bound and equality criterion."
+
+register_result "entropy-uniform-divergence" where
+  title := "Entropy as the uniform maximum minus divergence from uniform"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.2",
+      locator := "CUP prepublication 2024-08-16, p. 22 (PDF p. 47)" }
+  ]
+  theorems := [Cslib.Probability.PMF.entropy_eq_logb_card_sub_klDiv]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7b811e07fb72d15934b242607fd36ed30459990f \
+    (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
+  scope := "A finite nonempty discrete alphabet. Entropy is in bits and divergence in nats."
+
+register_result "discrete-cross-entropy-minimum" where
+  title := "The true discrete law minimizes expected logarithmic loss"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Corollary 2.4",
+      locator := "CUP prepublication 2024-08-16, p. 24 (PDF p. 49)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.crossEntropy_self,
+    Cslib.Probability.PMF.extendedEntropy_le_crossEntropy,
+    Cslib.Probability.PMF.crossEntropy_eq_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7b811e07fb72d15934b242607fd36ed30459990f \
+    (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
+  scope := "Discrete laws with expected loss in bits. The minimizer is unique at finite entropy. \
+    At infinite entropy all models incur infinite loss."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
@@ -198,3 +233,42 @@ register_result "discrete-entropy-random-subset" where
   scope := "Entropy in bits can be infinite. For a finite vector, independent selection uses one \
     vector law for each subset. Conditional entropy is expanded as the average of the selected \
     marginal entropies. The infimum is the minimum for nonempty finite index types."
+
+register_result "discrete-han-chain" where
+  title := "Mean entropy of coordinate subsets is increasing and concave"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 1.7 and Remark 1.2 (uniform selection)",
+      locator := "CUP prepublication 2024-08-16, pp. 17–18 (PDF pp. 42–43), (1.15)–(1.17)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.meanRestrictionEntropy_le_succ,
+    Cslib.Probability.PMF.meanRestrictionEntropy_concave,
+    Cslib.Probability.PMF.mul_meanRestrictionEntropy_succ_le,
+    Cslib.Probability.PMF.extendedEntropy_mul_div_le_meanRestrictionEntropy
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked Theorem 1.7 and Remark 1.2 at \
+    commit 139c4d6725f2e0c672507069d94766cc59eb36b6 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25238#independent-source-check)."
+  scope := "Arbitrary discrete vectors with finitely many coordinates. Average entropy is in \
+    bits. The additive form of concavity allows infinite entropy. The per-coordinate bounds \
+    clear positive denominators for nonempty subsets and include the trivial zero-size case."
+
+register_result "discrete-projection-count" where
+  title := "Coordinate projection counts bound the size of a finite point set"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Remark 1.2 (three projections)",
+      locator := "CUP prepublication 2024-08-16, p. 18 (PDF p. 43)" }
+  ]
+  theorems := [
+    Cslib.Finset.card_pow_le_prod_card_image_restrict_erase
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 verified the projection bound at commit \
+    139c4d6725f2e0c672507069d94766cc59eb36b6 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25238#projections)."
+  scope := "Deleting each coordinate in turn gives the three coordinate planes in dimension \
+    three. The theorem works for any dimension at least two and arbitrary coordinate types, \
+    including the real numbers. Only the set of points must be finite."
