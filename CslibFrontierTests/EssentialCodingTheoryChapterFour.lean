@@ -81,12 +81,15 @@ example {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α] (r : ℕ) :
     { Adj := fun x y => x ≠ y ∧ hammingDist x y ≤ r
       symm := ⟨fun x y h => ⟨Ne.symm h.1, (hammingDist_comm y x).trans_le h.2⟩⟩
       loopless := ⟨fun _ h => h.1 rfl⟩ }
+  have separated (S : Set (ι → α)) (hind : G.IsIndepSet S) :
+      ↑(r + 1 : ℕ) ≤ minDist S := by
+    refine le_minDist_iff.mpr ?_
+    intro x hx y hy hne
+    exact ENat.natCast_le_natCast.mpr (Nat.lt_of_not_ge fun h =>
+      G.isIndepSet_iff.mp hind hx hy hne ⟨hne, h⟩)
   obtain ⟨s, hs⟩ := G.maximumIndepSet_exists
   have hm := hs.isMaximalIndepSet s
-  refine ⟨s, le_minDist_iff.mpr ?_, ?_⟩
-  · intro x hx y hy hne
-    exact ENat.natCast_le_natCast.mpr (Nat.lt_of_not_ge fun h =>
-      G.isIndepSet_iff.mp hm.1 hx hy hne ⟨hne, h⟩)
+  refine ⟨s, separated _ hm.1, ?_⟩
   · rw [← Fintype.card_fun]
     refine (card_le_sum_degree_add_one hm).trans ?_
     have hb (x : ι → α) : insert x (G.neighborFinset x) =
