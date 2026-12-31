@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.CrossEntropy
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Posterior
 import Mathlib.Probability.Kernel.CompProdEqIff
 
 /-!
@@ -38,7 +39,7 @@ variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
 
 /-- Conditional entropy in bits of the second coordinate given the first under
 the joint law `μ ⊗ₘ κ` [PolyanskiyWu2025, Definition 1.3]. -/
-noncomputable def kernelConditionalEntropy : ℝ≥0∞ :=
+@[expose] noncomputable def kernelConditionalEntropy : ℝ≥0∞ :=
   ∫⁻ y, PMF.extendedEntropy (κ y).toPMF ∂μ
 
 private lemma measurable_surprisal (x : X) :
@@ -46,6 +47,12 @@ private lemma measurable_surprisal (x : X) :
   simp only [PMF.surprisal, Measure.toPMF_apply, Real.logb]
   have h := κ.measurable_coe (measurableSet_singleton x)
   fun_prop
+
+private lemma measurable_entropy :
+    Measurable fun y => PMF.extendedEntropy (κ y).toPMF := by
+  simp only [PMF.extendedEntropy_eq_tsum]
+  exact Measurable.tsum fun x =>
+    (κ.measurable_coe (measurableSet_singleton x)).mul (measurable_surprisal κ x)
 
 /-- For a discrete observation, taking the posterior from the joint mass function
 recovers the discrete conditional entropy. -/
@@ -101,17 +108,13 @@ theorem kernelConditionalEntropy_eq_iff :
     by_cases ht : kernelConditionalEntropy μ κ = ⊤
     · exact Or.inl ht
     right
-    have hm : Measurable fun y => PMF.extendedEntropy (κ y).toPMF := by
-      simp only [PMF.extendedEntropy_eq_tsum]
-      exact Measurable.tsum fun x =>
-        (κ.measurable_coe (measurableSet_singleton x)).mul (measurable_surprisal κ x)
     have hg : Measurable fun y => PMF.crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF := by
       simp only [PMF.crossEntropy, Measure.toPMF_apply]
       exact Measurable.tsum fun x => (κ.measurable_coe (measurableSet_singleton x)).mul_const _
     have he := ae_eq_of_ae_le_of_lintegral_le
       (Filter.Eventually.of_forall fun y =>
         PMF.extendedEntropy_le_crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF) ht hg.aemeasurable h.ge
-    filter_upwards [he, ae_lt_top hm ht] with y hy hfin
+    filter_upwards [he, ae_lt_top (measurable_entropy κ) ht] with y hy hfin
     have hp := ((PMF.crossEntropy_eq_iff _ _).mp hy.symm).resolve_left hfin.ne
     simpa only [Measure.toPMF_toMeasure, Kernel.const_apply] using congrArg PMF.toMeasure hp
   · rintro (ht | h)
@@ -121,5 +124,27 @@ theorem kernelConditionalEntropy_eq_iff :
     filter_upwards [h] with y hy
     rw [Kernel.const_apply] at hy
     simp [hy]
+
+/-- Processing the observation through another channel can only increase the remaining
+uncertainty about the discrete input. Both posterior kernels are derived from the prior. -/
+theorem kernelConditionalEntropy_le_posterior_comp {Z : Type*} [MeasurableSpace Z]
+    [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace Y] [Nonempty Y]
+    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+    (L : Kernel Y Z) [IsMarkovKernel L] :
+    kernelConditionalEntropy (K ∘ₘ π) (K†π) ≤
+      kernelConditionalEntropy ((L ∘ₖ K) ∘ₘ π) ((L ∘ₖ K)†π) := by
+  unfold kernelConditionalEntropy
+  rw [← Measure.comp_assoc]
+  calc
+    _ = ∫⁻ z, kernelConditionalEntropy ((L†(K ∘ₘ π)) z) (K†π) ∂(L ∘ₘ K ∘ₘ π) := by
+      have h := Measure.lintegral_bind (m := L ∘ₘ K ∘ₘ π) (L†(K ∘ₘ π)).aemeasurable
+        (measurable_entropy (K†π)).aemeasurable
+      rw [posterior_comp_self] at h
+      exact h
+    _ ≤ _ := by
+      refine lintegral_mono_ae ?_
+      filter_upwards [posterior_comp (η := L) (κ := K) (μ := π)] with z hz
+      simp only [hz, Kernel.comp_apply]
+      exact kernelConditionalEntropy_le _ _
 
 end Cslib.Probability
