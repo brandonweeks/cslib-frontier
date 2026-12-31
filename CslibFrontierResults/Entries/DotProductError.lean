@@ -23,6 +23,7 @@ register_result "gvl-dot-product-roundoff" where
       locator := "Fourth edition, §2.7.6, pp. 98–99, recurrence (2.7.9)" }]
   theorems := [
     Cslib.LinearAlgebra.relativeError_prod_le,
+    Cslib.LinearAlgebra.roundedDot_backward,
     Cslib.LinearAlgebra.roundedDot_error_le]
   review := .recorded
   scope := "For arbitrary local relative errors bounded by u and n u ≤ 0.01, the \
@@ -36,7 +37,6 @@ register_result "gvl-forward-backward-error" where
     { paper := GolubVanLoan2013, theorem := "Algorithm 3.1.1 and equation (3.1.1)",
       locator := "Fourth edition, §3.1.1, p. 106, with (2.7.6), p. 96 and (2.7.9), p. 98" }]
   theorems := [
-    Cslib.LinearAlgebra.roundedDot_backward,
     Cslib.LinearAlgebra.roundedForward_backward]
   review := .recorded
   scope := "For a nonsingular lower triangular real matrix and local relative errors bounded by u \
