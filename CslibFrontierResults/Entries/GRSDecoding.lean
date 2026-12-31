@@ -30,9 +30,13 @@ register_result "generalized-reed-solomon-key-equation" where
     Cslib.Code.grsForneyErrors_eq
   ]
   review := .agentReviewed
-  reviewNote := "Independent agent weighted6_source checked Roth (2006) on 2026-12-21 \
-    (0 human reviews). \
-    https://github.com/cslib-community/cslib-frontier/commit/4df8251b4357fa0728f1e99868f492be12307645"
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 6 (DOI \
+    10.1017/CBO9780511808968.007; PDF SHA-256 \
+    f894bd8c555d75d4348793d6f9e8201c1048c32468684a52d7d766b1d417645e), pp. 183–195 and 198–199, \
+    at commit a2c8185fb16b. All five theorems. The scope says which of them need the conditions \
+    only at the errors. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24986#issuecomment-8246736569"
   scope := "Over any field with distinct points and nonzero check multipliers, assume for the \
     solutions and the solvers that twice the error weight is at most the number r of check rows. \
     Within the separate bounds deg λ ≤ floor(r/2) and deg γ < ceil(r/2), solutions are precisely \
