@@ -27,3 +27,10 @@ For (3.1.1) we use (2.7.9) for the prefix and separate perturbations for subtrac
 Row one uses division alone.
 The explicit remainder 8(n u)² under n u ≤ 0.01 is an original estimate.
 The model leaves the concrete arithmetic format and the exclusion of exceptional operations to a separate refinement.
+
+Problems P2.7.1 and P2.7.4 on printed p. 102 concern the self dot product and the Euclidean norm.
+The first asks for relative error with leading term n u, using the summation (2.7.8) on p. 98.
+The second assumes a square root with local relative error at most u.
+With n u ≤ 0.01, the original finite estimate ρ = n u + (n u)² bounds the self dot product’s relative error even for zero input.
+Rationalizing the square-root difference gives a relative norm bound u + (1 + u)ρ/(1 + √(1 − ρ)).
+These bounds require the local error model throughout the computation.

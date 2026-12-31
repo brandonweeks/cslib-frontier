@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.DotProductError
+import CslibFrontier.Algorithms.LinearAlgebra.EuclideanNormError
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitutionError
 import CslibFrontierResults.Registry
 
@@ -42,3 +43,18 @@ register_result "gvl-forward-backward-error" where
   scope := "For a nonsingular lower triangular real matrix and local relative errors bounded by u \
     with n u ≤ 0.01, the loop solves a perturbed system with coefficientwise relative \
     bound n u + 8 (n u)². The explicit remainder is original. Format and range checks remain open."
+
+register_result "gvl-euclidean-norm-roundoff" where
+  title := "Relative error of the sum of squares and Euclidean norm"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Problems P2.7.1 and P2.7.4",
+      locator := "Fourth edition, §2.7, p. 102, using (2.7.8) and (2.7.9), p. 98" }]
+  theorems := [
+    Cslib.LinearAlgebra.roundedDot_self_relative,
+    Cslib.LinearAlgebra.roundedEuclideanNorm_relative]
+  review := .recorded
+  scope := "For local relative errors bounded by u and n u ≤ 0.01, the self dot product \
+    is nonnegative and its relative error is at most ρ = n u + (n u)². One rounded \
+    square root yields relative error at most u + (1 + u)ρ/(1 + √(1 − ρ)). These finite \
+    bounds are original. Concrete range and format guarantees remain open."
