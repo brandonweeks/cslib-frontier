@@ -30,12 +30,12 @@ fundamental, and their phases are the multiples of one phase. So the voiced spee
 samples of one periodic function, without a trace of the frames.
 
 Frame zero stands for the values at the start, before the first received frame. The steady phases
-are zero there, by Annex A of the standard. The other parameters of frame zero are arbitrary. Annex A
-also sets the phases themselves to zero there, while `withPhases` adds the offset in frame zero too.
-This makes no difference for the decoder, because all harmonics of its frame zero are unvoiced. The
-noise samples are arbitrary natural numbers, below 53125 where a result needs it. The standard takes
-them from the sequence `Cslib.IMBE.noise`, moved by 160 samples in every frame. The parameters and
-the samples are real numbers.
+are zero there, by Annex A of the standard. The other parameters of frame zero are arbitrary. Annex
+A also sets the phases themselves to zero there, while `withPhases` adds the offset in frame zero
+too. This makes no difference for the decoder, because all harmonics of its frame zero are unvoiced.
+The noise samples are arbitrary natural numbers, below 53125 where a result needs it. The standard
+takes them from the sequence `Cslib.IMBE.noise`, moved by 160 samples in every frame. The parameters
+and the samples are real numbers.
 
 ## Main definitions
 
@@ -102,8 +102,8 @@ theorem steadyPhase_eq_mul (ω : ℕ → ℝ) (t l : ℕ) : steadyPhase ω t l =
   | zero => simp [steadyPhase]
   | succ t ih => rw [steadyPhase, steadyPhase, ih]; push_cast; ring
 
-/-- While the fundamental frequency `w` does not change, the steady phase of harmonic `l` advances by
-`w * l` in every sample. -/
+/-- While the fundamental frequency `w` does not change, the steady phase of harmonic `l` advances
+by `w * l` in every sample. -/
 theorem steadyPhase_add {ω : ℕ → ℝ} {s : ℕ} {w : ℝ} (h : ∀ t, s ≤ t → ω t = w) (k l : ℕ) :
     steadyPhase ω (s + k) l = steadyPhase ω s l + w * l * (frameLength * k) := by
   induction k with
