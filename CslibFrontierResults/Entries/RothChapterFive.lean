@@ -180,10 +180,12 @@ register_result "grs-infinity-cauchy-systematic-block" where
     not human review) on 2026-12-31 against Roth 2006 (chapter DOI \
     10.1017/CBO9780511808968.006; PDF SHA-256 \
     22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 149–150 and 167–169, \
-    at commit f77458a1c107. The multipliers, the infinity column and both directions of Problem \
-    5.9(1) match. The converse returns new locators. Six-point record: RECORDURL"
-  scope := "The columns include one at infinity. The case without it is recorded separately. \
-    The systematic generator has explicit multipliers. The converse allows infinity \
+    at commit 6df3a616ed59. The multipliers, the infinity column and both directions of Problem \
+    5.9(1) match. The converse returns new locators. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24899#issuecomment-8242144883"
+  scope := "The codes have length k + r + 1. In the range theorems and the first converse the \
+    last column is at infinity. The case without such a column is recorded separately. The \
+    systematic generator has explicit multipliers. The projective converse allows infinity \
     among the information locators, among the parity locators or absent. It needs at least one \
     parity coordinate, whose locator is moved to infinity. Total regularity uses distinct \
     finite nodes on both sides and nonzero scales."
@@ -315,8 +317,9 @@ register_result "roth-polynomial-encoding-registers" where
     not human review) on 2026-12-31 against Roth 2006 (chapter DOI \
     10.1017/CBO9780511808968.006; PDF SHA-256 \
     22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 153–154 and 172, at \
-    commit f77458a1c107. Both circuits match Figures 5.1 and 5.2, including signs and taps. \
-    Six-point record: RECORDURL"
+    commit 6df3a616ed59. Both circuits match Figures 5.1 and 5.2, including signs and taps. \
+    Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24899#issuecomment-8242144883"
   scope := "The feed-forward register emits the descending coefficients of the product. The \
     remainder register is stated with the signs of the figure after every tick, and for the \
     negated state used by the encoder."
@@ -402,8 +405,9 @@ register_result "roth-concatenated-burst-correction" where
     not human review) on 2026-12-31 against Roth 2006 (chapter DOI \
     10.1017/CBO9780511808968.006; PDF SHA-256 \
     22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 154–155 and 173–174, \
-    at commit f77458a1c107. Lengths, dimension, distances and burst widths match for any inner \
-    code with the stated parameters. Six-point record: RECORDURL"
+    at commit 6df3a616ed59. Lengths, dimension, distances and burst widths match for any inner \
+    code with the stated parameters. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24899#issuecomment-8242144883"
   scope := "For a [15, 11] GRS outer code and any binary inner code of dimension 4, length 4, 7 or \
     8 and distance at least 1, 3 or 4, the code has dimension 44 and minimum distance at \
     least 5, 15 or 20. Such inner codes exist. The union of two \
@@ -508,8 +512,9 @@ register_result "roth-alternant-dual-puncture" where
     not human review) on 2026-12-31 against Roth 2006 (chapter DOI \
     10.1017/CBO9780511808968.006; PDF SHA-256 \
     22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 149–150, 157 and \
-    180–181, at commit f77458a1c107. Both remarks match. The source leaves the designed \
-    distance D + 1 implicit. Six-point record: RECORDURL"
+    180–181, at commit 6df3a616ed59. Both remarks match. The source leaves the designed \
+    distance D + 1 implicit. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24899#issuecomment-8242144883"
   scope := "The puncturing identity holds for any retained coordinates, locators and multipliers. \
     The source's case has all field elements as locators, multipliers one, and removes the \
     locator zero. The narrow-sense dual at designed distance D is the shortened extended dual \
@@ -528,8 +533,9 @@ register_result "roth-goppa-alternant" where
     not human review) on 2026-12-31 against Roth 2006 (chapter DOI \
     10.1017/CBO9780511808968.006; PDF SHA-256 \
     22d1d5882fc38a4ff31c3f35864a76f9e341ec3dfe234731cadf76ae58a93b30), pp. 157, 170–171 and \
-    182, at commit f77458a1c107. The multipliers and the designed distance match. Only the \
-    binary case is stated. Six-point record: RECORDURL"
+    182, at commit 6df3a616ed59. The multipliers and the designed distance match. Only the \
+    binary case is stated. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24899#issuecomment-8242144883"
   scope := "For binary Goppa codes, defined by the syndrome Σ cᵢ/(X − αᵢ) modulo g. The code is \
     the alternant code of designed distance deg g + 1 with multipliers 1/g(αᵢ). The source \
     defines the family by these multipliers, over any finite base field."

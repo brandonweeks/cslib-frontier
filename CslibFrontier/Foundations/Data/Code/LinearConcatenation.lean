@@ -27,6 +27,11 @@ The dimension formula in [Roth2006], §12.1, pp. 366–367, uses one inner encod
 The construction in §12.4, p. 376, allows different encoders. Both are instances of
 `Cslib.Code.finrank_linearConcatCode`, which applies to arbitrary field extensions.
 `Cslib.Code.le_minDist_linearConcatCode` bounds the minimum distance for one inner encoder.
+
+## References
+
+* [G. D. Forney, *Concatenated Codes*][Forney1966]
+* [R. M. Roth, *Introduction to Coding Theory*][Roth2006]
 -/
 
 public section
