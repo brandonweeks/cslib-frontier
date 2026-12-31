@@ -49,21 +49,21 @@ variable (src dst : ι → Option V) (penalty : ι → ℤ → ℤ) (s : Option 
 private def cutVertexEquiv : Option (Option V) ≃ Fin (n + 2) :=
   (e.optionCongr.trans (finSuccEquiv n).symm).optionCongr.trans (finSuccEquiv (n + 1)).symm
 
-private def fixedSignSchedule (q : ℤ) : Option V → ℤ :=
+private def fixedSignMove (q : ℤ) : Finset V :=
   letI : DecidableEq V := e.decidableEq
   letI : Fintype V := Fintype.ofEquiv (Fin n) e.symm
   let N := (differenceCostCutNetwork D src dst penalty s q).aggregate
   let index := cutVertexEquiv e
   let cut := Network.cutOfReindex index (edmondsKarpDense (N.reindex index)).cut
-  let moved := differenceCostMoveOfCut cut
-  anchoredScheduleMove (fun v => decide (v ∈ moved)) q s
+  differenceCostMoveOfCut cut
 
 private theorem fixedSignSchedule_spec (q : ℤ) (hq : q = 1 ∨ q = -1)
     (hs : (distanceGraph D).IsFeasiblePotential (fun _ => True) s)
     (hcurvature : ∀ i, let z := s (dst i) - s (src i)
       2 * penalty i z ≤ penalty i (z - 1) + penalty i (z + 1)) :
     letI : DecidableEq V := e.decidableEq
-    let t := fixedSignSchedule e D src dst penalty s q
+    let moved := fixedSignMove e D src dst penalty s q
+    let t := anchoredScheduleMove (fun v => decide (v ∈ moved)) q s
     (distanceGraph D).IsFeasiblePotential (fun _ => True) t ∧
       (∃ S : Finset V, t = anchoredScheduleMove (fun v => decide (v ∈ S)) q s) ∧
       ∀ S : Finset V, let u := anchoredScheduleMove (fun v => decide (v ∈ S)) q s
@@ -85,8 +85,12 @@ private theorem fixedSignSchedule_spec (q : ℤ) (hq : q = 1 ∨ q = -1)
 /-- Solve the upward and downward cut problems using the supplied event numbering. Return the
 cheaper decoded schedule on strict improvement, preferring the upward schedule on ties. -/
 def differenceCostCutStep : Option (Option V → ℤ) :=
-  let up := fixedSignSchedule e D src dst penalty s 1
-  let down := fixedSignSchedule e D src dst penalty s (-1)
+  letI : DecidableEq V := e.decidableEq
+  -- Materialize the move sets so schedule lookups only test membership.
+  let upMoved := fixedSignMove e D src dst penalty s 1
+  let downMoved := fixedSignMove e D src dst penalty s (-1)
+  let up := anchoredScheduleMove (fun v => decide (v ∈ upMoved)) 1 s
+  let down := anchoredScheduleMove (fun v => decide (v ∈ downMoved)) (-1) s
   let cost := integerDifferenceCost src dst penalty
   let best := if cost up ≤ cost down then up else down
   if cost best < cost s then some best else none
@@ -110,8 +114,10 @@ theorem differenceCostCutStep_spec
       ∀ q : ℤ, q = 1 ∨ q = -1 → ∀ S : Finset V,
         feasible (move q S) → cost t ≤ cost (move q S) := by
   let : DecidableEq V := e.decidableEq
-  let up := fixedSignSchedule e D src dst penalty s 1
-  let down := fixedSignSchedule e D src dst penalty s (-1)
+  let upMoved := fixedSignMove e D src dst penalty s 1
+  let downMoved := fixedSignMove e D src dst penalty s (-1)
+  let up := anchoredScheduleMove (fun v => decide (v ∈ upMoved)) 1 s
+  let down := anchoredScheduleMove (fun v => decide (v ∈ downMoved)) (-1) s
   let cost := integerDifferenceCost src dst penalty
   let best := if cost up ≤ cost down then up else down
   obtain ⟨hup, ⟨U, hU⟩, hup_le⟩ := fixedSignSchedule_spec e D src dst penalty s 1
