@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Computability.PolyTime.Code.WordEnumeration
-public import CslibFrontier.Foundations.Data.Code.RandomKernels
+public import Mathlib.InformationTheory.Hamming
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Algebra.Field.Defs
 import CslibFrontier.Foundations.Data.List.OfFn
 import CslibFrontier.Foundations.Data.List.Lookup
 
@@ -94,7 +96,7 @@ theorem imageWeight_cons (u x : Fin k → F) (rows : List (List F)) :
   by_cases hu : u ⬝ᵥ x = 0 <;> simp [imageWeight, wordWeight, innerWord_ofFn, hu]
 
 theorem imageWeight_polyTime {rows : X → List (List F)} {x : X → List F}
-    (hG : ComputableInPolyTime rows e (encList (encList (encFinite F))))
+    (hG : ComputableInPolyTime rows e (encCodeRows F))
     (hx : ComputableInPolyTime x e (encList (encFinite F))) :
     ComputableInPolyTime (fun p => imageWeight (rows p) (x p)) e encUnary :=
   wordWeight_polyTime (mapWithInput (f := fun p row => innerWord row (x p)) hG

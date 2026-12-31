@@ -146,17 +146,9 @@ theorem card_bad_parityCheck_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F
       Fintype.card F ^ t < Fintype.card (Matrix (Fin k) (Fin n) F) := by
   refine badParity id ?_ h
   intro x hx y
-  let f : Matrix (Fin k) (Fin n) F →+ (Fin k → F) :=
-    { toFun := fun H => H *ᵥ x
-      map_zero' := zero_mulVec x
-      map_add' := fun G H => add_mulVec G H x }
-  refine AddMonoidHom.card_filter_eq_mul_card_of_surjective f ?_ y
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-  intro z
-  refine ⟨of fun i l => if l = j then z i * (x j)⁻¹ else 0, ?_⟩
-  change _ *ᵥ x = z
-  funext i
-  simp [mulVec, dotProduct, mul_assoc, inv_mul_cancel₀ hj]
+  rw [Fintype.card_congr (Matrix.of (m := Fin k) (n := Fin n) (α := F)).symm]
+  simpa [Fintype.card_fun, ← pow_mul, mul_comm] using
+    card_filter_mulVec_eq_mul_card_pow hx y
 
 /-- A systematic check [T | I] needs only n + k − 1 diagonal symbols.
 The excluded pairs (x, Tx) have nonzero first component, making the union
@@ -227,7 +219,7 @@ private theorem badLinear (F : Type*) [Field F] [Fintype F] [DecidableEq F]
 satisfy their respective GV bounds, with failure probability at most 2/q^t
 [GuruswamiRudraSudan2025, Exercise 4.4]. -/
 theorem card_bad_linearCode_or_dual_le (F : Type*) [Field F] [Fintype F] [DecidableEq F]
-    {s : ℕ} (hk : k ≤ n)
+    {s : ℕ}
     (h : Fintype.card F ^ (k + t) *
       (∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i) ≤ Fintype.card F ^ n)
     (hd : Fintype.card F ^ (n - k + t) *
@@ -237,6 +229,12 @@ theorem card_bad_linearCode_or_dual_le (F : Type*) [Field F] [Fintype F] [Decida
       minDist (orthogonal C : Set (Fin n → F)) < ↑(s + 1 : ℕ)) *
         Fintype.card F ^ t ≤ 2 * #(linearCodes F n k) := by
   classical
+  have hk : k ≤ n := by
+    have hb : 1 ≤ ∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i := by
+      simpa using single_le_sum (f := fun i => n.choose i * (Fintype.card F - 1) ^ i)
+        (fun _ _ => Nat.zero_le _) (show 0 ∈ range (r + 1) by simp)
+    exact (Nat.le_add_right k t).trans ((Nat.pow_le_pow_iff_right Fintype.one_lt_card).mp
+      ((Nat.le_mul_of_pos_right _ hb).trans h))
   have he : (linearCodes F n k).image orthogonal = linearCodes F n (n - k) := by
     ext C
     simp only [mem_image, mem_linearCodes]

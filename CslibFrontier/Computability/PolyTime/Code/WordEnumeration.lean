@@ -31,6 +31,13 @@ namespace Cslib.Code
 
 open Turing.MultiTapeTM Turing.MultiTapeTM.ComputableInPolyTime
 
+/-- Unary height, width and threshold (distance for conditional generation, radius for search). -/
+abbrev encCodeSearch := encProd encUnary (encProd encUnary encUnary)
+
+/-- Rows in order, each a framed list of symbols from a fixed alphabet. -/
+noncomputable abbrev encCodeRows (F : Type) [Fintype F] :=
+  encList (encList (encFinite F))
+
 variable {F X : Type} [Fintype F] {e : X ↪ List Bool}
 
 /-- All length-n words, in the order induced by the finite alphabet enumeration. -/
@@ -64,7 +71,7 @@ by a polynomial in the input length. -/
 theorem wordTable_polyTime (F : Type) [Fintype F] {n : X → ℕ}
     (hn : ComputableInPolyTime n e encUnary)
     (hp : PolyBounded (fun x => (e x).length) (fun x => 2 ^ n x)) :
-    ComputableInPolyTime (fun x => wordTable F (n x)) e (encList (encList (encFinite F))) := by
+    ComputableInPolyTime (fun x => wordTable F (n x)) e (encCodeRows F) := by
   let A := (Finset.univ : Finset F).toList
   let step := fun l : List (List F) => l.flatMap fun w => A.map fun a => a :: w
   let E := encList (encFinite F)
@@ -104,7 +111,7 @@ are singly exponential in the width times a polynomial in the input length. -/
 theorem computableInO_of_wordTable {Y : Type} {out : Y ↪ List Bool}
     {n : X → ℕ} (hn : ComputableInPolyTime n e encUnary) {f : X → List (List F) → Y}
     (hf : ComputableInPolyTime (fun p : X × List (List F) => f p.1 p.2)
-      (encProd e (encList (encList (encFinite F)))) out) :
+      (encProd e (encCodeRows F)) out) :
     ∃ C D : ℕ, ComputableInOWithOutput (fun a => f a (wordTable F (n a))) e out
       (fun a => C * 2 ^ (D * n a) * ((e a).length + 1) ^ D)
       (fun a => C * 2 ^ (D * n a) * ((e a).length + 1) ^ D) := by

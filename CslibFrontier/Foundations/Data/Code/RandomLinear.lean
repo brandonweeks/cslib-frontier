@@ -98,6 +98,15 @@ theorem card_filter_vecMul_eq_mul_card_pow {F : Type*} [DivisionRing F] [Fintype
     Function.surjective_id y
   simpa only [AddMonoidHom.id_apply, Fintype.card_fun, Fintype.card_fin] using h
 
+/-- The column-vector version of the uniform matrix fiber count. -/
+theorem card_filter_mulVec_eq_mul_card_pow {F : Type*} [Field F] [Fintype F]
+    [DecidableEq F] {k n : ℕ} {x : Fin k → F} (hx : x ≠ 0) (y : Fin n → F) :
+    #{G : Matrix (Fin n) (Fin k) F | G *ᵥ x = y} * Fintype.card F ^ n =
+      Fintype.card F ^ (k * n) := by
+  rw [← card_filter_vecMul_eq_mul_card_pow hx y]
+  congr 1
+  exact card_equiv (Matrix.transposeAddEquiv _ _ _).toEquiv (by simp [vecMul_transpose])
+
 /-- Non-binary witness over `𝔽₃`: for `x = ![1, 2]` and `y = ![2, 0]`, exactly `9` of the `81`
 `2`-by-`2` matrices over `𝔽₃` satisfy `x ᵥ* G = y`. -/
 private example :

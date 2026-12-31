@@ -11,21 +11,22 @@ import CslibFrontier.Computability.PolyTime.Code.ConditionalGenerator
 import CslibFrontier.Computability.PolyTime.Code.Gilbert
 import CslibFrontier.Computability.PolyTime.Code.ToeplitzSearch
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndependentCover
+import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
 import CslibFrontier.Foundations.Data.Code.ConditionalGenerator
 import CslibFrontier.Foundations.Data.Code.Griesmer
+import CslibFrontier.Foundations.Data.Code.GriesmerReedMuller
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.HammingTriangles
 import CslibFrontier.Foundations.Data.Code.Plotkin
 import CslibFrontier.Foundations.Data.Code.Puncturing
 import CslibFrontier.Foundations.Data.Code.RandomKernels
+import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Foundations.Data.Code.RandomNonlinear
+import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
 import CslibFrontier.Foundations.Data.Code.Singleton
 import CslibFrontier.Foundations.Geometry.Euclidean.Angle.Cap
-import CslibFrontier.Probability.SmallBias.Random
-import CslibFrontier.Foundations.Data.Code.AsymptoticBounds
-import CslibFrontier.Foundations.Data.Code.RandomLinear
-import CslibFrontier.Foundations.Data.Code.SimplexEmbedding
 import CslibFrontier.Foundations.Geometry.Euclidean.Obtuse
+import CslibFrontier.Probability.SmallBias.Random
 import CslibFrontierResults.Registry
 
 /-!
@@ -75,8 +76,10 @@ register_result "grs-geometric-lemma" where
   title := "At most twice the dimension many pairwise obtuse vectors"
   topic := "coding theory"
   sources := [
-    { paper := GuruswamiRudraSudan2025, theorem := "Lemma 4.4.3", locator := "§4.4, p. 83" }]
-  theorems := [Cslib.ForMathlib.InnerProductGeometry.card_le_two_mul_finrank_of_inner_nonpos]
+    { paper := GuruswamiRudraSudan2025, theorem := "Lemma 4.4.3 and Exercise 4.15",
+      locator := "pp. 83, 91" }]
+  theorems := [Cslib.ForMathlib.InnerProductGeometry.card_le_two_mul_finrank_of_inner_nonpos,
+    Cslib.ForMathlib.InnerProductGeometry.exists_signed_unit_vectors]
   corollaries := [Cslib.ForMathlib.InnerProductGeometry.card_mul_sq_sub_le_of_le_inner]
   scope := "Nonzero vectors with pairwise nonpositive inner products in finite real dimension. \
     The cap estimate at center zero gives part 2, as shown in the chapter tests."
@@ -85,10 +88,12 @@ register_result "grs-geometric-plotkin" where
   title := "A simplex embedding and the geometric Plotkin bound"
   topic := "coding theory"
   sources := [
-    { paper := GuruswamiRudraSudan2025, theorem := "Lemma 4.4.4 and Exercises 4.13, 4.16",
+    { paper := GuruswamiRudraSudan2025, theorem := "Lemma 4.4.4 and Exercises 4.13, 4.14, 4.16",
       locator := "pp. 83, 91" }]
   theorems := [Cslib.Code.exists_unit_simplex, Cslib.Code.exists_inner_eq_one_sub_hammingDist,
     Cslib.Code.card_le_two_mul_of_hammingDist]
+  corollaries := [Cslib.Code.finrank_reedMuller_firstOrder,
+    Cslib.Code.minDist_reedMuller_firstOrder]
   scope := "The centered simplex uses q − 1 dimensions per coordinate."
 
 register_result "grs-greedy-packing" where
@@ -156,9 +161,9 @@ register_result "grs-small-bias" where
   sources := [
     { paper := GuruswamiRudraSudan2025, theorem := "Exercise 4.3",
       locator := "p. 88" }]
-  theorems := [Cslib.BitString.exists_isSmallBias_bitString_of_ceil]
-  scope := "A uniform index samples a list of ceiling(4(k+1)/ε²) words, allowing \
-    repeats."
+  theorems := [Cslib.BitString.exists_smallBias_finset]
+  scope := "Uniform sampling on a nonempty set of at most twice ceiling(4(k+1)/ε²) words. \
+    As usual the bias condition excludes the empty parity, which is constant."
 
 register_result "grs-random-nonlinear" where
   title := "Distance threshold for a random codebook"

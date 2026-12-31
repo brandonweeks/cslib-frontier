@@ -75,8 +75,8 @@ variable {e : X ↪ List Bool}
 private theorem acceptWord_polyTime (z : F) :
     ComputableInPolyTime (fun p : (ℕ × List (List F)) × List F =>
       acceptWord z p.1.1 p.1.2 p.2)
-      (encProd (encProd encUnary (encList (encList (encFinite F)))) (encList (encFinite F)))
-      (encList (encList (encFinite F))) := by
+      (encProd (encProd encUnary (encCodeRows F)) (encList (encFinite F)))
+      (encCodeRows F) := by
   let E := encList (encFinite F)
   let I := encProd (encProd encUnary (encList E)) E
   have hp := id' (encIn := I)
@@ -98,7 +98,7 @@ theorem gilbertGreedy_computableInO (z : F) :
     ∃ (f : ℕ × ℕ → List (List F)) (C D : ℕ),
       (∀ n r, (f (n,r)).toFinset =
         (gilbertGreedy r (wordEnumeration F n).reverse).image List.ofFn) ∧
-      ComputableInOWithOutput f (encProd encUnary encUnary) (encList (encList (encFinite F)))
+      ComputableInOWithOutput f (encProd encUnary encUnary) (encCodeRows F)
         (fun a => C * 2 ^ (D * a.1) * ((encProd encUnary encUnary a).length + 1) ^ D)
         (fun a => C * 2 ^ (D * a.1) * ((encProd encUnary encUnary a).length + 1) ^ D) := by
   let E := encList (encFinite F)

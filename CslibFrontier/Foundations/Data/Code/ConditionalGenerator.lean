@@ -63,16 +63,10 @@ private theorem card_failed (x : Fin k → F) (hx : x ≠ 0) (d n : ℕ) :
     #{G : Matrix (Fin n) (Fin k) F | hammingNorm (G *ᵥ x) < d} * Fintype.card F ^ n =
       (∑ i ∈ range d, n.choose i * (Fintype.card F - 1) ^ i) * Fintype.card F ^ (k*n) := by
   let B : Finset (Fin n → F) := {y | hammingNorm y < d}
-  have h (y : Fin n → F) :
-      #{G : Matrix (Fin n) (Fin k) F | G *ᵥ x = y} * Fintype.card F ^ n =
-        Fintype.card F ^ (k*n) := by
-    rw [← card_filter_vecMul_eq_mul_card_pow hx y]
-    congr 1
-    exact card_equiv (Matrix.transposeAddEquiv _ _ _).toEquiv (by simp [vecMul_transpose])
   rw [← card_light F, card_eq_sum_card_fiberwise (f := fun G => G *ᵥ x) (t := B)
     (fun G hG => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hG).2⟩), sum_mul]
   refine (sum_congr rfl fun y hy => ?_).trans (by rw [sum_const, smul_eq_mul])
-  rw [← h y]
+  rw [← card_filter_mulVec_eq_mul_card_pow hx y]
   congr 2
   ext G
   simp only [mem_filter, mem_univ, true_and]

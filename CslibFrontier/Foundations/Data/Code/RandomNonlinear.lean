@@ -199,13 +199,14 @@ public section
 of limiting rate `R`, the probability of a message pair at relative distance at most
 `H_q⁻¹(1-2R-ε)` tends to zero. This includes collisions and the endpoint where the
 threshold is zero. We require the inverse entropy argument to be in its domain. -/
-theorem tendsto_randomCode_exists_close (hq : 2 ≤ q) (hR : 0 < R)
+theorem tendsto_randomCode_exists_close (hq : 2 ≤ q)
     (hk : Tendsto (fun n => (k n : ℝ) / n) atTop (𝓝 R))
     (hε : 0 < ε) (hs : 0 ≤ 1 - 2 * R - ε) :
     Tendsto (fun n => 𝔼 C : Fin (q ^ k n) → Fin n → Fin q,
       if ∃ i j, i < j ∧ (hammingDist (C i) (C j) : ℝ) / n ≤
         invQaryEntropy q (1 - 2 * R - ε) then (1 : ℝ) else 0) atTop (𝓝 0) := by
   have : NeZero q := ⟨by omega⟩
+  have hR : 0 ≤ R := ge_of_tendsto hk (Eventually.of_forall fun n => by positivity)
   obtain ⟨hd, heq⟩ := (invQaryEntropy_eq_iff hq ⟨hs, by linarith⟩).mp rfl
   have hlog := log_pos (show 1 < (q : ℝ) by exact_mod_cast (show 1 < q from hq))
   rw [div_eq_iff hlog.ne'] at heq
@@ -275,7 +276,7 @@ private example :
       if ∃ i j, i < j ∧ (hammingDist (C i) (C j) : ℝ) / n ≤ 0 then (1 : ℝ) else 0)
       atTop (𝓝 0) := by
   have h := tendsto_randomCode_exists_close (q := 2) (R := 1 / 4) (ε := 1 / 2)
-    (k := fun n => ⌊(1 / 4 : ℝ) * n⌋₊) le_rfl (by norm_num)
+    (k := fun n => ⌊(1 / 4 : ℝ) * n⌋₊) le_rfl
     ((tendsto_nat_floor_mul_div_atTop (by norm_num : (0 : ℝ) ≤ 1 / 4)).comp
       tendsto_natCast_atTop_atTop) (by norm_num) (by norm_num)
   rwa [(invQaryEntropy_eq_iff (q := 2) le_rfl

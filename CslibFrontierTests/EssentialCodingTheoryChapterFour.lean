@@ -51,19 +51,6 @@ example (m : ℕ) :
     minDist_reedMuller_firstOrder _ (Nat.succ_pos m), ZMod.card]
   simp [pow_succ']
 
--- Exercise 4.15. The two signs of every coordinate vector attain 2N.
-example (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    ∃ v : ι × Bool → EuclideanSpace ℝ ι, (∀ i, ⟪v i, v i⟫ = 1) ∧
-      ∀ i j, i ≠ j → ⟪v i, v j⟫ ≤ 0 := by
-  refine ⟨fun p => EuclideanSpace.single p.1 (if p.2 then 1 else -1), ?_, ?_⟩
-  · rintro ⟨i, b⟩
-    cases b <;> simp
-  · rintro ⟨i, b⟩ ⟨j, c⟩ h
-    by_cases hij : i = j
-    · subst j
-      cases b <;> cases c <;> simp_all [EuclideanSpace.inner_single_left]
-    · simp [EuclideanSpace.inner_single_left, hij]
-
 open Finset Cslib.ForMathlib.SimpleGraph
 
 -- Exercise 4.9(ii). Bound every closed neighborhood by Δ + 1.

@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Computability.PolyTime.Code.LinearWords
+public import CslibFrontier.Foundations.Data.Code.RandomKernels
 public import CslibFrontier.Foundations.Data.Code.SystematicParityCheckEnsemble
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.List.Lookup
@@ -28,13 +29,6 @@ namespace Cslib.Code
 open Turing.MultiTapeTM Turing.MultiTapeTM.ComputableInPolyTime Matrix Finset
 
 variable {F X : Type} [Field F] [Fintype F] [DecidableEq F] {k n r : ℕ} {e : X ↪ List Bool}
-
-/-- Unary matrix height, width and forbidden radius, in this order. -/
-abbrev encCodeSearch := encProd encUnary (encProd encUnary encUnary)
-
-/-- Rows in order, each a framed list of symbols from a fixed field. -/
-noncomputable abbrev encCodeRows (F : Type) [Fintype F] :=
-  encList (encList (encFinite F))
 
 private def width (full : Bool) (n k : ℕ) : ℕ :=
   if full then n*k else n+k-1

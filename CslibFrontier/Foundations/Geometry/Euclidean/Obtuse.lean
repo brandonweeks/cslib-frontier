@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.QuadraticForm.Dual
 import Mathlib.Data.Finset.Max
@@ -67,5 +67,19 @@ theorem card_le_two_mul_finrank_of_inner_nonpos [Module.Finite ℝ E]
     linarith [sq_pos_of_pos (norm_pos_iff.mpr (hne i his))]
   have := card_sdiff_add_card_eq_card hsub
   omega
+
+/-- The two signs of each basis vector give equality in the nonpositive inner product
+bound [GuruswamiRudraSudan2025, Exercise 4.15]. -/
+theorem exists_signed_unit_vectors (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    ∃ v : ι × Bool → EuclideanSpace ℝ ι, (∀ i, ⟪v i, v i⟫ = 1) ∧
+      ∀ i j, i ≠ j → ⟪v i, v j⟫ ≤ 0 := by
+  refine ⟨fun p => EuclideanSpace.single p.1 (if p.2 then 1 else -1), ?_, ?_⟩
+  · rintro ⟨i, b⟩
+    cases b <;> simp
+  · rintro ⟨i, b⟩ ⟨j, c⟩ h
+    by_cases hij : i = j
+    · subst j
+      cases b <;> cases c <;> simp_all [EuclideanSpace.inner_single_left]
+    · simp [EuclideanSpace.inner_single_left, hij]
 
 end Cslib.ForMathlib.InnerProductGeometry
