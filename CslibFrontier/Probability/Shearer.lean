@@ -7,8 +7,10 @@ Authors: Samuel Schlesinger
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.Entropy.Submodularity
+public import CslibFrontier.Foundations.Data.Finset.Submodular
+public import CslibFrontier.Probability.Entropy
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Entropy.Submodularity
 
 /-!
 # Shearer's lemma and Han's inequality
@@ -34,6 +36,8 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 
 ## Main results
 
+* `Cslib.Probability.PMF.mul_iInf_le_tsum_of_isSubmodular` gives the random coverage bound.
+* `Cslib.Probability.PMF.extendedEntropy_mul_iInf_le_tsum_restrict` applies it to discrete laws.
 * `Cslib.Probability.PMF.entropy_map_restrict_eq_sum`: the chain rule over ordered coordinates.
 * `Cslib.Probability.PMF.mul_entropy_le_sum_entropy_map_restrict`: Shearer's lemma.
 * `Cslib.Probability.PMF.sub_one_mul_entropy_le_sum_entropy_map_restrict_erase`: Han's
@@ -49,6 +53,7 @@ is the original statement of Chung, Graham, Frankl and Shearer about families of
 * [T. M. Cover, J. A. Thomas, *Elements of Information Theory*][CoverThomas2006],
   Theorems 2.5.1 (chain rule), 2.6.6 (independence bound on entropy) and 17.6.1 (Han's
   inequality chain).
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 18, Theorem 1.8.
 -/
 
 public section

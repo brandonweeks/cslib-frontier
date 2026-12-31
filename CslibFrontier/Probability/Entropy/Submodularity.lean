@@ -39,6 +39,9 @@ protocol-leaf bounds (`CslibFrontier.Computability.Communication.KarchmerWigders
 
 ## Main results
 
+* `Cslib.Probability.PMF.extendedEntropy_triple_add_le` gives strong subadditivity.
+* `Cslib.Probability.PMF.isSubmodular_extendedEntropy_map_restrict` and
+  `Cslib.Probability.PMF.monotone_extendedEntropy_map_restrict` cover infinite entropies.
 * `Cslib.Probability.PMF.entropy_triple_add_eq`,
   `Cslib.Probability.PMF.entropy_triple_add_le`,
   `Cslib.Probability.PMF.conditionalEntropy_triple_add_eq`,
@@ -68,6 +71,7 @@ protocol-leaf bounds (`CslibFrontier.Computability.Communication.KarchmerWigders
 
 * [G. L. Nemhauser, L. A. Wolsey, M. L. Fisher, *An Analysis of Approximations for Maximizing
   Submodular Set Functions—I*][NemhauserWolseyFisher1978].
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 16, Theorem 1.6.
 -/
 
 public section
