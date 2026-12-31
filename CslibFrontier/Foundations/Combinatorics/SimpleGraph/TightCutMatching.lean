@@ -432,12 +432,17 @@ private theorem union_inter_contractShore_edgeSet {F H : Set (Sym2 V)}
   · have heq := (hH.2 none hpInc.vertex_mem).unique ⟨heH, hInc heH he.2⟩ ⟨hpH, hpInc⟩
     exact heq.symm ▸ hpF
 
-/-- Intersecting with the surviving edges and gluing their union are mutually inverse. -/
-private noncomputable def perfectMatchingAdjEquiv
+/-- For a fixed crossing pair of a tight cut, original perfect matchings containing the pair
+are equivalent to pairs of contracted perfect matchings selecting the same original edge ID.
+This uses the projection and gluing correspondence in the proof of Proposition 1.8 of
+[Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019]. It specializes the edge
+model to simple graphs and extends the ambient setting to arbitrary vertex types without a
+matching-covered hypothesis. -/
+theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
     (hS : IsTightCut G S) (hu : u ∈ S) (hv : v ∉ S) :
-    {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} ≃
+    Nonempty ({M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} ≃
       {L : Set (Sym2 V) // IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L} ×
-      {R : Set (Sym2 V) // IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R} := by
+      {R : Set (Sym2 V) // IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R}) := by
   let project {T : Set V} (ht : IsTightCut G T) (h : u ∉ T ∨ v ∉ T)
       (M : {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v}) :
       {F : Set (Sym2 V) // IsContractedPerfectMatching G T F ∧ s(u, v) ∈ F} :=
@@ -452,8 +457,8 @@ private noncomputable def perfectMatchingAdjEquiv
     obtain ⟨M, hM, hMe⟩ := exists_perfectMatching_edgeSet_union_of_contractShore
       L.property.1 R.property.1 L.property.2 R.property.2
     exact ⟨⟨M, hM, Subgraph.mem_edgeSet.mp (hMe.symm ▸ Or.inl L.property.2)⟩, hMe⟩
-  refine ⟨fun M => ⟨project (isTightCut_compl hS) (Or.inl (not_not.mpr hu)) M,
-    project hS (Or.inr hv) M⟩, fun ⟨L, R⟩ => (glue L R).choose, ?_, ?_⟩
+  refine ⟨⟨fun M => ⟨project (isTightCut_compl hS) (Or.inl (not_not.mpr hu)) M,
+    project hS (Or.inr hv) M⟩, fun ⟨L, R⟩ => (glue L R).choose, ?_, ?_⟩⟩
   · intro M
     let L := project (isTightCut_compl hS) (Or.inl (not_not.mpr hu)) M
     let R := project hS (Or.inr hv) M
@@ -479,19 +484,6 @@ private noncomputable def perfectMatchingAdjEquiv
     · change (glue L R).choose.val.edgeSet ∩ (contractShore G S).edgeSet = R.val
       rw [(glue L R).choose_spec, Set.union_comm]
       exact union_inter_contractShore_edgeSet R.property.1 L.property.1 R.property.2 L.property.2
-
-/-- For a fixed crossing pair of a tight cut, original perfect matchings containing the pair
-are equivalent to pairs of contracted perfect matchings selecting the same original edge ID.
-This uses the projection and gluing correspondence in the proof of Proposition 1.8 of
-[Beckenbach, Hatzel, and Wiederrecht][BeckenbachHatzelWiederrecht2019]. It specializes the edge
-model to simple graphs and extends the ambient setting to arbitrary vertex types without a
-matching-covered hypothesis. -/
-theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
-    (hS : IsTightCut G S) (hu : u ∈ S) (hv : v ∉ S) :
-    Nonempty ({M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj u v} ≃
-      {L : Set (Sym2 V) // IsContractedPerfectMatching G Sᶜ L ∧ s(u, v) ∈ L} ×
-      {R : Set (Sym2 V) // IsContractedPerfectMatching G S R ∧ s(u, v) ∈ R}) :=
-  ⟨perfectMatchingAdjEquiv hS hu hv⟩
 
 /-- Across a tight cut, a crossing pair belongs to some original perfect matching exactly
 when each shore contraction admits a perfect matching selecting the same original edge.
