@@ -379,4 +379,222 @@ private example : (packedLU !![(0 : ℚ), 1; 1, 0]).isNone := by decide +kernel
 
 private example : (packedLU (0 : Matrix (Fin 0) (Fin 0) ℚ)).isSome := by decide
 
+/-! ## Column-oriented gaxpy LU -/
+
+open Finset
+
+/-- Algorithm 3.2.2 through k columns. The packed zero matrix initially
+represents the identity lower factor and a zero upper factor. -/
+def gaxpyColumns (A : Matrix (Fin n) (Fin n) F) :
+    (k : ℕ) → k ≤ n → Option (Matrix (Fin n) (Fin n) F)
+  | 0, _ => some 0
+  | k + 1, hk => do
+    let B ← gaxpyColumns A k (by omega)
+    let j : Fin n := ⟨k, hk⟩
+    let z ← forwardSubstituteRows (packedLower B) (fun i => A i j) k (by omega)
+    let v := fun i => A i j - ∑ t ∈ Iio j, B i t * z t
+    let p := v j
+    if k + 1 < n ∧ p = 0 then none
+    else return Matrix.of fun i l =>
+      if l ≠ j then B i l else if i < j then z i else if i = j then p else v i / p
+
+omit [DecidableEq F] in
+private theorem split_last_term (i : Fin n) (f : Fin n → F) (h : ∀ j, i < j → f j = 0) :
+    ∑ j, f j = f i + ∑ j ∈ Iio i, f j := by
+  rw [← sum_subset (subset_univ (insert i (Iio i))) (fun j _ hj => by
+    simp only [mem_insert, mem_Iio, not_or] at hj
+    exact h j (lt_of_le_of_ne (le_of_not_gt hj.2) (Ne.symm hj.1))), sum_insert (by simp)]
+
+omit [DecidableEq F] in
+private theorem gaxpy_entry (A P : Matrix (Fin n) (Fin n) F)
+    (he : packedLower P * packedUpper P = A) (i j : Fin n) :
+    A i j = (if j < i then P i j * P j j else P i j) +
+      ∑ t ∈ Iio (min i j), P i t * P t j := by
+  rw [← he, Matrix.mul_apply, split_last_term (min i j)]
+  · congr 1
+    · rcases lt_or_ge j i with h | h
+      · simp [min_eq_right h.le, packedLower, packedUpper, h]
+      · simp [min_eq_left h, packedLower, packedUpper, h.not_gt]
+    · apply sum_congr rfl
+      intro t ht
+      obtain ⟨hi, hj⟩ := lt_min_iff.mp (mem_Iio.mp ht)
+      simp [packedLower, packedUpper, hi, hj.not_gt]
+  · intro t ht
+    rcases min_lt_iff.mp ht with hi | hj
+    · simp [packedLower, hi.not_gt, hi.ne]
+    · simp [packedUpper, hj]
+
+private theorem gaxpy_prefix (A B : Matrix (Fin n) (Fin n) F) (j : Fin n) :
+    ∃ z, forwardSubstituteRows (packedLower B) (fun i => A i j) j.val j.isLt.le = some z ∧
+      ∀ i, i < j → z i + ∑ t ∈ Iio i, B i t * z t = A i j := by
+  have hl : (packedLower B).IsLowerTriangular := by
+    intro i t hit
+    have ht : i < t := hit
+    simp [packedLower, ht.not_gt, ht.ne]
+  have hs := forwardSubstituteRows_spec (packedLower B) (fun i => A i j) hl j.val j.isLt.le
+  cases hz : forwardSubstituteRows (packedLower B) (fun i => A i j) j.val j.isLt.le with
+  | none =>
+    rw [hz] at hs
+    obtain ⟨i, _, hi⟩ := hs
+    simp [packedLower] at hi
+  | some z =>
+    rw [hz] at hs
+    refine ⟨z, rfl, fun i hi => ?_⟩
+    have eq := (hs.1 i hi).2
+    change ∑ t, packedLower B i t * z t = A i j at eq
+    rw [split_last_term i _ (fun t ht => by simp [packedLower, ht.not_gt, ht.ne])] at eq
+    rw [← eq]
+    simp only [packedLower, of_apply, lt_self_iff_false, ite_false, ite_true, one_mul]
+    congr 1
+    exact sum_congr rfl fun t ht => by simp [mem_Iio.mp ht]
+
+/-- The first k columns agree with outer-product elimination. Later columns
+are untouched. The reference output exists for nonzero proper leading minors. -/
+theorem gaxpyColumns_spec (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
+    (k : ℕ) (hk : k ≤ n) :
+    gaxpyColumns A k hk = some (Matrix.of fun i l => if l.val < k then P i l else 0) := by
+  induction k with
+  | zero =>
+    rw [gaxpyColumns]
+    congr 1
+  | succ k ih =>
+    let j : Fin n := ⟨k, hk⟩
+    let B := Matrix.of fun i l : Fin n => if l.val < k then P i l else 0
+    have hb (i t : Fin n) (ht : t < j) : B i t = P i t := by
+      simp [B, show t.val < k from ht]
+    have he := (packedLU_spec A P h).2.2.2
+    obtain ⟨z, hz, heq⟩ := gaxpy_prefix A B j
+    have hs (i : Fin n) : i < j → z i = P i j := by
+      induction i using WellFoundedLT.induction with
+      | ind i ih =>
+        intro hij
+        have eq := heq i hij
+        rw [gaxpy_entry A P he i j, min_eq_left hij.le, ite_eq_right hij.not_gt] at eq
+        have es : ∑ t ∈ Iio i, B i t * z t = ∑ t ∈ Iio i, P i t * P t j := by
+          apply sum_congr rfl
+          intro t ht
+          have hi := mem_Iio.mp ht
+          have hj := hi.trans hij
+          rw [hb i t hj, ih t hi hj]
+        rw [es] at eq
+        exact add_right_cancel eq
+    let v := fun i => A i j - ∑ t ∈ Iio j, B i t * z t
+    have hv (i : Fin n) (hi : j ≤ i) : v i = if j < i then P i j * P j j else P i j := by
+      unfold v
+      rw [gaxpy_entry A P he i j, min_eq_right hi, sub_eq_iff_eq_add]
+      congr 1
+      apply sum_congr rfl
+      intro t ht
+      rw [hb i t (mem_Iio.mp ht), hs t (mem_Iio.mp ht)]
+    have hp : v j = P j j := by simpa using hv j le_rfl
+    have hn : ¬(k + 1 < n ∧ v j = 0) :=
+      fun e => packedLU_pivot_ne_zero A P h j e.1 (hp.symm.trans e.2)
+    rw [gaxpyColumns, ih]
+    change (forwardSubstituteRows (packedLower B) (fun i => A i j) j.val j.isLt.le >>= _) = _
+    rw [hz]
+    simp only [bind, Option.bind]
+    rw [ite_eq_right hn]
+    apply congrArg some
+    change Matrix.of (fun i l => if l ≠ j then B i l else if i < j then z i else
+      if i = j then v j else v i / v j) = _
+    ext i l
+    by_cases hl : l = j
+    · subst l
+      rcases lt_trichotomy i j with hi | rfl | hi
+      · simp [hs i hi, hi, show j.val = k from rfl]
+      · simp [hp, show j.val = k from rfl]
+      · have hnz := packedLU_pivot_ne_zero A P h j (by omega)
+        have hv' : v i = P i j * P j j := by simpa [hi] using hv i hi.le
+        simp [hi.not_gt, hi.ne', hv', hp, hnz, show j.val = k from rfl]
+    · have hne : l.val ≠ k := fun e => hl (Fin.ext e)
+      have eq : l.val ≤ k ↔ l.val < k := by omega
+      simp [hl, B, eq]
+
+private theorem gaxpy_sound (A P : Matrix (Fin n) (Fin n) F) (k : ℕ) (hk : k ≤ n)
+    (h : gaxpyColumns A k hk = some P) :
+    ∀ j : Fin n, j.val < k → (j.val + 1 < n → P j j ≠ 0) ∧
+      ∀ i, (packedLower P * packedUpper P) i j = A i j := by
+  induction k generalizing P with
+  | zero => simp
+  | succ k ih =>
+    simp only [gaxpyColumns, bind, Option.bind_eq_some_iff] at h
+    obtain ⟨B, hb, z, hz, h⟩ := h
+    let j : Fin n := ⟨k, hk⟩
+    let v := fun i => A i j - ∑ t ∈ Iio j, B i t * z t
+    let C := Matrix.of fun i l => if l ≠ j then B i l else if i < j then z i else
+      if i = j then v j else v i / v j
+    change (if k + 1 < n ∧ v j = 0 then none else some C) = some P at h
+    split at h
+    · contradiction
+    · rename_i hn
+      have hh := Option.some.inj h
+      subst P
+      have old (i t : Fin n) (ht : t < j) : C i t = B i t := by simp [C, ht.ne]
+      have top (t : Fin n) (ht : t < j) : C t j = z t := by simp [C, ht]
+      have diag : C j j = v j := by simp [C]
+      intro l hl
+      rcases lt_or_eq_of_le (show l ≤ j from Nat.le_of_lt_succ hl) with hlj | rfl
+      · obtain ⟨hp, he⟩ := ih _ _ hb l hlj
+        refine ⟨by rwa [old _ _ hlj], fun i => ?_⟩
+        rw [← he, gaxpy_entry _ C rfl, gaxpy_entry _ B rfl, old _ _ hlj, old _ _ hlj]
+        congr 1
+        apply sum_congr rfl
+        intro t ht
+        rw [old _ _ hlj, old _ _ ((lt_of_lt_of_le (mem_Iio.mp ht) (min_le_right _ _)).trans hlj)]
+      · refine ⟨fun hlt => by rw [diag]; exact fun e => hn ⟨hlt, e⟩, fun i => ?_⟩
+        rw [gaxpy_entry _ C rfl]
+        have es : ∑ t ∈ Iio (min i j), C i t * C t j =
+            ∑ t ∈ Iio (min i j), B i t * z t := by
+          apply sum_congr rfl
+          intro t ht
+          have htj := lt_of_lt_of_le (mem_Iio.mp ht) (min_le_right _ _)
+          rw [old _ _ htj, top _ htj]
+        rw [es, diag]
+        rcases lt_or_ge i j with hi | hi
+        · obtain ⟨w, hw, he⟩ := gaxpy_prefix A B j
+          rw [hz] at hw
+          cases hw
+          rw [ite_eq_right hi.not_gt, top _ hi, min_eq_left hi.le]
+          exact he i hi
+        · rw [min_eq_right hi]
+          suffices (if j < i then C i j * v j else C i j) = v i by
+            rw [this]
+            exact sub_add_cancel _ _
+          rcases hi.eq_or_lt with rfl | ht
+          · simp [diag]
+          · have hp : v j ≠ 0 := fun e =>
+              hn ⟨Nat.lt_of_le_of_lt (show j.val + 1 ≤ i.val from ht) i.isLt, e⟩
+            simp [C, ht, ht.not_gt, ht.ne', hp]
+
+/-- Algorithm 3.2.2 agrees with Algorithm 3.2.1, including breakdown.
+Use `packedLU_isSome_iff` for the exact proper leading-minor criterion. -/
+theorem gaxpyColumns_eq_packedLU (A : Matrix (Fin n) (Fin n) F) :
+    gaxpyColumns A n le_rfl = packedLU A := by
+  cases h : packedLU A with
+  | none =>
+    cases hg : gaxpyColumns A n le_rfl with
+    | none => rfl
+    | some P =>
+      have hs (j : Fin n) := gaxpy_sound A P n le_rfl hg j j.isLt
+      have he : packedLower P * packedUpper P = A := by
+        ext i j
+        exact (hs j).2 i
+      have hu := packedLU_isSome_of_factors A P he (fun j => (hs j).1)
+      simp [h] at hu
+  | some P =>
+    rw [gaxpyColumns_spec A P h]
+    congr 1
+    ext i l
+    simp
+
+private example : gaxpyColumns (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 le_rfl = some 0 := rfl
+
+private example : (gaxpyColumns !![(1 : ℚ), 2; 3, 6] 2 le_rfl).isSome := by
+  rw [gaxpyColumns_eq_packedLU]
+  decide +kernel
+
+private example : (gaxpyColumns !![(0 : ℚ), 1; 1, 0] 2 le_rfl).isNone := by
+  rw [gaxpyColumns_eq_packedLU]
+  decide +kernel
+
 end Cslib.LinearAlgebra

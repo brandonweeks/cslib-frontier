@@ -76,3 +76,19 @@ register_result "gvl-pivot-product" where
   scope := "Over exact fields the leading block through pivot k needs only the earlier \
     leading minors to be nonzero. Its determinant equals the product of its packed pivots, \
     even if the last is zero. Successful larger blocks give the same prefix."
+
+register_result "gvl-gaxpy-lu" where
+  title := "Column-oriented LU by triangular solves and trailing updates"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 3.2.2",
+      locator := "Fourth edition, §3.2.9, p. 117" }]
+  theorems := [
+    Cslib.LinearAlgebra.packedLU_pivot_ne_zero,
+    Cslib.LinearAlgebra.packedLU_isSome_of_factors,
+    Cslib.LinearAlgebra.gaxpyColumns_spec,
+    Cslib.LinearAlgebra.gaxpyColumns_eq_packedLU]
+  review := .recorded
+  scope := "The column loop agrees with exact outer-product LU on all inputs, including \
+    breakdown. Under the proper leading-minor hypothesis every prefix agrees with \
+    the corresponding columns. Arithmetic costs, data movement and rounding remain open."

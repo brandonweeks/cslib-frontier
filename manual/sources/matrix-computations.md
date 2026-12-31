@@ -85,3 +85,9 @@ Problem P3.2.1, printed p. 120, requests verification of (3.2.6) in the proof of
 The leading block through pivot k undergoes k−1 elimination steps, since its final column has no tail.
 The packed prefix agrees with every larger successful factorization.
 The example on p. 114 succeeds through the second diagonal entry but cannot use it as a divisor.
+
+Algorithm 3.2.2, §3.2.9, p. 117, constructs LU by columns with a triangular solve and a trailing matrix-vector update.
+The Lean loop packs the two factors, so the zero initial matrix represents an implicit unit diagonal for the lower factor.
+An empty prefix unifies the first column with the other steps.
+Rejecting a zero divisor before scaling a nonempty tail extends the algorithm to arbitrary matrices.
+Equality of the two algorithms on failure is an original strengthening.
