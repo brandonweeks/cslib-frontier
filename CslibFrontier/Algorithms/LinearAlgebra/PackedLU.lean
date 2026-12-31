@@ -244,6 +244,23 @@ theorem packedLU_leadingMinor (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A =
       ∏ i : Fin (k.val + 1), P (i.castLE k.isLt) (i.castLE k.isLt) :=
   packedLU_pivot_product A k _ (packedLU_leadingBlock A P h k.isLt)
 
+/-- A packed factorization with usable divisors guarantees successful elimination. -/
+theorem packedLU_isSome_of_factors (A P : Matrix (Fin n) (Fin n) F)
+    (he : packedLower P * packedUpper P = A) (hp : ∀ i : Fin n, i.val + 1 < n → P i i ≠ 0) :
+    (packedLU A).isSome := by
+  induction n with
+  | zero => simp [packedLU]
+  | succ n ih =>
+    subst A
+    have h0 : (packedLower P * packedUpper P) 0 0 = P 0 0 := by
+      simp [Matrix.mul_apply, Fin.sum_univ_succ, packedLower, packedUpper]
+    have hn : n ≠ 0 → P 0 0 ≠ 0 := fun h => hp 0 (by simp [Nat.pos_of_ne_zero h])
+    rw [packedLU, ite_eq_right (fun h => hn h.1 (h0.symm.trans h.2)), Option.isSome_map]
+    refine ih _ (P.submatrix Fin.succ Fin.succ) ?_ (fun i hi => hp i.succ (Nat.succ_lt_succ hi))
+    ext i j
+    simp [trailing, Matrix.mul_apply, Fin.sum_univ_succ, packedLower, packedUpper,
+      mul_div_cancel_right₀ _ (hn (Fin.pos i).ne'), fun k : Fin n => (Fin.succ_ne_zero k).symm]
+
 /-- Successful elimination uses only nonzero pivots. The last diagonal entry is never a divisor. -/
 theorem packedLU_pivot_ne_zero (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
     (k : Fin n) (hk : k.val + 1 < n) : P k k ≠ 0 := by
