@@ -121,7 +121,8 @@ theorem completionScore_minimizingColumn_le {vs : List (Fin k → F)} (hvs : ∀
     | some v => rfl
   have hmin : ∀ v, f w ≤ f v := fun v => List.le_of_mem_argmin (hvs v) hw
   let e : ((Fin k → F) × Matrix (Fin n) (Fin k) F) ≃ Matrix (Fin (n+1)) (Fin k) F :=
-    ((Equiv.prodCongr (Equiv.refl _) of.symm).trans (Fin.consEquiv (fun _ : Fin (n+1) => Fin k → F))).trans of
+    ((Equiv.prodCongr (Equiv.refl _) of.symm).trans
+      (Fin.consEquiv (fun _ : Fin (n+1) => Fin k → F))).trans of
   have he : ∑ G : Matrix (Fin (n+1)) (Fin k) F, lightCount d G =
       ∑ v, ∑ G : Matrix (Fin n) (Fin k) F, lightCount (residualWeight d v) G := by
     rw [← e.sum_comp, Fintype.sum_prod_type]
@@ -177,7 +178,7 @@ theorem le_hammingNorm_conditionalGenerator {vs : List (Fin k → F)} (hvs : ∀
 
 private theorem score_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F]
     {r : ℕ} (h : Fintype.card F ^ k *
-      (∑ i ∈ range (r+1), n.choose i * (Fintype.card F - 1) ^ i) ≤ Fintype.card F ^ n) :
+      (∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i) ≤ Fintype.card F ^ n) :
     completionScore n (fun _ : Fin k → F => r + 1) < Fintype.card F ^ n := by
   rw [completionScore, sum_const, smul_eq_mul]
   refine lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right ?_ ?_) h
@@ -188,7 +189,7 @@ private theorem score_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F]
 clearing the uniform denominator [GuruswamiRudraSudan2025, Exercise 4.8(ii)]. -/
 theorem sum_lightCount_lt_card (F : Type*) [Field F] [Fintype F] [DecidableEq F]
     {r : ℕ} (h : Fintype.card F ^ k *
-      (∑ i ∈ range (r+1), n.choose i * (Fintype.card F - 1) ^ i) ≤ Fintype.card F ^ n) :
+      (∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i) ≤ Fintype.card F ^ n) :
     (∑ G : Matrix (Fin n) (Fin k) F, lightCount (fun _ => r+1) G) <
       Fintype.card (Matrix (Fin n) (Fin k) F) := by
   apply Nat.lt_of_mul_lt_mul_right (a := Fintype.card F ^ n)

@@ -80,7 +80,8 @@ theorem wordTable_polyTime (F : Type) [Fintype F] {n : X → ℕ}
   let E := encList (encFinite F)
   have hs : ComputableInPolyTime step (encList E) (encList E) :=
     flatMapWithInput (f := fun _ w => A.map fun a => a :: w) id'
-      (mapWithInput (f := fun (p : List (List F) × List F) a => a :: p.2) (const A (encOut := E)) (cons' (snd _ _) (fst _ _).snd'))
+      (mapWithInput (f := fun (p : List (List F) × List F) a => a :: p.2)
+        (const A (encOut := E)) (cons' (snd _ _) (fst _ _).snd'))
   have he (j : ℕ) : step^[j] [[]] = wordTable F j := by
     induction j with
     | zero => rfl
@@ -89,8 +90,8 @@ theorem wordTable_polyTime (F : Type) [Fintype F] {n : X → ℕ}
         List.sections]
   simp_rw [← he]
   let q := Fintype.card F
-  have hb := (hp.pow q).mul (((PolyBounded.const 2).mul (hn.polyBounded.mul (.const (2 * q + 1)))).add
-    (.const 1))
+  have hb := (hp.pow q).mul
+    (((PolyBounded.const 2).mul (hn.polyBounded.mul (.const (2 * q + 1)))).add (.const 1))
   refine (iterate_spec (step := step) hn (const [[]]) hs
     (fun _ i l => l = wordTable F i) (fun _ => rfl) ?_ hb ?_).1
   · rintro x i _ hi rfl

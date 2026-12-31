@@ -290,6 +290,7 @@ theorem exp_neg_lt_of_ceil_le {ε : ℝ} (hε : 0 < ε)
         rw [← Real.exp_natCast_mul]
         exact exp_le_exp.mpr (by push_cast; linarith)
 
+omit [DecidableEq ι] in
 /-- [GuruswamiRudraSudan2025, Exercise 4.3, p. 88]. Uniform sampling from a
 set of distinct words gives small bias on every nonempty parity. Label the
 samples with all binary prefixes of the chosen length. Parities supported on
@@ -298,6 +299,7 @@ theorem exists_smallBias_finset {ε : ℝ} (hε : 0 < ε) :
     ∃ A : Finset (ι → Bool), A.Nonempty ∧
       #A ≤ 2 * ⌈4 * ((Fintype.card ι : ℝ) + 1) / ε ^ 2⌉₊ ∧
       ∀ S : Finset ι, S.Nonempty → |∑ x ∈ A, chi ℝ S x| ≤ ε * #A := by
+  classical
   let b := ⌈4 * ((Fintype.card ι : ℝ) + 1) / ε ^ 2⌉₊
   have hb : 0 < b := Nat.ceil_pos.mpr (by positivity)
   by_cases h : b ≤ 2 ^ Fintype.card ι

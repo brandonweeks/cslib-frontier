@@ -154,7 +154,7 @@ theorem card_bad_parityCheck_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F
 The excluded pairs (x, Tx) have nonzero first component, making the union
 bound strict even when the volume budget is tight. -/
 theorem exists_toeplitz_weight_add (F : Type*) [Field F] [Fintype F] [DecidableEq F]
-    (h : (∑ i ∈ range (r+1), (k+n).choose i * (Fintype.card F - 1) ^ i)
+    (h : (∑ i ∈ range (r + 1), (k + n).choose i * (Fintype.card F - 1) ^ i)
       ≤ Fintype.card F ^ n) :
     ∃ a : Fin (n+k-1) → F, ∀ x : Fin k → F, x ≠ 0 →
       r < hammingNorm x + hammingNorm (toeplitz a *ᵥ x : Fin n → F) := by

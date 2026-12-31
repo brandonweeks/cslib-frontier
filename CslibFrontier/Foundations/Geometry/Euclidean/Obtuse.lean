@@ -70,9 +70,10 @@ theorem card_le_two_mul_finrank_of_inner_nonpos [Module.Finite ℝ E]
 
 /-- The two signs of each basis vector give equality in the nonpositive inner product
 bound [GuruswamiRudraSudan2025, Exercise 4.15]. -/
-theorem exists_signed_unit_vectors (ι : Type*) [Fintype ι] [DecidableEq ι] :
+theorem exists_signed_unit_vectors (ι : Type*) [Fintype ι] :
     ∃ v : ι × Bool → EuclideanSpace ℝ ι, (∀ i, ⟪v i, v i⟫ = 1) ∧
       ∀ i j, i ≠ j → ⟪v i, v j⟫ ≤ 0 := by
+  classical
   refine ⟨fun p => EuclideanSpace.single p.1 (if p.2 then 1 else -1), ?_, ?_⟩
   · rintro ⟨i, b⟩
     cases b <;> simp

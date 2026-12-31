@@ -125,7 +125,8 @@ theorem HasAsymptoticParameters.singleton_bound {A : ℕ → Type*} [∀ i, Fint
   filter_upwards [hn.eventually (eventually_gt_atTop 0)] with i hi
   let d := (minDist (D i)).toNat
   have hd : d ≤ n i := by
-    simpa only [Fintype.card_fin] using ENat.toNat_le_of_le_natCast (minDist_le_card (h.nontrivial i))
+    simpa only [Fintype.card_fin] using
+      ENat.toNat_le_of_le_natCast (minDist_le_card (h.nontrivial i))
   have hc := card_le_pow_of_le_minDist (C := (D i).toFinset) (d := d)
     (by rw [Set.coe_toFinset]; exact ENat.natCast_toNat_le_self _)
   rw [Fintype.card_fin, Set.toFinset_card, ← Nat.card_eq_fintype_card] at hc
@@ -133,7 +134,8 @@ theorem HasAsymptoticParameters.singleton_bound {A : ℕ → Type*} [∀ i, Fint
   have := (h.nontrivial i).nonempty.to_subtype
   have hl := logb_le_logb_of_le hq (by exact_mod_cast Nat.card_pos : 0 < (Nat.card (D i) : ℝ))
     (show (Nat.card (D i) : ℝ) ≤ (Fintype.card (A i) : ℝ) ^ (n i - d + 1) by exact_mod_cast hc)
-  rw [logb_self_pow (zero_lt_one.trans hq) hq.ne', Nat.cast_add, Nat.cast_one, Nat.cast_sub hd] at hl
+  rw [logb_self_pow (zero_lt_one.trans hq) hq.ne', Nat.cast_add, Nat.cast_one,
+    Nat.cast_sub hd] at hl
   change rate (D i) + relativeMinDist (D i) ≤ _
   rw [rate, relativeMinDist, Fintype.card_fin, ← add_div, div_le_iff₀ (by positivity),
     add_mul, div_mul_cancel₀ _ (by positivity)]
@@ -303,11 +305,12 @@ theorem gilbertGreedy_rate {m : ℕ} (hm : 0 < m) (xs : List (Fin m → α))
   exact ⟨hR, relativeMinDist_of_floor_lt hm ht
     (natCast_lt_minDist_iff.mpr fun _ hx _ hy hne => hp hx hy hne)⟩
 
-private theorem exact_greedy (α : Type*) [Fintype α] [Nontrivial α] [DecidableEq α]
+private theorem exact_greedy (α : Type*) [Finite α] [Nontrivial α] [DecidableEq α]
     {m r : ℕ} (hr : r < m) :
     ∃ xs : List (Fin m → α), (∀ x, x ∈ xs) ∧
       minDist (gilbertGreedy r xs : Set (Fin m → α)) = ↑(r+1 : ℕ) := by
   classical
+  let := Fintype.ofFinite α
   obtain ⟨u⟩ := (inferInstance : Nonempty (Fin m → α))
   have hs := card_filter_hammingDist_eq_choose_mul_pow (fun _ => rfl) u (r+1)
   rw [Fintype.card_fin] at hs

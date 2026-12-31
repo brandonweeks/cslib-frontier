@@ -41,7 +41,7 @@ private def expand (full : Bool) (n k : ℕ) (a : List F) : List (List F) :=
     (List.range k).map fun j => a.getD (if full then j + k * i else i + (k - 1 - j)) 0
 
 omit [Fintype F] [DecidableEq F] in
-private theorem expand_eq (a : Fin (n+k-1) → F) :
+private theorem expand_eq (a : Fin (n + k - 1) → F) :
     expand false n k (List.ofFn a) = matrixWords (toeplitz a : Matrix (Fin n) (Fin k) F) := by
   rw [expand, List.map_range_eq_ofFn, matrixWords]
   congr 1
@@ -104,8 +104,10 @@ private theorem search_time (F : Type) [Field F] [Fintype F] [DecidableEq F]
     (full check : Bool) :
     ∃ C D : ℕ, ComputableInOWithOutput
       (fun p => search F full check p.1 p.2.1 p.2.2) encCodeSearch (encCodeRows F)
-      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D)
-      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D) := by
+      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) *
+        ((encCodeSearch p).length + 1) ^ D)
+      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) *
+        ((encCodeSearch p).length + 1) ^ D) := by
   have hwidth : ComputableInPolyTime (fun p => width full p.1 p.2.1) encCodeSearch encUnary := by
     have hu := fst encUnary (encProd encUnary encUnary)
     have hv := (snd encUnary (encProd encUnary encUnary)).fst'
@@ -245,7 +247,7 @@ theorem exhaustiveGenerator_spec (F : Type) [Field F] [Fintype F] [DecidableEq F
 /-- The returned matrix has k independent columns, and every nonzero
 combination has weight above r [GuruswamiRudraSudan2025, Exercise 4.6]. -/
 theorem toeplitzSearch_generator (F : Type) [Field F] [Fintype F] [DecidableEq F]
-    (h : Fintype.card F ^ k * (∑ i ∈ range (r+1), n.choose i * (Fintype.card F - 1) ^ i)
+    (h : Fintype.card F ^ k * (∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i)
       ≤ Fintype.card F ^ n) :
     ∃ G : Matrix (Fin n) (Fin k) F, toeplitzSearch F false n k r = matrixWords G ∧
       ∀ x, x ≠ 0 → r < hammingNorm (G *ᵥ x) := by
@@ -258,7 +260,7 @@ theorem toeplitzSearch_generator (F : Type) [Field F] [Fintype F] [DecidableEq F
 returns the k-column block T. The remaining n columns are the identity, so
 the code has length k+n and dimension exactly k. -/
 theorem toeplitzSearch_parityCheck (F : Type) [Field F] [Fintype F] [DecidableEq F]
-    (h : (∑ i ∈ range (r+1), (k+n).choose i * (Fintype.card F - 1) ^ i)
+    (h : (∑ i ∈ range (r + 1), (k + n).choose i * (Fintype.card F - 1) ^ i)
       ≤ Fintype.card F ^ n) :
     ∃ T : Matrix (Fin n) (Fin k) F, toeplitzSearch F true n k r = matrixWords T ∧
       let C := parityCheckCode (T.fromCols (1 : Matrix (Fin n) (Fin n) F))
@@ -270,7 +272,8 @@ theorem toeplitzSearch_parityCheck (F : Type) [Field F] [Fintype F] [DecidableEq
     simp [List.all_eq_true, mem_wordEnumeration, wordWeight_ofFn, imageWeight_matrixWords,
       hammingNorm_pos_iff]
     grind
-  obtain ⟨T, ht, hw⟩ := search_spec false true toeplitz expand_eq _ hp (exists_toeplitz_weight_add F h)
+  obtain ⟨T, ht, hw⟩ :=
+    search_spec false true toeplitz expand_eq _ hp (exists_toeplitz_weight_add F h)
   refine ⟨T, ht, finrank_parityCheckCode_systematic _, ?_⟩
   rw [lt_minDist_parityCheckCode_iff]
   intro x hx hx'

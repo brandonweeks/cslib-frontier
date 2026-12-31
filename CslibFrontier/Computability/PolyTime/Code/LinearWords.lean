@@ -30,16 +30,20 @@ namespace Cslib.Code
 
 open Turing.MultiTapeTM Turing.MultiTapeTM.ComputableInPolyTime Matrix
 
-variable {F X : Type} [Field F] [Fintype F] [DecidableEq F] {k n : ℕ} {e : X ↪ List Bool}
+variable {F X : Type} {k n : ℕ} {e : X ↪ List Bool}
 
 /-- The list of rows of a matrix, with each row in coordinate order. -/
 @[expose] def matrixWords (G : Matrix (Fin n) (Fin k) F) : List (List F) :=
   List.ofFn (fun i => List.ofFn (G i))
 
+section Weight
+
+variable [Zero F] [Finite F] [DecidableEq F]
+
 /-- Hamming weight computed on framed words. -/
 @[expose] def wordWeight (x : List F) : ℕ := x.countP fun a => decide (a ≠ 0)
 
-omit [Fintype F] in
+omit [Finite F] in
 theorem wordWeight_ofFn (x : Fin k → F) : wordWeight (List.ofFn x) = hammingNorm x := by
   simp [wordWeight, List.countP_ofFn, hammingNorm]
 
@@ -49,10 +53,14 @@ theorem wordWeight_polyTime {x : X → List F}
   countPWithInput hx (finite_cases (branch := fun a _ => decide (a ≠ 0))
     (snd _ (encFinite F)) (fun _ => const _))
 
+end Weight
+
+variable [Field F] [DecidableEq F]
+
 private def innerWord (u v : List F) : F :=
   ((List.range u.length).map fun i => u.getD i 0 * v.getD i 0).sum
 
-omit [Fintype F] [DecidableEq F] in
+omit [DecidableEq F] in
 private theorem innerWord_ofFn (u x : Fin k → F) :
     innerWord (List.ofFn u) (List.ofFn x) = u ⬝ᵥ x := by
   rw [innerWord, List.length_ofFn, List.sum_map_range]
@@ -62,7 +70,6 @@ private theorem innerWord_ofFn (u x : Fin k → F) :
 def imageWeight (rows : List (List F)) (x : List F) : ℕ :=
   wordWeight (rows.map fun row => innerWord row x)
 
-omit [Fintype F] in
 theorem imageWeight_matrixWords (G : Matrix (Fin n) (Fin k) F) (x : Fin k → F) :
     imageWeight (matrixWords G) (List.ofFn x) = hammingNorm (G *ᵥ x) := by
   rw [imageWeight, matrixWords, List.map_ofFn, wordWeight_ofFn]
@@ -71,7 +78,7 @@ theorem imageWeight_matrixWords (G : Matrix (Fin n) (Fin k) F) (x : Fin k → F)
   exact innerWord_ofFn (G i) x
 
 omit [DecidableEq F] in
-private theorem innerWord_polyTime {u v : X → List F}
+private theorem innerWord_polyTime [Finite F] {u v : X → List F}
     (hu : ComputableInPolyTime u e (encList (encFinite F)))
     (hv : ComputableInPolyTime v e (encList (encFinite F))) :
     ComputableInPolyTime (fun p => innerWord (u p) (v p)) e (encFinite F) := by
@@ -88,17 +95,15 @@ private theorem innerWord_polyTime {u v : X → List F}
       (fun _ => const _)) (fun _ _ => True) (fun _ => trivial)
     (fun _ _ _ _ _ => trivial) (.const (Nat.card F)) (fun _ a _ => (length_encFinite_lt a).le)
 
-omit [Fintype F] in
 theorem imageWeight_nil (x : List F) : imageWeight [] x = 0 := by
   simp [imageWeight, wordWeight]
 
-omit [Fintype F] in
 theorem imageWeight_cons (u x : Fin k → F) (rows : List (List F)) :
     imageWeight (List.ofFn u :: rows) (List.ofFn x) =
       imageWeight rows (List.ofFn x) + if u ⬝ᵥ x = 0 then 0 else 1 := by
   by_cases hu : u ⬝ᵥ x = 0 <;> simp [imageWeight, wordWeight, innerWord_ofFn, hu]
 
-theorem imageWeight_polyTime {rows : X → List (List F)} {x : X → List F}
+theorem imageWeight_polyTime [Fintype F] {rows : X → List (List F)} {x : X → List F}
     (hG : ComputableInPolyTime rows e (encCodeRows F))
     (hx : ComputableInPolyTime x e (encList (encFinite F))) :
     ComputableInPolyTime (fun p => imageWeight (rows p) (x p)) e encUnary :=
