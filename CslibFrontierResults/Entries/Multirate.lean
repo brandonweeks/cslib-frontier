@@ -45,6 +45,10 @@ register_result "rate-change-commutation" where
       locator := "Ch. 4, Problem 4.38(a)–(b), Figure P4.38, p. 251" }
   ]
   theorems := [Cslib.DiscreteTime.decimate_expand_eq_expand_decimate_iff]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent codex-rate-review checked Problem 4.38(a)–(b) and \
+    Figure P4.38 in the third edition MIT OCW PDF at 379701f43f. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25249#issuecomment-8265986921"
   scope := "Both orders give the same bilateral complex sequence for every input exactly \
     when the positive integer rates are coprime. This includes the example with rates 2 and 3. \
     The necessity proof separates the outputs with a single impulse. Neither diagram filters."
