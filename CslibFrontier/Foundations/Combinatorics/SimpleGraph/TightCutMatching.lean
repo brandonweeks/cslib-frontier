@@ -218,6 +218,14 @@ theorem isContractedPerfectMatching_inter_edgeSet {M : G.Subgraph}
     obtain ⟨z, _, rfl⟩ := (contractShore_inc_some x e).mp he.2
     rw [huniq z (Subgraph.mem_edgeSet.mp he.1.1)]
 
+private theorem existsUnique_partner_of_contractShore {F : Set (Sym2 V)}
+    (hF : IsContractedPerfectMatching G S F) {x : V} (hx : x ∉ S) :
+    ∃! y, G.Adj x y ∧ s(x, y) ∈ F := by
+  obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x, hx⟩)
+  obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some ⟨x, hx⟩ _).mp hsel.2
+  exact ⟨y, ⟨hxy, hsel.1⟩, fun z hz => Sym2.congr_right.mp
+    (huniq _ ⟨hz.2, (contractShore_inc_some ⟨x, hx⟩ _).mpr ⟨z, hz.1, rfl⟩⟩)⟩
+
 private theorem exists_residual_of_contractShore
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v) {F : Set (Sym2 V)}
     (hF : IsContractedPerfectMatching G S F) (he : s(u, v) ∈ F) :
@@ -231,8 +239,7 @@ private theorem exists_residual_of_contractShore
     rw [fromEdgeSet_adj]
     exact ⟨fun h => ⟨h.1, h.2.1⟩, fun h => ⟨h.1, h.2, h.1.ne⟩⟩
   refine ⟨N, Subgraph.isPerfectMatching_iff.mpr fun x => ?_⟩
-  obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x.val, x.property.1⟩)
-  obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some _ _).mp hsel.2
+  obtain ⟨y, ⟨hxy, hsel⟩, huniq⟩ := existsUnique_partner_of_contractShore hF x.property.1
   have hne : s(x.val, y) ≠ s(u, v) := by
     intro h
     rcases Sym2.eq_iff.mp h with ⟨hx, _⟩ | ⟨hx, _⟩
@@ -242,18 +249,16 @@ private theorem exists_residual_of_contractShore
     intro hy
     have hi : (contractShore G S).Inc s(x.val, y) none :=
       (contractShore_crossing_link hy x.property.1 hxy.symm).inc_left |> (Sym2.eq_swap ▸ ·)
-    have h := (hF.2 _ hlink.left_mem).unique ⟨hsel.1, hi⟩ ⟨he, hlink.inc_left⟩
+    have h := (hF.2 _ hlink.left_mem).unique ⟨hsel, hi⟩ ⟨he, hlink.inc_left⟩
     exact hne h
   have hyv : y ≠ v := by
     intro hyv
     have hi : (contractShore G S).Inc s(x.val, y) (some ⟨v, hv⟩) :=
       (contractShore_inc_some _ _).mpr ⟨x.val, (hyv ▸ hxy).symm, by rw [hyv, Sym2.eq_swap]⟩
-    have h := (hF.2 _ hlink.right_mem).unique ⟨hsel.1, hi⟩ ⟨he, hlink.inc_right⟩
+    have h := (hF.2 _ hlink.right_mem).unique ⟨hsel, hi⟩ ⟨he, hlink.inc_right⟩
     exact hne h
-  refine ⟨⟨y, hy, hyv⟩, (hNadj _ _).mpr ⟨hxy, hsel.1⟩, fun z hz => ?_⟩
-  have hz' := (hNadj _ _).mp hz
-  exact Subtype.ext (Sym2.congr_right.mp
-    (huniq _ ⟨hz'.2, (contractShore_inc_some _ _).mpr ⟨z.val, hz'.1, rfl⟩⟩))
+  exact ⟨⟨y, hy, hyv⟩, (hNadj _ _).mpr ⟨hxy, hsel⟩,
+    fun z hz => Subtype.ext (huniq z.val ((hNadj _ _).mp hz))⟩
 
 private theorem exists_contractShore_of_residual
     (hu : u ∈ S) (hv : v ∉ S) (huv : G.Adj u v)
@@ -334,14 +339,6 @@ private theorem exists_perfectMatching_of_edgeSet {F : Set (Sym2 V)}
   · exact (existsUnique_congr fun _ => hadj.symm).mp (hpartner x)
   · change (fromEdgeSet F).edgeSet = F
     exact (edgeSet_fromEdgeSet F).trans (G.disjoint_edgeSet_diagSet.mono_left hF).sdiff_eq_left
-
-private theorem existsUnique_partner_of_contractShore {F : Set (Sym2 V)}
-    (hF : IsContractedPerfectMatching G S F) {x : V} (hx : x ∉ S) :
-    ∃! y, G.Adj x y ∧ s(x, y) ∈ F := by
-  obtain ⟨e, hsel, huniq⟩ := hF.2 _ (contractShore_some_mem ⟨x, hx⟩)
-  obtain ⟨y, hxy, rfl⟩ := (contractShore_inc_some ⟨x, hx⟩ _).mp hsel.2
-  exact ⟨y, ⟨hxy, hsel.1⟩, fun z hz => Sym2.congr_right.mp
-    (huniq _ ⟨hz.2, (contractShore_inc_some ⟨x, hx⟩ _).mpr ⟨z, hz.1, rfl⟩⟩)⟩
 
 private theorem existsUnique_partner_of_union {L R : Set (Sym2 V)} {p : Sym2 V}
     (hL : IsContractedPerfectMatching G Sᶜ L) (hR : IsContractedPerfectMatching G S R)
