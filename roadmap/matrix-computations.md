@@ -5,6 +5,17 @@ The goal is to formalize the principal algorithms and their guarantees across al
 Section numbers identify the source material, while the order below follows proof dependencies.
 The proposed milestones select representative results and do not cover every exercise or implementation variant.
 
+## Working index
+
+The [locator index](matrix-computations-index.csv) groups candidates by section priority.
+This is a suggested reading order. Individual results can require prerequisites from later sections.
+The index uses the fourth edition PDF bookmarks and numbered headings from its text layer.
+For each candidate it gives the first matching page in the section, with PDF pages counted from one.
+OCR can omit headings, misread digits, or match references in prose.
+Only entries marked **Checked** have had their locator inspected separately.
+An unassessed entry makes no claim about Lean coverage or scope.
+The index covers selected equations only and omits unnumbered results.
+
 ## First milestone — a triangular solve (§§1.1, 2.7, 3.1)
 
 - **Exact result completed.** [Row-oriented forward substitution](../CslibFrontier/Algorithms/LinearAlgebra/ForwardSubstitution.lean) implements Algorithm 3.1.1 over fields with decidable equality.
