@@ -34,3 +34,9 @@ Equation (2.7.19) covers the product AB alone.
 For Algorithm 1.1.6 the additional update bound charges the final rounded addition and propagates the product error through it.
 With inner dimension r, the original finite estimate uses r u + (r u)² for r u ≤ 0.01.
 The two update bounds charge a separate product and addition, yielding a quadratic term u² times the absolute product.
+
+Section 3.1.6, pp. 109–110, gives the lower triangular rectangular cases without a numbered algorithm.
+For a tall system the lower rows must agree with the candidate from the nonsingular leading block.
+In the wide case the trailing columns vanish and the authors allow an arbitrary tail.
+Applying forward substitution here also requires a nonsingular leading block.
+Otherwise a zero leading block and a nonzero right-hand side can make the system inconsistent.

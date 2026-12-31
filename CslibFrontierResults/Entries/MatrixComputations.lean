@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
+import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
 import CslibFrontierResults.Registry
 
 /-!
@@ -33,3 +34,17 @@ register_result "gvl-row-oriented-forward-substitution" where
     inputs at a zero pivot. The left-associated implementation takes n² scalar operations \
     on success. The array loop preserves the result and counts. Physical buffer reuse and \
     format-specific rounding guarantees remain open."
+
+register_result "gvl-rectangular-lower-solve" where
+  title := "Consistency and free coordinates in rectangular lower triangular systems"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Nonsquare triangular system solving",
+      locator := "Fourth edition, §3.1.6, pp. 109–110 (unnumbered lower triangular cases)" }]
+  theorems := [
+    Cslib.LinearAlgebra.solveTall_eq_some_iff,
+    Cslib.LinearAlgebra.solveWide_eq_some_iff,
+    Cslib.LinearAlgebra.solveWide_isSome]
+  review := .recorded
+  scope := "Over exact fields with decidable equality and invertible leading triangular block. \
+    Tall systems check the remaining equations. Wide systems allow an arbitrary prescribed tail."
