@@ -91,3 +91,8 @@ The Lean loop packs the two factors, so the zero initial matrix represents an im
 An empty prefix unifies the first column with the other steps.
 Rejecting a zero divisor before scaling a nonempty tail extends the algorithm to arbitrary matrices.
 Equality of the two algorithms on failure is an original strengthening.
+
+Section 3.2.11, printed pp. 118–119, obtains (3.2.9) by solving the leading panel and the upper right block.
+The assembly step of Algorithm 3.2.3 assumes these equations and factors of the trailing Schur complement.
+The leading block must be invertible for the inverse formula, even when the whole input has LU factors.
+The Lean statements do not assume that the trailing matrix is invertible.

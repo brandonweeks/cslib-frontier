@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
@@ -92,3 +93,17 @@ register_result "gvl-gaxpy-lu" where
   scope := "The column loop agrees with exact outer-product LU on all inputs, including \
     breakdown. Under the proper leading-minor hypothesis every prefix agrees with \
     the corresponding columns. Arithmetic costs, data movement and rounding remain open."
+
+register_result "gvl-block-lu-assembly" where
+  title := "Schur update and assembly from block LU subproblems"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equation (3.2.9) and assembly in Algorithm 3.2.3",
+      locator := "Fourth edition, §3.2.11, pp. 118–119" }]
+  theorems := [
+    Cslib.LinearAlgebra.schur_update_of_panel,
+    Cslib.LinearAlgebra.blockLU_of_panel]
+  review := .recorded
+  scope := "Given a solved panel with invertible leading block and triangular factors \
+    for the Schur complement, assembly yields unit lower and upper factors of the input. \
+    The recursive algorithm, admissible block sizes and costs remain open."

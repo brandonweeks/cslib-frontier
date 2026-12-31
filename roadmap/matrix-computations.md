@@ -44,6 +44,7 @@ The index covers selected equations only and omits unnumbered results.
   On success it uses `(4n³ − 3n² − n)/6` scalar operations. In-place storage, machine time and rounding remain open.
 - **Leading minors (§3.2.5).** The packed prefix verifies (3.2.6) and P3.2.1 through any defined pivot, including a final zero. Pivoted variants require a separate permutation invariant.
 - **Gaxpy LU (§3.2.9).** `gaxpyColumns_eq_packedLU` verifies Algorithm 3.2.2 including rejection. Compare the data movement of these two schedules under an explicit memory model.
+- **Block LU (§3.2.11).** [Schur update and assembly](../CslibFrontier/Algorithms/LinearAlgebra/BlockLU.lean) give (3.2.9) and the combination step of Algorithm 3.2.3. Implement the panel and recursion with explicit pivot and block-size conditions.
 - **Dense systems (§§3.1–3.6).** [The exact unpivoted solve](../CslibFrontier/Algorithms/LinearAlgebra/LUSolve.lean) verifies (3.2.1) using both triangular solvers. Extend it to pivoted LU.
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.
 - **Structured systems (§§4.1–4.8).** Start with Cholesky on symmetric positive definite inputs and prove positivity of successive pivots in exact arithmetic.
