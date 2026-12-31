@@ -9,7 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.FDivergence.Generators
+import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 
 /-!
@@ -17,11 +20,12 @@ import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 
 The forward derivative vanishes at the reference law for finite divergence.
 In the reverse direction the derivative measures the missing mass of the
-Radon–Nikodym density.
+Radon–Nikodym density. The forward second-order limit is half the
+Pearson χ²-divergence. Fatou’s lemma handles infinite values.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Proposition 2.20, pp. 36–37.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Propositions 2.20–2.21, pp. 36–38.
 -/
 
 public section
@@ -224,5 +228,103 @@ theorem hasDerivWithinAt_klDiv_lawMix_right_zero_iff (P Q : Measure α) [IsProba
     exact (ENNReal.ofReal_toReal hx).symm
   · intro h
     simpa [Measure.integral_toReal_rnDeriv h] using hd
+
+/-- Pearson χ²-divergence for measures, infinite unless the first is absolutely
+continuous with respect to the second. -/
+noncomputable def chiSquareDiv (P Q : Measure α) : ℝ≥0∞ :=
+  open scoped Classical in
+  if P ≪ Q then ∫⁻ x, ENNReal.ofReal (((P.rnDeriv Q x).toReal - 1) ^ 2) ∂Q else ⊤
+
+private theorem klFun_quadratic (u : ℝ) (hu : 0 ≤ u) :
+    Tendsto (fun t => klFun (t * u + (1 - t)) / t ^ 2) (𝓝[>] 0) (𝓝 ((u - 1) ^ 2 / 2)) := by
+  let v := fun t : ℝ => t * u + (1 - t)
+  have hv (t : ℝ) : HasDerivAt v (u - 1) t := by
+    simpa [sub_eq_add_neg] using! (((hasDerivAt_id' t).mul_const u).add
+      ((hasDerivAt_id' t).const_sub 1))
+  have h0 : v 0 = 1 := by simp [v]
+  refine HasDerivAt.lhopital_zero_nhdsGT (f := fun t => klFun (v t)) (g := fun t => t ^ 2)
+    (f' := fun t => log (v t) * (u - 1)) (g' := fun t => 2 * t) ?_ ?_ ?_ ?_ ?_ ?_
+  · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 from zero_lt_one)] with t ht
+    exact (hasDerivAt_klFun (show v t ≠ 0 from
+      (add_pos_of_nonneg_of_pos (mul_nonneg ht.1.le hu) (sub_pos.mpr ht.2)).ne')).comp t (hv t)
+  · exact Eventually.of_forall fun t => by simpa using! (hasDerivAt_id' t).pow 2
+  · filter_upwards [self_mem_nhdsWithin] with t ht
+    exact mul_ne_zero two_ne_zero (ne_of_gt ht)
+  · have hc := (continuous_klFun.continuousAt.comp (hv 0).continuousAt).continuousWithinAt
+      (s := Ioi 0)
+    simpa [ContinuousWithinAt, Function.comp_def, h0, klFun_one] using hc
+  · simpa using (tendsto_nhdsWithin_of_tendsto_nhds
+      (show Tendsto (fun t : ℝ => t ^ 2) (𝓝 0) (𝓝 (0 ^ 2)) from (continuousAt_id.pow 2)))
+  · have hd : HasDerivAt (fun t => log (v t)) (u - 1) 0 := by
+      simpa [h0] using! (hv 0).log (by simp [h0])
+    have h : Tendsto (fun t => log (v t) / t) (𝓝[>] 0) (𝓝 (u - 1)) := by
+      simpa [h0, div_eq_inv_mul] using hd.tendsto_slope_zero_right
+    convert (h.mul_const (u - 1)).div_const 2 using 1
+    · ext x
+      ring
+    · rw [sq]
+
+/-- The full right limit in (2.30), including singular laws and infinite χ². -/
+theorem tendsto_klDiv_lawMix_div_sq (P Q : Measure α) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] :
+    Tendsto (fun t : ℝ => klDiv (lawMix P Q t) Q / ENNReal.ofReal (t ^ 2))
+      (𝓝[>] 0) (𝓝 (chiSquareDiv P Q / 2)) := by
+  by_cases ha : P ≪ Q
+  case neg =>
+    rw [chiSquareDiv, ite_eq_right ha, ENNReal.top_div_of_ne_top (by norm_num)]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    have hn : ¬ lawMix P Q t ≪ Q := by
+      intro h
+      apply ha
+      exact ((Measure.absolutelyContinuous_smul (ENNReal.ofReal_ne_zero_iff.mpr ht)).trans
+        (Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl))).trans h
+    rw [klDiv_of_not_ac hn, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top]
+  let u := fun x => (P.rnDeriv Q x).toReal
+  let B := fun x => ENNReal.ofReal ((u x - 1) ^ 2)
+  let G := fun (t : ℝ) x => ENNReal.ofReal (klFun (t * u x + (1 - t)) / t ^ 2)
+  have hm (t) : Measurable (G t) := by unfold G u; fun_prop
+  have hB : Measurable B := by unfold B u; fun_prop
+  have hlim (x) : Tendsto (fun t => G t x) (𝓝[>] 0) (𝓝 (B x / 2)) := by
+    have h := ENNReal.tendsto_ofReal (klFun_quadratic (u x) ENNReal.toReal_nonneg)
+    rw [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2)] at h
+    simpa [G, B] using h
+  have ht : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
+  have he : (∫⁻ x, B x / 2 ∂Q) = chiSquareDiv P Q / 2 := by
+    rw [chiSquareDiv, ite_eq_left ha, div_eq_mul_inv]
+    simp_rw [div_eq_mul_inv]
+    exact lintegral_mul_const _ hB
+  rw [← he]
+  suffices h : Tendsto (fun t => ∫⁻ x, G t x ∂Q) (𝓝[>] 0) (𝓝 (∫⁻ x, B x / 2 ∂Q)) by
+    refine h.congr' ?_
+    filter_upwards [ht] with t ht
+    have ht' := Ioo_subset_Icc_self ht
+    have := lawMix_prob P Q ht'
+    have hac : lawMix P Q t ≪ Q :=
+      (ha.smul_left _).add_left (Measure.AbsolutelyContinuous.rfl.smul_left _)
+    rw [klDiv_eq_lintegral_klFun_of_ac hac, div_eq_mul_inv, ← lintegral_mul_const _ (by fun_prop)]
+    apply lintegral_congr_ae
+    filter_upwards [density_lawMix P Q ht'] with x hx
+    unfold G u
+    rw [hx, ENNReal.ofReal_div_of_pos (pow_pos ht.1 _), div_eq_mul_inv]
+  by_cases hb : (∫⁻ x, B x ∂Q) = ⊤
+  · have hfatou := lintegral_liminf_le (μ := Q) (u := 𝓝[>] 0) hm
+    simp_rw [(hlim _).liminf_eq] at hfatou
+    apply tendsto_of_le_liminf_of_limsup_le hfatou
+    simp_rw [div_eq_mul_inv]
+    rw [lintegral_mul_const _ hB, hb, ENNReal.top_mul (by norm_num)]
+    exact le_top
+  · refine tendsto_lintegral_filter_of_dominated_convergence B
+      (Eventually.of_forall hm) ?_ hb (Eventually.of_forall hlim)
+    filter_upwards [ht] with t ht
+    apply Eventually.of_forall
+    intro x
+    apply ENNReal.ofReal_le_ofReal
+    rw [div_le_iff₀ (pow_pos ht.1 _)]
+    have hu : 0 ≤ u x := ENNReal.toReal_nonneg
+    apply (PMF.klFun_le_chiSquareGen (add_nonneg (mul_nonneg ht.1.le hu)
+      (sub_nonneg.mpr ht.2.le))).trans_eq
+    unfold PMF.chiSquareGen
+    ring
 
 end Cslib.Probability
