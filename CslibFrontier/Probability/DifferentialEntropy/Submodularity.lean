@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.Data.Finset.Submodular
 public import CslibFrontier.Probability.DifferentialEntropy.Chain
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.DifferentialEntropy.Conditioning
+import CslibFrontier.Probability.Shearer
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!
@@ -23,7 +24,7 @@ returns for differential entropy, without requiring entropy to be monotone.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Theorem 2.7(e), p. 28.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Theorem 2.7(e,f), p. 28.
 -/
 
 public section
@@ -136,5 +137,20 @@ theorem isSubmodular_restrictionDiffEntropy (P : Measure (ι → α)) [IsProbabi
   rw [← hs, ← ht, Finset.singleton_union, Finset.singleton_union] at hle
   change H (insert i t) + H s ≤ H t + H (insert i s)
   linarith
+
+omit [DecidableEq ι] in
+/-- Han's inequality for differential entropy. After division by the subset size,
+the average entropy decreases as the subset size increases. Denominators are cleared
+and the comparison at zero is included. -/
+theorem mul_expect_restrictionDiffEntropy_succ_le [Fintype ι]
+    (P : Measure (ι → α)) [IsProbabilityMeasure P] (μ : Measure α) [SigmaFinite μ]
+    (h : ∀ s : Finset ι, let V := Measure.pi fun _ : s => μ
+      P.map s.restrict ≪ V ∧ Integrable (llr (P.map s.restrict) V) (P.map s.restrict))
+    {k : ℕ} (hk : k < Fintype.card ι) :
+    (k : ℝ) * (Finset.univ.powersetCard (k + 1)).expect (restrictionDiffEntropy P μ) ≤
+      (k + 1 : ℝ) * (Finset.univ.powersetCard k).expect (restrictionDiffEntropy P μ) := by
+  classical
+  refine PMF.mul_expect_powersetCard_succ_le (isSubmodular_restrictionDiffEntropy P μ h) ?_ hk
+  exact (diffEntropy_empty_tuple P μ (∅ : Finset ι).restrict).2.ge
 
 end Cslib.Probability

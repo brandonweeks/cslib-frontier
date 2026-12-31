@@ -79,6 +79,22 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure 
   exact congrArg (fun t => -(∫ z, llr P (μ.prod P.snd) z ∂P) + -t)
     (integral_map (μ := P) measurable_snd.aemeasurable hj.aestronglyMeasurable).symm
 
+/-- The empty tuple has the empty product law and zero differential entropy. -/
+theorem diffEntropy_empty_tuple {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [IsEmpty ι]
+    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [SigmaFinite μ]
+    (X : Ω → ι → α) :
+    let V := Measure.pi (fun _ : ι => μ)
+    P.map X = V ∧ diffEntropy V (fun x => ((P.map X).rnDeriv V x).toReal) = 0 := by
+  intro V
+  have he : X = fun _ => (fun i => isEmptyElim i : ι → α) := funext fun _ => Subsingleton.elim _ _
+  have h : P.map X = V := by
+    simpa [V, he] using (Measure.pi_of_empty (fun _ : ι => μ)).symm
+  have hv : SigmaFinite V := by unfold V; infer_instance
+  refine ⟨h, ?_⟩
+  rw [h, diffEntropy_congr_ae ((Measure.rnDeriv_self V).mono fun _ hx =>
+    congrArg ENNReal.toReal hx)]
+  simp [diffEntropy]
+
 /-- The differential entropy of a finite sequence equals the sum of the entropies
 of successive coordinates given their past. Only the first `n` coordinates are used.
 Each conditional law has a density with integrable log. This suffices for every prefix. -/
@@ -103,19 +119,12 @@ theorem diffEntropy_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
   induction j with
   | zero =>
     intro _
-    have h : S 0 = V 0 := by
-      have he : (fun ω (i : Fin 0) => X i ω) =
-          fun _ : Ω => (fun i : Fin 0 => isEmptyElim i : Fin 0 → α) :=
-        funext fun _ => Subsingleton.elim _ _
-      simpa [S, V, he] using (Measure.pi_of_empty (fun _ : Fin 0 => μ)).symm
+    obtain ⟨h, hz⟩ := diffEntropy_empty_tuple P μ (fun ω (i : Fin 0) => X i ω)
+    change S 0 = V 0 at h
     have hv : SigmaFinite (V 0) := by unfold V; infer_instance
-    refine ⟨h ▸ .rfl, ?_, ?_⟩
-    · rw [h]
-      exact (integrable_zero _ _ _).congr (llr_self _).symm
-    unfold H
-    rw [h, diffEntropy_congr_ae ((Measure.rnDeriv_self (V 0)).mono fun _ hx =>
-      congrArg ENNReal.toReal hx)]
-    simp [diffEntropy]
+    refine ⟨h ▸ .rfl, ?_, by simpa only [Finset.range_zero, Finset.sum_empty] using hz⟩
+    rw [h]
+    exact (integrable_zero _ _ _).congr (llr_self _).symm
   | succ k ih =>
     intro hk'
     obtain ⟨h₁, h₂, hsum⟩ := ih (Nat.le_of_succ_le hk')
