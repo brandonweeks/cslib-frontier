@@ -10,7 +10,9 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Kernel.Composition.Comp
+import CslibFrontier.Probability.ChiSquare
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Information
 import CslibFrontier.Probability.SDPI.BinaryChannel
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
@@ -79,6 +81,16 @@ private lemma klDiv_bool (P Q : Measure Bool) [IsProbabilityMeasure P] [IsProbab
   simpa only [he, Subtype.ext_iff, Set.mem_Ioo] using
     PMF.klDiv_coin ⟨P.real {true}, by simp⟩ ⟨Q.real {true}, by simp⟩
 
+private lemma binarySymmetric_mass (K : Kernel Bool Bool) [IsMarkovKernel K]
+    (δ : I) (h₀ : (K false).real {true} = δ) (h₁ : (K true).real {true} = 1 - δ)
+    (M : Measure Bool) [IsProbabilityMeasure M] :
+    (K ∘ₘ M).real {true} = (1 - (1 - 2 * (δ : ℝ))) / 2 +
+      (1 - 2 * (δ : ℝ)) * M.real {true} := by
+  rw [measureReal_def, Measure.bind_apply (measurableSet_singleton _) K.aemeasurable,
+    lintegral_fintype, Fintype.sum_bool, ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_mul, ← measureReal_def, h₀, h₁, mass_false]
+  ring
+
 /-- KL contraction for a binary symmetric kernel with crossover probability
 `δ`, including both deterministic channels and singular input pairs. -/
 theorem klDiv_binarySymmetric_le (K : Kernel Bool Bool) [IsMarkovKernel K]
@@ -88,11 +100,7 @@ theorem klDiv_binarySymmetric_le (K : Kernel Bool Bool) [IsMarkovKernel K]
   let r := 1 - 2 * (δ : ℝ)
   let T (x : ℝ) := (1 - r) / 2 + r * x
   have hm (M : Measure Bool) [IsProbabilityMeasure M] :
-      (K ∘ₘ M).real {true} = T (M.real {true}) := by
-    rw [measureReal_def, Measure.bind_apply (measurableSet_singleton _) K.aemeasurable,
-      lintegral_fintype, Fintype.sum_bool, ENNReal.toReal_add (by finiteness) (by finiteness)]
-    simp only [ENNReal.toReal_mul, ← measureReal_def, h₀, h₁, mass_false, T, r]
-    ring
+      (K ∘ₘ M).real {true} = T (M.real {true}) := binarySymmetric_mass K δ h₀ h₁ M
   rw [klDiv_bool, klDiv_bool P Q, hm, hm]
   change _ ≤ ENNReal.ofReal (r ^ 2) * _
   have hr : -1 ≤ r ∧ r ≤ 1 := by
@@ -134,5 +142,42 @@ private example (δ : I) (μ : Measure U) [IsProbabilityMeasure μ]
   all_goals
     simp [K, Kernel.ofFunOfCountable, measureReal_def,
       PMF.coin_apply_toReal, unitInterval.coe_symm_eq]
+
+private lemma chiSquareDiv_fair (P Q : Measure Bool) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] (hq : Q.real {true} = 1 / 2) :
+    chiSquareDiv P Q = ENNReal.ofReal ((1 - 2 * P.real {true}) ^ 2) := by
+  have hf (b : Bool) : Q {b} = ENNReal.ofReal (1 / 2) := by
+    rw [← ENNReal.ofReal_toReal (measure_ne_top Q {b}), ← measureReal_def]
+    cases b <;> norm_num [mass_false, hq]
+  have he := PMF.chiSquareDiv_toMeasure P.toPMF Q.toPMF
+  rw [Measure.toPMF_toMeasure, Measure.toPMF_toMeasure, PMF.echiSquare_eq_tsum, tsum_fintype,
+    Fintype.sum_bool] at he
+  rw [he]
+  simp only [Measure.toPMF_apply, ← measureReal_def, mass_false, hf,
+    ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 2),
+    ← ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+  congr 1
+  ring
+
+/-- The binary symmetric channel's squared bias is the least uniform KL
+contraction coefficient. The lower bound tests perturbations of the fair law. -/
+theorem isLeast_klDiv_binarySymmetric (K : Kernel Bool Bool) [IsMarkovKernel K]
+    (δ : I) (h₀ : (K false).real {true} = δ) (h₁ : (K true).real {true} = 1 - δ) :
+    IsLeast {c : ℝ≥0∞ | ∀ P Q : Measure Bool, IsProbabilityMeasure P → IsProbabilityMeasure Q →
+      klDiv (K ∘ₘ P) (K ∘ₘ Q) ≤ c * klDiv P Q} (ENNReal.ofReal ((1 - 2 * (δ : ℝ)) ^ 2)) := by
+  refine ⟨fun P Q _ _ => klDiv_binarySymmetric_le K δ h₀ h₁ P Q, ?_⟩
+  intro c hc
+  rcases eq_or_ne c ⊤ with rfl | ht
+  · exact le_top
+  let Q := (PMF.coin ⟨1 / 2, by norm_num⟩).toMeasure
+  let P := Measure.dirac false
+  have hq : Q.real {true} = 1 / 2 := by simp [Q, measureReal_def, PMF.coin_apply_toReal]
+  have hp : P.real {true} = 0 := by simp [P, measureReal_def]
+  have hm := binarySymmetric_mass K δ h₀ h₁
+  have hk : (K ∘ₘ Q).real {true} = 1 / 2 := by rw [hm, hq]; ring
+  have hl := chiSquareDiv_comp_le_of_klDiv K ht hc P Q
+  have hd : (K ∘ₘ P).real {true} = δ := by rw [hm, hp]; ring
+  simpa [chiSquareDiv_fair _ _ hk, chiSquareDiv_fair _ _ hq, hd, hp] using hl
 
 end Cslib.Probability
