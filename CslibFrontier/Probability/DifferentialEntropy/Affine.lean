@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
+public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -33,13 +33,6 @@ open scoped ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [FiniteDimensional ℝ E] {μ P : Measure E} [μ.IsAddHaarMeasure]
   [IsProbabilityMeasure P]
-
-omit [BorelSpace E] in
-private theorem diffEntropy_eq_neg_log (h : P ≪ μ) :
-    diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) =
-      ∫ x, -log (P.rnDeriv μ x).toReal ∂P := by
-  rw [diffEntropy, ← integral_toReal_rnDeriv_mul h]
-  simp only [negMulLog_def, neg_mul, mul_neg]
 
 /-- Differential entropy in nats under an invertible affine change of variables.
 Setting the linear part to the identity gives translation invariance. -/
