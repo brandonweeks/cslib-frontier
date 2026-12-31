@@ -63,8 +63,7 @@ theorem solvePackedLU_spec :
       exact hu.det_ne_zero_iff
     simp only [Option.bind_eq_bind, Option.bind_some]
     split_ifs with hdiag
-    ·
-      have hs := forwardSubstitute_spec (packedLower P) b hl
+    · have hs := forwardSubstitute_spec (packedLower P) b hl
       cases hy : forwardSubstitute (packedLower P) b with
       | none => rw [hy] at hs; exact (hl' hs).elim
       | some y =>
@@ -77,8 +76,7 @@ theorem solvePackedLU_spec :
         exact ⟨⟨hc.mp rfl, hdet⟩, fun z =>
           ⟨fun hz => mulVec_injective_of_isUnit hunit (hz.trans hx.symm),
             fun hz => hz.symm ▸ hx⟩⟩
-    ·
-      exact fun h => hdiag (hiff.mp h.2)
+    · exact fun h => hdiag (hiff.mp h.2)
 
 private example (b : Fin 2 → ℚ) : solvePackedLU !![1, 2; 3, 6] b = none := by
   have h := solvePackedLU_spec !![(1 : ℚ), 2; 3, 6] b
