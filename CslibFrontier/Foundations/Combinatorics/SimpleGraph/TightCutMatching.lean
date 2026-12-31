@@ -16,7 +16,9 @@ import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 A specified crossing edge can be the unique crossing edge of a perfect matching precisely when
 each shore, with its endpoint of that edge removed, has a perfect matching. This is an
-independently derived step for the tight-cut theory of Chapter 37.
+independently derived simple-graph result in the setting of tight cuts discussed in
+[A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003],
+Vol. A (Springer, 2003), Chapter 37.
 
 ## Main results
 
@@ -142,11 +144,20 @@ theorem exists_perfectMatching_adj_iff_of_tight (hu : u ∈ S) (hv : v ∉ S) (h
     obtain ⟨M, hM, hmuv, _⟩ := h.mpr hres
     exact ⟨M, hM, hmuv⟩
 
--- Deleting the two internal vertices of the four-vertex path leaves its two isolated leaves.
-private example :
-    ¬ ∃ R : ((pathGraph 4).induce (({1} : Set (Fin 4))ᶜ \ {2})).Subgraph,
-      R.IsPerfectMatching := by
-  rintro ⟨R, hR⟩
+-- The middle edge crosses the tight singleton cut, but the residual leaves are isolated.
+private example : ¬ ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 2 := by
+  let S : Set (Fin 4) := {1}
+  have htight (M : (pathGraph 4).Subgraph) (hM : M.IsPerfectMatching) :
+      ∃! e, e ∈ M.edgeSet ∧ ∃ x ∈ S, ∃ y ∉ S, e = s(x, y) := by
+    obtain ⟨y, hy, huniq⟩ := Subgraph.isPerfectMatching_iff.mp hM 1
+    refine ⟨s(1, y), ⟨Subgraph.mem_edgeSet.mpr hy, 1, rfl, y, hy.ne.symm, rfl⟩, ?_⟩
+    rintro e ⟨he, x, hx, z, _, rfl⟩
+    have : x = 1 := hx
+    subst x
+    rw [huniq z (Subgraph.mem_edgeSet.mp he)]
+  intro h
+  obtain ⟨R, hR⟩ := ((exists_perfectMatching_adj_iff_of_tight (S := S) rfl (by decide)
+    (pathGraph_adj.mpr (Or.inl rfl)) htight).mp h).2
   let x : (({1} : Set (Fin 4))ᶜ \ {2} : Set (Fin 4)) :=
     ⟨0, by decide, by decide⟩
   obtain ⟨y, hxy, _⟩ := Subgraph.isPerfectMatching_iff.mp hR x
