@@ -143,6 +143,11 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
       ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (lintegral_neg_logRatio_le_exp_neg_one P hq))]
 
+/-- Counting measure dominates every measure on the same space. -/
+theorem absolutelyContinuous_count (ν : Measure α) : ν ≪ Measure.count := by
+  intro s hs
+  rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
+
 namespace PMF
 
 omit [MeasurableSpace α] in
@@ -173,11 +178,9 @@ theorem klDiv_toMeasure_eq_tsum
         ∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))
       else ⊤ := by
   classical
-  have hac (r : PMF α) : r.toMeasure ≪ Measure.count := by
-    intro s hs
-    rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
   simpa only [toMeasure_absolutelyContinuous_iff, rnDeriv_toMeasure_count, lintegral_count]
-    using klDiv_eq_lintegral_logRatio (hac p) (hac q)
+    using klDiv_eq_lintegral_logRatio (absolutelyContinuous_count p.toMeasure)
+      (absolutelyContinuous_count q.toMeasure)
 
 end PMF
 
