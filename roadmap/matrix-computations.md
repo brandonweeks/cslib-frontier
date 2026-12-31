@@ -38,6 +38,7 @@ The index covers selected equations only and omits unnumbered results.
 - **Euclidean norm (P2.7.1, P2.7.4).** [Relative bounds](../CslibFrontier/Algorithms/LinearAlgebra/EuclideanNormError.lean) cover the sum of squares and a final rounded square root, including zero input. Prove range guarantees for a scaled implementation.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
+- **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness on nonsingular inputs. Refine the functional updates to shared storage before charging the stated cubic work.
 - **Dense systems (§§3.1–3.6).** Add back substitution and use both triangular solves after pivoted LU.
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.
 - **Structured systems (§§4.1–4.8).** Start with Cholesky on symmetric positive definite inputs and prove positivity of successive pivots in exact arithmetic.

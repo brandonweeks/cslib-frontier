@@ -47,3 +47,10 @@ The second assumes a square root with local relative error at most the unit roun
 With n u ≤ 0.01, the original finite estimate ρ = n u + (n u)² bounds the self dot product’s relative error even for zero input.
 Rationalizing the square-root difference gives a relative norm bound u + (1 + u)ρ/(1 + √(1 − ρ)).
 These bounds require the local error model throughout the computation.
+
+Section 3.2.5, printed p. 114, Theorem 3.2.1 assumes nonsingularity of the leading blocks of sizes 1 through n−1.
+It adds nonsingularity of the full matrix for uniqueness and the determinant conclusion.
+Section 3.2.8, printed p. 116, Algorithm 3.2.1 divides the entries strictly below the pivot and updates the trailing matrix by an outer product.
+The packed output stores the strict lower multipliers and the upper factor with its diagonal.
+The last pivot may vanish because its column has no entries left to divide.
+The exact field extension checks intermediate pivots and also proves the determinant formula for singular inputs.
