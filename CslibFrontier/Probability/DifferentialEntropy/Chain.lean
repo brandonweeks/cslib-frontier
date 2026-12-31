@@ -37,6 +37,7 @@ densities suffices. -/
 theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
     (hc : P ≪ μ.prod P.snd) (hm : P.snd ≪ ν)
     (hi : Integrable (llr P (μ.prod P.snd)) P) (hj : Integrable (llr P.snd ν) P.snd) :
+    Integrable (llr P (μ.prod ν)) P ∧
     diffEntropy (μ.prod ν) (fun z => (P.rnDeriv (μ.prod ν) z).toReal) =
       diffEntropy (μ.prod P.snd) (fun z => (P.rnDeriv (μ.prod P.snd) z).toReal) +
       diffEntropy ν (fun y => (P.snd.rnDeriv ν y).toReal) := by
@@ -58,6 +59,7 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure 
     rw [llr, ← hz, Pi.mul_apply, he', ENNReal.toReal_mul,
       log_mul (ENNReal.toReal_pos ha.ne' hb).ne' (ENNReal.toReal_pos hd₀.ne' hd₁).ne']
     rfl
+  refine ⟨(hi.add (hj.comp_measurable measurable_snd)).congr hl.symm, ?_⟩
   rw [diffEntropy_eq_neg_log h, diffEntropy_eq_neg_log hc, diffEntropy_eq_neg_log hm,
     integral_neg, integral_neg, integral_neg]
   change -(∫ z, llr P (μ.prod ν) z ∂P) = _
@@ -68,70 +70,87 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure 
 
 /-- The differential entropy of a finite sequence equals the sum of the entropies
 of successive coordinates given their past. Only the first `n` coordinates are used.
-The hypotheses require densities and finite log moments for prefixes and conditionals. -/
+Each conditional law has a density with integrable log. This suffices for every prefix. -/
 theorem diffEntropy_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [SigmaFinite μ]
     (X : ℕ → Ω → α) (n : ℕ) (hm : ∀ k < n, Measurable (X k)) :
     let S (k : ℕ) := P.map (fun ω (i : Fin k) => X i ω)
     let V (k : ℕ) := Measure.pi (fun _ : Fin k => μ)
     let T (k : ℕ) := P.map (fun ω => (X k ω, fun i : Fin k => X i ω))
-    (∀ k < n, S k ≪ V k ∧ Integrable (llr (S k) (V k)) (S k)) →
     (∀ k < n, T k ≪ μ.prod (S k) ∧ Integrable (llr (T k) (μ.prod (S k))) (T k)) →
     diffEntropy (V n) (fun x => ((S n).rnDeriv (V n) x).toReal) =
       ∑ k ∈ Finset.range n,
         diffEntropy (μ.prod (S k)) (fun z => ((T k).rnDeriv (μ.prod (S k)) z).toReal) := by
-  intro S V T hs ht
+  intro S V T ht
   let H (k : ℕ) := diffEntropy (V k) (fun x => ((S k).rnDeriv (V k) x).toReal)
-  have h₀ : H 0 = 0 := by
+  suffices ∀ j ≤ n, S j ≪ V j ∧ Integrable (llr (S j) (V j)) (S j) ∧
+      H j = ∑ k ∈ Finset.range j,
+        diffEntropy (μ.prod (S k)) (fun z => ((T k).rnDeriv (μ.prod (S k)) z).toReal) by
+    obtain ⟨_, _, he⟩ := this n le_rfl
+    exact he
+  intro j
+  induction j with
+  | zero =>
+    intro _
     have h : S 0 = V 0 := by
       have he : (fun ω (i : Fin 0) => X i ω) =
           fun _ : Ω => (fun i : Fin 0 => isEmptyElim i : Fin 0 → α) :=
         funext fun _ => Subsingleton.elim _ _
       simpa [S, V, he] using (Measure.pi_of_empty (fun _ : Fin 0 => μ)).symm
     have hv : SigmaFinite (V 0) := by unfold V; infer_instance
+    refine ⟨h ▸ .rfl, ?_, ?_⟩
+    · rw [h]
+      exact (integrable_zero _ _ _).congr (llr_self _).symm
     unfold H
     rw [h, diffEntropy_congr_ae ((Measure.rnDeriv_self (V 0)).mono fun _ hx =>
       congrArg ENNReal.toReal hx)]
     simp [diffEntropy]
-  trans ∑ k ∈ Finset.range n, (H (k + 1) - H k)
-  · rw [Finset.sum_range_sub H n, h₀, sub_zero]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hk' := Finset.mem_range.mp hk
-  have hpre (j : ℕ) (hj : j ≤ n) : Measurable (fun ω (i : Fin j) => X i ω) :=
-    Measurable.of_eval fun i : Fin j => hm i (i.isLt.trans_le hj)
-  have hpair := (hm k hk').prodMk (hpre k hk'.le)
-  have hsnd : (T k).snd = S k := Measure.map_map measurable_snd hpair
-  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => α) (Fin.last k)
-  have hv : MeasurePreserving e (V (k + 1)) (μ.prod (V k)) :=
-    measurePreserving_piFinSuccAbove (fun _ => μ) (Fin.last k)
-  have he : (S (k + 1)).map e = T k := by
-    unfold S
-    rw [Measure.map_map e.measurable (hpre _ hk')]
-    congr 1
-    funext ω
-    apply Prod.ext
-    · rfl
-    · funext i
-      change X ((Fin.last k).succAbove i).val ω = _
-      rw [Fin.succAbove_last]
-      rfl
-  have hj : H (k + 1) = diffEntropy (μ.prod (V k))
-      (fun z => ((T k).rnDeriv (μ.prod (V k)) z).toReal) := by
-    have hprob : IsProbabilityMeasure (S (k + 1)) :=
+  | succ k ih =>
+    intro hk'
+    obtain ⟨h₁, h₂, hsum⟩ := ih (Nat.le_of_succ_le hk')
+    have hpre (j : ℕ) (hj : j ≤ n) : Measurable (fun ω (i : Fin j) => X i ω) :=
+      Measurable.of_eval fun i : Fin j => hm i (i.isLt.trans_le hj)
+    have hpair := (hm k hk').prodMk (hpre k (Nat.le_of_succ_le hk'))
+    have hsnd : (T k).snd = S k := Measure.map_map measurable_snd hpair
+    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => α) (Fin.last k)
+    have hv : MeasurePreserving e (V (k + 1)) (μ.prod (V k)) :=
+      measurePreserving_piFinSuccAbove (fun _ => μ) (Fin.last k)
+    have he : (S (k + 1)).map e = T k := by
+      unfold S
+      rw [Measure.map_map e.measurable (hpre _ hk')]
+      congr 1
+      funext ω
+      apply Prod.ext
+      · rfl
+      · funext i
+        change X ((Fin.last k).succAbove i).val ω = _
+        rw [Fin.succAbove_last]
+        rfl
+    have hsprob : IsProbabilityMeasure (S (k + 1)) :=
       (Measure.isProbabilityMeasure_map_iff (hpre _ hk').aemeasurable).mpr inferInstance
-    have hsf : SigmaFinite (V (k + 1)) := by unfold V; infer_instance
+    have hsf' : SigmaFinite (V (k + 1)) := by unfold V; infer_instance
     have hr := e.measurableEmbedding.rnDeriv_map (S (k + 1)) (V (k + 1))
     rw [he, hv.map_eq] at hr
-    rw [← diffEntropy_comp_measurePreserving hv e.measurableEmbedding]
-    exact diffEntropy_congr_ae (hr.symm.mono fun _ hx => congrArg ENNReal.toReal hx)
-  have hprob : IsProbabilityMeasure (T k) :=
-    (Measure.isProbabilityMeasure_map_iff hpair.aemeasurable).mpr inferInstance
-  have hsf : SigmaFinite (V k) := by unfold V; infer_instance
-  obtain ⟨h₁, h₂⟩ := hs k hk'
-  obtain ⟨h₃, h₄⟩ := ht k hk'
-  rw [← hsnd] at h₁ h₂ h₃ h₄
-  have hstep := diffEntropy_joint_eq_add h₃ h₁ h₄ h₂
-  rw [hsnd] at hstep
-  rw [hj, hstep, add_sub_cancel_right]
+    have hj : H (k + 1) = diffEntropy (μ.prod (V k))
+        (fun z => ((T k).rnDeriv (μ.prod (V k)) z).toReal) := by
+      rw [← diffEntropy_comp_measurePreserving hv e.measurableEmbedding]
+      exact diffEntropy_congr_ae (hr.symm.mono fun _ hx => congrArg ENNReal.toReal hx)
+    have hprob : IsProbabilityMeasure (T k) :=
+      (Measure.isProbabilityMeasure_map_iff hpair.aemeasurable).mpr inferInstance
+    have hsf : SigmaFinite (V k) := by unfold V; infer_instance
+    obtain ⟨h₃, h₄⟩ := ht k hk'
+    rw [← hsnd] at h₁ h₂ h₃ h₄
+    obtain ⟨hint, hstep⟩ := diffEntropy_joint_eq_add h₃ h₁ h₄ h₂
+    rw [hsnd] at hstep
+    have hdom := h₃.trans (Measure.AbsolutelyContinuous.rfl.prod h₁)
+    rw [← he, ← hv.map_eq] at hdom
+    have hac : S (k + 1) ≪ V (k + 1) := by
+      simpa using hdom.map e.symm.measurable
+    refine ⟨hac, ?_, ?_⟩
+    · have hm' : MeasurePreserving e (S (k + 1)) (T k) := ⟨e.measurable, he⟩
+      refine ((hm'.integrable_comp hint.aestronglyMeasurable).mpr hint).congr ?_
+      filter_upwards [hac.ae_le hr] with x hx
+      simp only [Function.comp_apply, llr, hx]
+    · rw [hj, hstep, Finset.sum_range_succ, ← hsum, add_comm]
 
 end Cslib.Probability
