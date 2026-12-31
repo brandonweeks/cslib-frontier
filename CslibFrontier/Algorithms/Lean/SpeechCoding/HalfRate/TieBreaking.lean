@@ -20,13 +20,14 @@ import Mathlib.Tactic.Ring
 The decoder of the half-rate vocoder corrects the first word of a frame, and the result is the seed
 for the modulation of the second word. A word with four errors is as near to several codewords, and
 the standard does not fix a method for the decoding, so decoders can choose different ones. Each of
-them repeats the frame, because it has four errors. But the choice also decides how many errors the
-decoder counts in the second word, and this number enters the estimate of the error rate, which can
-mute the decoder.
+them finds the frame invalid, because it has four errors. But the choice also decides how many
+errors the decoder counts in the second word, and this number enters the estimate of the error rate,
+which can mute the decoder.
 
 This file compares the decoders that take any nearest codeword for the first word. They agree on
 every frame with fewer than four errors in it. Their estimates of the error rate differ by less than
-`0.06384`, after any frames. They can disagree about muting: there are 42 frames after which one
+`0.06384`, after any frames. This bound holds for any choice of the first vector, also if it is not
+that of a nearest codeword. They can disagree about muting: there are 42 frames after which one
 decoder mutes and another one does not. The standard does not state these results.
 
 ## Main definitions
@@ -39,7 +40,7 @@ decoder mutes and another one does not. The standard does not state these result
 
 * `Cslib.HalfRate.IsFirstDecoder.eq_of_errors₀_lt`: with fewer than four errors in the first word,
   all choices agree.
-* `Cslib.HalfRate.abs_errorRateOf_sub_lt`: the estimates for two choices are close.
+* `Cslib.HalfRate.abs_errorRateOf_sub_lt`: the estimates for any two choices are close.
 * `Cslib.HalfRate.exists_muted_and_not_muted`: two choices for which one decoder mutes and the other
   one does not.
 
@@ -53,11 +54,15 @@ decoder mutes and another one does not. The standard does not state these result
   choice either, because a frame with four errors in the first word is invalid.
 * The full-rate vocoder has no such ties. Its codes, the [23,12] Golay code and the [15,11] Hamming
   code, are perfect, so every word has one nearest codeword.
+* A decoder may also only detect the four errors, and go on with a first vector that is not that of
+  a nearest codeword. The standard allows this, and `IsFirstDecoder` does not include it. The bound
+  on the estimates does.
 * Decoders that use soft decisions, which the standard recommends, are not included.
 
 ## References
 
-* [TIA, *Project 25 Half-Rate Vocoder Annex*][TIA102BABA1], Sections 5.2 to 5.7 (pp. 15-18).
+* [TIA, *Project 25 Half-Rate Vocoder Annex*][TIA102BABA1], Section 5 (p. 13) and Sections
+  5.2 to 5.7 (pp. 15-18).
 -/
 
 public section
@@ -119,7 +124,8 @@ theorem IsFirstDecoder.eq_of_errors₀_lt {D D' : BitVec 24 → BitVec 12} (hD :
   rw [key hD, key hD']
 
 /-- **The estimates of two decoders are close**, whatever the frames are and however the decoders
-choose. They start from the same estimate. -/
+choose the first vector, which need not be that of a nearest codeword. They start from the same
+estimate. -/
 theorem abs_errorRateOf_sub_lt (D D' : BitVec 24 → BitVec 12) (x : ℝ) (rs : List (List Bool)) :
     |errorRateOf D x rs - errorRateOf D' x rs| < 0.06384 := by
   have key : ∀ y y' : ℝ, |y - y'| < 0.06384 →
@@ -228,10 +234,10 @@ private theorem errorRateOf_frames {D : BitVec 24 → BitVec 12} (hD : D noisyFr
   · rw [List.eq_of_mem_replicate hr, deinterleave_interleave, noisyFrame_spec.2.2.1, h5]
     norm_num
 
-/-- **Decoders can disagree about muting.** There are 41 valid voice frames `rs` and a frame `r` for
-which the decoder of this library, which takes the smallest of the nearest messages, does not mute
-from the start, while the estimate of the error rate of another decoder, which also takes a nearest
-message for every first word, is above the threshold `0.096` of Section 5.7. -/
+/-- **Decoders can disagree about muting.** There are 41 valid voice frames `rs` and a frame `r`
+after which, from the start, the decoder of this library, which takes the smallest of the nearest
+messages, is not muted, while the estimate of the error rate of another decoder, which also takes a
+nearest message for every first word, is above the threshold `0.096` of Section 5.7. -/
 theorem exists_muted_and_not_muted : ∃ (D : BitVec 24 → BitVec 12) (rs : List (List Bool))
     (r : List Bool), IsFirstDecoder D ∧ rs.length = 41 ∧
       (∀ r' ∈ rs, ¬ IsInvalid (deinterleave r') ∧ decodeFrame r' 0 < 120) ∧
