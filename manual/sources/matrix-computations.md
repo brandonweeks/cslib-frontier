@@ -64,3 +64,10 @@ Simultaneous reversal of the indices accumulates each suffix dot product from th
 This is a choice of evaluation order.
 Equation (3.1.2) has the same first-order term as (3.1.1).
 The explicit remainder follows by reversing both indices of the lower solve perturbation.
+
+Problem P2.7.2, printed p. 102, asks for the nearest-rounding estimate (2.7.4) of §2.7.3, p. 96.
+Equation (2.7.5) specifies half the gap above one.
+For p significant binary bits this gives 2^(−p).
+We require zero or a magnitude within a finite normal binade and allow either nearest value for ties.
+An original underflow example shows why the estimate cannot cover every real input in a finite format.
+The mathematical grid uses Lean’s binary format parameters and does not assert equivalence to bit-level operations.
