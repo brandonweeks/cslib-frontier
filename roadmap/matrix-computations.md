@@ -63,9 +63,9 @@ The mathematical prerequisites can be used independently of the algorithm that c
 | Chapter | Existing result or prerequisite | Open computational result |
 | --- | --- | --- |
 | 1 | Partial. `WordRAM.Freivalds` includes a modular matrix-vector kernel with a step bound. | Connect dense and sparse arithmetic schedules to their respective layouts and transfer costs. |
-| 2 | Formalized prerequisites include Mathlib’s `Matrix.Normed` and `InnerProductSpace.SingularValues` modules. | Derive finite error bounds for each reduction order used by Chapter 1. |
+| 2 | Formalized prerequisites include Mathlib’s `Matrix.Normed` and `InnerProductSpace.SingularValues` modules. Frontier adds `SingularValueWeyl`, `EuclideanOpNorm` and `PolarDecomposition` in `Foundations/LinearAlgebra/Matrix`. | Derive finite error bounds for each reduction order used by Chapter 1. |
 | 3 | Partial. `Cslib.LinearAlgebra.backSubstitute` solves the upper system recursively. The Word RAM implementation treats a finite field. | [Row-oriented forward substitution](https://github.com/cslib-community/cslib-frontier/issues/25274) is missing. Use both orientations in LU. |
-| 4 | Partial. `LDLCert.map_eq_of_eq` provides a unit lower factor. `SparseRows.isLUOf` checks sparse factors. | Solve from certified factors, then prove the corresponding factorization routines and costs. |
+| 4 | Partial. `Foundations/LinearAlgebra/Matrix/LDL` gives exact symmetric factorization. `LDLCert.map_eq_of_eq` provides a unit lower factor. `Cslib.LinearAlgebra.isLUOf` checks sparse factors. | Solve from certified factors, then prove the corresponding factorization routines and costs. |
 | 5 | Mathlib’s orthogonal reflections are a prerequisite. | Construct stable reflector parameters and apply the triangular solver to QR. |
 | 7 | Mathlib’s Rayleigh quotient is a prerequisite. | Use Chapter 5 transformations in Hessenberg reduction and shifted QR. |
 | 8 | Mathlib’s Hermitian spectral theorem is formalized. | Certify computed eigenpairs and singular triplets by residuals. |
@@ -88,7 +88,8 @@ Hardware-specific benchmark observations without a mathematical or operational m
   Construct a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
   For P3.1.2 derive the finite inverse series and evaluate its Frobenius norm for the specified strictly lower matrix.
 - **Products (p. 110).** Maintain intermediate tail products to solve a nonsingular shifted product of two upper triangular factors in quadratic work (P3.1.5), then extend to p factors in O(p n²) work (P3.1.6).
-  For P3.1.7 solve LXK = B by left and right solves with nonsingular factors. State the extra hypothesis explicitly since L = 0 and B ≠ 0 preclude an unconditional solver.
+  For P3.1.7 solve LXK = B by left and right solves with nonsingular factors.
+  State the extra hypothesis explicitly since L = 0 and B ≠ 0 preclude an unconditional solver.
 
 ## Completion criteria for each direction
 
