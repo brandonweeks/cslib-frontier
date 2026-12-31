@@ -10,7 +10,8 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.KLBridge
 public import CslibFrontier.Probability.PMF.ExactCoupling
-import CslibFrontier.Probability.PMF.Map
+import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Product
 
 /-!
 # Mutual information by discrete approximation
@@ -38,25 +39,16 @@ theorem extendedMutualInfo_eq_ofReal [Finite α] [Finite β] (P : PMF (α × β)
     extendedMutualInfo P = ENNReal.ofReal (mutualInfo P) := by
   let := Fintype.ofFinite α
   let := Fintype.ofFinite β
-  have hs : P.support ⊆ (indepCoupling (P.map Prod.fst) (P.map Prod.snd)).support := by
-    intro x hx
-    rw [PMF.mem_support_iff, indepCoupling, bind_map_prodMk_apply]
-    exact mul_ne_zero (ne_of_gt ((pos_of_ne_zero hx).trans_le (le_map_apply P Prod.fst x)))
-      (ne_of_gt ((pos_of_ne_zero hx).trans_le (le_map_apply P Prod.snd x)))
-  rw [extendedMutualInfo, ← ENNReal.ofReal_toReal (klDivBits_ne_top_iff.mpr hs),
-    toReal_klDivBits_eq_sum hs,
-    mutualInfo_eq_entropy_map_snd_sub_conditionalEntropy, conditionalEntropy,
-    entropy_map_eq_sum, entropy_map_eq_sum,
-    entropy_eq_sum_surprisal, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-  refine congrArg ENNReal.ofReal (Finset.sum_congr rfl fun x _ => ?_)
-  by_cases hx : P x = 0
-  · simp [hx]
-  have hn (p : PMF (α × β)) (h : p x ≠ 0) :=
-    ENNReal.toReal_pos h (p.apply_ne_top x)
-  have hq := hn _ (hs hx)
-  rw [indepCoupling, bind_map_prodMk_apply, ENNReal.toReal_mul] at hq ⊢
-  obtain ⟨ha, hb⟩ := mul_ne_zero_iff.mp hq.ne'
-  simp only [surprisal, Real.logb, Real.log_div (hn P hx).ne' hq.ne', Real.log_mul ha hb]
+  let : MeasurableSpace α := ⊤
+  let : MeasurableSpace β := ⊤
+  have hs := support_subset_bind_map_prodMk P
+  have h := entropy_map_fst_add_entropy_map_snd_sub_entropy P
+  rw [← toMeasure_bind_pair, toReal_klDiv_toMeasure hs] at h
+  rw [extendedMutualInfo, indepCoupling, ← ENNReal.ofReal_toReal (klDivBits_ne_top_iff.mpr hs),
+    toReal_klDivBits_eq_sum hs]
+  simp only [Real.logb, ← mul_div_assoc, ← Finset.sum_div]
+  rw [← h, mutualInfo_eq_entropy_map_snd_sub_conditionalEntropy, conditionalEntropy]
+  congr 1
   ring
 
 /-- Coordinatewise observations eventually isolating each atom recover discrete mutual
