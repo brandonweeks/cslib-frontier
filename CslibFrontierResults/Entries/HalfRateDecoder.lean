@@ -12,7 +12,7 @@ import CslibFrontier.Algorithms.Lean.SpeechCoding.HalfRate.Amplitude
 import CslibFrontier.Algorithms.Lean.SpeechCoding.HalfRate.Decoder
 
 /-!
-# The decoder of the half-rate vocoder of Project 25, from bits to amplitudes
+# The half-rate vocoder of Project 25: the decoder, and the error of its amplitudes
 -/
 
 register_result "half-rate-decoder" where
@@ -62,7 +62,7 @@ register_result "half-rate-decoder" where
     computations are with real numbers."
 
 register_result "half-rate-amplitude-error" where
-  title := "The error of a Project 25 half-rate amplitude comes from its own frame"
+  title := "Quantization errors of Project 25 half-rate amplitudes do not build up over the frames"
   topic := "signal processing"
   original := true
   sources := [
@@ -81,16 +81,16 @@ register_result "half-rate-amplitude-error" where
   review := .recorded
   scope := "The definitions are those of the standard, which does not state the results. The \
     theorem is about one voice frame with at least one harmonic. The encoder and the decoder \
-    predict from the same logarithms of the previous frame, which are arbitrary, and use the \
-    same voicing decisions, fundamental frequency and numbers of harmonics. If the quantization \
-    changes each prediction residual by at most tau and the gain by at most delta, the natural \
-    logarithm of each decoded amplitude differs from that of the encoder by at most 0.693 times \
-    (2 tau + delta), plus 0.00015 times the absolute value of the coded binary logarithm \
-    without the term for the number of harmonics, plus 0.0001. The last two terms are the effect \
-    of the decimal constants 0.693, 0.2046 and 2.289 of the standard. The quantized values are \
-    arbitrary; no bound for tau or delta is given for the codebooks. The first corollary is the \
-    exact error of the binary logarithms, the second is the effect of the decimal constants \
-    alone, and the third carries the convergence of two decoders in the result \
-    `half-rate-decoder` over to the amplitudes, for the same voicing decision and frequency in \
-    both. The enhancement of the amplitudes and the speech synthesis are not included. The \
-    computations are with real numbers."
+    predict from the same logarithms of the previous frame, which are arbitrary, and use the same \
+    voicing decisions, fundamental frequency and numbers of harmonics. If the quantization \
+    changes each prediction residual by at most tau, up to a constant that is the same for all \
+    harmonics, and the gain by at most delta, the natural logarithm of each decoded amplitude \
+    differs from that of the encoder by at most 0.693 times (2 tau + delta), plus 0.00015 times \
+    the absolute value of the coded binary logarithm without the term for the number of \
+    harmonics, plus 0.0001. The last two terms are the effect of the decimal constants 0.693, \
+    0.2046 and 2.289 of the standard. The quantized values are arbitrary; no bound for tau or \
+    delta is given for the codebooks. The first corollary is the exact error of the binary \
+    logarithms, the second is the effect of the decimal constants alone, and the third carries \
+    the convergence of two decoders in the result `half-rate-decoder` over to the amplitudes, for \
+    the same voicing decision and frequency in both. The enhancement of the amplitudes and the \
+    speech synthesis are not included. The computations are with real numbers."

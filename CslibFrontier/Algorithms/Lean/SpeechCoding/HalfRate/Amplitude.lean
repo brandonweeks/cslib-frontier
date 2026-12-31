@@ -39,7 +39,8 @@ the ratio of the amplitudes tends to one.
 * `Cslib.HalfRate.decodeLog_sub_eq`: the error of the decoded logarithms, for any quantized
   residuals and gain.
 * `Cslib.HalfRate.abs_log_amplitude_sub_le`: the effect of the decimal constants.
-* `Cslib.HalfRate.log_amplitude_sub_log_amplitude`: the ratio of two decoded amplitudes.
+* `Cslib.HalfRate.log_amplitude_sub_log_amplitude`: the logarithm of the ratio of two
+  decoded amplitudes.
 * `Cslib.HalfRate.abs_log_amplitude_decodeLog_sub_le`: the error of a decoded amplitude.
 * `Cslib.HalfRate.abs_log_amplitude_run_sub_le`: the amplitudes of two decoders converge.
 
@@ -48,7 +49,8 @@ the ratio of the amplitudes tends to one.
 * Errors of amplitudes are differences of natural logarithms. A difference of `0.1` is about
   `0.87` decibels.
 * The amplitudes of the encoder should be positive. The statements do not need this condition,
-  because the logarithm of zero is zero in Mathlib, but they only have a meaning with it.
+  because Mathlib defines the logarithm of zero as zero and that of `-M` as that of `M`, but they
+  only have a meaning with it.
 * The encoder quantizes the differential gain, equation (10), and both sides add half the previous
   decoded gain. So the error of the gain is that of the differential gain.
 * The encoder and the decoder are assumed to use the same voicing decisions, fundamental frequency
@@ -153,7 +155,7 @@ theorem abs_log_amplitude_sub_le {ω : ℝ} (hω : 0 < ω) {L : ℕ} (hL : 1 ≤
     rw [e]
     exact (abs_add_le _ _).trans (add_le_add hx abs_log_const_le)
 
-/-- The ratio of two amplitudes with the same voicing decision and frequency. -/
+/-- The logarithm of the ratio of two amplitudes with the same voicing decision and frequency. -/
 theorem log_amplitude_sub_log_amplitude {ω : ℝ} (hω : 0 < ω) (voiced : Bool) (x y : ℝ) :
     Real.log (amplitude ω voiced x) - Real.log (amplitude ω voiced y) = 0.693 * (x - y) := by
   have h : (if voiced then 1 else 0.2046 / √ω) ≠ 0 := by
@@ -164,22 +166,25 @@ theorem log_amplitude_sub_log_amplitude {ω : ℝ} (hω : 0 < ω) (voiced : Bool
 
 /-- **The error of a decoded amplitude comes from its own frame.** The encoder has the amplitudes
 `M` and predicts from the logarithms `x`, as the decoder does. If the quantization changes the
-residuals of the harmonics by at most `τ` and the gain by at most `δ`, the natural logarithm of each
-amplitude changes by at most `0.693 * (2 * τ + δ)`, plus the effect of the decimal constants. There
-is no condition on the previous frames. -/
-theorem abs_log_amplitude_decodeLog_sub_le {ω : ℝ} (hω : 0 < ω) (L' : ℕ) {L : ℕ} (hL : 1 ≤ L)
-    (voiced : ℕ → Bool) {M : ℕ → ℝ} (x : ℕ → ℝ) {T : ℕ → ℝ} {γ τ δ : ℝ} {l : ℕ}
+residuals of the harmonics, up to a constant `c`, by at most `τ`, and the gain by at most `δ`, the
+natural logarithm of each amplitude changes by at most `0.693 * (2 * τ + δ)`, plus the effect of the
+decimal constants. The constant is there because the encoder does not send that of the residuals,
+and the decoder removes it. There is no condition on the previous frames. -/
+theorem abs_log_amplitude_decodeLog_sub_le {ω : ℝ} (hω : 0 < ω) (L' : ℕ) {L : ℕ}
+    (voiced : ℕ → Bool) {M : ℕ → ℝ} (x : ℕ → ℝ) {T : ℕ → ℝ} {c γ τ δ : ℝ} {l : ℕ}
     (hl : l ∈ Icc 1 L) :
     let Λ (i : ℕ) := logAmplitude ω L (voiced i) (M i)
-    (∀ i ∈ Icc 1 L, |T i - predictionResidual L' L Λ x i| ≤ τ) →
+    (∀ i ∈ Icc 1 L, |T i + c - predictionResidual L' L Λ x i| ≤ τ) →
     |γ - (∑ i ∈ Icc 1 L, Λ i) / L| ≤ δ →
     |Real.log (amplitude ω (voiced l) (decodeLog L' L T γ x l)) - Real.log (M l)| ≤
       0.693 * (2 * τ + δ) + (1.5e-4 * |Λ l - 0.5 * Real.logb 2 L| + 1e-4) := by
   intro Λ hT hγ
+  have hL : 1 ≤ L := (mem_Icc.1 hl).1.trans (mem_Icc.1 hl).2
+  rw [← decodeLog_add_const L' hL T c γ x]
   have h1 := abs_log_amplitude_sub_le hω hL (voiced l) (M l)
-  have h2 := log_amplitude_sub_log_amplitude hω (voiced l) (decodeLog L' L T γ x l)
+  have h2 := log_amplitude_sub_log_amplitude hω (voiced l) (decodeLog L' L (fun i => T i + c) γ x l)
     (Λ l - 0.5 * Real.logb 2 L)
-  have h3 := decodeLog_sub_eq L' hL Λ x T γ l
+  have h3 := decodeLog_sub_eq L' hL Λ x (fun i => T i + c) γ l
   have h4 := mean_mem_Icc hL fun i hi => abs_le.1 (hT i hi)
   have h5 := abs_le.1 (hT l hl)
   have h6 := abs_le.1 hγ
