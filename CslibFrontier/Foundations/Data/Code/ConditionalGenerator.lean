@@ -148,7 +148,9 @@ from a requirement d for each message. The returned matrix acts on the left. -/
     (n : ℕ) → ((Fin k → F) → ℕ) → Matrix (Fin n) (Fin k) F
   | 0, _ => 0
   | n+1, d =>
-    let v := minimizingColumn vs n d
+    -- Evaluate the argmin before building the residual function. A partially
+    -- applied function-valued definition would repeat the search on every access.
+    let v := (vs.argmin fun w => completionScore n (residualWeight d w)).getD 0
     let G := conditionalGenerator vs n (residualWeight d v)
     of fun i : Fin (n + 1) => if h : i.val = 0 then v else G ⟨i.val - 1, by omega⟩
 
@@ -160,7 +162,7 @@ theorem conditionalGenerator_succ (vs : List (Fin k → F)) (n : ℕ)
       of (Fin.cons v (conditionalGenerator vs n (residualWeight d v))) := by
   rw [conditionalGenerator]
   ext i j
-  cases i using Fin.cases <;> simp <;> rfl
+  cases i using Fin.cases <;> simp [minimizingColumn] <;> rfl
 
 /-- A budget strictly below one expected failure guarantees success for all
 messages. The terminal score counts exactly the unsatisfied requirements. -/
