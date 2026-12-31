@@ -15,8 +15,6 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.TotalUnimodularity.Transshipment
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -160,6 +158,31 @@ private example :
         (∀ i, ∑ j, y k i j = 1) ∧ (∀ j, ∑ i, y k i j = ![1, 1, 0] j) :=
   exists_integral_transportation_layers 2 _ _ _ (fun _ => 1) ![1, 1, 0]
     (by intro i j; fin_cases i <;> fin_cases j <;> decide) (by decide) (by decide)
+
+-- Zero layers allow a reversed box and incompatible nonzero margins on nonempty axes.
+private example :
+    ∃ y : Fin 0 → Matrix (Fin 1) (Fin 1) ℤ, (∑ k, y k) = 0 ∧
+      ∀ k, (∀ i j, 2 ≤ y k i j ∧ y k i j ≤ -1) ∧
+        (∀ i, ∑ j, y k i j = -3) ∧ (∀ j, ∑ i, y k i j = 5) :=
+  exists_integral_transportation_layers 0 (fun _ _ => 2) (fun _ _ => -1) 0
+    (fun _ => -3) (fun _ => 5) (by intro i j; fin_cases i; fin_cases j; decide)
+    (by decide) (by decide)
+
+-- Two layers with no rows have zero margin at the isolated column.
+private example :
+    ∃ y : Fin 2 → Matrix (Fin 0) (Fin 1) ℤ, (∑ k, y k) = 0 ∧
+      ∀ k, (∀ i j, 0 ≤ y k i j ∧ y k i j ≤ 1) ∧
+        (∀ i, ∑ j, y k i j = 0) ∧ (∀ j, ∑ i, y k i j = 0) :=
+  exists_integral_transportation_layers 2 (fun _ _ => 0) (fun _ _ => 1) 0
+    (fun _ => 0) (fun _ => 0) (fun i => i.elim0) (fun i => i.elim0) (by decide)
+
+-- Two layers with no columns have zero margin at the isolated row.
+private example :
+    ∃ y : Fin 2 → Matrix (Fin 1) (Fin 0) ℤ, (∑ k, y k) = 0 ∧
+      ∀ k, (∀ i j, 0 ≤ y k i j ∧ y k i j ≤ 1) ∧
+        (∀ i, ∑ j, y k i j = 0) ∧ (∀ j, ∑ i, y k i j = 0) :=
+  exists_integral_transportation_layers 2 (fun _ _ => 0) (fun _ _ => 1) 0
+    (fun _ => 0) (fun _ => 0) (fun _ j => j.elim0) (by decide) (fun j => j.elim0)
 
 -- With no rows, the unique column is an isolated vertex with zero margin.
 private example :
