@@ -22,8 +22,6 @@ A fraction `r / t` of polynomials is stated as a product `t * a = r` with a powe
 ## Main results
 
 * `Cslib.ForMathlib.PowerSeries.exists_degree_lt_and_eq_coe_iff`: polynomials of bounded degree.
-* `Cslib.ForMathlib.PowerSeries.isUnit_coeff_zero_of_coe_mul_eq`: the constant coefficient of a
-  reduced denominator is invertible.
 * `Cslib.ForMathlib.PowerSeries.exists_isCoprime_coe_mul_eq`: reducing a fraction.
 -/
 
@@ -51,13 +49,8 @@ theorem exists_degree_lt_and_eq_coe_iff {R : Type*} [Semiring R] {p : R⟦X⟧} 
 coefficient. -/
 theorem isUnit_coeff_zero_of_coe_mul_eq {R : Type*} [CommSemiring R] {t r : R[X]} {a : R⟦X⟧}
     (hc : IsCoprime t r) (h : (t : R⟦X⟧) * a = r) : IsUnit (t.coeff 0) := by
-  obtain ⟨x, y, hxy⟩ := hc
-  have hr : t.coeff 0 * _root_.PowerSeries.constantCoeff a = r.coeff 0 := by
-    simpa [Polynomial.constantCoeff_coe] using congrArg _root_.PowerSeries.constantCoeff h
-  have h1 := congrArg (fun p => p.coeff 0) hxy
-  simp only [coeff_add, mul_coeff_zero, AddMonoidAlgebra.coeff_one_zero, ← hr] at h1
-  exact IsUnit.of_mul_eq_one (x.coeff 0 + y.coeff 0 * _root_.PowerSeries.constantCoeff a)
-    (Eq.trans (by ring) h1)
+  simpa using ((hc.map Polynomial.coeToPowerSeries.ringHom).isUnit_of_dvd' dvd_rfl
+    ⟨a, h.symm⟩).map (_root_.PowerSeries.constantCoeff (R := R))
 
 /-- A fraction of polynomials that is a power series can be reduced. -/
 theorem exists_isCoprime_coe_mul_eq {K : Type*} [Field K] {σ ω : K[X]} {a : K⟦X⟧} (hσ : σ ≠ 0)

@@ -229,7 +229,13 @@ register_result "roth-periodic-fractions" where
     Cslib.LinearRecurringSeq.minimalPeriod_shift_eq_orderOf_of_mul_eq,
     Cslib.LinearRecurringSeq.minimalPeriod_shift_pos_iff_of_mul_eq,
     Cslib.LinearRecurringSeq.minimalPeriod_shift_pos_iff_degree_lt]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 6 (DOI \
+    10.1017/CBO9780511808968.007; PDF SHA-256 \
+    f894bd8c555d75d4348793d6f9e8201c1048c32468684a52d7d766b1d417645e), pp. 206 and 215, at \
+    commit 728d414a823d. Problems 6.8(2), 6.9(2) as the case r = 1, and 6.16(3)–(4). Six-point \
+    record: https://github.com/cslib-community/cslib-frontier/pull/24996#issuecomment-8247926425"
   scope := "A fraction is stated as a product, denominator times power series equals numerator. \
     The period is the minimal period under the shift, and it is zero when the sequence is not \
     periodic. The exponent of t is the order of X modulo t, with zero for an infinite exponent. \
@@ -248,7 +254,13 @@ register_result "roth-recurrence-fractions" where
   theorems := [
     Cslib.LinearRecurringSeq.recurrence_iff_mul_eq,
     Cslib.LinearRecurringSeq.card_recurrence]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 6 (DOI \
+    10.1017/CBO9780511808968.007; PDF SHA-256 \
+    f894bd8c555d75d4348793d6f9e8201c1048c32468684a52d7d766b1d417645e), p. 214, at commit \
+    728d414a823d. Problem 6.14, parts 1–3. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24996#issuecomment-8247926425"
   scope := "The coefficient ring is any ring for the fractions and any commutative ring for the \
     count. The degree of the connection polynomial may be less than L, and L may be zero. The \
     count is a natural number cardinality, so it is zero for an infinite ring and positive L. \
@@ -264,7 +276,14 @@ register_result "roth-reduced-recurrence" where
   theorems := [
     Cslib.Code.BerlekampMasseyBCHForney.RecurrencePair.forall_isRecurrence_trunc_iff,
     Cslib.Code.BerlekampMasseyBCHForney.RecurrencePair.existsUnique_isCoprime_isRecurrence]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 6 (DOI \
+    10.1017/CBO9780511808968.007; PDF SHA-256 \
+    f894bd8c555d75d4348793d6f9e8201c1048c32468684a52d7d766b1d417645e), pp. 197 and 214, at \
+    commit 728d414a823d. The closing remark of Problem 6.14(1) with its converse, and Problem \
+    6.16(1). Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24996#issuecomment-8247926425"
   scope := "An N-recurrence of a power series is an N-recurrence of its truncation below degree \
     N. The first theorem says that a pair is one for every N exactly when it is normalized and \
     the power series is its fraction. This is the remark in Problem 6.14(1) with its converse. \
@@ -280,7 +299,13 @@ register_result "roth-coprime-recurrence-minimal" where
   ]
   theorems := [
     Cslib.Code.BerlekampMasseyBCHForney.RecurrencePair.IsRecurrence.isMinimal]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 6 (DOI \
+    10.1017/CBO9780511808968.007; PDF SHA-256 \
+    f894bd8c555d75d4348793d6f9e8201c1048c32468684a52d7d766b1d417645e), pp. 197 and 215, at \
+    commit 728d414a823d. Problem 6.16(2). The printed bound is a special case. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/24996#issuecomment-8247926425"
   scope := "The theorem is stated for a polynomial b and one prefix length n. The printed \
     statement takes for b the truncation of the power series and for the pair its reduced \
     recurrence. The printed bound n ≥ 2 ord is a special case, since n + 1 ≥ 2 ord is enough."

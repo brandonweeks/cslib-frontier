@@ -58,7 +58,8 @@ theorem forall_isRecurrence_trunc_iff :
   · exact fun h N => ⟨h.1, (key N).mpr fun m _ => by rw [h.2, Polynomial.coeff_coe]⟩
 
 /-- [Roth2006], Problem 6.16(1), p. 214. A power series that is a fraction of polynomials has one
-reduced pair that is a recurrence of every prefix. -/
+reduced pair that is a recurrence of every prefix. The printed condition `gcd(σ, x) = 1` is
+weakened to `σ ≠ 0`. -/
 theorem existsUnique_isCoprime_isRecurrence {σ ω : F[X]} (hσ : σ ≠ 0) (h : (σ : F⟦X⟧) * a = ω) :
     ∃! P : RecurrencePair F, IsCoprime P.σ P.ω ∧ ∀ N, P.IsRecurrence (a.trunc N) N := by
   obtain ⟨-, t, r, -, -, hc, hta⟩ := ForMathlib.PowerSeries.exists_isCoprime_coe_mul_eq hσ h
