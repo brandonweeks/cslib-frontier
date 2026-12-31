@@ -162,15 +162,4 @@ theorem differenceCostCutStep_spec
     exact ⟨⟨fun _ q hq S hf => (le_of_not_gt himprove).trans (hbest_le q hq S hf),
       fun _ => rfl⟩, fun _ h => by cases h⟩
 
-private def coupledBounds (u v : Option (Fin 2)) : WithTop ℤ :=
-  if u.isSome && v.isSome then 0 else ⊤
-
-private example : ∀ v, ¬ (distanceGraph coupledBounds).IsFeasiblePotential (fun _ => True)
-    (anchoredScheduleMove (fun w => w == v) 1 (fun _ => 7)) := by
-  intro v hf
-  have hv := Fin.forall_fin_two (p := fun k => k = 0 ∨ k = 1) |>.mpr ⟨Or.inl rfl, Or.inr rfl⟩ v
-  rcases hv with rfl | rfl
-  · exact (by decide : ¬ _) (isFeasiblePotential_distanceGraph_iff.mp hf (some 1) (some 0))
-  · exact (by decide : ¬ _) (isFeasiblePotential_distanceGraph_iff.mp hf (some 0) (some 1))
-
 end Cslib.Algorithms.TemporalNetworks
