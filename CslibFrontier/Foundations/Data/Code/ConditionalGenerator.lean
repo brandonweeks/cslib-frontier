@@ -7,9 +7,12 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.Code.RandomLinear
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Data.List.MinMax
 import CslibFrontier.Foundations.Data.Code.HammingBound
+import CslibFrontier.Foundations.Data.Code.RandomLinear
 
 /-!
 # Choosing generator columns by conditional expectation
@@ -146,7 +149,18 @@ from a requirement d for each message. The returned matrix acts on the left. -/
   | 0, _ => 0
   | n+1, d =>
     let v := minimizingColumn vs n d
-    of (Fin.cons v (conditionalGenerator vs n (residualWeight d v)))
+    let G := conditionalGenerator vs n (residualWeight d v)
+    of fun i : Fin (n + 1) => if h : i.val = 0 then v else G ⟨i.val - 1, by omega⟩
+
+/-- The direct row lookup agrees with adjoining a row to the recursive matrix. -/
+theorem conditionalGenerator_succ (vs : List (Fin k → F)) (n : ℕ)
+    (d : (Fin k → F) → ℕ) :
+    conditionalGenerator vs (n + 1) d =
+      let v := minimizingColumn vs n d
+      of (Fin.cons v (conditionalGenerator vs n (residualWeight d v))) := by
+  rw [conditionalGenerator]
+  ext i j
+  cases i using Fin.cases <;> simp <;> rfl
 
 /-- A budget strictly below one expected failure guarantees success for all
 messages. The terminal score counts exactly the unsatisfied requirements. -/
@@ -170,7 +184,7 @@ theorem le_hammingNorm_conditionalGenerator {vs : List (Fin k → F)} (hvs : ∀
       rw [pow_succ] at h
       exact Nat.lt_of_mul_lt_mul_right ((completionScore_minimizingColumn_le hvs n d).trans_lt h)
     have hi := ih _ h'
-    rw [conditionalGenerator]
+    rw [conditionalGenerator_succ]
     rw [norm_cons]
     rw [residualWeight] at hi
     exact Nat.sub_le_iff_le_add'.mp hi

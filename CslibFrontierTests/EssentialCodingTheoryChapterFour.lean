@@ -91,6 +91,10 @@ example {α : Type*} [Fintype α] [DecidableEq α] (n r : ℕ)
 example : conditionalGenerator [![0], ![1]] 2 (fun _ => 2) =
     (!![1; 1] : Matrix (Fin 2) (Fin 1) (ZMod 2)) := by decide
 
+-- Exercise the last row well beyond the two-row example. With one candidate,
+-- every step chooses it independently of the residual score.
+example : conditionalGenerator [![(1 : ZMod 2)]] 32 (fun _ => 0) 31 0 = 1 := by decide
+
 -- The entropy budget at zero radius allows full rate.
 example (n : ℕ) :
     Fintype.card (ZMod 2) ^ n *
@@ -112,6 +116,6 @@ example {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
     q ^ k * (q * d) ≤ q ^ k * (q - 1) * Fintype.card ι + q * d ∧
       d + (k - 1) ≤ Fintype.card ι := by
   have hg := sum_ceilDiv_pow_le_card C hd
-  exact ⟨(plotkin_le_sum_ceilDiv_pow Fintype.card_pos _ _).trans
+  exact ⟨(plotkin_le_sum_ceilDiv_pow _ _).trans
     (Nat.add_le_add_right (Nat.mul_le_mul_left _ hg) _),
     (add_sub_one_le_sum_ceilDiv_pow hd' hk Fintype.card_pos).trans hg⟩

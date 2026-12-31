@@ -96,13 +96,31 @@ private theorem acceptWord_polyTime (z : F) :
 /-- Algorithm 4.2.1 in time and space 2^O(n) times a polynomial in the unary
 parameters, hence q^O(n) for a fixed nontrivial alphabet and radius at most n.
 The output order is immaterial, and its set is exactly the greedy code. -/
-theorem gilbertGreedy_computableInO (z : F) :
+theorem gilbertGreedy_computableInO (F : Type) [Fintype F] [DecidableEq F] :
     ∃ (f : ℕ × ℕ → List (List F)) (C D : ℕ),
       (∀ n r, (f (n,r)).toFinset =
         (gilbertGreedy r (wordEnumeration F n).reverse).image List.ofFn) ∧
       ComputableInOWithOutput f (encProd encUnary encUnary) (encCodeRows F)
         (fun a => C * 2 ^ (D * a.1) * ((encProd encUnary encUnary a).length + 1) ^ D)
         (fun a => C * 2 ^ (D * a.1) * ((encProd encUnary encUnary a).length + 1) ^ D) := by
+  -- For an empty alphabet there is at most one word at each length.
+  rcases isEmpty_or_nonempty F with hF | hF
+  · obtain ⟨C, D, hc⟩ := computableInO_of_wordTable (F := F)
+      (f := fun _ l => l) (fst encUnary encUnary)
+      (snd (encProd encUnary encUnary) (encCodeRows F))
+    refine ⟨_, C, D, ?_, hc⟩
+    intro n r
+    change (wordTable F n).toFinset = _
+    rw [← map_ofFn_wordEnumeration, List.toFinset_map]
+    have he : gilbertGreedy r (wordEnumeration F n).reverse =
+        (wordEnumeration F n).toFinset := by
+      obtain ⟨hs, _, hcover⟩ := gilbertGreedy_spec r (wordEnumeration F n).reverse
+      refine Finset.Subset.antisymm (by simpa using hs) ?_
+      intro x hx
+      obtain ⟨y, hy, _⟩ := hcover x (by simpa using hx)
+      rwa [Subsingleton.elim x y]
+    rw [he]
+  obtain ⟨z⟩ := hF
   let E := encList (encFinite F)
   let I := encProd encUnary encUnary
   have hl := snd I (encList E)

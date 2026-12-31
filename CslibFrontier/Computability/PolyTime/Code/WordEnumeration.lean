@@ -13,7 +13,8 @@ public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pa
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Unary
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds
-public import Mathlib.Data.List.Sections
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure
+import Mathlib.Data.List.Sections
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.TwoPow
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Captured
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
@@ -33,8 +34,23 @@ namespace Cslib.Code
 
 open Turing.MultiTapeTM Turing.MultiTapeTM.ComputableInPolyTime
 
-/-- Unary height, width and threshold (distance for conditional generation, radius for search). -/
-abbrev encCodeSearch := encProd encUnary (encProd encUnary encUnary)
+/-- Parameters of a matrix search, in the orientation written by the machine. -/
+structure CodeSearchParams where
+  /-- Number of output rows. -/
+  height : ℕ
+  /-- Number of symbols in each output row. -/
+  width : ℕ
+  /-- Required distance for conditional generation, forbidden radius for exhaustive search. -/
+  threshold : ℕ
+
+/-- Unary dimensions followed by the unary threshold. -/
+enc_structure encCodeSearch : CodeSearchParams where
+  height : encUnary, width : encUnary, threshold : encUnary
+
+-- encoded words unchanged
+example (p : CodeSearchParams) :
+    encCodeSearch p = encProd encUnary (encProd encUnary encUnary)
+      (p.height, p.width, p.threshold) := rfl
 
 /-- Rows in order, each a framed list of symbols from a fixed alphabet. -/
 noncomputable abbrev encCodeRows (F : Type) [Fintype F] :=

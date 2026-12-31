@@ -103,26 +103,27 @@ private noncomputable def search (F : Type) [Field F] [Fintype F] [DecidableEq F
 private theorem search_time (F : Type) [Field F] [Fintype F] [DecidableEq F]
     (full check : Bool) :
     ∃ C D : ℕ, ComputableInOWithOutput
-      (fun p => search F full check p.1 p.2.1 p.2.2) encCodeSearch (encCodeRows F)
-      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) *
+      (fun p => search F full check p.height p.width p.threshold) encCodeSearch (encCodeRows F)
+      (fun p => C * 2 ^ (D * (width full p.height p.width + p.width)) *
         ((encCodeSearch p).length + 1) ^ D)
-      (fun p => C * 2 ^ (D * (width full p.1 p.2.1 + p.2.1)) *
+      (fun p => C * 2 ^ (D * (width full p.height p.width + p.width)) *
         ((encCodeSearch p).length + 1) ^ D) := by
-  have hwidth : ComputableInPolyTime (fun p => width full p.1 p.2.1) encCodeSearch encUnary := by
-    have hu := fst encUnary (encProd encUnary encUnary)
-    have hv := (snd encUnary (encProd encUnary encUnary)).fst'
+  have hwidth : ComputableInPolyTime (fun p => width full p.height p.width)
+      encCodeSearch encUnary := by
+    have hu := encCodeSearch_height_polyTime id'
+    have hv := (encCodeSearch_width_polyTime id')
     cases full
     · exact unary_sub.comp ((unary_add.comp (hu.prod hv)).prod (const 1))
     · exact unary_mul.comp (hu.prod hv)
   have hp := fst encCodeSearch encUnary
   have hpad := snd encCodeSearch encUnary
-  have hn := hp.fst'
-  have hk := hp.snd'.fst'
-  have hr := hp.snd'.snd'
+  have hn := encCodeSearch_height_polyTime hp
+  have hk := encCodeSearch_width_polyTime hp
+  have hr := encCodeSearch_threshold_polyTime hp
   have hw := unary_add.comp ((hwidth.comp hp).prod hk)
   have hi := unary_min.comp (hw.prod (unary_log_two.comp hpad))
   have hb : PolyBounded (fun p => (encProd encCodeSearch encUnary p).length)
-      (fun p => 2 ^ min (width full p.1.1 p.1.2.1 + p.1.2.1) (Nat.log 2 p.2)) := by
+      (fun p => 2 ^ min (width full p.1.height p.1.width + p.1.width) (Nat.log 2 p.2)) := by
     refine (hpad.polyBounded.add (.const 1)).mono fun p => ?_
     refine (Nat.pow_le_pow_right (by decide : 0 < 2) (min_le_right _ _)).trans ?_
     by_cases h : p.2 = 0
@@ -132,14 +133,15 @@ private theorem search_time (F : Type) [Field F] [Fintype F] [DecidableEq F]
     (hb.mono fun _ => Nat.pow_le_pow_right (by decide) (min_le_right _ _))
   have ha := wordTable_polyTime F (unary_min.comp ((hwidth.comp hp).prod hi))
     (hb.mono fun _ => Nat.pow_le_pow_right (by decide) (min_le_right _ _))
-  have hl := mapWithInput (f := fun p a => expand full p.1.1 p.1.2.1 a) ha
+  have hl := mapWithInput (f := fun p a => expand full p.1.height p.1.width a) ha
     (expand_poly full (hn.comp (fst _ _)) (hk.comp (fst _ _)) (snd _ _))
-  have hgood := filterWithInput (test := fun p => passes check p.1.2.2
-      (wordTable F (min p.1.2.1 (min (width full p.1.1 p.1.2.1 + p.1.2.1) (Nat.log 2 p.2))))) hl
+  have hgood := filterWithInput (test := fun p => passes check p.1.threshold
+      (wordTable F (min p.1.width (min (width full p.1.height p.1.width + p.1.width)
+        (Nat.log 2 p.2))))) hl
     (passes_poly check (hr.comp (fst _ _)) (hxs.comp (fst _ _)) (snd _ _))
   have ht := (headD (encA := encCodeRows F) []).comp hgood
   have hdim := unary_add.comp (hwidth.prod
-    (snd encUnary (encProd encUnary encUnary)).fst')
+    (encCodeSearch_width_polyTime id'))
   simpa only [Function.comp_def, Nat.log_pow (by decide : 1 < 2), min_self,
     min_eq_left (Nat.le_add_left _ _), min_eq_left (Nat.le_add_right _ _), search, candidates] using
     ht.exists_computableInO_pad hdim
@@ -191,9 +193,11 @@ noncomputable def toeplitzSearch (F : Type) [Field F] [Fintype F] [DecidableEq F
 Exercise 4.6(i)]. The exponent n*k + k includes checking all messages. -/
 theorem exhaustiveGenerator_computableInO (F : Type) [Field F] [Fintype F] [DecidableEq F] :
     ∃ C D : ℕ, ComputableInOWithOutput
-      (fun p => exhaustiveGenerator F p.1 p.2.1 p.2.2) encCodeSearch (encCodeRows F)
-      (fun p => C * 2 ^ (D * (p.1*p.2.1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D)
-      (fun p => C * 2 ^ (D * (p.1*p.2.1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D) :=
+      (fun p => exhaustiveGenerator F p.height p.width p.threshold) encCodeSearch (encCodeRows F)
+      (fun p => C * 2 ^ (D * (p.height * p.width + p.width)) *
+        ((encCodeSearch p).length + 1) ^ D)
+      (fun p => C * 2 ^ (D * (p.height * p.width + p.width)) *
+        ((encCodeSearch p).length + 1) ^ D) :=
   search_time F true false
 
 /-- Time and space for Toeplitz search are singly exponential in the sum of
@@ -201,9 +205,11 @@ the dimensions, times polynomial overhead for unary input. -/
 theorem toeplitzSearch_computableInO (F : Type) [Field F] [Fintype F] [DecidableEq F]
     (check : Bool) :
     ∃ C D : ℕ, ComputableInOWithOutput
-      (fun p => toeplitzSearch F check p.1 p.2.1 p.2.2) encCodeSearch (encCodeRows F)
-      (fun p => C * 2 ^ (D * (p.1+p.2.1-1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D)
-      (fun p => C * 2 ^ (D * (p.1+p.2.1-1 + p.2.1)) * ((encCodeSearch p).length + 1) ^ D) :=
+      (fun p => toeplitzSearch F check p.height p.width p.threshold) encCodeSearch (encCodeRows F)
+      (fun p => C * 2 ^ (D * (p.height + p.width - 1 + p.width)) *
+        ((encCodeSearch p).length + 1) ^ D)
+      (fun p => C * 2 ^ (D * (p.height + p.width - 1 + p.width)) *
+        ((encCodeSearch p).length + 1) ^ D) :=
   search_time F false check
 
 private theorem passes_generator (G : Matrix (Fin n) (Fin k) F) :

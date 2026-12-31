@@ -174,7 +174,7 @@ private theorem generate_eq (k n d : ℕ) (rows : List (List F)) :
     rw [generate, List.range_succ, List.reverse_append, List.reverse_singleton, List.cons_append,
       List.nil_append, List.foldl_cons, best_eq]
     change generate (wordTable F k) d n (List.ofFn v :: rows) = _
-    rw [ih, he, conditionalGenerator, matrixWords, matrixWords, List.ofFn_succ]
+    rw [ih, he, conditionalGenerator_succ, matrixWords, matrixWords, List.ofFn_succ]
     simp only [List.reverse_cons, List.append_assoc,
       List.cons_append, List.nil_append]
     rfl
@@ -199,16 +199,18 @@ dimension and requested distance. The transposed generator is output as rows.
 The time and space bounds are polynomial in n and q^k when k,d ≤ n. -/
 theorem conditionalGenerator_computableInO (F : Type) [Field F] [Fintype F] [DecidableEq F] :
     ∃ C D : ℕ, ComputableInOWithOutput
-      (fun p => matrixWords (conditionalGenerator (wordEnumeration F p.2.1) p.1
-        (fun _ => p.2.2))) encCodeSearch (encCodeRows F)
-      (fun p => C * 2 ^ (D * p.2.1) * ((encCodeSearch p).length + 1) ^ D)
-      (fun p => C * 2 ^ (D * p.2.1) * ((encCodeSearch p).length + 1) ^ D) := by
+      (fun p => matrixWords (conditionalGenerator (wordEnumeration F p.width) p.height
+        (fun _ => p.threshold))) encCodeSearch (encCodeRows F)
+      (fun p => C * 2 ^ (D * p.width) *
+        ((encCodeSearch p).length + 1) ^ D)
+      (fun p => C * 2 ^ (D * p.width) *
+        ((encCodeSearch p).length + 1) ^ D) := by
   have hp := fst encCodeSearch (encCodeRows F)
   have ht := listReverseWithInput (generate_poly (snd encCodeSearch (encCodeRows F))
-    hp.snd'.snd' hp.fst')
-  have hk := (snd encUnary (encProd encUnary encUnary)).fst'
+    (encCodeSearch_threshold_polyTime hp) (encCodeSearch_height_polyTime hp))
+  have hk := encCodeSearch_width_polyTime id'
   have h := computableInO_of_wordTable (F := F)
-    (f := fun p xs => (generate xs p.2.2 p.1 []).reverse) hk ht
+    (f := fun p xs => (generate xs p.threshold p.height []).reverse) hk ht
   simpa only [generate_eq, imageWeight_nil, Nat.sub_zero, List.append_nil,
     List.reverse_reverse] using h
 

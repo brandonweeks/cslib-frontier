@@ -264,8 +264,10 @@ theorem add_sub_one_le_sum_ceilDiv_pow {d k q : ℕ} (hd : 1 ≤ d) (hk : 1 ≤ 
 /-- The Griesmer sum implies the linear Plotkin bound [GuruswamiRudraSudan2025,
 Exercise 4.19]. With `q ^ k` codewords, substituting a block length `n` for the
 sum gives `q ^ k * (q * d - (q - 1) * n) ≤ q * d`. -/
-theorem plotkin_le_sum_ceilDiv_pow {q : ℕ} (hq : 1 ≤ q) (k d : ℕ) :
+theorem plotkin_le_sum_ceilDiv_pow {q : ℕ} (k d : ℕ) :
     q ^ k * (q * d) ≤ q ^ k * (q - 1) * (∑ i ∈ range k, d ⌈/⌉ q ^ i) + q * d := by
+  by_cases hq : 1 ≤ q
+  case neg => simp [show q = 0 by omega]
   induction k with
   | zero => simp
   | succ k ih =>
