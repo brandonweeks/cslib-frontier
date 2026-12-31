@@ -48,7 +48,11 @@ register_result "frobenius-conjugates-of-root" where
     Independent agent codex-roth7-source (Codex GPT-6, authoring fleet) checked this result \
     at c667cbc1bf against pp. 218–222 and 227–231, including the broader ring hypotheses \
     for the order lemmas. See \
-    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966"
+    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966 \
+    The corollary ncard_isConjRoot was added later. A separate Claude Fable 5.2 agent session, \
+    not the author, compared it and the end of the scope with Proposition 7.2 on p. 219 on \
+    2026-12-31 at commit 8e3676990d7a. See \
+    https://github.com/cslib-community/cslib-frontier/pull/25214#issuecomment-8264405749"
   scope := "For an irreducible p over a finite field F with q elements and a root x of p in an \
     F-algebra E: x ^ q ^ s = x iff deg p divides s, for every s including 0 (Lemma 7.6, E any \
     nontrivial ring); i ↦ x ^ q ^ i is injective on i < deg p (the distinctness half of \
@@ -101,7 +105,11 @@ register_result "root-order-determines-degree" where
     Independent agent codex-roth7-source (Codex GPT-6, authoring fleet) checked this result \
     at c667cbc1bf against pp. 218–222 and 227–231, including the broader ring hypotheses \
     for the order lemmas. See \
-    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966"
+    https://github.com/cslib-community/cslib-frontier/pull/18908#issuecomment-7877779966 \
+    The corollary was added later. A separate Claude Fable 5.2 agent session, not the author, \
+    compared it and the end of the scope with Proposition 7.15 on p. 228 on 2026-12-31 at commit \
+    8e3676990d7a. See \
+    https://github.com/cslib-community/cslib-frontier/pull/25214#issuecomment-8264405749"
   scope := "Proposition 7.14: for an irreducible p over any field F (not only a finite one) and \
     a root x of p in a nontrivial F-algebra, orderOf x = orderOf (AdjoinRoot.root \
     p). The right side is Roth's exponent of p (defined on p. 227), the order of X in \
