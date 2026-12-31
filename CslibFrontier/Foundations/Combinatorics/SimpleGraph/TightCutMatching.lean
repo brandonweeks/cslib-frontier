@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Connectivity.WalkTransport
 import Mathlib.Combinatorics.Graph.Delete
 import Mathlib.Combinatorics.Graph.Maps
 import Mathlib.Combinatorics.SimpleGraph.Hasse
@@ -499,15 +500,14 @@ private theorem connected_contractShore (hG : G.Connected) :
   intro a b
   obtain ⟨a, rfl⟩ := hf a
   obtain ⟨b, rfl⟩ := hf b
-  apply (reachable_iff_reflTransGen _ _).mpr
-  refine Relation.ReflTransGen.lift' f ?_ a b ((reachable_iff_reflTransGen a b).mp (hG a b))
+  refine (hG a b).map_of_adj_reachable f ?_
   intro x y hxy
-  change Relation.ReflTransGen (contractShore G S).toSimpleGraph.Adj (f x) (f y)
   by_cases h : collapse S x = collapse S y
   · have hfxy : f x = f y := Subtype.ext h
-    exact hfxy ▸ Relation.ReflTransGen.refl
-  · exact .single ⟨fun hxy' => h (congrArg Subtype.val hxy'), s(x, y),
-      contractShore_isLink_of_collapse_ne hxy h⟩
+    exact hfxy ▸ .rfl
+  · exact SimpleGraph.Adj.reachable (G := (contractShore G S).toSimpleGraph)
+      ⟨fun hxy' => h (congrArg Subtype.val hxy'), s(x, y),
+        contractShore_isLink_of_collapse_ne hxy h⟩
 
 /-- Both contractions of a tight cut in a connected graph with every edge in a perfect
 matching are connected on their actual vertex sets, and each surviving edge belongs to
