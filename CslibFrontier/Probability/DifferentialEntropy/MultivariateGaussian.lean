@@ -79,24 +79,34 @@ private theorem det_sqrt_toEuclideanLin {ι : Type*} [Fintype ι] [DecidableEq �
   rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]
   simpa using hS.det_sqrt
 
+/-- An invertible square root gives the affine representation of a nondegenerate
+Gaussian and the Jacobian of its change of variables. -/
+theorem exists_multivariateGaussian_affine {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
+    ∃ A : EuclideanSpace ℝ ι ≃ₗ[ℝ] EuclideanSpace ℝ ι,
+      A.toLinearMap = toEuclideanLin (CFC.sqrt S) ∧ LinearMap.det A.toLinearMap = √S.det ∧
+      multivariateGaussian m S =
+        (stdGaussian (EuclideanSpace ℝ ι)).map (fun x => A x + m) := by
+  let L := toEuclideanLin (CFC.sqrt S)
+  have hd : LinearMap.det L = √S.det := det_sqrt_toEuclideanLin hS.posSemidef
+  have hpos := hS.det_pos
+  let A := L.equivOfDetNeZero (by rw [hd]; positivity)
+  refine ⟨A, rfl, hd, ?_⟩
+  rw [multivariateGaussian]
+  congr 1
+  funext x
+  rw [add_comm]
+  rfl
+
 /-- Formula (2.18) for a Gaussian with arbitrary mean and positive definite covariance. -/
 theorem diffEntropy_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
     (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
     diffEntropy volume (fun x => ((multivariateGaussian m S).rnDeriv volume x).toReal) =
       log ((2 * π * exp 1) ^ Fintype.card ι * S.det) / 2 := by
-  let L := toEuclideanLin (CFC.sqrt S)
-  have hd : LinearMap.det L = √S.det := det_sqrt_toEuclideanLin hS.posSemidef
+  obtain ⟨A, _, hd, hp⟩ := exists_multivariateGaussian_affine m hS
   have hpos := hS.det_pos
-  let A := L.equivOfDetNeZero (by rw [hd]; positivity)
-  have hp : multivariateGaussian m S =
-      (stdGaussian (EuclideanSpace ℝ ι)).map (fun x => A x + m) := by
-    rw [multivariateGaussian]
-    congr 1
-    funext x
-    rw [add_comm]
-    rfl
   rw [hp, diffEntropy_map_affine stdGaussian_ac integrable_stdGaussian_log_density,
-    diffEntropy_stdGaussian, finrank_euclideanSpace, show A.toLinearMap = L from rfl,
+    diffEntropy_stdGaussian, finrank_euclideanSpace,
     hd, abs_of_nonneg (sqrt_nonneg _), log_sqrt hpos.le, log_mul (by positivity) hpos.ne', log_pow]
   ring
 

@@ -154,22 +154,15 @@ theorem gaussian_max_entropy_covariance {ι : Type*} [Fintype ι] [DecidableEq �
       (∀ x, covarianceBilin P x x ≤ x.ofLp ⬝ᵥ S *ᵥ x.ofLp) →
       ∃ h : EReal, extendedDiffEntropy P volume = some h ∧ h ≤ M := by
   intro M
-  let L := toEuclideanLin (CFC.sqrt S)
-  have hd : LinearMap.det L = √S.det := by
-    unfold L
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]
-    simpa using hS.posSemidef.det_sqrt
+  obtain ⟨A, _, hd, he⟩ := exists_multivariateGaussian_affine 0 hS
   have hpos := hS.det_pos
-  let A := L.equivOfDetNeZero (by rw [hd]; positivity)
   have hM : M = finrank ℝ (EuclideanSpace ℝ ι) * log (2 * π * exp 1) / 2 +
       log |LinearMap.det A.toLinearMap| := by
     unfold M
-    rw [finrank_euclideanSpace, show A.toLinearMap = L from rfl, hd,
+    rw [finrank_euclideanSpace, hd,
       abs_of_nonneg (sqrt_nonneg _), log_sqrt hpos.le, log_mul (by positivity) hpos.ne', log_pow]
     ring
-  have he : multivariateGaussian 0 S = (stdGaussian (EuclideanSpace ℝ ι)).map A := by
-    simp only [multivariateGaussian, zero_add]
-    rfl
+  simp only [add_zero] at he
   rw [hM]
   constructor
   · exact gaussian_attainment A he
