@@ -54,3 +54,7 @@ Section 3.2.8, printed p. 116, Algorithm 3.2.1 divides the entries strictly belo
 The packed output stores the strict lower multipliers and the upper factor with its diagonal.
 The last pivot may vanish because its column has no entries left to divide.
 The exact field extension checks intermediate pivots and also proves the determinant formula for singular inputs.
+
+The two triangular systems in equation (3.2.1), printed p. 111, reduce a square solve to the lower and upper factors.
+The checked procedure first runs unpivoted elimination, so nonsingularity of the whole matrix alone does not ensure success.
+It checks the upper diagonal before substitution and reports failure for a singular final factor.
