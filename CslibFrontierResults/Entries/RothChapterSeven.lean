@@ -152,7 +152,14 @@ register_result "roth-trace-sequences" where
     Cslib.LinearRecurringSeq.aeval_inv_of_mul_mk_traceSeq,
     Cslib.LinearRecurringSeq.bijOn_window_traceSeq,
     Cslib.LinearRecurringSeq.card_traceSeq_eq]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 7 (DOI \
+    10.1017/CBO9780511808968.008; PDF SHA-256 \
+    5eb13f0b69aaf6f3e6a4cb09c19be6b6d43194b5d48ca2f2ce98620b3391d57d), printed pp. 236–238, at \
+    commit 3b3bd8aaefed. The eleven theorems match parts 1–9 of the problem, and the scope lists \
+    every assumption by part. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25258#issuecomment-8266450530"
   scope := "The sequence of x is n ↦ Tr (x * b ^ n) for b in an extension E of F. Roth's \
     sequence is the one with b = α⁻¹ and x = η, for a root α of σ. The minimal polynomial of b \
     is the reverse of σ, and the recurrence is stated as its action on the sequence through the \
@@ -182,7 +189,14 @@ register_result "roth-legendre-trace-sequence" where
     Cslib.trace_pow_eq_trace_pow_of_orderOf,
     Cslib.trace_pow_add_trace_pow_of_orderOf,
     Cslib.trace_pow_eq_ite_of_orderOf]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 7 (DOI \
+    10.1017/CBO9780511808968.008; PDF SHA-256 \
+    5eb13f0b69aaf6f3e6a4cb09c19be6b6d43194b5d48ca2f2ce98620b3391d57d), printed pp. 239–240, at \
+    commit 3b3bd8aaefed. The eight theorems match parts 1–5 of the problem, and the scope lists \
+    the assumptions and the remarks that are not stated. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25258#issuecomment-8266450530"
   scope := "Here p is a prime and the order of 2 modulo p is p / 2 in natural division, \
     which is (p - 1) / 2 for odd p and excludes p = 2. Part 1 is for any element of that order. \
     Part 2 is for any positive n in place of p and any finite ground field K, with the degree of \
