@@ -73,16 +73,19 @@ theorem diffEntropy_stdGaussian :
     log_mul (by positivity) (exp_pos 1).ne', log_exp]
   ring
 
+private theorem det_sqrt_toEuclideanLin {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    LinearMap.det (toEuclideanLin (CFC.sqrt S)) = √S.det := by
+  rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]
+  simpa using hS.det_sqrt
+
 /-- Formula (2.18) for a Gaussian with arbitrary mean and positive definite covariance. -/
 theorem diffEntropy_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
     (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
     diffEntropy volume (fun x => ((multivariateGaussian m S).rnDeriv volume x).toReal) =
       log ((2 * π * exp 1) ^ Fintype.card ι * S.det) / 2 := by
   let L := toEuclideanLin (CFC.sqrt S)
-  have hd : LinearMap.det L = √S.det := by
-    unfold L
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]
-    simpa using hS.posSemidef.det_sqrt
+  have hd : LinearMap.det L = √S.det := det_sqrt_toEuclideanLin hS.posSemidef
   have hpos := hS.det_pos
   let A := L.equivOfDetNeZero (by rw [hd]; positivity)
   have hp : multivariateGaussian m S =
@@ -96,5 +99,37 @@ theorem diffEntropy_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq 
     diffEntropy_stdGaussian, finrank_euclideanSpace, show A.toLinearMap = L from rfl,
     hd, abs_of_nonneg (sqrt_nonneg _), log_sqrt hpos.le, log_mul (by positivity) hpos.ne', log_pow]
   ring
+
+/-- The singular case of (2.18). A proper affine subspace carries the entire law,
+so the extended differential entropy is negative infinity. -/
+theorem extendedDiffEntropy_multivariateGaussian_of_det_zero
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (m : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (hz : S.det = 0) :
+    extendedDiffEntropy (multivariateGaussian m S) volume = some ⊥ := by
+  let L := toEuclideanLin (CFC.sqrt S)
+  have hd : LinearMap.det L = 0 := by
+    rw [det_sqrt_toEuclideanLin hS, hz, sqrt_zero]
+  have hnull := Measure.addHaar_submodule volume L.range
+    (LinearMap.range_lt_top_of_det_eq_zero hd).ne
+  let s := (fun y => y + -m) ⁻¹' (L.range : Set (EuclideanSpace ℝ ι))
+  have hs : MeasurableSet s :=
+    L.range.isClosed_of_finiteDimensional.measurableSet.preimage (by fun_prop)
+  have hv : volume s = 0 := by
+    unfold s
+    rw [← Measure.map_apply (by fun_prop) L.range.isClosed_of_finiteDimensional.measurableSet,
+      map_add_right_eq_self]
+    exact hnull
+  have hn : ¬ multivariateGaussian m S ≪ volume := by
+    intro h
+    have he := h hv
+    change (multivariateGaussian m S) s = 0 at he
+    rw [multivariateGaussian, Measure.map_apply (by fun_prop) hs] at he
+    have hu : (fun x => m + L x) ⁻¹' s = Set.univ := by
+      ext x
+      simp only [s, Set.mem_preimage, add_comm m, add_neg_cancel_right, Set.mem_univ, iff_true]
+      exact LinearMap.mem_range_self L x
+    change stdGaussian _ ((fun x => m + L x) ⁻¹' s) = 0 at he
+    simp [hu] at he
+  exact extendedDiffEntropy_of_not_ac hn
 
 end Cslib.Probability

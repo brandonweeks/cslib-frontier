@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
+public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import CslibFrontier.Foundations.Probability.Gaussian.Real
 
 /-!
@@ -51,5 +51,14 @@ theorem diffEntropy_gaussianPDFReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
         probReal_univ, one_smul, integral_div, integral_sub_mean_sq_gaussianReal,
         mul_right_comm (2 * π) (exp 1), log_mul (by positivity) (exp_pos 1).ne', log_exp]
       field_simp
+
+/-- A scalar Gaussian of variance zero is a point mass and has entropy negative infinity. -/
+theorem extendedDiffEntropy_gaussianReal_zero_var (m : ℝ) :
+    extendedDiffEntropy (gaussianReal m 0) volume = some ⊥ := by
+  have hn : ¬ gaussianReal m 0 ≪ volume := by
+    intro h
+    have he := h (measure_singleton (μ := volume) m)
+    simp [gaussianReal_zero_var] at he
+  exact extendedDiffEntropy_of_not_ac hn
 
 end Cslib.Probability

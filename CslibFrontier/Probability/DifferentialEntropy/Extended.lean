@@ -47,6 +47,11 @@ noncomputable def extendedDiffEntropy (P μ : Measure α) [IsProbabilityMeasure 
     if a = ⊤ ∧ b = ⊤ then none else some ((a : EReal) - b)
   else some ⊥
 
+/-- A law without a density has differential entropy negative infinity. -/
+theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} [IsProbabilityMeasure P]
+    [SigmaFinite μ] (h : ¬ P ≪ μ) : extendedDiffEntropy P μ = some ⊥ := by
+  simp [extendedDiffEntropy, h]
+
 /-- Differential entropy of the first coordinate given the second. The reference
 measure `μ` applies to the first coordinate only. -/
 noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
