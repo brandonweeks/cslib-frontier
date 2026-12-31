@@ -417,7 +417,7 @@ namespace Cslib.Finset
 
 open Cslib.Probability.PMF
 
-variable {ι : Type*} {α : ι → Type*} [∀ i, Finite (α i)]
+variable {ι : Type*} {α : ι → Type*}
 
 /-- **Shearer's lemma for counting**: if every coordinate lies in at least `k ≥ 1` of the sets
 `S j`, the `k`-th power of the size of a finite set of tuples is at most the product of the sizes
@@ -429,11 +429,28 @@ theorem card_pow_le_prod_card_image_restrict [Finite ι] [DecidableEq ι]
     #A ^ k ≤ ∏ j, #(A.image (S j).restrict) := by
   rcases A.eq_empty_or_nonempty with rfl | hA
   · simp [zero_pow hk0.ne']
-  have h := (entropy_uniformOfFinset A hA ▸
-    mul_entropy_le_sum_entropy_map_restrict (uniformOfFinset A hA) S hk).trans
-      (sum_le_sum fun j _ => entropy_le_logb_card_of_support_subset _ (by
-        rw [PMF.support_map, Finset.coe_image]
-        exact Set.image_mono fun x hx => (mem_support_uniformOfFinset_iff hA x).mp hx))
+  -- Only values attained on A need a finite alphabet.
+  let β (i : ι) := ↥(A.image fun x => x i)
+  let pack (x : A) : ∀ i, β i := fun i => ⟨x.val i, mem_image_of_mem _ x.property⟩
+  have hinj : Function.Injective pack := fun x y h =>
+    Subtype.ext (funext fun i => congrArg Subtype.val (congrFun h i))
+  let p := uniformOfFinset A.attach (by simpa using hA)
+  have he : entropy (p.map pack) = Real.logb 2 A.card := by
+    rw [entropy_map_of_injective p hinj, entropy_uniformOfFinset, card_attach]
+  have h : (k : ℝ) * Real.logb 2 A.card ≤ ∑ j, Real.logb 2 #(A.image (S j).restrict) :=
+    (he ▸ mul_entropy_le_sum_entropy_map_restrict (p.map pack) S hk).trans
+      (sum_le_sum fun j _ => by
+        rw [PMF.map_comp]
+        refine (entropy_map_le_logb_card_image p _).trans_eq ?_
+        let unpack (x : ∀ i : S j, β i) : ∀ i : S j, α i := fun i => (x i).val
+        have hu : Function.Injective unpack :=
+          fun _ _ h => funext fun i => Subtype.ext (congrFun h i)
+        rw [← card_image_of_injective _ hu, image_image]
+        have hi : univ.image (unpack ∘ (S j).restrict ∘ pack) = A.image (S j).restrict := by
+          ext y
+          simp only [mem_image, mem_univ, true_and, Subtype.exists]
+          exact ⟨fun ⟨x, hx, hxy⟩ => ⟨x, hx, hxy⟩, fun ⟨x, hx, hxy⟩ => ⟨x, hx, hxy⟩⟩
+        rw [hi])
   have himage (j : J) : 0 < #(A.image (S j).restrict) := (hA.image _).card_pos
   rw [← Real.logb_pow, ← Real.logb_prod _ _ (fun j _ => by exact_mod_cast (himage j).ne')] at h
   exact_mod_cast (Real.logb_le_logb (b := 2) (by norm_num)
