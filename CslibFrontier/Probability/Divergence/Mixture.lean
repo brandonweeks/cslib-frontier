@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Matthew Doty. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Matthew Doty
+Authors: Matthew Doty, Brandon Weeks
 -/
 
 module
@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
@@ -39,6 +40,14 @@ pair of its arguments, for mixtures with the same weights.
   same first marginal is the average conditional divergence.
 * `Cslib.Probability.klDiv_comp_le_lintegral`: joint convexity for mixtures with a common
   mixing law.
+* `Cslib.Probability.measurable_klDiv_kernel` and
+  `Cslib.Probability.klDiv_compProd_eq_add_lintegral`: measurable conditional
+  divergence and the chain rule for arbitrary versions of conditional laws.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.13,
+  Definition 2.14 and Theorem 2.15, pp. 31–32.
 -/
 
 public section
@@ -50,6 +59,35 @@ open scoped ENNReal
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   [MeasurableSpace.CountableOrCountablyGenerated α β]
+
+private theorem klDiv_kernel_of_ac {κ η : Kernel α β} [IsFiniteKernel κ] [IsFiniteKernel η]
+    {a : α} (h : κ a ≪ η a) :
+    klDiv (κ a) (η a) = ∫⁻ b, ENNReal.ofReal (klFun (κ.rnDeriv η a b).toReal) ∂(η a) := by
+  rw [klDiv_eq_lintegral_klFun_of_ac h]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := κ) (η := η) (a := a)] with b hb
+  rw [hb]
+
+/-- The divergence of two finite kernels is a measurable function of their input.
+The absolute continuity set is measurable by
+`ProbabilityTheory.Kernel.measurableSet_absolutelyContinuous` (Lemma 2.13). -/
+@[fun_prop]
+theorem measurable_klDiv_kernel (κ η : Kernel α β) [IsFiniteKernel κ] [IsFiniteKernel η] :
+    Measurable fun a => klDiv (κ a) (η a) := by
+  classical
+  let f := fun a b => ENNReal.ofReal (klFun (κ.rnDeriv η a b).toReal)
+  have hm : Measurable (Function.uncurry f) := by unfold f Function.uncurry; fun_prop
+  have hi : Measurable (fun a => ∫⁻ b, f a b ∂η a) := hm.lintegral_kernel_prod_right
+  suffices he : (fun a => klDiv (κ a) (η a)) =
+      {a | κ a ≪ η a}.piecewise (fun a => ∫⁻ b, f a b ∂η a) (fun _ => ⊤) by
+    rw [he]
+    exact hi.piecewise (Kernel.measurableSet_absolutelyContinuous κ η) measurable_const
+  funext a
+  by_cases h : κ a ≪ η a
+  · rw [Set.piecewise_eq_of_mem _ _ _ (show a ∈ {a | κ a ≪ η a} from h)]
+    exact klDiv_kernel_of_ac h
+  · rw [Set.piecewise_eq_of_notMem _ _ _ (show a ∉ {a | κ a ≪ η a} from h)]
+    exact klDiv_of_not_ac h
 
 /-- **Conditional Kullback–Leibler divergence**: for finite kernels `κ`, `η`, the divergence
 between `π ⊗ₘ κ` and `π ⊗ₘ η` is `∫⁻ a, klDiv (κ a) (η a) ∂π`. -/
@@ -69,10 +107,7 @@ theorem klDiv_compProd_right_eq_lintegral (π : Measure α) [IsFiniteMeasure π]
       _ = ∫⁻ a, klDiv (κ a) (η a) ∂π := by
           refine lintegral_congr_ae ?_
           filter_upwards [h_ac] with a ha
-          rw [klDiv_eq_lintegral_klFun_of_ac ha]
-          refine lintegral_congr_ae ?_
-          filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := κ) (η := η) (a := a)] with b hb
-          rw [hb]
+          exact (klDiv_kernel_of_ac ha).symm
   · rw [klDiv_of_not_ac (by rwa [Measure.absolutelyContinuous_compProd_right_iff]), eq_comm,
       ← top_le_iff]
     rw [ae_iff] at h_ac
@@ -86,6 +121,13 @@ theorem klDiv_compProd_right_eq_lintegral (π : Measure α) [IsFiniteMeasure π]
           · rw [Set.indicator_of_mem (s := {a | ¬κ a ≪ η a}) ha, klDiv_of_not_ac ha]
           · rw [Set.indicator_of_notMem (s := {a | ¬κ a ≪ η a}) ha]
             exact bot_le
+
+/-- Chain rule (2.24) with conditional divergence written as the expectation
+in Definition 2.14. Any Markov kernels realizing the two joint laws work. -/
+theorem klDiv_compProd_eq_add_lintegral (μ ν : Measure α) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (κ η : Kernel α β) [IsMarkovKernel κ] [IsMarkovKernel η] :
+    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv μ ν + ∫⁻ a, klDiv (κ a) (η a) ∂μ := by
+  rw [klDiv_compProd_eq_add, klDiv_compProd_right_eq_lintegral]
 
 /-- **Joint convexity of the Kullback–Leibler divergence** for mixtures of finite kernels with a
 common mixing law: `klDiv (κ ∘ₘ π) (η ∘ₘ π) ≤ ∫⁻ a, klDiv (κ a) (η a) ∂π`. -/
