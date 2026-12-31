@@ -16,6 +16,9 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Solving rectangular systems by substitution over a field
 
+These recursive functions specify the mathematics. For execution use the tableau RAM
+programs, which store intermediate entries instead of recomputing them per coordinate.
+
 Eliminate the first variable using a row where its coefficient is nonzero. When that
 column is zero the supplied free value is used. The recursive system retains the zeroed
 row. A final check detects inconsistency. This gives the solution set in Exercise 2.7
@@ -38,7 +41,7 @@ private def pivotRow (A : Matrix (Fin m) (Fin (n + 1)) F) :=
 
 /-- Back-substitute pivot variables, assigning the supplied values to free variables.
 On inconsistent systems the result is an unchecked candidate. -/
-def eliminationCandidate : {n : ℕ} → Matrix (Fin m) (Fin n) F → (Fin m → F) →
+noncomputable def eliminationCandidate : {n : ℕ} → Matrix (Fin m) (Fin n) F → (Fin m → F) →
     (Fin n → F) → (Fin n → F)
   | 0, _, _, _ => Fin.elim0
   | _ + 1, A, b, free =>
@@ -113,7 +116,7 @@ theorem eliminationCandidate_spec (A : Matrix (Fin m) (Fin n) F) (b : Fin m → 
         rw [hr, h0, Fin.cons_self_tail]
 
 /-- Solve, returning failure exactly for inconsistent systems. -/
-def solveField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
+noncomputable def solveField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
   let x := eliminationCandidate A b 0
   if A *ᵥ x = b then some x else none
 
@@ -160,7 +163,8 @@ private theorem free_independent (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F
 
 /-- Two free assignments suffice to detect a free column. Thus the unique-solution
 variant reports failure on a singular square system even if it is consistent. -/
-def solveUniqueField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
+noncomputable def solveUniqueField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) :
+    Option (Fin n → F) :=
   if eliminationCandidate A b 0 = eliminationCandidate A b 1 then solveField A b else none
 
 theorem solveUniqueField_eq_some_iff (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F)
@@ -183,7 +187,7 @@ theorem solveUniqueField_eq_some_iff (A : Matrix (Fin m) (Fin n) F) (b : Fin m �
     simp [solveField, he, hx]
 
 /-- Back substitution in an upper triangular matrix. -/
-def backSubstitute : {n : ℕ} → Matrix (Fin n) (Fin n) F → (Fin n → F) → Fin n → F
+noncomputable def backSubstitute : {n : ℕ} → Matrix (Fin n) (Fin n) F → (Fin n → F) → Fin n → F
   | 0, _, _ => Fin.elim0
   | _ + 1, A, b =>
     let x := backSubstitute (A.submatrix Fin.succ Fin.succ) (Fin.tail b)
@@ -295,6 +299,12 @@ structure TriangularForm (F : Type*) (n : ℕ) where
   columns : Equiv.Perm (Fin n)
   /-- Coefficients in the new order. -/
   upper : Matrix (Fin n) (Fin n) F
+  /-- The same row operations applied to a right side. -/
+  rhs : (Fin n → F) → Fin n → F
+
+private def lowerRhs (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+    (b : Fin (n + 1) → F) (i : Fin n) :=
+  if A i.succ 0 = 0 then b i.succ else A 0 0 / A i.succ 0 * b i.succ - b 0
 
 private def extendForm (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
     (p : Equiv.Perm (Fin (n + 1))) (t : TriangularForm F n) : TriangularForm F (n + 1) :=
@@ -302,13 +312,14 @@ private def extendForm (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
       ((Equiv.optionCongr t.columns).trans (finSuccEquiv n).symm)).trans p
     upper := Matrix.of (Fin.cons
       (Fin.cons (A 0 0) (fun j : Fin n => A 0 (t.columns j).succ) : Fin (n + 1) → F)
-      fun i : Fin n => Fin.cons 0 (t.upper i)) }
+      fun i : Fin n => Fin.cons 0 (t.upper i))
+    rhs := fun b => Fin.cons (b 0) (t.rhs (lowerRhs A b)) }
 
 /-- Scan for a pivot in the first row, swap its column to the front and
 clear the first column. Recursion permutes the remaining columns, including
 the top row. A zero first row signals failure. -/
-def triangulate : {n : ℕ} → Matrix (Fin n) (Fin n) F → Option (TriangularForm F n)
-  | 0, A => some ⟨Equiv.refl _, A⟩
+noncomputable def triangulate : {n : ℕ} → Matrix (Fin n) (Fin n) F → Option (TriangularForm F n)
+  | 0, A => some ⟨Equiv.refl _, A, id⟩
   | _ + 1, A =>
     match pivotRow Aᵀ with
     | none => none
@@ -373,5 +384,83 @@ theorem triangulate_spec (A : Matrix (Fin n) (Fin n) F) :
           exact ht.2.1 hij
         · intro i
           cases i using Fin.cases <;> simp [extendForm, hp, ht.2.2]
+
+private theorem clear_system (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+    (hp : A 0 0 ≠ 0) (b x : Fin (n + 1) → F) :
+    (A *ᵥ x) 0 = b 0 ∧
+      (clearFirst A).submatrix Fin.succ Fin.succ *ᵥ Fin.tail x = lowerRhs A b ↔
+    A *ᵥ x = b := by
+  rw [funext_iff (f := A *ᵥ x) (g := b), Fin.forall_fin_succ]
+  apply and_congr_right
+  intro h
+  rw [funext_iff]
+  apply forall_congr'
+  intro i
+  have he : ((clearFirst A).submatrix Fin.succ Fin.succ *ᵥ Fin.tail x) i =
+      (clearFirst A *ᵥ x) i.succ := by
+    conv => rhs; rw [← Fin.cons_self_tail x, row_cons, clearFirst_succ_zero, zero_mul, zero_add]
+    rfl
+  rw [he, clearFirst_mulVec, lowerRhs, h]
+  split
+  · rfl
+  next hn => rw [sub_left_inj, mul_right_inj' (div_ne_zero hp hn)]
+
+private theorem extend_system (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+    (p : Equiv.Perm (Fin (n + 1))) (t : TriangularForm F n) (x b : Fin (n + 1) → F) :
+    let s := extendForm A p t
+    s.upper *ᵥ (x ∘ s.columns) = s.rhs b ↔
+      (A *ᵥ (x ∘ p)) 0 = b 0 ∧
+        t.upper *ᵥ (Fin.tail (x ∘ p) ∘ t.columns) = t.rhs (lowerRhs A b) := by
+  intro s
+  have hzero : s.columns 0 = p 0 := by simp [s, extendForm]
+  have hs (i : Fin n) : s.columns i.succ = p (t.columns i).succ := by
+    simp [s, extendForm]
+  rw [funext_iff, Fin.forall_fin_succ, funext_iff (f := t.upper *ᵥ _)]
+  apply and_congr
+  · simp only [mulVec, dotProduct, Fin.sum_univ_succ, Function.comp_apply, hzero, hs]
+    simp only [s, extendForm, of_apply, Fin.cons_zero, Fin.cons_succ]
+    rw [Equiv.sum_comp t.columns (fun j => A 0 j.succ * x (p j.succ))]
+  · apply forall_congr'
+    intro i
+    simp only [mulVec, dotProduct, Fin.sum_univ_succ, Function.comp_apply, hs]
+    simp [s, extendForm, Fin.tail]
+
+/-- The returned column permutation takes exactly the solutions of the
+original system to those of the triangular system with transformed right side. -/
+theorem triangulate_solutions (A : Matrix (Fin n) (Fin n) F) {t : TriangularForm F n}
+    (ht : triangulate A = some t) (x b : Fin n → F) :
+    t.upper *ᵥ (x ∘ t.columns) = t.rhs b ↔ A *ᵥ x = b := by
+  induction n with
+  | zero => exact iff_of_true (Subsingleton.elim ..) (Subsingleton.elim ..)
+  | succ n ih =>
+    rw [triangulate] at ht
+    cases hj : pivotRow Aᵀ with
+    | none => simp [hj] at ht
+    | some j =>
+      let p := Equiv.swap 0 j
+      let B := A.submatrix (Equiv.refl _) p
+      have hp : B 0 0 ≠ 0 := by
+        have he := List.find?_some hj
+        have h : Aᵀ j 0 ≠ 0 := of_decide_eq_true he
+        simpa [B, p] using h
+      rw [hj] at ht
+      change Option.bind (triangulate ((clearFirst B).submatrix Fin.succ Fin.succ))
+        (fun u => some (extendForm B p u)) = some t at ht
+      obtain ⟨u, hu, he⟩ := Option.bind_eq_some_iff.mp ht
+      obtain rfl := Option.some.inj he
+      refine (extend_system B p u x b).trans ?_
+      rw [ih _ hu, clear_system B hp]
+      simp [B, submatrix_mulVec_equiv, Function.comp_def]
+
+/-- Back substitution followed by undoing the accumulated column permutation
+solves the input system. -/
+theorem mulVec_of_triangulate (A : Matrix (Fin n) (Fin n) F) {t : TriangularForm F n}
+    (ht : triangulate A = some t) (b : Fin n → F) :
+    A *ᵥ (backSubstitute t.upper (t.rhs b) ∘ t.columns.symm) = b := by
+  have hs := (triangulate_spec A).mp (by rw [ht]; rfl)
+  obtain ⟨htri, hd⟩ := hs.2 t ht
+  apply (triangulate_solutions A ht _ b).mp
+  rw [Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
+  exact mulVec_backSubstitute _ _ htri hd
 
 end Cslib.LinearAlgebra

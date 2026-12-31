@@ -14,7 +14,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Substitution on augmented rows
 
-For [GuruswamiRudraSudan2025, Exercise 2.7], substitute one pivot variable at
+The recursive tableaux are mathematical specifications. The RAM program stores each
+entry once. For [GuruswamiRudraSudan2025, Exercise 2.7], substitute one pivot variable at
 a time in every equation and every requested linear observable. Column zero
 stores the constant term. The first m rows are constraints. Additional rows
 can request any linear forms on the solution, including a decoded word.
@@ -70,17 +71,17 @@ def reduce (a b : Row F n) (p : Fin (n + 1)) : Row F n :=
 
 /-- The full tableau after k substitutions. Old tableaux retain the triangular
 system, one row per stage, for back substitution with arbitrary free values. -/
-def stage (A : ℕ → Row F n) : ℕ → ℕ → Row F n
+noncomputable def stage (A : ℕ → Row F n) : ℕ → ℕ → Row F n
   | 0 => A
   | k + 1 =>
     let B := stage A k
     fun i => reduce (B k) (B i) (scan (B k) n)
 
 /-- Current triangular equation. -/
-def equation (A : ℕ → Row F n) (k : ℕ) := stage A k k
+noncomputable def equation (A : ℕ → Row F n) (k : ℕ) := stage A k k
 
 /-- Positions that are chosen as pivots in the first m rows. -/
-def pivots (A : ℕ → Row F n) : ℕ → Finset (Fin n)
+noncomputable def pivots (A : ℕ → Row F n) : ℕ → Finset (Fin n)
   | 0 => ∅
   | k + 1 => pivots A k ∪ (univ : Finset (Fin n)).filter (fun j => j.succ = scan (equation A k) n)
 

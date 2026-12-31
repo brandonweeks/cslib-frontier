@@ -121,6 +121,8 @@ register_result "grs-linear-elimination" where
     Cslib.LinearAlgebra.clearFirst_succ_zero,
     Cslib.LinearAlgebra.clearFirst_rank_iff,
     Cslib.LinearAlgebra.triangulate_spec,
+    Cslib.LinearAlgebra.triangulate_solutions,
+    Cslib.LinearAlgebra.mulVec_of_triangulate,
     Cslib.LinearAlgebra.mulVec_backSubstitute]
   review := .agentReviewed
   reviewNote := "Independent Codex agent source_check compared the definitions and statements \
@@ -128,7 +130,8 @@ register_result "grs-linear-elimination" where
   scope := "Back substitution solves triangular systems. Elimination uses pivot rows or free \
     variables. The general solver detects inconsistency and the unique solver detects rank \
     deficiency on square systems. Column-pivot triangulation skips already cleared row \
-    entries to avoid division by zero. See the separate RAM results."
+    entries to avoid division by zero. Transforming the right side and undoing the column \
+    permutation gives a solution of the original system."
 
 register_result "grs-balanced-code-sampling" where
   title := "Small-bias sampling by adding independent generator columns"
@@ -283,7 +286,7 @@ register_result "grs-sixary" where
   review := .agentReviewed
   reviewNote := "Independent Codex agent source_check compared the definitions and statements \
     with the 26 August 2025 draft. The scope records deviations and resource limits."
-  scope := "For r at least two, length (7^r - 1)/6, size at least 6^n / 7^r \
+  scope := "For every r, length (7^r - 1)/6, size at least 6^n / 7^r \
     and distance at least three. No optimality claim."
 
 register_result "grs-decoder-boost" where

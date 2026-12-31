@@ -38,6 +38,11 @@ example : solveField (!![0; 2] : Matrix (Fin 2) (Fin 1) (ZMod 3)) ![0, 1] = some
 example : (solveField (!![1; 1] : Matrix (Fin 2) (Fin 1) (ZMod 3)) ![0, 1]).isNone := by
   decide +kernel
 
+-- The first pivot swaps the columns. Solve in the new order and undo the swap.
+example : ((triangulate (!![0, 1; 2, 1] : Matrix (Fin 2) (Fin 2) (ZMod 3))).map fun t =>
+    backSubstitute t.upper (t.rhs ![2, 1]) ∘ t.columns.symm) = some ![1, 2] := by
+  decide +kernel
+
 -- A column swap leaves a zero already below the pivot. Dependent rows must fail.
 example : (triangulate (!![0, 1; 2, 0] : Matrix (Fin 2) (Fin 2) (ZMod 3))).isSome := by
   decide +kernel

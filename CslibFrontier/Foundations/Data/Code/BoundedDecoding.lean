@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 import Mathlib.Data.List.Sublists
 public import CslibFrontier.Foundations.Data.Code.HammingCode
-public import CslibFrontier.Foundations.Data.Hamming
+import CslibFrontier.Foundations.Data.Hamming
 
 /-!
 # Bounded-distance search and binary syndrome decoding

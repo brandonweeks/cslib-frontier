@@ -8,8 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Computability.WordRAM.Notation
-public import CslibFrontier.Foundations.Data.Code.BoundedDecoding
+public import CslibFrontier.Computability.WordRAM.Structured
+import CslibFrontier.Computability.WordRAM.Notation
+public import CslibFrontier.Foundations.Data.Code.Basic
+import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Computability.WordRAM.OutputLowerBound
 import CslibFrontier.Computability.WordRAM.SymbolicExec.Havoc
 

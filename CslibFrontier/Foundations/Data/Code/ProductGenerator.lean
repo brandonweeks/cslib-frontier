@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.ProductCode
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.KroneckerRank
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.KroneckerRank
 
 /-!
 # Generator matrices for product codes

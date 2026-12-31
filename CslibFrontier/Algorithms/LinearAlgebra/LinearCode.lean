@@ -38,7 +38,8 @@ private def observedRows (G : Matrix (Fin k) (Fin n) F) (y : Fin n → Option F)
     Matrix (Fin n) (Fin k) F := Matrix.of fun i => if y i = none then 0 else Gᵀ i
 
 /-- Solve the observed coordinate equations and re-encode the recovered message. -/
-def decodeErasures (G : Matrix (Fin k) (Fin n) F) (y : Fin n → Option F) : Option (Fin n → F) :=
+noncomputable def decodeErasures (G : Matrix (Fin k) (Fin n) F) (y : Fin n → Option F) :
+    Option (Fin n → F) :=
   (solveField (observedRows G y) (fun i => (y i).getD 0)).map fun x => x ᵥ* G
 
 omit [DecidableEq F] in

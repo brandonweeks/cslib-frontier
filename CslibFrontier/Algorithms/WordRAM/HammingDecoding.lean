@@ -10,7 +10,8 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Computability.WordRAM.Copy
 public import CslibFrontier.Foundations.Data.Code.HammingGenerator
-public import CslibFrontier.Foundations.Data.Code.BoundedDecoding
+public import CslibFrontier.Foundations.Data.Code.HammingCode
+import CslibFrontier.Foundations.Data.Code.BoundedDecoding
 import CslibFrontier.Foundations.Data.BitString.Binary
 import CslibFrontier.Computability.WordRAM.CountingLoop
 import CslibFrontier.Computability.WordRAM.SymbolicExec.Call

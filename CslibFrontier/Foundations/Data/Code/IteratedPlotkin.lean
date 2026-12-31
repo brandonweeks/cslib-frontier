@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.GeneratorMatrix
-public import CslibFrontier.Foundations.Data.Code.PlotkinConstruction
+public import CslibFrontier.Foundations.Data.Code.Linear
+import CslibFrontier.Foundations.Data.Code.GeneratorMatrix
+import CslibFrontier.Foundations.Data.Code.PlotkinConstruction
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Choose.Sum
 

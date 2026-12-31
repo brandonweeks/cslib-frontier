@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.GeneratorMatrix
-public import CslibFrontier.Foundations.Data.Code.HammingCode
 
 /-!
 # Systematic generator of the binary Hamming code

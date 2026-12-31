@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.HammingCode
-import CslibFrontier.Foundations.Data.Code.ProjectiveHammingParameters
+public import CslibFrontier.Foundations.Data.Code.ParityCheck
+import CslibFrontier.Foundations.Data.Code.HammingCode
+import CslibFrontier.Foundations.Data.Code.ProjectiveHamming
 import Mathlib.Algebra.Field.ZMod
 
 /-!
@@ -49,9 +50,9 @@ theorem exists_subalphabet_code {ι κ F α : Type*} [Fintype ι] [Fintype κ]
     rwa [show hammingDist (e ∘ x) (e ∘ y) = hammingDist x y from
       hammingDist_comp (fun _ => e) (fun _ => e.injective)] at hd
 
-/-- For every redundancy at least two, a six-letter code of length `(7^r-1)/6`
+/-- For every redundancy, a six-letter code of length `(7^r-1)/6`
 and distance at least three retains at least `6^n / (6n+1)` words. -/
-theorem exists_sixary_distance_three {r : ℕ} (hr : 2 ≤ r) :
+theorem exists_sixary_distance_three (r : ℕ) :
     ∃ (n : ℕ) (C : Finset (Fin n → Fin 6)), n * 6 = 7 ^ r - 1 ∧
       6 ^ n ≤ 7 ^ r * C.card ∧ 3 ≤ minDist (C : Set (Fin n → Fin 6)) := by
   let _ : Fact (Nat.Prime 7) := ⟨by decide⟩
@@ -59,9 +60,11 @@ theorem exists_sixary_distance_three {r : ℕ} (hr : 2 ≤ r) :
   let e := (Fin.castLEEmb (by decide : 6 ≤ 7)).trans
     (Fintype.equivFinOfCardEq (ZMod.card 7)).symm.toEmbedding
   obtain ⟨C, hc, hd⟩ := exists_subalphabet_code (projectiveCheckMatrix E) e
-  rw [minDist_parityCheckCode_projectiveCheckMatrix hr E] at hd
-  refine ⟨_, C, ?_, ?_, hd⟩
+  refine ⟨_, C, ?_, ?_, le_trans ?_ hd⟩
   · simpa [ZMod.card] using card_simplexPoint_mul (ZMod 7) r
   · simpa [ZMod.card] using hc
+  · exact (le_minDist_iff_hammingNorm _).mpr fun x hx hx0 =>
+      Nat.cast_le.mpr (three_le_card_ne_zero_of_projectiveCheckMatrix_mulVec_eq_zero E
+        (mem_parityCheckCode.mp hx) hx0)
 
 end Cslib.Code

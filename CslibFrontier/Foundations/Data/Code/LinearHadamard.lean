@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Linear
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.DotProductOrthogonal
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DotProductOrthogonal
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 
 /-!
