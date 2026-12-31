@@ -11,8 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.QuadraticForm.Dual
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Finset.Powerset
 import Mathlib.Tactic.Linarith
 
 /-!

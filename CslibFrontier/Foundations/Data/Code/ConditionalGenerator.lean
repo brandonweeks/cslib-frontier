@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Foundations.Data.Code.RandomLinear
 public import Mathlib.Data.List.MinMax
 import CslibFrontier.Foundations.Data.Code.HammingBound
-import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 
 /-!
 # Choosing generator columns by conditional expectation

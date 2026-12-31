@@ -19,7 +19,6 @@ import CslibFrontier.Tactic.LinarithCast
 import CslibFrontier.Tactic.RealLog
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # The distance of random linear codes

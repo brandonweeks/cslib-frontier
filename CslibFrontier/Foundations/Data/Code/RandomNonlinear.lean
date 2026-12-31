@@ -14,7 +14,6 @@ import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Finset.Expect
 import CslibFrontier.Foundations.Data.Finset.Variance
 import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Data.Nat.Choose.Cast
 
 /-!

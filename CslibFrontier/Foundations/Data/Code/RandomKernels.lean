@@ -79,13 +79,6 @@ private theorem badSeeds {S X Y : Type*} [Fintype S] [Nonempty S] [Fintype Y] [D
       rw [mul_right_comm, mul_comm _ (Fintype.card Y)]
       exact Nat.mul_lt_mul_of_pos_right hb Fintype.card_pos)
 
-
-private theorem card_ball (F : Type*) [Field F] [Fintype F] [DecidableEq F] (n r : ℕ) :
-    #{y : Fin n → F | hammingNorm y ≤ r} =
-      ∑ i ∈ range (r + 1), n.choose i * (Fintype.card F - 1) ^ i := by
-  simpa only [Fintype.card_fin, hammingDist_zero_left] using
-    card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl) (0 : Fin n → F) r
-
 /-- Probability of a light image is strictly below q⁻ᵗ for the Toeplitz ensemble.
 Enumerating all seeds takes q^(n + k - 1) trials [GuruswamiRudraSudan2025, Exercise 4.6]. -/
 theorem card_bad_toeplitz_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F]
@@ -102,7 +95,10 @@ theorem card_bad_toeplitz_lt (F : Type*) [Field F] [Fintype F] [DecidableEq F]
   have hb : #A * #B * Fintype.card F ^ t < Fintype.card (Fin n → F) := by
     rw [Fintype.card_fun, Fintype.card_fin, mul_right_comm]
     refine lt_of_lt_of_le ?_ h
-    rw [pow_add, ← card_ball F]
+    have hv := card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl)
+      (0 : Fin n → F) r
+    simp only [Fintype.card_fin, hammingDist_zero_left] at hv
+    rw [pow_add, ← hv]
     exact Nat.mul_lt_mul_of_pos_right (Nat.mul_lt_mul_of_pos_right hA (by positivity)) hB
   have hs := badSeeds (fun (a : Fin (n + k - 1) → F) x => (toeplitz a *ᵥ x : Fin n → F))
     A B (fun x hx y => by
@@ -123,7 +119,10 @@ private theorem badParity {S : Type*} [Fintype S] [Nonempty S]
       Fintype.card (Fin k → F) := by
     rw [card_singleton, mul_one, Fintype.card_fun, Fintype.card_fin]
     refine lt_of_lt_of_le ?_ h
-    rw [← card_ball F]
+    have hv := card_filter_hammingDist_le_eq_sum_choose_mul_pow (fun _ => rfl)
+      (0 : Fin n → F) r
+    simp only [Fintype.card_fin, hammingDist_zero_left] at hv
+    rw [← hv]
     exact Nat.mul_lt_mul_of_pos_right (card_erase_lt_of_mem (show 0 ∈ A by simp [A]))
       (by positivity)
   have hs := badSeeds (fun s x => H s *ᵥ x) (A.erase 0) {0}

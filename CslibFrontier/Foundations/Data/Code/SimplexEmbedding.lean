@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import CslibFrontier.Foundations.Geometry.Euclidean.Obtuse
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Real simplex embeddings of Hamming words
