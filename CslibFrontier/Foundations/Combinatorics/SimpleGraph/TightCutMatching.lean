@@ -577,7 +577,7 @@ private example :
 
 -- The empty shore preserves the leaf edge under relabeling in both directions.
 -- Its complementary contraction has no surviving edges.
-private theorem path_four_empty_shore_transport :
+private example :
     (contractShore (pathGraph 4) (∅ : Set (Fin 4))ᶜ).edgeSet = ∅ ∧
       ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧
         let F := M.edgeSet ∩ (contractShore (pathGraph 4) ∅).edgeSet
@@ -596,7 +596,7 @@ private theorem path_four_empty_shore_transport :
 
 -- The two outer edges form a disconnected graph. Contracting its leaf shore
 -- preserves the matching edge between 2 and 3 inside the uncontracted shore.
-private theorem path_four_outer_edges_noncrossing_lift :
+private example :
     ∃ M : (pathGraph 4).Subgraph, M.IsPerfectMatching ∧ M.Adj 1 0 ∧
       let F := (⊤ : M.spanningCoe.Subgraph).edgeSet ∩ (contractShore M.spanningCoe {0}).edgeSet
       IsContractedPerfectMatching M.spanningCoe {0} F ∧ s(2, 3) ∈ F ∧
