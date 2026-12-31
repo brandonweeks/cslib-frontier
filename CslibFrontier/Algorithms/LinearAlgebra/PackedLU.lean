@@ -77,7 +77,8 @@ private theorem pack_mul (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
       show ∀ i : Fin n, 0 ≠ i.succ from fun i => (Fin.succ_ne_zero i).symm]
   | succ i =>
     cases j using Fin.cases with
-    | zero => simp [packedLower, packedUpper, pack, packColumn, div_mul_cancel₀ _ (hp (Fin.pos i).ne')]
+    | zero => simp [packedLower, packedUpper, pack, packColumn,
+        div_mul_cancel₀ _ (hp (Fin.pos i).ne')]
     | succ j =>
       have hij := congrArg (fun M : Matrix (Fin n) (Fin n) F => M i j) h
       simp only [Matrix.mul_apply, trailing, of_apply] at hij
