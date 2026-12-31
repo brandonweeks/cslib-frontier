@@ -19,7 +19,7 @@ import Mathlib.Tactic.LinearCombination
 Eliminate the first variable using a row where its coefficient is nonzero. When that
 column is zero the supplied free value is used. The recursive system retains the zeroed
 row. A final check detects inconsistency. This gives the solution set in Exercise 2.7
-of [GuruswamiRudraSudan2025] without a machine-time bound.
+of [GuruswamiRudraSudan2025]. See Algorithms.WordRAM.FieldElimination for running times.
 -/
 
 public section

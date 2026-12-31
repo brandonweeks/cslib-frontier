@@ -15,7 +15,8 @@ public import CslibFrontier.Foundations.Data.Code.ErasureDistance
 # Message recovery and decoding erasures by elimination
 
 Functional parts of Exercises 2.16 and 2.25 of [GuruswamiRudraSudan2025].
-A missing coordinate contributes a trivial equation. No machine time bound is claimed.
+A missing coordinate contributes a trivial equation.
+The Word-RAM bounds are in Algorithms.WordRAM.LinearCode.
 -/
 
 public section

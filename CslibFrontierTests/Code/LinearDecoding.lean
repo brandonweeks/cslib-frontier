@@ -4,15 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brandon Weeks
 -/
 
-module
 -- upstream: local-only (executable decoding tests)
 
-import all CslibFrontier.Algorithms.LinearAlgebra.LinearCode
-import all CslibFrontier.Foundations.Data.Code.BoundedDecoding
-import all CslibFrontier.Foundations.Data.Code.BinaryOrthogonality
-import all CslibFrontier.Foundations.Data.Code.ParityCheck
-import all CslibFrontier.Foundations.Data.BitString.Basic
-import all CslibFrontier.Algorithms.LinearAlgebra.FieldElimination
+import CslibFrontier.Algorithms.WordRAM.LinearCode
+import CslibFrontier.Foundations.Data.Code.BoundedDecoding
+import CslibFrontier.Foundations.Data.Code.BinaryOrthogonality
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.Notation
 
@@ -79,4 +75,21 @@ example : ∃ w ∈ LinearMap.range (repetitionEncode Unit 2), w ≠ 0 ∧
 -- Exercise 2.32(2) fails for two message bits.
 example : (BitString.hadamardCode ![true, false] ⬝ᵥ BitString.hadamardCode ![false, true]) =
     true := by
+  decide +kernel
+
+-- Check the actual final block used by the RAM erasure solver. Only the
+-- second copy is visible, and both output rows must recover its value.
+open Cslib.LinearAlgebra.AffineElimination Cslib.WordRAM.FieldElimination in
+example :
+    let G : Matrix (Fin 1) (Fin 2) (ZMod 3) := !![1, 1]
+    let v : Fin 2 → Option (ZMod 3) := ![none, some 2]
+    let A := system (constraints G v) (fun i => (v i).getD 0) (probes G)
+    stage A 2 2 0 = 2 ∧ stage A 2 3 0 = 2 := by
+  decide +kernel
+
+-- Repeating a pivot equation does not increase the rank register.
+open Cslib.LinearAlgebra.AffineElimination Cslib.WordRAM.FieldElimination in
+example :
+    let A := system (s := 0) (!![1, 1; 2, 2] : Matrix (Fin 2) (Fin 2) (ZMod 3)) ![1, 2] 0
+    (pivots A 2).card = 1 := by
   decide +kernel

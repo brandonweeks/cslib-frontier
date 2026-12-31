@@ -8,7 +8,10 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.LinearCode
+import CslibFrontier.Algorithms.WordRAM.DecoderBoost
+import CslibFrontier.Algorithms.WordRAM.FieldElimination
 import CslibFrontier.Algorithms.WordRAM.HammingDecoding
+import CslibFrontier.Algorithms.WordRAM.LinearCode
 import CslibFrontier.Algorithms.WordRAM.ProductGenerator
 import CslibFrontier.Computability.Circuit.Arithmetic.LinearCode
 import CslibFrontier.Foundations.Data.Code.BinaryOrthogonality
@@ -30,7 +33,7 @@ import CslibFrontierResults.Registry
 # Linear codes in Essential Coding Theory
 
 The chapter audit in `results/guruswami-rudra-sudan-2025.md` distinguishes the printed
-statements, corrected variants and remaining runtime questions.
+statements, corrected variants and machine models.
 -/
 
 register_result "grs-linear-representation" where
@@ -125,7 +128,7 @@ register_result "grs-linear-elimination" where
   scope := "Back substitution solves triangular systems. Elimination uses pivot rows or free \
     variables. The general solver detects inconsistency and the unique solver detects rank \
     deficiency on square systems. Column-pivot triangulation skips already cleared row \
-    entries to avoid division by zero. No machine time bound."
+    entries to avoid division by zero. See the separate RAM results."
 
 register_result "grs-balanced-code-sampling" where
   title := "Small-bias sampling by adding independent generator columns"
@@ -158,7 +161,7 @@ register_result "grs-linear-recovery" where
   reviewNote := "Independent Codex agent source_check compared the definitions and statements \
     with the 26 August 2025 draft. The scope records deviations and resource limits."
   scope := "Independent rows give message recovery. Fewer erasures than \
-    distance give unique recovery. No time bounds."
+    distance give unique recovery. See the separate RAM results."
 
 register_result "grs-systematic-hamming-generator" where
   title := "Systematic Hamming generation and projection"
@@ -405,3 +408,80 @@ register_result "grs-binary-product" where
     with the 26 August 2025 draft. The scope records deviations and resource limits."
   scope := "One word per bit and enough address space for inputs and output. At most eleven \
     instructions per output entry plus six overall."
+
+register_result "grs-affine-elimination" where
+  title := "Free assignments and triangular solution sets"
+  topic := "coding theory"
+  sources := [
+    { paper := GuruswamiRudraSudan2025,
+      theorem := "Exercise 2.7(4–6)",
+      locator := "Chapter 2, p. 46" }]
+  theorems := [
+    Cslib.LinearAlgebra.AffineElimination.consistent_iff,
+    Cslib.LinearAlgebra.AffineElimination.extend_solution,
+    Cslib.LinearAlgebra.AffineElimination.solves_iff_equation,
+    Cslib.LinearAlgebra.AffineElimination.stage_zero]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent source_check compared the definitions and statements \
+    with the 26 August 2025 draft. The scope records the representation and cost model."
+  scope := "All finite rectangular systems over a field. Each pivot disappears from later \
+    equations. Every assignment to the free coordinates extends when consistent."
+
+register_result "grs-ram-field-solver" where
+  title := "Quadratic back substitution and rectangular elimination"
+  topic := "coding theory"
+  sources := [
+    { paper := GuruswamiRudraSudan2025,
+      theorem := "Exercise 2.7(2–6)",
+      locator := "Chapter 2, pp. 45–46" }]
+  theorems := [
+    Cslib.WordRAM.FieldElimination.triangular_exec,
+    Cslib.WordRAM.FieldElimination.solve]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent source_check compared the definitions and statements \
+    with the 26 August 2025 draft. The scope records the representation and cost model."
+  scope := "The standard RAM uses a fixed q⁴-word field table. Triangular solves take at most \
+    15n² + 27n + 6 instructions. With m constraints, r total rows and n variables, \
+    substitution takes at most m(23r(n+1) + 10n + 25) + 8 instructions. The word width \
+    must cover the tableau history."
+
+register_result "grs-ram-linear-recovery" where
+  title := "Solving rectangular systems and decoding linear codes"
+  topic := "coding theory"
+  sources := [
+    { paper := GuruswamiRudraSudan2025,
+      theorem := "Exercises 2.7(3–6), 2.16 and 2.25",
+      locator := "Chapter 2, pp. 45–47, 49" }]
+  theorems := [
+    Cslib.WordRAM.FieldElimination.solve_rectangular,
+    Cslib.WordRAM.FieldElimination.pivots_of_full_rank,
+    Cslib.WordRAM.FieldElimination.card_saved_solutions,
+    Cslib.WordRAM.FieldElimination.solve_tall,
+    Cslib.WordRAM.FieldElimination.recover_message,
+    Cslib.WordRAM.FieldElimination.decode_erasures]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent source_check compared the definitions and statements \
+    with the 26 August 2025 draft. The scope records the representation and cost model."
+  scope := "The field table and signed augmented inputs are supplied. For positive dimensions \
+    rectangular solving takes O(m²n), including explicit outputs for tall matrices. \
+    Square success requires feasibility and n pivots. Independent generator rows give \
+    O(kn²) recovery. The erasure implementation uses slack variables and generator probes \
+    in O(n³) for k ≤ n."
+
+register_result "grs-ram-decoder-boost" where
+  title := "Increasing the unique decoding radius on the word RAM"
+  topic := "coding theory"
+  sources := [
+    { paper := GuruswamiRudraSudan2025,
+      theorem := "Exercise 2.27 (corrected variant)",
+      locator := "Chapter 2, p. 50" }]
+  theorems := [
+    Cslib.WordRAM.DecoderBoost.Implements.length_le,
+    Cslib.WordRAM.DecoderBoost.decode_exec]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent source_check compared the definitions and statements \
+    with the 26 August 2025 draft. The scope records the representation and cost model."
+  scope := "For n,q positive, c ≤ n and disjoint balls of radius e+c, a total codeword-valued \
+    decoder preserving the input and wrapper registers gives a bound of 49(nq)^c T \
+    instructions. The enumeration limit is supplied in one word. The printed radius is \
+    impossible in general."

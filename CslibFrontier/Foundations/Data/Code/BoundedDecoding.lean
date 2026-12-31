@@ -17,7 +17,8 @@ public import CslibFrontier.Foundations.Data.Hamming
 
 Algorithms 2.5.1–2.5.3 of [GuruswamiRudraSudan2025]. Search enumerates errors by
 weight and support. The syndrome decoder uses one-based column
-numbers, so syndrome zero leaves the input unchanged. No machine time bound is claimed.
+numbers, so syndrome zero leaves the input unchanged. The machine programs are in
+Algorithms.WordRAM.HammingDecoding and Algorithms.WordRAM.DecoderBoost.
 -/
 
 public section
