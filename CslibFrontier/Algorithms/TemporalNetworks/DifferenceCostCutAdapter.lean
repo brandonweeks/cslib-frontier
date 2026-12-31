@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostCut
-public import CslibFrontier.Algorithms.Lean.MaxFlow.EdmondsKarp
+public import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCost
+import CslibFrontier.Algorithms.TemporalNetworks.DifferenceCostCut
+import CslibFrontier.Algorithms.Lean.MaxFlow.EdmondsKarp
 import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!
@@ -80,8 +81,10 @@ private theorem fixedSignSchedule_spec (q : ℤ) (hq : q = 1 ∨ q = -1)
     hmin.1 hcapacity hq hs hcurvature
   exact ⟨hf, ⟨_, rfl⟩, hbest⟩
 
+-- Keep specialization from exposing the private solver imports to callers.
 /-- Solve the upward and downward cut problems using the supplied event numbering. Return the
 cheaper decoded schedule on strict improvement, preferring the upward schedule on ties. -/
+@[nospecialize]
 def differenceCostCutStep : Option (Option V → ℤ) :=
   letI : DecidableEq V := e.decidableEq
   -- Materialize the move sets so schedule lookups only test membership.
