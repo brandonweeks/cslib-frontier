@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.GershgorinAndMMatrix
 public import Mathlib.LinearAlgebra.Matrix.Block
+import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -148,6 +149,25 @@ theorem packedLU_spec (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
       · rename_i hp
         obtain ⟨Q, hQ, rfl⟩ := Option.map_eq_some_iff.mp h
         exact pack_mul A Q (fun hn he => hp ⟨hn, he⟩) (ih _ _ hQ)
+
+/-- Theorem 3.2.1 for the actual output of Algorithm 3.2.1. The last pivot may
+vanish. The determinant formula still holds, and nonsingularity gives uniqueness
+among all unit lower and upper factorizations. -/
+theorem packedLU_factorization (A : Matrix (Fin n) (Fin n) F)
+    (h : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) :
+    ∃ P, packedLU A = some P ∧
+      (packedLower P).IsLowerTriangular ∧ (∀ i, packedLower P i i = 1) ∧
+      (packedUpper P).IsUpperTriangular ∧ packedLower P * packedUpper P = A ∧
+      A.det = ∏ i, packedUpper P i i ∧
+      (A.det ≠ 0 → ∀ L U : Matrix (Fin n) (Fin n) F,
+        L.IsLowerTriangular → (∀ i, L i i = 1) → U.IsUpperTriangular → L * U = A →
+        L = packedLower P ∧ U = packedUpper P) := by
+  obtain ⟨P, hp⟩ := Option.isSome_iff_exists.mp ((packedLU_isSome_iff A).mpr h)
+  obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P hp
+  refine ⟨P, hp, hl, hd, hu, he, ?_, ?_⟩
+  · rw [← he, det_mul_of_unitLower_upper hl hd hu]
+  · intro hn L U hL hD hU hLU
+    exact lu_unique hL hD hU hl hd hu (hLU.trans he.symm) (hLU.symm ▸ hn)
 
 private example : (packedLU !![(1 : ℚ), 2; 3, 6]).isSome := by decide +kernel
 

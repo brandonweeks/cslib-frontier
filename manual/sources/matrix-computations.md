@@ -15,3 +15,10 @@ Each subsequent row takes a dot product against the solved prefix, subtracts it 
 The text counts n² flops without fixing the association of the dot product.
 An empty solve, a zero-pivot failure result and generalization to exact fields are extensions.
 Neither the exact recurrence nor the count establishes the rounded guarantee.
+
+Section 3.2.5, printed p. 114, Theorem 3.2.1 assumes nonsingularity of the leading blocks of sizes 1 through n−1.
+It adds nonsingularity of the full matrix for uniqueness and the determinant conclusion.
+Section 3.2.8, printed p. 116, Algorithm 3.2.1 divides the entries strictly below the pivot and updates the trailing matrix by an outer product.
+The packed output stores the strict lower multipliers and the upper factor with its diagonal.
+The last pivot may vanish because its column has no entries left to divide.
+The exact field extension checks intermediate pivots and also proves the determinant formula for singular inputs.
