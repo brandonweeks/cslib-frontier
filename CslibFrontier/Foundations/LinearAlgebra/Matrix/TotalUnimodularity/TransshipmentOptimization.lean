@@ -21,8 +21,11 @@ import Mathlib.Tactic.NormNum
 /-!
 # Integral optima for bounded transshipments
 
-The convex hull of bounded integral transshipments gives an attained integral minimum
-for any real linear objective on a nonempty real feasible set.
+This is a corollary of [Schrijver2003] Theorem 13.11 (§13.2c, (13.24)) and §5.15.
+Theorem 13.11 supplies the integer polytope, in the signed-bound generalization proved
+in `bounded_transshipment_eq_convexHull`. A real feasible point makes the closed,
+bounded relaxation nonempty, so any real linear objective has a nonempty optimal face.
+The convex hull description yields an integral point on that face, as in §5.15.
 
 ## Main results
 
@@ -39,7 +42,9 @@ open scoped _root_.Matrix
 
 /-- A real feasible point for signed integral arc bounds and integral net inflows ensures an
 integral feasible flow whose real cast attains the minimum of any real linear objective.
-The incidence matrix takes the head before the tail, and arc indices allow parallel arcs. -/
+Vertices and arc indices are finite. Arc indices allow parallel arcs, and taking the head
+before the tail in `signedIncidence` gives net inflow with zero contribution from loops.
+This derives bounded optimal attainment from [Schrijver2003] Theorem 13.11 and §5.15. -/
 theorem exists_integral_minimizer_bounded_transshipment {V E : Type*}
     [Finite V] [Fintype E] [DecidableEq V]
     (tail head : E → V) (l u : E → ℤ) (b : V → ℤ)
