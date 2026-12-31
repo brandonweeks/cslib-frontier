@@ -50,6 +50,10 @@ register_result "polyphase-interpolation" where
     Cslib.DiscreteTime.polyphase_interpolate,
     Cslib.DiscreteTime.interpolation_sum
   ]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent interp_check checked the three statements at \
+    3b78d2d39a against the third edition MIT OCW PDF and diagrams. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25271#issuecomment-8266951308"
   scope := "For every positive expansion factor, each output phase of the interpolator is the \
     low-rate convolution with that phase of the filter. Delaying and adding the expanded \
     branches gives all samples, including negative indices. Reindexing preserves the totalized \
