@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.Assignment.Tropical
 public import CslibFrontier.Algorithms.ShortestPaths.TropicalHull
 import CslibFrontier.Foundations.Algebra.Tropical
-import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # Min-plus factor width and nonsingular minors
@@ -79,33 +78,35 @@ end Product
 section Minor
 
 variable [AddCancelCommMonoid G] [LinearOrder G] [IsOrderedAddMonoid G]
-  {M : Matrix I J G}
+  [Finite I]
 
-/-- Definition 5.3.3. Both embeddings select distinct indices, and the assignment
-criterion uses its min-plus permanent. As for other natural-valued suprema, an
-unbounded set of minor sizes gives zero. Finite row sets rule this out. -/
+open scoped Classical in
+/-- Definition 5.3.3. Largest nonsingular minor. The two embeddings select distinct
+row and column indices. The finite row count bounds the search. -/
 noncomputable def tropicalRank (M : Matrix I J G) : ℕ :=
-  sSup {k | ∃ (u : Fin k ↪ I) (v : Fin k ↪ J),
-    ¬ IsTropicallySingular (tropicalCostMatrix fun p => M (u p.1) (v p.2))}
+  let := Fintype.ofFinite I
+  Nat.findGreatest (fun k => ∃ (u : Fin k ↪ I) (v : Fin k ↪ J),
+    ¬ IsTropicallySingular (tropicalCostMatrix fun p => M (u p.1) (v p.2)))
+    (Fintype.card I)
 
 /-- For a finite row set the rank is attained, including by the empty minor
 when one of the dimensions is zero. -/
-theorem isGreatest_tropicalRank [Finite I] (M : Matrix I J G) :
+theorem isGreatest_tropicalRank (M : Matrix I J G) :
     IsGreatest {k | ∃ (u : Fin k ↪ I) (v : Fin k ↪ J),
       ¬ IsTropicallySingular (tropicalCostMatrix fun p => M (u p.1) (v p.2))}
       (tropicalRank M) := by
-  have := Fintype.ofFinite I
-  let S := {k | ∃ (u : Fin k ↪ I) (v : Fin k ↪ J),
-    ¬ IsTropicallySingular (tropicalCostMatrix fun p => M (u p.1) (v p.2))}
-  have hb : BddAbove S := by
-    refine ⟨Fintype.card I, ?_⟩
-    rintro k ⟨u, _, _⟩
-    simpa using Fintype.card_le_of_injective u u.injective
-  have hn : S.Nonempty := by
-    refine ⟨0, Function.Embedding.ofIsEmpty, Function.Embedding.ofIsEmpty, ?_⟩
+  classical
+  let := Fintype.ofFinite I
+  let P (k : ℕ) := ∃ (u : Fin k ↪ I) (v : Fin k ↪ J),
+    ¬ IsTropicallySingular (tropicalCostMatrix fun p => M (u p.1) (v p.2))
+  have hn : P 0 := by
+    refine ⟨Function.Embedding.ofIsEmpty, Function.Embedding.ofIsEmpty, ?_⟩
     rintro ⟨σ, τ, hne, _⟩
     exact hne (Subsingleton.elim σ τ)
-  exact ⟨Nat.sSup_mem hn hb, fun _ hk => le_csSup hb hk⟩
+  refine ⟨Nat.findGreatest_spec (Nat.zero_le (Fintype.card I)) hn, fun k hk =>
+    Nat.le_findGreatest (P := P) ?_ hk⟩
+  obtain ⟨u, _, _⟩ := hk
+  simpa using Fintype.card_le_of_injective u u.injective
 
 end Minor
 
@@ -126,7 +127,7 @@ theorem IsFactorization.mem_hull [Nonempty I]
 private theorem factor_of_hull [Finite I] [Nonempty I] {v : Fin r → I → G}
     (h : ∀ j, (fun i => M i j) ∈ hull (Set.range v)) :
     ∃ (X : Matrix I (Fin r) G) (Y : Matrix (Fin r) J G), IsFactorization M X Y := by
-  have := Fintype.ofFinite I
+  let := Fintype.ofFinite I
   let Y := Matrix.of fun k j => univ.sup' univ_nonempty (fun i => M i j - v k i)
   refine ⟨Matrix.of fun i k => v k i, Y, fun i j => ?_⟩
   have low (k : Fin r) : M i j ≤ v k i + Y k j :=
@@ -209,10 +210,9 @@ variable {α : Type*} [AddCancelCommMonoid α] [LinearOrder α] [IsOrderedAddMon
   {A : Matrix I J α}
 
 /-- A unique optimum has to route its matched pairs through distinct intermediate vertices. -/
-theorem IsFactorization.tropicalRank_le {X : Matrix I (Fin r) α} {Y : Matrix (Fin r) J α}
+theorem IsFactorization.tropicalRank_le [Finite I] {X : Matrix I (Fin r) α} {Y : Matrix (Fin r) J α}
     (h : IsFactorization A X Y) : tropicalRank A ≤ r := by
-  apply csSup_le'
-  rintro k ⟨u, v, hn⟩
+  obtain ⟨u, v, hn⟩ := (isGreatest_tropicalRank A).1
   obtain ⟨σ, hs⟩ := (not_isTropicallySingular_iff _).mp hn
   choose f hf using fun i => (h (u i) (v (σ i))).1
   suffices Function.Injective f by simpa using Fintype.card_le_of_injective f this

@@ -9,10 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.Assignment.TropicalRank
-public import Mathlib.Algebra.Order.ZeroLEOne
 import Mathlib.Combinatorics.SetFamily.LYM
-import Mathlib.Logic.Equiv.Fintype
-import Mathlib.Algebra.Group.Fin.Basic
 
 /-!
 # Separation of min-plus ranks on the ordinary identity matrix
@@ -101,28 +98,14 @@ theorem barvinokRank_one_le_iff [NeZero n] :
 /-- Complete the partial matching of equal labels to a permutation. -/
 private theorem align (u v : Fin r ↪ Fin n) :
     ∃ p : Equiv.Perm (Fin r), ∀ i j, u i = v j → p i = j := by
-  classical
-  let A := {i // ∃ j, u i = v j}
-  let B := {j // ∃ i, u i = v j}
-  let e : A ≃ B :=
-    { toFun := fun i => ⟨i.property.choose, i, i.property.choose_spec⟩
-      invFun := fun j => ⟨j.property.choose, j, j.property.choose_spec⟩
-      left_inv := by
-        intro i
-        apply Subtype.ext
-        apply u.injective
-        exact (Exists.choose_spec (show ∃ a, u a = v i.property.choose from
-          ⟨i, i.property.choose_spec⟩)).trans i.property.choose_spec.symm
-      right_inv := by
-        intro j
-        apply Subtype.ext
-        apply v.injective
-        exact (Exists.choose_spec (show ∃ b, u j.property.choose = v b from
-          ⟨j, j.property.choose_spec⟩)).symm.trans j.property.choose_spec }
-  refine ⟨e.extendSubtype, fun i j h => ?_⟩
-  have hi : ∃ b, u i = v b := ⟨j, h⟩
-  rw [e.extendSubtype_apply_of_mem i hi]
-  exact v.injective (hi.choose_spec.symm.trans h)
+  let P := {q : Fin r × Fin r // u q.1 = v q.2}
+  obtain ⟨p, hp⟩ := Equiv.Perm.exists_extending_pair (fun q : P => q.val.1)
+    (fun q : P => q.val.2)
+    (fun a b h => Subtype.ext (Prod.ext h (v.injective
+      (a.property.symm.trans ((congrArg u h).trans b.property)))))
+    (fun a b h => Subtype.ext (Prod.ext (u.injective
+      (a.property.trans ((congrArg v h).trans b.property.symm))) h))
+  exact ⟨p, fun i j h => hp ⟨(i, j), h⟩⟩
 
 omit [NeZero (1 : G)] in
 private theorem no_large_minor (hr : 2 < r) (u v : Fin r ↪ Fin n) :

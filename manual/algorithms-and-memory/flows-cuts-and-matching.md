@@ -213,7 +213,7 @@ Suppose each job reaches a worker through one of `r` intermediate vertices.
 The cost is the cheapest sum of the two legs. In `Cslib.Algorithms.Tropical`, `IsFactorization M X Y` says that these costs reproduce every entry of `M`.
 The smallest possible width is `barvinokRank M`.
 For a finite matrix with nonempty rows, `barvinokRank_le_iff_hull` turns this question into finding `r` points whose tropical hull contains all columns.
-The points can be chosen outside the input columns.
+The generators need not be input columns.
 
 A square submatrix with a unique optimal assignment gives a lower bound on the width.
 If two assigned pairs used the same intermediate vertex, exchanging their destinations would cost at most as much.
@@ -222,7 +222,7 @@ See [TropicalRank.lean](../../CslibFrontier/Algorithms/Lean/Assignment/TropicalR
 
 This lower bound can be arbitrarily loose.
 Charge one for equal labels and zero otherwise. For six labels the tropical rank is two, yet four intermediate vertices are necessary and sufficient.
-In general `barvinokRank_one_le_iff` in [TropicalRankSeparation.lean](../../CslibFrontier/Algorithms/Lean/Assignment/TropicalRankSeparation.lean) tests whether the middle layer of the subsets of an `r`-element set has room for all labels.
+For positive size and positive width `r`, `barvinokRank_one_le_iff` in [TropicalRankSeparation.lean](../../CslibFrontier/Algorithms/Lean/Assignment/TropicalRankSeparation.lean) tests whether the middle layer of the subsets of an `r`-element set has room for all labels.
 Here `1` denotes the ordinary identity matrix.
 
 ## General matching: Berge's lemma and the Tutte–Berge formula
