@@ -12,7 +12,9 @@ public import CslibFrontier.Algorithms.TemporalNetworks.PreferredDurationSchedul
 import CslibFrontier.Algorithms.TemporalNetworks.MinimalNetwork
 import CslibFrontier.Algorithms.TemporalNetworks.Saturation
 import CslibFrontier.Foundations.Algebra.Order.WithTop
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Logic.Equiv.Fin.Basic
+import Std.Data.ExtTreeMap.Lemmas
 meta import CslibFrontier.Algorithms.ShortestPaths.Closure
 meta import CslibFrontier.Algorithms.TemporalNetworks.PreferredDurationSchedule
 meta import CslibFrontier.Algorithms.TemporalNetworks.Saturation
@@ -246,25 +248,144 @@ private def preferenceKeys {V ι : Type*} [DecidableEq V] [Fintype ι]
     (preferences : ι → DurationPreference V) : Finset (PreferenceKey V) :=
   Finset.univ.image (preferenceKey ∘ preferences)
 
-private def coalescedPreferences {V ι : Type*} [DecidableEq V] [Fintype ι]
-    (preferences : ι → DurationPreference V) : preferenceKeys preferences → DurationPreference V :=
-  fun key =>
-    let group := Finset.univ.filter fun k => preferenceKey (preferences k) = key.val
-    ⟨key.val.src, key.val.dst, key.val.target, ∑ k ∈ group, (preferences k).belowWeight,
-      ∑ k ∈ group, (preferences k).aboveWeight⟩
+attribute [local instance] lexOrd
 
-private theorem preferredDurationCost_coalesced {V ι : Type*} [DecidableEq V] [Fintype ι]
+private def PreferenceKey.code {V : Type*} {n : ℕ} (index : Option V ≃ Fin n)
+    (key : PreferenceKey V) : ℕ × ℕ × ℤ :=
+  ((index key.src).val, (index key.dst).val, key.target)
+
+private instance {V : Type*} {n : ℕ} (index : Option V ≃ Fin n) :
+    Std.LawfulEqCmp (compareOn (PreferenceKey.code index)) where
+  eq_of_compare {a b} h := by
+    have hc := Std.LawfulEqOrd.eq_of_compare (α := ℕ × ℕ × ℤ) h
+    obtain ⟨a₁, a₂, a₃⟩ := a
+    obtain ⟨b₁, b₂, b₃⟩ := b
+    simp only [PreferenceKey.code, Prod.mk.injEq] at hc
+    obtain ⟨h₁, h₂, h₃⟩ := hc
+    rw [index.injective (Fin.ext h₁), index.injective (Fin.ext h₂), h₃]
+
+private abbrev PreferenceTable {V : Type*} {n : ℕ} (index : Option V ≃ Fin n) :=
+  Std.ExtTreeMap (PreferenceKey V) (ℕ × ℕ) (compareOn (PreferenceKey.code index))
+
+private def addPreference {V : Type*} {n : ℕ} (index : Option V ≃ Fin n)
+    (p : DurationPreference V) (table : PreferenceTable index) : PreferenceTable index :=
+  table.alter (preferenceKey p) fun old =>
+    let weights := old.getD (0, 0)
+    some (weights.1 + p.belowWeight, weights.2 + p.aboveWeight)
+
+private theorem getElem?_addPreference {V : Type*} [DecidableEq V] {n : ℕ}
+    (index : Option V ≃ Fin n)
+    (p : DurationPreference V) (table : PreferenceTable index) (key : PreferenceKey V) :
+    (addPreference index p table)[key]? =
+      if preferenceKey p = key then
+        let weights := table[key]?.getD (0, 0)
+        some (weights.1 + p.belowWeight, weights.2 + p.aboveWeight)
+      else table[key]? := by
+  rw [addPreference, Std.ExtTreeMap.getElem?_alter]
+  by_cases h : preferenceKey p = key
+  · subst key
+    simp only [Std.ReflCmp.compare_self, ite_true]
+  · have hc : compareOn (PreferenceKey.code index) (preferenceKey p) key ≠ .eq :=
+      fun hc => h (Std.LawfulEqCmp.eq_of_compare hc)
+    simp only [hc, h, ite_false]
+
+private instance {V : Type*} {n : ℕ} (index : Option V ≃ Fin n) :
+    LeftCommutative (addPreference index) where
+  left_comm p q table := by
+    classical
+    apply Std.ExtTreeMap.ext_getElem?
+    intro key
+    by_cases hp : preferenceKey p = key <;> by_cases hq : preferenceKey q = key <;>
+      simp only [getElem?_addPreference, hp, hq, ite_true, ite_false, Option.getD_some,
+        add_right_comm]
+
+private def preferenceTable {V ι : Type*} {n : ℕ} (index : Option V ≃ Fin n)
+    (preferences : ι → DurationPreference V) (ids : Multiset ι) : PreferenceTable index :=
+  (ids.map preferences).foldr (addPreference index) ∅
+
+private theorem preferenceTable_lookup {V ι : Type*} {n : ℕ} [DecidableEq V]
+    (index : Option V ≃ Fin n) (preferences : ι → DurationPreference V)
+    (ids : Multiset ι) (key : PreferenceKey V) :
+    let group := ids.filter fun k => preferenceKey (preferences k) = key
+    let entry := (preferenceTable index preferences ids)[key]?
+    (entry.isSome = true ↔ group ≠ 0) ∧
+      entry.getD (0, 0) =
+        ((group.map fun k => (preferences k).belowWeight).sum,
+         (group.map fun k => (preferences k).aboveWeight).sum) := by
+  induction ids using Multiset.induction_on with
+  | empty =>
+    simp [preferenceTable]
+  | @cons k ids ih =>
+    have hstep : preferenceTable index preferences (k ::ₘ ids) =
+        addPreference index (preferences k) (preferenceTable index preferences ids) := by
+      simp only [preferenceTable, Multiset.map_cons, Multiset.foldr_cons]
+    dsimp only
+    rw [hstep, getElem?_addPreference]
+    by_cases hk : preferenceKey (preferences k) = key
+    · rw [ite_eq_left hk,
+        Multiset.filter_cons_of_pos (p := fun i => preferenceKey (preferences i) = key) ids hk]
+      refine ⟨⟨fun _ => Multiset.cons_ne_zero, fun _ => rfl⟩, ?_⟩
+      simp only [Multiset.map_cons, Multiset.sum_cons, Option.getD_some, ih.2, add_comm]
+    · rw [ite_eq_right hk,
+        Multiset.filter_cons_of_neg (p := fun i => preferenceKey (preferences i) = key) ids hk]
+      exact ih
+
+private def preferenceOfEntry {V : Type*} (entry : PreferenceKey V × (ℕ × ℕ)) :
+    DurationPreference V :=
+  ⟨entry.1.src, entry.1.dst, entry.1.target, entry.2.1, entry.2.2⟩
+
+-- Materialize the grouped weights before descent, which repeatedly indexes the same family.
+private def coalescedPreferences {V ι : Type*} {n : ℕ} [Fintype ι]
+    (index : Option V ≃ Fin n) (preferences : ι → DurationPreference V) :
+    Array (DurationPreference V) :=
+  ((preferenceTable index preferences Finset.univ.val).toList.map preferenceOfEntry).toArray
+
+private theorem preferredDurationCost_coalesced {V ι : Type*} {n : ℕ}
+    [Fintype ι] (index : Option V ≃ Fin n)
     (preferences : ι → DurationPreference V) (s : Option V → ℤ) :
-    preferredDurationCost (coalescedPreferences preferences) s =
+    preferredDurationCost
+        (fun k : Fin (coalescedPreferences index preferences).size =>
+          (coalescedPreferences index preferences)[k.val]) s =
       preferredDurationCost preferences s := by
-  simp only [preferredDurationCost, integerDifferenceCost]
-  rw [← Finset.sum_fiberwise_of_maps_to (g := preferenceKey ∘ preferences)
-    (s := Finset.univ) (t := preferenceKeys preferences)
-    (fun _ hk => Finset.mem_image_of_mem _ hk),
-    ← Finset.sum_coe_sort (s := preferenceKeys preferences)]
-  simp only [coalescedPreferences, DurationPreference.penalty, Nat.cast_sum, Finset.sum_mul,
-    ← Finset.sum_add_distrib, Function.comp_apply]
-  refine Finset.sum_congr rfl fun key _ => Finset.sum_congr rfl fun k hk => ?_
+  let : DecidableEq V := (index.injective.comp (Option.some_injective V)).decidableEq
+  let table := preferenceTable index preferences Finset.univ.val
+  let cost := fun p : DurationPreference V => p.penalty (s p.dst - s p.src)
+  let costOfKey := fun key : PreferenceKey V =>
+    cost (preferenceOfEntry (key, table.getD key (0, 0)))
+  have hkeys : table.keys.toFinset = preferenceKeys preferences := by
+    ext key
+    have h := (preferenceTable_lookup index preferences Finset.univ.val key).1
+    rw [List.mem_toFinset, Std.ExtTreeMap.mem_keys, Std.ExtTreeMap.mem_iff_isSome_getElem?]
+    change table[key]?.isSome = true ↔ _ at h
+    simp only [h, Multiset.ne_zero_iff_exists_mem, Multiset.mem_filter, Finset.mem_val,
+      preferenceKeys, Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
+  have hentries : (table.toList.map (cost ∘ preferenceOfEntry)) = table.keys.map costOfKey := by
+    rw [← Std.ExtTreeMap.map_fst_toList_eq_keys, List.map_map]
+    apply List.map_congr_left
+    rintro ⟨key, weights⟩ h
+    have hlookup := Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some.mp h
+    simp only [Function.comp_apply, costOfKey, Std.ExtTreeMap.getD_eq_getD_getElem?,
+      hlookup, Option.getD_some]
+  simp only [preferredDurationCost, integerDifferenceCost, ← List.sum_ofFn]
+  -- The array is the materialized tree traversal, so its finite sum is the list sum.
+  change (List.ofFn (fun k : Fin (coalescedPreferences index preferences).size =>
+    cost (coalescedPreferences index preferences)[k.val])).sum = ∑ k, cost (preferences k)
+  have harray : List.ofFn (fun k : Fin (coalescedPreferences index preferences).size =>
+      cost (coalescedPreferences index preferences)[k.val]) =
+      table.toList.map (cost ∘ preferenceOfEntry) := by
+    apply List.ext_getElem
+    · simp [coalescedPreferences, table]
+    · simp [coalescedPreferences, table]
+  rw [harray, hentries, ← List.sum_toFinset costOfKey table.nodup_keys, hkeys,
+    ← Finset.sum_fiberwise_of_maps_to (g := preferenceKey ∘ preferences)
+      (s := Finset.univ) (t := preferenceKeys preferences)
+      (fun _ hk => Finset.mem_image_of_mem _ hk)]
+  refine Finset.sum_congr rfl fun key _ => ?_
+  have h := (preferenceTable_lookup index preferences Finset.univ.val key).2
+  simp only [costOfKey, table, Std.ExtTreeMap.getD_eq_getD_getElem?, h, cost, preferenceOfEntry,
+    DurationPreference.penalty, ← Finset.sum_eq_multiset_sum, ← Finset.filter_val,
+    Nat.cast_sum, Finset.sum_mul, ← Finset.sum_add_distrib, Function.comp_apply]
+  refine Finset.sum_congr rfl fun k hk => ?_
   have hkey := (Finset.mem_filter.mp hk).2
   rw [← hkey]
   rfl
@@ -294,9 +415,9 @@ def minimizePreferredDurationFromConstraints {V ι : Type*} [Fintype ι] {n : �
       match tryProjectedClosure D closed preferences (listAll index) with
       | some projectedClosed => some (originZeroSchedule projectedClosed)
       | none =>
+        let grouped := coalescedPreferences index (retainedPreferences closed preferences)
         minimizePreferredDurationSchedule e D
-          (coalescedPreferences (retainedPreferences closed preferences))
-          (originZeroSchedule closed)
+          (fun k : Fin grouped.size => grouped[k.val]) (originZeroSchedule closed)
 
 /-- The solver fails exactly when the hard bounds are inconsistent. Its successful result is
 feasible, has origin zero, and minimizes the total weighted deviation over all feasible schedules
@@ -337,16 +458,17 @@ theorem minimizePreferredDurationFromConstraints_spec {V ι : Type*} [Fintype ι
       cases hprojected : tryProjectedClosure D closed preferences (listAll index) with
       | none =>
         have hzero : originZeroSchedule closed none = 0 := add_neg_cancel _
+        let grouped := coalescedPreferences index (retainedPreferences closed preferences)
         obtain ⟨t, ht, horigin, hfeasible, hmin⟩ := minimizePreferredDurationSchedule_spec e D
-          (coalescedPreferences (retainedPreferences closed preferences))
-          (originZeroSchedule closed)
+          (fun k : Fin grouped.size => grouped[k.val]) (originZeroSchedule closed)
           (isFeasiblePotential_originZeroSchedule hall hclose)
         dsimp only
         rw [ht]
         refine ⟨horigin.trans hzero, hfeasible, fun u hu hufeasible => ?_⟩
         apply (preferredDurationCost_le_iff_retained (hclosed _ hfeasible)
           (hclosed _ hufeasible) preferences).mpr
-        simpa only [preferredDurationCost_coalesced] using hmin u (hu.trans hzero.symm) hufeasible
+        simpa only [grouped, preferredDurationCost_coalesced] using
+          hmin u (hu.trans hzero.symm) hufeasible
       | some projectedClosed =>
         unfold tryProjectedClosure at hprojected
         dsimp only at hprojected
@@ -470,28 +592,27 @@ private def rigidFallbackPreferences : Fin 4 → DurationPreference (Fin 2) :=
   ![incompatiblePreferences 0, incompatiblePreferences 1, ⟨none, some 0, 4, 1, 4⟩,
     ⟨none, some 1, 5, 2, 1⟩]
 
--- An empty preference family has no keys and zero cost.
+-- An empty preference family produces an empty array and zero cost.
 private example :
-    Fintype.card (preferenceKeys (Fin.elim0 : Fin 0 → DurationPreference (Fin 0))) = 0 ∧
-      preferredDurationCost
-        (coalescedPreferences (Fin.elim0 : Fin 0 → DurationPreference (Fin 0)))
-        (fun _ => 0) = 0 := by
+    let grouped := coalescedPreferences (preferredTimePointIndex (Equiv.refl (Fin 0)))
+      (Fin.elim0 : Fin 0 → DurationPreference (Fin 0))
+    grouped.size = 0 ∧
+      preferredDurationCost (fun k : Fin grouped.size => grouped[k.val]) (fun _ => 0) = 0 := by
   decide
 
--- The first group combines asymmetric weights. Changing only the target or swapping the
--- endpoints gives a separate group.
+-- Changing only the target or swapping the endpoints gives a separate group.
 private example :
     let preferences : Fin 4 → DurationPreference (Fin 2) :=
       ![incompatiblePreferences 0, incompatiblePreferences 1, rigidFallbackPreferences 2,
         ⟨some 0, none, 4, 5, 6⟩]
-    let keys := preferenceKeys preferences
-    Fintype.card keys = 3 ∧
-      ∀ key : keys,
-        let p := coalescedPreferences preferences key
-        (p.src, p.dst, p.target, p.belowWeight, p.aboveWeight) =
-          (if key.val.src = some 0 then (some 0, none, 4, 5, 6)
-           else if key.val.target = 2 then (none, some 0, 2, 0, 1)
-           else (none, some 0, 4, 3, 4)) := by
+    let grouped := coalescedPreferences (preferredTimePointIndex (Equiv.refl (Fin 2))) preferences
+    grouped.size = 3 ∧ ∀ k : Fin grouped.size,
+      let p := grouped[k.val]
+      (p.src, p.dst, p.target, p.belowWeight, p.aboveWeight) =
+        (if p.src = some 0 then (some 0, none, 4, 5, 6)
+         else if p.target = 2 then (none, some 0, 2, 0, 1)
+         else (none, some 0, 4, 3, 4)) ∧
+        ∀ j : Fin grouped.size, preferenceKey grouped[j.val] = preferenceKey p → j = k := by
   decide
 
 -- Both closure trials fail. The fallback groups the three retained preferences into two.
@@ -505,7 +626,8 @@ private example :
           Finset {k // ¬ omitPreference closed (rigidFallbackPreferences k)})
         let trial := tryProjectedClosure rigidFallbackWindow closed rigidFallbackPreferences pivots
         (trial.isNone, ids.map (Function.Embedding.subtype _),
-          Fintype.card (preferenceKeys (retainedPreferences closed rigidFallbackPreferences)))) =
+          (coalescedPreferences (preferredTimePointIndex (Equiv.refl (Fin 2)))
+            (retainedPreferences closed rigidFallbackPreferences)).size)) =
           some (true, ({0, 1, 2} : Finset (Fin 4)), 2) := by
   decide
 
