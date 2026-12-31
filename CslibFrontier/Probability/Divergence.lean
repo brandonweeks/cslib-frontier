@@ -245,6 +245,20 @@ theorem entropy_le_logb_card_of_support_subset [Finite α] (p : PMF α) {s : Fin
     (mem_support_uniformOfFinset_iff hs b).2 (h hb)).trans_eq
     (sum_surprisal_uniformOfFinset p hs h)
 
+omit [Fintype α] in
+/-- Among laws supported on a finite set, only its uniform law attains maximum entropy.
+The containing set may include outcomes of probability zero. Taking the full alphabet gives
+[PolyanskiyWu2025], prepublication 2024-08-16, Theorem 1.4(b), p. 11, in bits. -/
+theorem entropy_eq_logb_card_iff [Finite α] (p : PMF α) {s : Finset α}
+    (hs : s.Nonempty) (h : p.support ⊆ s) :
+    entropy p = Real.logb 2 s.card ↔ p = uniformOfFinset s hs := by
+  let := Fintype.ofFinite α
+  have hsub : p.support ⊆ (uniformOfFinset s hs).support :=
+    fun a ha => (mem_support_uniformOfFinset_iff hs a).2 (h ha)
+  rw [eq_comm, ← sub_eq_zero, ← sum_surprisal_uniformOfFinset p hs h,
+    ← sum_mul_log_div_div_log_two hsub, div_eq_zero_iff,
+    or_iff_left (Real.log_pos one_lt_two).ne', sum_mul_log_div_eq_zero_iff hsub]
+
 /-- A statistic `f` has entropy at most `log₂` of the number of values it takes. -/
 theorem entropy_map_le_logb_card_image [DecidableEq β] [Finite β] (p : PMF α) (f : α → β) :
     entropy (p.map f) ≤ Real.logb 2 (Finset.univ.image f).card :=
