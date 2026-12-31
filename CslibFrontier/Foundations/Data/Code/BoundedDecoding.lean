@@ -91,6 +91,34 @@ theorem boostDecoder_eq_some [DecidableEq α] {C : Set (Fin n → α)} {D : (Fin
     exact congrArg some (Subtype.ext
       (eq_of_hammingDist_le_of_two_mul_lt_minDist hd w.property x.property hw h))
 
+/-- A decoder cannot correct overlapping balls. In particular the distance
+hypothesis for boosting is necessary even for unrestricted computation. -/
+theorem two_mul_lt_minDist_of_decoder [DecidableEq α] {C : Set (Fin n → α)}
+    {t : ℕ} (D : (Fin n → α) → Option C)
+    (hD : ∀ (x : C) y, hammingDist x.val y ≤ t → D y = some x) :
+    2 * (t : ℕ∞) < minDist C := by
+  rw [two_mul, ← Nat.cast_add, natCast_lt_minDist_iff]
+  intro x hx y hy hne
+  by_contra! h
+  obtain ⟨z, hz, hw⟩ := exists_hammingDist_le_and_hammingDist_le h
+  rw [hammingDist_comm] at hw
+  exact hne (congrArg Subtype.val (Option.some.inj
+    ((hD ⟨x, hx⟩ z hz).symm.trans (hD ⟨y, hy⟩ z hw))))
+
+/-- The printed radius in Exercise 2.27 forces a code of size at most one. -/
+theorem subsingleton_of_decoder_length_add [DecidableEq α] {C : Set (Fin n → α)}
+    {c : ℕ} (D : (Fin n → α) → Option C)
+    (hD : ∀ (x : C) y, hammingDist x.val y ≤ n + c → D y = some x) :
+    C.Subsingleton := by
+  have hd := two_mul_lt_minDist_of_decoder D hD
+  rw [two_mul, ← Nat.cast_add, natCast_lt_minDist_iff] at hd
+  intro x hx y hy
+  by_contra h
+  have hl := hd x hx y hy h
+  have hu := hammingDist_le_card_fintype (x := x) (y := y)
+  rw [Fintype.card_fin] at hu
+  omega
+
 private theorem find_codeword_iff [DecidableEq α] {C : Set (Fin n → α)}
     [inst : DecidablePred (· ∈ C)] {x y : Fin n → α} {t : ℕ} {l : List (Fin n → α)}
     (hl : ∀ z, z ∈ l ↔ hammingDist z y ≤ t) (hd : 2 * (t : ℕ∞) < minDist C) :

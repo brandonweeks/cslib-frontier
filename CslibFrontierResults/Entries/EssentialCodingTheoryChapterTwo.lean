@@ -292,6 +292,8 @@ register_result "grs-decoder-boost" where
       locator := "Chapter 2, p. 50" }]
   theorems := [
     Cslib.Code.length_editBall,
+    Cslib.Code.two_mul_lt_minDist_of_decoder,
+    Cslib.Code.subsingleton_of_decoder_length_add,
     Cslib.Code.boostDecoder_eq_some]
   review := .agentReviewed
   reviewNote := "Independent Codex agent source_check compared the definitions and statements \
