@@ -61,7 +61,8 @@ register_result "grs-entropy-alphabet" where
   reviewNote := "Independent Codex agent chapter_three_source verified the August 26, 2025 \
     draft. See https://github.com/cslib-community/cslib-frontier/pull/25013."
   scope := "For 0 ≤ p ≤ 1 − 1/q the log-volume per coordinate at radius floor(p n) converges \
-    in nats. For Hq(p) ≤ p + ε, ε ln q ≥ ln 2 suffices and ε ln q ≥ (ln 2)/2 is necessary. \
+    in nats. For Hq(p) ≤ p + ε uniformly over 0 < p ≤ 1 − 1/q, ε ln q ≥ ln 2 suffices \
+    and ε ln q ≥ (ln 2)/2 is necessary. \
     These constants distinguish the two directions of the source's asymptotic threshold. \
     The comparison holds for real Q ≥ q on the increasing branch for the smaller alphabet."
 
