@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -22,7 +23,7 @@ contribution to the information matrix is a rank-one update.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, (2.32), p. 38,
-  and Example 2.6, (2.37)–(2.39), p. 40.
+  Remark 2.3, (2.35)–(2.36), pp. 39–40, and Example 2.6, (2.37)–(2.39), p. 40.
 -/
 
 public section
@@ -30,6 +31,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory Matrix Real
+open scoped Topology
 
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Ω]
 
@@ -53,6 +55,7 @@ def categoricalMass (θ : ι → ℝ) : Option ι → ℝ
 
 variable {θ : ι → ℝ}
 
+section Categorical
 private theorem score_none (h : ∑ i, θ i < 1) (i : ι) :
     score categoricalMass θ none i = -(1 - ∑ j, θ j)⁻¹ := by
   have hd : HasFDerivAt (fun t : ι → ℝ => ∑ j, t j)
@@ -129,5 +132,144 @@ theorem det_fisherMatrix_categoricalMass (hp : ∀ i, 0 < θ i) (h : ∑ i, θ i
   simp only [Ring.inverse_eq_inv', dotProduct, mul_neg, mul_one, Finset.sum_neg_distrib] at hi
   rw [← inv_inv (fisherMatrix Measure.count categoricalMass θ).det, hi,
     _root_.mul_inv_rev, Finset.prod_inv_distrib, sub_eq_add_neg]
+
+end Categorical
+
+section Reparametrization
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {p : (ι → ℝ) → Ω → ℝ}
+  {g : (κ → ℝ) → ι → ℝ} {t : κ → ℝ}
+
+omit [MeasurableSpace Ω] in
+/-- The score in new coordinates is the transpose Jacobian applied to the old score. -/
+theorem score_comp (hg : DifferentiableAt ℝ g t) {x : Ω}
+    (hp : DifferentiableAt ℝ (fun θ => log (p θ x)) (g t)) (i : κ) :
+    score (p ∘ g) t x i =
+      ∑ j, LinearMap.toMatrix' (fderiv ℝ g t).toLinearMap j i * score p (g t) x j := by
+  change fderiv ℝ ((fun θ => log (p θ x)) ∘ g) t (Pi.single i 1) = _
+  rw [fderiv_comp t hp hg, ContinuousLinearMap.comp_apply]
+  let y := fderiv ℝ g t (Pi.single i 1)
+  have hy : y = ∑ j, y j • (Pi.single j 1 : ι → ℝ) := by
+    simp only [← Pi.single_smul', smul_eq_mul, mul_one, Finset.univ_sum_single]
+  rw [show fderiv ℝ g t (Pi.single i 1) = _ from hy, map_sum]
+  simp only [map_smul, smul_eq_mul, score, LinearMap.toMatrix'_apply]
+  rfl
+
+/-- Change of parameter (2.35). Differentiability at the parameter is enough,
+so the formula includes maps that need not be invertible. -/
+theorem fisherMatrix_comp (μ : Measure Ω) (hg : DifferentiableAt ℝ g t)
+    (hp : ∀ᵐ x ∂μ, DifferentiableAt ℝ (fun θ => log (p θ x)) (g t))
+    (hi : ∀ i j, Integrable (fun x => p (g t) x * score p (g t) x i * score p (g t) x j) μ) :
+    let A := LinearMap.toMatrix' (fderiv ℝ g t).toLinearMap
+    fisherMatrix μ (p ∘ g) t = Aᵀ * fisherMatrix μ p (g t) * A := by
+  intro A
+  ext i j
+  let F := fun k l x => A l i * (p (g t) x * score p (g t) x l * score p (g t) x k) * A k j
+  have hF (k l) : Integrable (F k l) μ := ((hi l k).const_mul _).mul_const _
+  calc
+    _ = ∫ x, ∑ k, ∑ l, F k l x ∂μ := by
+      apply integral_congr_ae
+      filter_upwards [hp] with x hx
+      rw [score_comp hg hx, score_comp hg hx]
+      simp only [F, A, Function.comp_apply, Finset.mul_sum, Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro k _
+      apply Finset.sum_congr rfl
+      intro l _
+      ring
+    _ = _ := by
+      rw [integral_finsetSum _ (fun k _ => integrable_finsetSum _ fun l _ => hF k l),
+        Matrix.mul_apply]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [integral_finsetSum _ (fun l _ => hF k l), Matrix.mul_apply, Finset.sum_mul]
+      simp only [F, integral_mul_const, integral_const_mul, fisherMatrix, of_apply, transpose_apply]
+
+end Reparametrization
+
+section Independent
+
+omit [Fintype ι]
+variable [Finite ι]
+
+variable {p : (ι → ℝ) → Ω → ℝ} {n : ℕ}
+
+omit [MeasurableSpace Ω] in
+/-- At a sample of nonzero density, the score of independent observations
+is the sum of their individual scores. -/
+theorem score_prod (hd : ∀ x, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => p t x) θ)
+    (x : Fin n → Ω) (hx : ∀ a, p θ (x a) ≠ 0) (i : ι) :
+    score (fun t y => ∏ a : Fin n, p t (y a)) θ x i = ∑ a, score p θ (x a) i := by
+  let := Fintype.ofFinite ι
+  have he : (fun t => log (∏ a, p t (x a))) =ᶠ[𝓝 θ]
+      ∑ a, (fun t => log (p t (x a))) := by
+    have ha : ∀ a, ∀ᶠ t in 𝓝 θ, p t (x a) ≠ 0 := fun a =>
+      (hd _ (hx a)).continuousAt.eventually_ne (hx a)
+    filter_upwards [Filter.eventually_all.mpr ha] with t ht
+    rw [Finset.sum_apply, log_prod (fun a _ => ht a)]
+  have hs := HasFDerivAt.sum (u := Finset.univ) fun a _ =>
+    ((hd _ (hx a)).log (hx a)).hasFDerivAt
+  unfold score
+  rw [he.fderiv_eq, hs.fderiv]
+  simp
+
+/-- Information of an i.i.d. sample (2.36). The density integrates to one,
+its score has mean zero, and all density-weighted score products are integrable. -/
+theorem fisherMatrix_prod (μ : Measure Ω) [SigmaFinite μ] (n : ℕ)
+    (hd : ∀ x, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => p t x) θ)
+    (hn : (∫ x, p θ x ∂μ) = 1)
+    (hi : ∀ i, Integrable (fun x => p θ x * score p θ x i) μ)
+    (hz : ∀ i, (∫ x, p θ x * score p θ x i ∂μ) = 0)
+    (hij : ∀ i j, Integrable (fun x => p θ x * score p θ x i * score p θ x j) μ) :
+    fisherMatrix (Measure.pi fun _ : Fin n => μ) (fun t y => ∏ a, p t (y a)) θ =
+      n • fisherMatrix μ p θ := by
+  classical
+  have hp : Integrable (p θ) μ := by
+    by_contra h
+    simp [integral_undef h] at hn
+  ext i j
+  let F := fun (a b k : Fin n) x => p θ x * (if k = a then score p θ x i else 1) *
+    (if k = b then score p θ x j else 1)
+  have hF (a b k) : Integrable (F a b k) μ := by
+    unfold F
+    split_ifs <;> simp [hp, hi, hij]
+  let ν := Measure.pi fun _ : Fin n => μ
+  let G := fun (a b : Fin n) (x : Fin n → Ω) => ∏ k, F a b k (x k)
+  have hG (a b) : Integrable (G a b) ν := Integrable.fintype_prod (hF a b)
+  have hval (a b : Fin n) : (∫ x, G a b x ∂ν) =
+      if a = b then fisherMatrix μ p θ i j else 0 := by
+    unfold G ν
+    rw [integral_fintype_prod_eq_prod (F a b)]
+    split
+    · next h =>
+      subst b
+      rw [Finset.prod_eq_single a]
+      · simp [F, fisherMatrix]
+      · intro k _ hk
+        simp [F, hk, hn]
+      · simp
+    · next h =>
+      exact Finset.prod_eq_zero (Finset.mem_univ a) (by simp [F, h, hz])
+  calc
+    _ = ∫ x, ∑ a, ∑ b, G a b x ∂ν := by
+      rw [fisherMatrix, of_apply]
+      apply integral_congr_ae
+      apply Filter.Eventually.of_forall
+      intro x
+      have he (a b) : G a b x = (∏ k, p θ (x k)) * score p θ (x a) i * score p θ (x b) j := by
+        simp only [G, F, Finset.prod_mul_distrib]
+        simp
+      simp_rw [he, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum]
+      by_cases hx : ∀ a, p θ (x a) ≠ 0
+      · rw [score_prod hd x hx, score_prod hd x hx]
+      · obtain ⟨a, ha⟩ := not_forall.mp hx
+        have hz : ∏ k, p θ (x k) = 0 := Finset.prod_eq_zero (Finset.mem_univ a) (not_ne_iff.mp ha)
+        simp [hz]
+    _ = _ := by
+      rw [integral_finsetSum _ (fun a _ => integrable_finsetSum _ fun b _ => hG a b)]
+      simp_rw [integral_finsetSum _ (fun b _ => hG _ b), hval]
+      simp
+
+end Independent
 
 end Cslib.Probability
