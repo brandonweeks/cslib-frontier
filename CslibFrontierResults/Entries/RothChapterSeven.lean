@@ -186,11 +186,12 @@ register_result "roth-legendre-trace-sequence" where
   scope := "Here p is a prime and the order of 2 modulo p is p / 2 in natural division, \
     which is (p - 1) / 2 for odd p and excludes p = 2. Part 1 is for any element of that order. \
     Part 2 is for any positive n in place of p and any finite ground field K, with the degree of \
-    the extension equal to the order of |K| modulo n. Part 3 is for any finite K with |K| of \
-    order p / 2 modulo p. The second factor is the minimal polynomial of a ^ j for any j that is \
-    not a square, and the degree p / 2 and the roots are given for both factors, which are \
-    irreducible as minimal polynomials. Parts 4 and 5 are over the field with two elements. In \
-    part 4 the trace is constant on each set of roots for an extension of any degree. For an \
-    extension of degree p / 2 the sum of the two values is 1. In part 5 the book's sequence is \
-    that of a = α⁻¹, and the value at the multiples of p is p / 2 modulo 2. The remarks after \
-    part 5, on the Legendre sequence and on its linear complexity, are not stated."
+    the extension equal to the order of |K| modulo n. It assumes that E has an element of order \
+    n. Part 3 is for any finite K with |K| of order p / 2 modulo p. The second factor is the \
+    minimal polynomial of a ^ j for any j that is not a square, and the degree p / 2 and the \
+    roots are given for both factors, which are irreducible as minimal polynomials. Parts 4 and \
+    5 are over the field with two elements. In part 4 the trace is constant on each set of roots \
+    for an extension of any degree. For an extension of degree p / 2 the sum of the two values \
+    is 1. In part 5 the book's sequence is that of a = α⁻¹, and the value at the multiples of p \
+    is p / 2 modulo 2. The remarks after part 5, on the Legendre sequence and on its linear \
+    complexity, are not stated."
