@@ -25,9 +25,10 @@ meta import Mathlib.Logic.Equiv.Fin.Basic
 
 ## Main results
 
-* `differenceCostCutStep_spec` certifies feasibility, preservation of the origin, and
-  minimum cost over both signs for a returned improving move. A stop characterizes the
-  absence of feasible improving moves in this neighborhood.
+* With a feasible incumbent and adjacent curvature at its penalty durations,
+  `differenceCostCutStep_spec` certifies that a returned schedule is a feasible, strictly
+  improving signed unit subset move that preserves the origin and minimizes cost over both
+  signs. A stop is equivalent to the absence of a feasible improving move in this neighborhood.
 
 ## References
 
@@ -209,5 +210,26 @@ private def emptyStopCheck : Bool :=
 /-- info: true -/
 #guard_msgs in
 #eval emptyStopCheck
+
+-- Without adjacent curvature, the step can miss an improvement from a feasible incumbent.
+private def nonconvexStopCheck : Bool :=
+  let D : Option (Fin 2) → Option (Fin 2) → WithTop ℤ :=
+    fun u v => if u.isSome && v.isNone then 0 else ⊤
+  let src : Unit → Option (Fin 2) := fun _ => some 0
+  let dst : Unit → Option (Fin 2) := fun _ => some 1
+  let penalty : Unit → ℤ → ℤ := fun _ z => if z = -1 then -10 else 0
+  let s : Option (Fin 2) → ℤ := fun _ => 0
+  let t := anchoredScheduleMove (fun v => v == 0) 1 s
+  let cost := integerDifferenceCost src dst penalty
+  let feasible := (distanceGraph D).IsFeasiblePotential (fun _ => True)
+  letI (r : Option (Fin 2) → ℤ) : Decidable (feasible r) :=
+    decidable_of_iff _ isFeasiblePotential_distanceGraph_iff.symm
+  (differenceCostCutStep (Equiv.refl _) D src dst penalty s).isNone &&
+    decide (feasible s ∧ ¬ (2 * penalty () 0 ≤ penalty () (-1) + penalty () 1) ∧
+      feasible t ∧ cost t < cost s)
+
+/-- info: true -/
+#guard_msgs in
+#eval nonconvexStopCheck
 
 end Cslib.Algorithms.TemporalNetworks
