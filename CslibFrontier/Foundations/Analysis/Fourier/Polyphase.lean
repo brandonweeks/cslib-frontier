@@ -64,6 +64,7 @@ theorem decimate_convolution_polyphase (h x : ℤ → ℂ)
   intro q
   simp only [polyphase, decimate, mul_sub, mul_comm q (M : ℤ), sub_add_eq_sub_sub]
 
+omit [NeZero M] in
 /-- Each phase of the interpolated signal is the corresponding low-rate filter output. -/
 theorem polyphase_interpolate (h x : ℤ → ℂ) (k : Fin M) :
     polyphase M (h ⋆ᵣ₊ expand M x) k = polyphase M h k ⋆ᵣ₊ x := by
@@ -71,7 +72,8 @@ theorem polyphase_interpolate (h x : ℤ → ℂ) (k : Fin M) :
     funext q
     rw [polyphase, decimate, mul_comm q]
   rw [he, he, DiscreteConvolution.addRingConvolution_comm h,
-    DiscreteConvolution.addRingConvolution_comm _ x, ← decimate_expand_convolution (NeZero.ne M)]
+    DiscreteConvolution.addRingConvolution_comm _ x,
+    ← decimate_expand_convolution (Nat.ne_zero_of_lt k.isLt)]
   funext q
   simp only [decimate, convolution_apply, add_sub_right_comm]
 
