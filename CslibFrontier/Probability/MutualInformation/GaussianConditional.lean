@@ -42,7 +42,7 @@ public instance : IsMarkovKernel (gaussianChannelJoint K t) := by
   exact Kernel.IsMarkovKernel.map _ (by fun_prop)
 
 /-- Each fiber uses fresh independent standard Gaussian noise. -/
-public theorem gaussianChannelJoint_apply (K : Kernel S E) (t : ℝ) (s : S) :
+public theorem gaussianChannelJoint_apply (K : Kernel S E) [IsMarkovKernel K] (t : ℝ) (s : S) :
     gaussianChannelJoint K t s =
       ((K s).prod (stdGaussian E)).map (fun p => (p.1, √t • p.1 + p.2)) := by
   rw [gaussianChannelJoint, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.const_apply]
@@ -53,6 +53,7 @@ private theorem info_meas (K : Kernel S E) [IsMarkovKernel K] (t : ℝ) :
   simpa only [J, Kernel.prod_apply, Kernel.fst_apply, Kernel.snd_apply, measureMutualInfo,
     Measure.fst, Measure.snd] using measurable_klDiv_kernel J (J.fst ×ₖ J.snd)
 
+omit [IsProbabilityMeasure μ] [IsMarkovKernel K] in
 private theorem fiber_moments (hi : MemLp id 2 (K ∘ₘ μ)) :
     (∀ᵐ s ∂μ, MemLp id 2 (K s)) ∧ Integrable (fun s => ∫ x, ‖x‖ ^ 2 ∂K s) μ := by
   have hm : Integrable (fun x => ‖x‖ ^ 2) (K ∘ₘ μ) := hi.norm.integrable_sq
@@ -61,9 +62,157 @@ private theorem fiber_moments (hi : MemLp id 2 (K ∘ₘ μ)) :
   simpa only [Real.norm_of_nonneg (sq_nonneg _)] using
     Measure.integrable_integral_norm_of_integrable_comp hm
 
-#check aestronglyMeasurable_of_tendsto_ae
-#check Kernel.IsMarkovKernel.map
-#check Kernel.IsMarkovKernel.map_of_measurable
-#check integral_toReal
-#check lintegral_ofReal_eq_integral_toReal
-#check ofReal_integral_eq_lintegral_ofReal
+
+variable [Nontrivial E]
+
+omit [IsProbabilityMeasure μ] in
+private theorem cond_info (hi : MemLp id 2 (K ∘ₘ μ)) (ht : 0 < t) :
+    Integrable (fun s => gaussianChannelInfo (K s) t) μ ∧
+      measureCondMutualInfo μ (gaussianChannelJoint K t) =
+        ENNReal.ofReal (∫ s, gaussianChannelInfo (K s) t ∂μ) := by
+  obtain ⟨hf, hm⟩ := fiber_moments hi
+  have hmeas := (info_meas K t).ennreal_toReal.aestronglyMeasurable (μ := μ)
+  simp_rw [gaussianChannelJoint_apply] at hmeas
+  have hint : Integrable (fun s => gaussianChannelInfo (K s) t) μ := by
+    refine ((hm.const_mul t).div_const 2).mono' hmeas ?_
+    filter_upwards [hf] with s hs
+    rw [Real.norm_of_nonneg (show 0 ≤ gaussianChannelInfo (K s) t from ENNReal.toReal_nonneg)]
+    exact gaussianChannelInfo_le hs ht
+  refine ⟨hint, ?_⟩
+  rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ =>
+    ENNReal.toReal_nonneg), measureCondMutualInfo]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hf] with s hs
+  rw [gaussianChannelJoint_apply, gaussianChannelInfo, measureMutualInfo_smul_add_eq_gaussianShift
+    (K s) (sqrt_pos.mpr ht), ENNReal.ofReal_toReal]
+  exact (measureMutualInfo_gaussianShift hs
+    (show 0 < √(2 * π) / √t by positivity)).1
+
+omit [IsProbabilityMeasure μ] in
+/-- Conditional I-MMSE for arbitrary side information. The information derivative
+averages the derivatives for the conditional input laws. Only the unconditional
+input needs a finite second moment. -/
+public theorem hasDerivAt_measureCondMutualInfo_gaussianChannelJoint
+    (hi : MemLp id 2 (K ∘ₘ μ)) (ht : 0 < t) :
+    HasDerivAt (fun r => (measureCondMutualInfo μ (gaussianChannelJoint K r)).toReal)
+      (∫ s, deriv (gaussianChannelInfo (K s)) t ∂μ) t := by
+  let F := fun r s => gaussianChannelInfo (K s) r
+  let D := fun r s => deriv (gaussianChannelInfo (K s)) r
+  have hf (r : ℝ) : AEStronglyMeasurable (F r) μ := by
+    have h := (info_meas K r).ennreal_toReal.aestronglyMeasurable (μ := μ)
+    simp_rw [gaussianChannelJoint_apply] at h
+    exact h
+  obtain ⟨hm, hb⟩ := fiber_moments hi
+  have hd : ∀ᵐ s ∂μ, ∀ r ∈ Set.Ioi (0 : ℝ), HasDerivAt (F · s) (D r s) r := by
+    filter_upwards [hm] with s hs r hr
+    exact (hasDerivAt_measureMutualInfo_sqrt_smul_add hs hr).differentiableAt.hasDerivAt
+  have hd' : AEStronglyMeasurable (D t) μ := by
+    refine aestronglyMeasurable_of_tendsto_ae (𝓝[>] (0 : ℝ))
+      (f := fun h s => h⁻¹ • (F (t + h) s - F t s))
+      (fun h => ((hf (t + h)).sub (hf t)).const_smul h⁻¹) ?_
+    exact hd.mono fun _ h => (h t ht).tendsto_slope_zero_right
+  have hbound : ∀ᵐ s ∂μ, ∀ r ∈ Set.Ioi (0 : ℝ),
+      ‖D r s‖ ≤ (∫ x, ‖x‖ ^ 2 ∂K s) / 2 :=
+    hm.mono fun _ hs _ hr => norm_deriv_gaussianChannelInfo_le hs hr
+  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := F) (F' := D) (show Set.Ioi (0 : ℝ) ∈ 𝓝 t from lt_mem_nhds ht) (Eventually.of_forall hf)
+    (cond_info hi ht).1 hd' hbound (hb.div_const 2) hd).2
+  apply h.congr_of_eventuallyEq
+  filter_upwards [lt_mem_nhds ht] with r hr
+  rw [(cond_info hi hr).2, ENNReal.toReal_ofReal]
+  exact integral_nonneg fun _ => ENNReal.toReal_nonneg
+
+section Side
+
+variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X] {g : X → E}
+
+omit [Nontrivial E] [StandardBorelSpace X] in
+private theorem observe (P : Measure X) [IsProbabilityMeasure P] (hg : Measurable g) (t : ℝ) :
+    let L := (gaussianShift (1 : ℝ)).comap (fun y : E => √t • y) (by fun_prop)
+    P ⊗ₘ L.comap g hg =
+      (P.prod (stdGaussian E)).map (fun p => (p.1, √t • g p.1 + p.2)) := by
+  intro L
+  refine Measure.ext_of_lintegral _ fun f hf => ?_
+  rw [Measure.lintegral_compProd hf, lintegral_map hf (by fun_prop),
+    lintegral_prod _ (by fun_prop)]
+  apply lintegral_congr
+  intro x
+  simp only [L, Kernel.comap_apply, gaussianShift_apply, one_smul]
+  exact lintegral_map (hf.comp measurable_prodMk_left) (by fun_prop)
+
+omit [Nontrivial E] [StandardBorelSpace X] in
+private theorem observe_info (P : Measure X) [IsProbabilityMeasure P] (hg : Measurable g) (t : ℝ) :
+    measureMutualInfo ((P.prod (stdGaussian E)).map
+      (fun p => (√t • g p.1 + p.2, p.1))) =
+    measureMutualInfo (((P.map g).prod (stdGaussian E)).map
+      (fun p => (p.1, √t • p.1 + p.2))) := by
+  rw [← measureMutualInfo_swap, Measure.map_map measurable_swap (by fun_prop)]
+  have he := observe P hg t
+  dsimp only at he
+  erw [← he, measureMutualInfo_compProd_comap P _ hg]
+  have : IsProbabilityMeasure (P.map g) :=
+    (Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr inferInstance
+  exact observe (P.map g) measurable_id t |> congrArg measureMutualInfo
+
+variable {J : Kernel S X} [IsMarkovKernel J]
+
+/-- Joint law of the side observation, the noisy statistic and the complete input.
+The noise is an independent draw, also independent of the side observation. -/
+public noncomputable def gaussianSideJoint (μ : Measure S) (J : Kernel S X)
+    (g : X → E) (t : ℝ) : Measure ((S × E) × X) :=
+  (μ ⊗ₘ (J ×ₖ Kernel.const S (stdGaussian E)).map
+    (fun p => (√t • g p.1 + p.2, p.1))).map MeasurableEquiv.prodAssoc.symm
+
+omit [Nontrivial E] in
+/-- A noisy statistic adds exactly its conditional information to that of
+the other observations, even if the latter information is infinite. -/
+public theorem measureMutualInfo_gaussianSideJoint (μ : Measure S) [IsProbabilityMeasure μ]
+    (J : Kernel S X) [IsMarkovKernel J] (hg : Measurable g) (t : ℝ) :
+    measureMutualInfo (gaussianSideJoint μ J g t) =
+      measureMutualInfo (μ ⊗ₘ J) + measureCondMutualInfo μ (gaussianChannelJoint (J.map g) t) := by
+  let f := fun p : X × E => (√t • g p.1 + p.2, p.1)
+  have hf : Measurable f := by unfold f; fun_prop
+  let L := (J ×ₖ Kernel.const S (stdGaussian E)).map f
+  have : IsMarkovKernel L := Kernel.IsMarkovKernel.map _ hf
+  have : IsMarkovKernel (J.map g) := Kernel.IsMarkovKernel.map _ hg
+  have he (s : S) : L s = ((J s).prod (stdGaussian E)).map f := by
+    unfold L
+    rw [Kernel.map_apply _ hf, Kernel.prod_apply, Kernel.const_apply]
+  have hs : L.snd = J := by
+    ext s : 1
+    rw [Kernel.snd_apply, he, Measure.map_map measurable_snd hf]
+    change ((J s).prod (stdGaussian E)).map Prod.fst = J s
+    simp
+  unfold gaussianSideJoint
+  erw [measureMutualInfo_chain μ L, hs]
+  congr 1
+  unfold measureCondMutualInfo
+  refine lintegral_congr fun s => ?_
+  rw [he, gaussianChannelJoint_apply, Kernel.map_apply _ hg]
+  exact observe_info (J s) hg t
+
+/-- The conditional chain rule for a variable Gaussian gain, as in
+[PolyanskiyWu2025, Remark 3.7, (3.35)]. The side observation may have any law.
+Its information with the input is finite so that taking real values preserves
+the constant term. -/
+public theorem hasDerivAt_measureMutualInfo_gaussianSideJoint
+    (hg : Measurable g) (hi : MemLp g 2 (J ∘ₘ μ))
+    (hfin : measureMutualInfo (μ ⊗ₘ J) ≠ ⊤) (ht : 0 < t) :
+    HasDerivAt (fun r => (measureMutualInfo (gaussianSideJoint μ J g r)).toReal)
+      (deriv (fun r => (measureCondMutualInfo μ
+        (gaussianChannelJoint (J.map g) r)).toReal) t) t := by
+  have : IsMarkovKernel (J.map g) := Kernel.IsMarkovKernel.map _ hg
+  have hm : MemLp id 2 (J.map g ∘ₘ μ) := by
+    rw [← Measure.map_comp _ _ hg]
+    exact (memLp_map_measure_iff (by fun_prop) hg.aemeasurable).mpr hi
+  have hd := hasDerivAt_measureCondMutualInfo_gaussianChannelJoint hm ht
+  rw [hd.deriv]
+  apply (hd.const_add (measureMutualInfo (μ ⊗ₘ J)).toReal).congr_of_eventuallyEq
+  filter_upwards [lt_mem_nhds ht] with r hr
+  rw [measureMutualInfo_gaussianSideJoint μ J hg, ENNReal.toReal_add hfin]
+  rw [(cond_info hm hr).2]
+  exact ENNReal.ofReal_ne_top
+
+end Side
+
+end Cslib.Probability

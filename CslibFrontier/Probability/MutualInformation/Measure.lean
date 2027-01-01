@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Gaussian.Real
@@ -131,5 +132,23 @@ private example :
     measureMutualInfo ((gaussianReal 0 1).map fun x => (x, x)) = ⊤ := by
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
   exact (measureMutualInfo_diagonal _).2
+
+/-- A channel that depends only on a statistic has the same information with the
+input as with the statistic. -/
+theorem measureMutualInfo_compProd_comap {g : X → Y}
+    [MeasurableSpace.CountableOrCountablyGenerated X Z]
+    [MeasurableSpace.CountableOrCountablyGenerated Y Z] (P : Measure X) [IsProbabilityMeasure P]
+    (L : Kernel Y Z) [IsMarkovKernel L] (hg : Measurable g) :
+    measureMutualInfo (P ⊗ₘ L.comap g hg) = measureMutualInfo (P.map g ⊗ₘ L) := by
+  have : IsProbabilityMeasure (P.map g) :=
+    (Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr inferInstance
+  have he : L.comap g hg ∘ₘ P = L ∘ₘ P.map g := by
+    rw [← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
+      Measure.deterministic_comp_eq_map]
+  simp only [measureMutualInfo, Measure.fst_compProd, Measure.snd_compProd,
+    klDiv_compProd_prod_comp_eq_lintegral, Kernel.comap_apply]
+  have hm : Measurable fun x => klDiv (L x) (L ∘ₘ P.map g) :=
+    measurable_klDiv_kernel L (Kernel.const Y (L ∘ₘ P.map g))
+  rw [he, lintegral_map hm hg]
 
 end Cslib.Probability
