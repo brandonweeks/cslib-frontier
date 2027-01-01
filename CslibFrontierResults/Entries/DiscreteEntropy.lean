@@ -154,9 +154,11 @@ register_result "extended-differential-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    05596d03a1834837bf75db7a7ec1facc05d3bd10 \
+    e2690b9e5b2d2a3d28883a54bc1a44d1e386010c \
     (https://github.com/cslib-community/cslib-frontier/pull/25594#independent-source-check)."
-  scope := "Sigma-finite reference measure. Conditional density via the joint law."
+  scope := "The density formula takes arbitrary measures without normalization. \
+    The expectation identity uses a probability law and a σ-finite reference. \
+    Conditional density via the joint law."
 
 register_result "gaussian-differential-entropy" where
   title := "Differential entropy of a nondegenerate real Gaussian"
@@ -170,7 +172,7 @@ register_result "gaussian-differential-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    db49eab52aa2727c14f8aa41035e4ecb0c94c0cd \
+    e2690b9e5b2d2a3d28883a54bc1a44d1e386010c \
     (https://github.com/cslib-community/cslib-frontier/pull/25594#independent-source-check)."
   scope := "Scalar Gaussian with positive variance. Entropy in nats."
 
@@ -186,7 +188,7 @@ register_result "differential-entropy-support-bound" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    b73f88d2d9df224eac9421efb6cb36d40a9e2257 \
+    e2690b9e5b2d2a3d28883a54bc1a44d1e386010c \
     (https://github.com/cslib-community/cslib-frontier/pull/25594#independent-source-check)."
   scope := "Arbitrary reference measure. Equality requires finite support measure."
 
@@ -202,7 +204,7 @@ register_result "affine-differential-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    324bb36035c99eb0c81bf4d52a1844070e250377 \
+    e2690b9e5b2d2a3d28883a54bc1a44d1e386010c \
     (https://github.com/cslib-community/cslib-frontier/pull/25594#independent-source-check)."
   scope := "Finite-dimensional real spaces, Haar measure and integrable log density."
 
