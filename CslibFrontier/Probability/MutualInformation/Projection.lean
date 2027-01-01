@@ -11,6 +11,7 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
+import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Projecting a joint law onto product measures
@@ -112,5 +113,15 @@ theorem lintegral_klDiv_eq_measureMutualInfo_iff :
     (∫⁻ x, klDiv (κ x) ν ∂μ) = measureMutualInfo (μ ⊗ₘ κ) ↔
       measureMutualInfo (μ ⊗ₘ κ) = ⊤ ∨ κ ∘ₘ μ = ν := by
   rw [lintegral_klDiv_eq_measureMutualInfo_add, add_eq_self_iff, klDiv_eq_zero_iff]
+
+-- Example 3.1 refutes unconditional uniqueness in Theorem 4.3.
+-- Every product law minimizes for the noiseless standard Gaussian, even a point mass.
+private example (ν₁ ν₂ : Measure ℝ) [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂] :
+    let R := (gaussianReal 0 1).map fun x => (x, x)
+    measureMutualInfo R = ⊤ ∧ klDiv R (ν₁.prod ν₂) = measureMutualInfo R := by
+  intro R
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  have h := (measureMutualInfo_diagonal (gaussianReal 0 1)).2
+  exact ⟨h, (klDiv_prod_eq_measureMutualInfo_iff R ν₁ ν₂).mpr (.inl h)⟩
 
 end Cslib.Probability

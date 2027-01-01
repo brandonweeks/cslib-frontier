@@ -13,7 +13,7 @@ public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import CslibFrontier.Probability.Divergence.Information
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Distributions.Gaussian.Real
+import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 
 /-!
 # Mutual information of a joint law
@@ -24,8 +24,8 @@ information. A countably supported coordinate always gives absolute continuity.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 42, Definition 3.1,
-  Example 3.1 and Theorem 3.2.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 42–43, Definition 3.1,
+  Example 3.1, Theorem 3.2 and Lemma 3.3.
 -/
 
 public section
@@ -126,10 +126,13 @@ theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
   rw [Measure.map_apply (by fun_prop) measurableSet_diagonal] at he
   simp [Set.diagonal, Set.preimage] at he
 
--- Example 3.1, including the standard normal law.
-private example :
-    measureMutualInfo ((gaussianReal 0 1).map fun x => (x, x)) = ⊤ := by
-  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  exact (measureMutualInfo_diagonal _).2
+-- Lemma 3.3 for any version of the conditional law, by Mathlib's general criterion.
+private example [StandardBorelSpace Y] (κ : Kernel X Y) [IsMarkovKernel κ]
+    (hκ : P.fst ⊗ₘ κ = P) :
+    P ≪ P.fst.prod P.snd ↔ ∀ᵐ x ∂P.fst, κ x ≪ P.snd := by
+  have h := Measure.absolutelyContinuous_compProd_right_iff
+    (μ := P.fst) (κ := κ) (η := Kernel.const X P.snd)
+  rw [hκ, Measure.compProd_const] at h
+  exact h
 
 end Cslib.Probability
