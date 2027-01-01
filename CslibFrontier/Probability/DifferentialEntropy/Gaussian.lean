@@ -48,7 +48,8 @@ theorem diffEntropy_gaussianPDFReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
       ring
     _ = _ := by
       rw [integral_add (integrable_const _) (hs.div_const _), integral_const,
-        probReal_univ, one_smul, integral_div, integral_sub_mean_sq_gaussianReal,
+        probReal_univ, one_smul, integral_div,
+        Cslib.ForMathlib.ProbabilityTheory.integral_sub_mean_sq_gaussianReal,
         mul_right_comm (2 * π) (exp 1), log_mul (by positivity) (exp_pos 1).ne', log_exp]
       field_simp
 
