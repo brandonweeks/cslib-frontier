@@ -8,8 +8,6 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Cslib.Algorithms.Lean.Query.Arith.Defs
-public import Cslib.Algorithms.Lean.Query.FreeM
 import Mathlib.Tactic.Ring
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
 public import Mathlib.Logic.Equiv.Fin.Basic
@@ -209,33 +207,6 @@ end Cslib.LinearAlgebra
 Accumulate from the first product, left to right. Tests, indexing and updates
 are outside the arithmetic query model. Division is one scalar operation.
 -/
-
-namespace Cslib.Query
-
-/-- Extend arithmetic queries by a primitive division. Inverting a pivot and
-multiplying would charge two operations instead of one. -/
-inductive FlopQuery (F : Type) : Type → Type where
-  /-- An addition, subtraction or multiplication. -/
-  | arith (q : ArithQuery F F) : FlopQuery F F
-  /-- A division of the numerator by the denominator. -/
-  | div (x y : F) : FlopQuery F F
-
-namespace FlopQuery
-
-variable {F : Type}
-
-/-- Evaluate queries in the underlying arithmetic. -/
-@[expose] def honest [Add F] [Sub F] [Mul F] [Div F] {ι : Type} : FlopQuery F ι → ι
-  | .arith q => ArithQuery.honest q
-  | .div x y => x / y
-
-/-- Charge independent weights for additive operations, products and divisions. -/
-@[expose] def weight (a m d : ℕ) {ι : Type} : FlopQuery F ι → ℕ
-  | .arith q => ArithQuery.weight a m q
-  | .div _ _ => d
-
-end FlopQuery
-end Cslib.Query
 
 namespace Cslib.LinearAlgebra
 
