@@ -15,6 +15,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.PivotGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PivotRowGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
+import CslibFrontier.Algorithms.LinearAlgebra.SkewGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -268,3 +269,16 @@ register_result "gvl-pivot-row-growth" where
   scope := "Given input absolute row sums at most M, row i of U has absolute sum at most \
     2^i M from index zero. Over the reals the induced infinity norm grows by at most \
     2^(n−1). The computed intermediate growth factor in (3.4.8) remains open."
+
+register_result "gvl-positive-form-growth" where
+  title := "Unbounded unpivoted LU growth for positive quadratic forms"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Example after Corollary 4.2.4",
+      locator := "Fourth edition, §4.2.1, p. 161" }]
+  theorems := [Cslib.LinearAlgebra.packedLU_skew_pair,
+    Cslib.LinearAlgebra.packedLU_unbounded_of_quadratic_pos]
+  review := .recorded
+  scope := "Correcting the printed final pivot to ε + m²/ε, exact packed LU can produce \
+    arbitrarily large multipliers and pivots even for positive quadratic forms with \
+    input entries bounded by one. Symmetry is absent."

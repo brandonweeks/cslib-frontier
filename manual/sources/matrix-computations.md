@@ -348,3 +348,9 @@ At each step the multiplier magnitude is at most one, so absolute row sums at mo
 This gives a bound of 2^i times the largest input row sum for zero-based row i of the upper factor.
 Equation (3.4.8) instead tracks the largest computed intermediate entry relative to the input infinity norm.
 The rounded bounds in (3.4.7)–(3.4.9) remain open.
+
+In the example after Corollary 4.2.4, §4.2.1, printed p. 161 (PDF page 185), the displayed lower-right entry of U is 1 + m²/ε.
+Multiplying the displayed factors gives 1 in the lower-right corner, whereas ε occupies that position in the input.
+The exact algorithm gives ε + m²/ε as the final pivot.
+The case ε = 2 and m = 1 witnesses the discrepancy.
+With m = 1 and ε = 1/(M + 1) for M ≥ 0, all input magnitudes are at most one while the multiplier magnitude and final pivot both exceed M.
