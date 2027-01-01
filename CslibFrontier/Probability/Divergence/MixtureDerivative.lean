@@ -26,7 +26,8 @@ Pearson χ²-divergence. Fatou’s lemma handles infinite values.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Propositions 2.20–2.21, pp. 36–38.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Propositions 2.20–2.21 and
+  Remark 2.2, pp. 36–38.
 -/
 
 public section
@@ -168,33 +169,42 @@ private theorem llr_lawMix (P Q : Measure α) [IsProbabilityMeasure P] [IsProbab
   rw [hy] at hx
   exact neg_eq_iff_eq_neg.mp hx
 
+private lemma integrable_llr_mix {S : Measure α} [IsProbabilityMeasure S]
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) (ha : S ≪ Q)
+    (hi : Integrable (fun x => (P.rnDeriv Q x).toReal) S) :
+    Integrable (llr Q (lawMix P Q t)) S := by
+  have := lawMix_prob P Q (t := t) ⟨ht.1, by linarith [ht.2]⟩
+  apply ((hi.add (integrable_const 2)).const_mul t).mono' (by fun_prop)
+  filter_upwards [ha.ae_le (llr_lawMix P Q ht).2] with x hx
+  rw [hx, Real.norm_eq_abs, abs_neg]
+  exact abs_log_mix_le ht ENNReal.toReal_nonneg
+
 /-- Reverse KL is finite throughout a right neighborhood of zero. -/
 theorem klDiv_lawMix_right_ne_top (P Q : Measure α) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2)) :
     klDiv Q (lawMix P Q t) ≠ ⊤ := by
-  obtain ⟨ha, he⟩ := llr_lawMix P Q ht
+  have ha := (llr_lawMix P Q ht).1
   have := lawMix_prob P Q (t := t) ⟨ht.1, by linarith [ht.2]⟩
   refine klDiv_ne_top ha ?_
-  have hi := Measure.integrable_toReal_rnDeriv (μ := P) (ν := Q)
-  apply ((hi.add (integrable_const 2)).const_mul t).mono' (by fun_prop)
-  filter_upwards [he] with x hx
-  rw [hx, Real.norm_eq_abs, abs_neg]
-  exact abs_log_mix_le ht ENNReal.toReal_nonneg
+  exact integrable_llr_mix ht Measure.AbsolutelyContinuous.rfl Measure.integrable_toReal_rnDeriv
 
-/-- The reverse derivative is the mass of the singular component of `P`
-relative to `Q`, expressed as one minus the integral of its density. -/
-theorem hasDerivWithinAt_klDiv_lawMix_right (P Q : Measure α) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] :
-    HasDerivWithinAt (fun t => (klDiv Q (lawMix P Q t)).toReal)
-      (1 - ∫ x, (P.rnDeriv Q x).toReal ∂Q) (Ici 0) 0 := by
+private lemma integral_llr_lawMix_zero {S : Measure α} (hS : S ≪ Q) (P : Measure α) :
+    ∫ x, llr Q (lawMix P Q 0) x ∂S = 0 := by
+  simp only [lawMix, ENNReal.ofReal_zero, zero_smul, sub_zero, ENNReal.ofReal_one,
+    one_smul, zero_add]
+  exact (integral_congr_ae (hS.ae_le (llr_self Q))).trans (integral_zero _ _)
+
+private theorem deriv_llr_lawMix {S : Measure α} [IsProbabilityMeasure S]
+    (hS : S ≪ Q) (hi : Integrable (fun x => (P.rnDeriv Q x).toReal) S) :
+    HasDerivWithinAt (fun t => ∫ x, llr Q (lawMix P Q t) x ∂S)
+      (1 - ∫ x, (P.rnDeriv Q x).toReal ∂S) (Ici 0) 0 := by
   have hd : HasDerivAt (fun z => -log z) (-1) 1 := by
     simpa using! (hasDerivAt_log one_ne_zero).neg
   have ht : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Icc (0 : ℝ) (1 / 2) :=
     Icc_mem_nhdsGT (by norm_num)
-  have hi := Measure.integrable_toReal_rnDeriv (μ := P) (ν := Q)
-  have hlim := deriv_integral_mix (Q := Q) (u := fun x => (P.rnDeriv Q x).toReal)
+  have hlim := deriv_integral_mix (Q := S) (u := fun x => (P.rnDeriv Q x).toReal)
     (by fun_prop) (by fun_prop) hd (by simp) (hi.add (integrable_const 2))
-    (F := fun t => (klDiv Q (lawMix P Q t)).toReal)
+    (F := fun t => ∫ x, llr Q (lawMix P Q t) x ∂S)
   simp only [mul_neg_one, neg_sub, integral_sub (integrable_const _) hi,
     integral_const, probReal_univ, one_smul] at hlim
   apply hlim
@@ -202,12 +212,24 @@ theorem hasDerivWithinAt_klDiv_lawMix_right (P Q : Measure α) [IsProbabilityMea
     exact Eventually.of_forall fun x => by
       rw [abs_neg]
       exact abs_log_mix_le ht ENNReal.toReal_nonneg
-  · simp [lawMix]
+  · exact integral_llr_lawMix_zero hS P
   · filter_upwards [ht] with t ht
+    exact integral_congr_ae (hS.ae_le (llr_lawMix P Q ht).2)
+
+/-- The reverse derivative is the mass of the singular component of `P`
+relative to `Q`, expressed as one minus the integral of its density. -/
+theorem hasDerivWithinAt_klDiv_lawMix_right (P Q : Measure α) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] :
+    HasDerivWithinAt (fun t => (klDiv Q (lawMix P Q t)).toReal)
+      (1 - ∫ x, (P.rnDeriv Q x).toReal ∂Q) (Ici 0) 0 := by
+  refine (deriv_llr_lawMix (P := P) (Q := Q) Measure.AbsolutelyContinuous.rfl
+    Measure.integrable_toReal_rnDeriv).congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [Icc_mem_nhdsGE (show (0 : ℝ) < 1 / 2 by norm_num)] with t ht
     have := lawMix_prob P Q (t := t) ⟨ht.1, by linarith [ht.2]⟩
-    obtain ⟨ha, he⟩ := llr_lawMix P Q ht
-    rw [toReal_klDiv_of_measure_eq ha (by simp)]
-    exact integral_congr_ae he
+    exact toReal_klDiv_of_measure_eq (llr_lawMix P Q ht).1 (by simp)
+  · simp only [lawMix, ENNReal.ofReal_zero, zero_smul, sub_zero, ENNReal.ofReal_one,
+      one_smul, zero_add]
+    exact toReal_klDiv_of_measure_eq Measure.AbsolutelyContinuous.rfl rfl
 
 /-- Equation (2.29). No support assumption or finite divergence is required. -/
 theorem hasDerivWithinAt_klDiv_lawMix_right_zero_iff (P Q : Measure α) [IsProbabilityMeasure P]
@@ -321,5 +343,111 @@ theorem tendsto_klDiv_lawMix_div_sq (P Q : Measure α) [IsProbabilityMeasure P]
       (sub_nonneg.mpr ht.2.le))).trans_eq
     unfold PMF.chiSquareGen
     ring
+
+section Variation
+
+variable {R S : Measure α} [IsProbabilityMeasure R] [IsProbabilityMeasure S]
+
+private lemma klDiv_split (h : klDiv P Q ≠ ⊤) (ha : Q ≪ R)
+    (hi : Integrable (llr Q R) P) :
+    klDiv P R ≠ ⊤ ∧ (klDiv P R).toReal = (klDiv P Q).toReal + ∫ x, llr Q R x ∂P := by
+  obtain ⟨hp, hq⟩ := klDiv_ne_top_iff.mp h
+  have he : llr P R =ᵐ[P] llr P Q + llr Q R := by
+    filter_upwards [(hp.trans ha).ae_le (Measure.rnDeriv_mul_rnDeriv (κ := R) hp),
+      Measure.rnDeriv_pos hp, hp.ae_le (Measure.rnDeriv_pos ha),
+      hp.ae_le (Measure.rnDeriv_ne_top P Q), (hp.trans ha).ae_le (Measure.rnDeriv_ne_top Q R)]
+      with x hx h₁ h₂ h₃ h₄
+    simp only [Pi.mul_apply] at hx
+    simp only [llr_def, Pi.add_apply, ← hx, ENNReal.toReal_mul,
+      Real.log_mul (ENNReal.toReal_pos h₁.ne' h₃).ne' (ENNReal.toReal_pos h₂.ne' h₄).ne']
+  refine ⟨klDiv_ne_top (hp.trans ha) ((hq.add hi).congr he.symm), ?_⟩
+  rw [toReal_klDiv_of_measure_eq (hp.trans ha) (by simp), integral_congr_ae he,
+    integral_add' hq hi, toReal_klDiv_of_measure_eq hp (by simp)]
+
+omit [IsProbabilityMeasure P] [IsProbabilityMeasure Q] in
+private lemma integral_mix {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {f : α → ℝ}
+    (hp : Integrable f P) (hq : Integrable f Q) :
+    Integrable f (lawMix P Q t) ∧
+    ∫ x, f x ∂lawMix P Q t = t * (∫ x, f x ∂P) + (1 - t) * ∫ x, f x ∂Q := by
+  have h₁ := hp.smul_measure (ENNReal.ofReal_ne_top (r := t))
+  have h₂ := hq.smul_measure (ENNReal.ofReal_ne_top (r := 1 - t))
+  refine ⟨h₁.add_measure h₂, ?_⟩
+  rw [lawMix, integral_add_measure h₁ h₂, integral_smul_measure, integral_smul_measure,
+    ENNReal.toReal_ofReal ht.1, ENNReal.toReal_ofReal (sub_nonneg.mpr ht.2), smul_eq_mul,
+    smul_eq_mul]
+
+private lemma mix_fixed {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
+    (hp : klDiv P Q ≠ ⊤) (hq : klDiv Q R ≠ ⊤) (hi : Integrable (llr Q R) P) :
+    klDiv (lawMix P Q t) R ≠ ⊤ ∧
+    (klDiv (lawMix P Q t) R).toReal = (klDiv (lawMix P Q t) Q).toReal +
+      (t * (∫ x, llr Q R x ∂P) + (1 - t) * (klDiv Q R).toReal) := by
+  have := lawMix_prob P Q ht
+  obtain ⟨ha, hb⟩ := klDiv_ne_top_iff.mp hq
+  obtain ⟨hf, he⟩ := integral_mix ht hi hb
+  rw [toReal_klDiv_of_measure_eq ha (by simp), ← he]
+  exact klDiv_split (klDiv_lawMix_left_ne_top hp ht) ha hf
+
+/-- Right derivative against a fixed reference [PolyanskiyWu2025, Remark 2.2].
+The starting divergence and the divergence of the perturbation from the starting law
+are finite, and the starting log likelihood is integrable under the perturbation. -/
+theorem hasDerivWithinAt_klDiv_lawMix_fixed (hp : klDiv P Q ≠ ⊤) (hq : klDiv Q R ≠ ⊤)
+    (hi : Integrable (llr Q R) P) :
+    (∀ t ∈ Icc (0 : ℝ) 1, klDiv (lawMix P Q t) R ≠ ⊤) ∧
+    HasDerivWithinAt (fun t => (klDiv (lawMix P Q t) R).toReal)
+      ((∫ x, llr Q R x ∂P) - (klDiv Q R).toReal) (Ici 0) 0 := by
+  refine ⟨fun _ ht => (mix_fixed ht hp hq hi).1, ?_⟩
+  have hd := hasDerivWithinAt_klDiv_lawMix_left hp
+  have ht := (hasDerivAt_id' (0 : ℝ)).hasDerivWithinAt (s := Ici 0)
+  have hf := hd.add ((ht.mul_const (∫ x, llr Q R x ∂P)).add
+    ((ht.const_sub 1).mul_const (klDiv Q R).toReal))
+  simp only [zero_add, one_mul, neg_mul, ← sub_eq_add_neg] at hf
+  exact hf.congr_of_eventuallyEq
+    (Eventually.mono (Icc_mem_nhdsGE zero_lt_one) fun _ ht => (mix_fixed ht hp hq hi).2)
+    (mix_fixed ⟨le_rfl, zero_le_one⟩ hp hq hi).2
+
+private lemma moving_reference {t : ℝ} (ht : t ∈ Icc (0 : ℝ) (1 / 2))
+    (hp : klDiv P Q ≠ ⊤) (hq : klDiv Q R ≠ ⊤) (hi : Integrable (llr Q R) P)
+    (hP : Integrable (fun x => (S.rnDeriv R x).toReal) P)
+    (hQ : Integrable (fun x => (S.rnDeriv R x).toReal) Q) :
+    klDiv (lawMix P Q t) (lawMix S R t) ≠ ⊤ ∧
+    (klDiv (lawMix P Q t) (lawMix S R t)).toReal = (klDiv (lawMix P Q t) R).toReal +
+      (t * (∫ x, llr R (lawMix S R t) x ∂P) + (1 - t) * ∫ x, llr R (lawMix S R t) x ∂Q) := by
+  have ht' : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1, by linarith [ht.2]⟩
+  have := lawMix_prob P Q ht'
+  have := lawMix_prob S R ht'
+  have ha := (klDiv_ne_top_iff.mp hq).1
+  obtain ⟨hf, he⟩ := integral_mix ht'
+    (integrable_llr_mix ht ((klDiv_ne_top_iff.mp hp).1.trans ha) hP)
+    (integrable_llr_mix ht ha hQ)
+  rw [← he]
+  exact klDiv_split (mix_fixed ht' hp hq hi).1 (llr_lawMix S R ht).1 hf
+
+/-- Right derivative when both laws vary [PolyanskiyWu2025, Remark 2.2].
+Here the data move from `Q` to `P` and the reference from `R` to `S`. In addition to
+the fixed-reference conditions, the reference perturbation density must be integrable
+under both data laws. When `S ≪ R` this is the density in the printed formula.
+The conclusion includes local finiteness so that real conversion preserves the values. -/
+theorem hasDerivWithinAt_klDiv_lawMix_both
+    (hp : klDiv P Q ≠ ⊤) (hq : klDiv Q R ≠ ⊤) (hi : Integrable (llr Q R) P)
+    (hP : Integrable (fun x => (S.rnDeriv R x).toReal) P)
+    (hQ : Integrable (fun x => (S.rnDeriv R x).toReal) Q) :
+    (∀ᶠ t in 𝓝[≥] (0 : ℝ), klDiv (lawMix P Q t) (lawMix S R t) ≠ ⊤) ∧
+    HasDerivWithinAt (fun t => (klDiv (lawMix P Q t) (lawMix S R t)).toReal)
+      ((∫ x, llr Q R x ∂P) - (klDiv Q R).toReal + (1 - ∫ x, (S.rnDeriv R x).toReal ∂Q))
+      (Ici 0) 0 := by
+  have ht : ∀ᶠ t in 𝓝[≥] (0 : ℝ), t ∈ Icc (0 : ℝ) (1 / 2) :=
+    Icc_mem_nhdsGE (by norm_num)
+  refine ⟨ht.mono fun _ h => (moving_reference h hp hq hi hP hQ).1, ?_⟩
+  have ha := (klDiv_ne_top_iff.mp hq).1
+  have hb := (klDiv_ne_top_iff.mp hp).1.trans ha
+  have hd := (hasDerivAt_id' (0 : ℝ)).hasDerivWithinAt (s := Ici 0)
+  have hf := (hasDerivWithinAt_klDiv_lawMix_fixed hp hq hi).2.add
+    ((hd.mul (deriv_llr_lawMix hb hP)).add ((hd.const_sub 1).mul (deriv_llr_lawMix ha hQ)))
+  simp only [integral_llr_lawMix_zero hb, integral_llr_lawMix_zero ha, mul_zero, zero_mul,
+    zero_add, sub_zero, one_mul] at hf
+  exact hf.congr_of_eventuallyEq (ht.mono fun _ h => (moving_reference h hp hq hi hP hQ).2)
+    (moving_reference ⟨le_rfl, by norm_num⟩ hp hq hi hP hQ).2
+
+end Variation
 
 end Cslib.Probability
