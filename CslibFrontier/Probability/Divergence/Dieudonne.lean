@@ -63,7 +63,9 @@ private lemma continuous_ae_top {α : Type*} [LinearOrder α] [WellFoundedLT α]
 /-- Counterexample to (4.12) with just normality in [PolyanskiyWu2025],
 CUP prepublication 2024-08-16, Theorem 4.6, p. 72. The order topology
 is normal and the laws are Borel probability measures. Every continuous
-test gives objective zero, whereas the divergence is infinite. -/
+test gives objective zero, whereas the divergence is infinite. The space
+falls outside the standing standard Borel convention on p. 2, so this
+does not disprove the assertion under that convention. -/
 theorem exists_normal_infinite_klDiv_zero_continuous_tests :
     let X := WithTop (Iio ω₁)
     letI : MeasurableSpace X := borel X
