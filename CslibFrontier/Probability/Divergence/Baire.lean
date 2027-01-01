@@ -53,7 +53,15 @@ public theorem klDiv_eq_iSup_of_baire (P Q : Measure X) [IsProbabilityMeasure P]
     let s : Finset (X →ᵇ ℝ) := {f}
     have hs : Measurable[M s] (u s) := Measurable.of_comap_le le_rfl
     exact le_iSup_of_le s ((measurable_pi_apply (⟨f, by simp [s]⟩ : s)).comp hs).comap_le
-  refine le_antisymm ?_ (iSup_le fun f => boundedContinuousTest_le_klDiv P Q f (hf f))
+  refine le_antisymm ?_ (iSup_le fun f => ?_)
+  case refine_2 =>
+    -- The original opens need not be measurable. The topology induced by
+    -- this single test has measurable opens and preserves the test.
+    have hb := f.norm_coe_le_norm
+    let : TopologicalSpace X := TopologicalSpace.induced f inferInstance
+    have : OpensMeasurableSpace X := ⟨borel_comap.trans_le (hf f).comap_le⟩
+    exact boundedContinuousTest_le_klDiv P Q
+      (BoundedContinuousFunction.ofNormedAddCommGroup f continuous_induced_dom ‖f‖ hb)
   refine le_of_tendsto (tendsto_klDiv_map_of_iSup P Q
     (Y := fun s : Finset (X →ᵇ ℝ) => ↥s → ℝ) u hmono he)
     (Eventually.of_forall fun s => ?_)
