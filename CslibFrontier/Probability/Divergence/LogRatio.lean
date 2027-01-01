@@ -8,16 +8,19 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.Divergence.Density
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 
 /-!
 # Extended log-likelihood ratios
 
 The positive part of a log ratio and the positive part of the reversed ratio
-represent the two parts of the signed integrand. Both are zero on a common null
-set. This representation keeps singular contributions even under a third law.
+represent the two parts of the signed integrand wherever at least one density is finite.
+Both parts vanish at a common zero. At two infinite densities both quotients are zero,
+so both logarithms are negative infinity and the representation fails. The integral
+comparisons below exclude that case almost everywhere.
 
 ## References
 
@@ -66,11 +69,12 @@ theorem extendedLogRatio_mul_left {a b c : ℝ≥0∞} (h : ¬ (a = 0 ∧ b = 0)
     EReal.add_sub_cancel_right]
 
 /-- The positive part of the log density ratio in nats. The negative part is obtained
-by exchanging the laws. At two zero densities both parts vanish. -/
+by exchanging the laws unless both densities are infinite. At a common zero both parts vanish. -/
 noncomputable def logRatioPos (P Q μ : Measure α) (x : α) : ℝ≥0∞ :=
   (extendedLogRatio (P.rnDeriv μ x) (Q.rnDeriv μ x)).toENNReal
 
-private theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
+/-- Positive log likelihood from the quotient, including jointly null points. -/
+theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
     logRatioPos P Q μ x = (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal := by
   unfold logRatioPos extendedLogRatio
   split
