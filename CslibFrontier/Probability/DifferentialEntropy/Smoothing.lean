@@ -176,10 +176,11 @@ private theorem shift_tendsto (P : Measure E) [IsProbabilityMeasure P] :
 private theorem shift_kl_tendsto (hP : MemLp id 2 P) :
     Tendsto (fun s : ℝ => klDiv (gaussianShift s ∘ₘ P) (stdGaussian E)) (𝓝 0)
       (𝓝 (klDiv P (stdGaussian E))) := by
+  let Q : ProbabilityMeasure E := ⟨stdGaussian E, inferInstance⟩
   refine tendsto_of_le_liminf_of_limsup_le
-    (klDiv_le_liminf_of_tendsto (Q := ⟨stdGaussian E, inferInstance⟩)
-      (q := fun _ => ⟨stdGaussian E, inferInstance⟩) (shift_tendsto P)
-      tendsto_const_nhds) ?_
+    (@klDiv_le_liminf_of_tendsto E ℝ _ _ _ Q _ _ _ _ _ ?_
+      (shift_tendsto P) (tendsto_const_nhds (x := Q))) ?_
+  · exact inferInstanceAs (P + stdGaussian E).WeaklyRegular
   by_cases hk : klDiv P (stdGaussian E) = ⊤
   · rw [hk]; exact le_top
   let k := (klDiv P (stdGaussian E)).toReal
