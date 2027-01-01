@@ -126,10 +126,14 @@ theorem algebraKL_eq_of_dense (hA : IsSetAlgebra A) (hab : A ⊆ B)
     fun k => ?_)))
   simpa only [EReal.toENNReal_coe] using! EReal.toENNReal_le_toENNReal (hb k)
 
+variable {ι : Type*} [SemilatticeSup ι] [Nonempty ι]
+
 omit m in
-private lemma algebra_iUnion {F : ℕ → Set (Set X)} (hf : ∀ k, IsSetAlgebra (F k))
+private lemma algebra_iUnion {F : ι → Set (Set X)} (hf : ∀ k, IsSetAlgebra (F k))
     (h : Monotone F) : IsSetAlgebra (⋃ k, F k) where
-  empty_mem := mem_iUnion.mpr ⟨0, (hf 0).empty_mem⟩
+  empty_mem := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    exact mem_iUnion.mpr ⟨i, (hf i).empty_mem⟩
   compl_mem := by
     intro s hs
     obtain ⟨k, hk⟩ := mem_iUnion.mp hs
@@ -138,14 +142,14 @@ private lemma algebra_iUnion {F : ℕ → Set (Set X)} (hf : ∀ k, IsSetAlgebra
     intro s t hs ht
     obtain ⟨i, hi⟩ := mem_iUnion.mp hs
     obtain ⟨j, hj⟩ := mem_iUnion.mp ht
-    exact mem_iUnion.mpr ⟨max i j, (hf _).union_mem (h (le_max_left _ _) hi)
-      (h (le_max_right _ _) hj)⟩
+    exact mem_iUnion.mpr ⟨i ⊔ j, (hf _).union_mem (h (le_sup_left) hi)
+      (h (le_sup_right) hj)⟩
 
 /-- Monotone convergence in [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 4.11, p. 80. The increasing algebras generate the
 ambient σ-algebra. The limit can be infinite. -/
 theorem tendsto_algebraKL_of_generateFrom (P Q : Measure X)
-    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {F : ℕ → Set (Set X)}
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {F : ι → Set (Set X)}
     (hf : ∀ k, IsSetAlgebra (F k)) (h : Monotone F)
     (hm : m = MeasurableSpace.generateFrom (⋃ k, F k)) :
     Tendsto (fun k => algebraKL (fun s => (P s).toNNReal) (fun s => (Q s).toNNReal) (F k))
@@ -196,15 +200,15 @@ theorem algebraKL_comap (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilit
 /-- Divergence of increasing observations tends to the full divergence
 when the observations jointly generate all measurable events. -/
 theorem tendsto_klDiv_map_of_iSup (P Q : Measure X) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] {Y : ℕ → Type*} [mY : ∀ k, MeasurableSpace (Y k)]
+    [IsProbabilityMeasure Q] {Y : ι → Type*} [mY : ∀ k, MeasurableSpace (Y k)]
     (u : ∀ k, X → Y k) (h : Monotone fun k => (mY k).comap (u k))
     (he : m = ⨆ k, (mY k).comap (u k)) :
     Tendsto (fun k => klDiv (P.map (u k)) (Q.map (u k))) atTop (𝓝 (klDiv P Q)) := by
   let M := fun k => (mY k).comap (u k)
-  have hm (k : ℕ) : Measurable (u k) :=
+  have hm (k : ι) : Measurable (u k) :=
     Measurable.of_comap_le ((le_iSup M k).trans_eq he.symm)
   let F := fun k => {s | MeasurableSet[M k] s}
-  have hf (k : ℕ) : IsSetAlgebra (F k) := by
+  have hf (k : ι) : IsSetAlgebra (F k) := by
     exact ⟨@MeasurableSet.empty X (M k), fun s hs => @MeasurableSet.compl X s (M k) hs,
       fun s t hs ht => @MeasurableSet.union X (M k) s t hs ht⟩
   have ht := tendsto_algebraKL_of_generateFrom P Q hf (fun _ _ hij => h hij)

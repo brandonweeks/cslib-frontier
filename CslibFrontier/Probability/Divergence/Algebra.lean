@@ -53,7 +53,8 @@ theorem algebraKL_mono (P Q : Set X → ℝ≥0) (h : A ⊆ B) :
 /-- Increasing union clause of [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 4.11, p. 80. Each finite partition belongs to a
 single stage. -/
-theorem tendsto_algebraKL_iUnion (P Q : Set X → ℝ≥0) {F : ℕ → Set (Set X)}
+theorem tendsto_algebraKL_iUnion {ι : Type*} [SemilatticeSup ι] [Nonempty ι]
+    (P Q : Set X → ℝ≥0) {F : ι → Set (Set X)}
     (h : Monotone F) :
     Tendsto (fun k => algebraKL P Q (F k)) atTop (𝓝 (algebraKL P Q (⋃ k, F k))) := by
   have he : algebraKL P Q (⋃ k, F k) = ⨆ k, algebraKL P Q (F k) := by
