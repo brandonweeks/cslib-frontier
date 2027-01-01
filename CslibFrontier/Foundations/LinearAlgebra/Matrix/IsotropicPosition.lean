@@ -51,8 +51,6 @@ coefficient is a nonzero Vandermonde determinant.
 
 ## Main results
 
-* `Cslib.ForMathlib.Matrix.det_add_smul_vecMulVec`: the matrix determinant lemma for
-  `B + c • u vᵀ`.
 * `Cslib.ForMathlib.Matrix.posDef_sum_smul_vecMulVec`: a positive combination of `uᵢ uᵢᵀ` over
   spanning vectors is positive definite.
 * `Cslib.ForMathlib.Matrix.det_le_det_add_sum_smul_vecMulVec`: adding positive semidefinite

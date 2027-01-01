@@ -49,9 +49,12 @@ variable {K : Type*} [Field K] {A : Matrix n n K}
 
 /-- When the transposed inverse entry is nonzero, subtracting its reciprocal
 from the selected entry makes the matrix singular. -/
-theorem det_add_single_neg_inv_eq_zero (ha : A.det ≠ 0) {i j : n} (h : A⁻¹ j i ≠ 0) :
+theorem det_add_single_neg_inv_eq_zero {i j : n} (h : A⁻¹ j i ≠ 0) :
     (A + single i j (-(A⁻¹ j i)⁻¹)).det = 0 := by
-  rw [det_add_single ha.isUnit, neg_mul, inv_mul_cancel₀ h, add_neg_cancel, mul_zero]
+  have ha : IsUnit A.det := by
+    by_contra hn
+    exact h (by rw [nonsing_inv_apply_not_isUnit A hn]; rfl)
+  rw [det_add_single ha, neg_mul, inv_mul_cancel₀ h, add_neg_cancel, mul_zero]
 
 /-- P2.6.4. An entry may vary freely without destroying invertibility precisely
 when the transposed inverse entry vanishes. -/
@@ -59,7 +62,7 @@ theorem forall_det_add_single_ne_zero_iff (ha : A.det ≠ 0) (i j : n) :
     (∀ t : K, (A + single i j t).det ≠ 0) ↔ A⁻¹ j i = 0 := by
   constructor
   · intro h
-    exact by_contra fun hn => h _ (det_add_single_neg_inv_eq_zero ha hn)
+    exact by_contra fun hn => h _ (det_add_single_neg_inv_eq_zero hn)
   · intro h t
     simpa [det_add_single ha.isUnit, h] using ha
 
