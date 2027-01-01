@@ -243,11 +243,11 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 13,§2.5,Exercise,2.5.4,86,110,Checked,Missing,Real block form of an orthogonal symplectic matrix.,
 13,§2.5,Exercise,2.5.5,86,110,Checked,Partial,Strict spectral norm lower bound for oblique projection. Read the undefined range of A as the range of P.,
 14,§2.6,Equation,2.6.1,87,111,Checked,Partial,Expand the solution of an invertible system in paired singular vectors weighted by reciprocal singular values.,
-14,§2.6,Equation,2.6.2,87,111,Checked,Partial,Derivative of a parametrically perturbed solve and first-order relative bound. Make the quadratic remainder quantitative.,
+14,§2.6,Equation,2.6.2,87,111,Checked,Formalized on fork,hasDerivAt_inv_mulVec_affine and solvePerturbation_remainder quantify the printed expansion.,25444
 14,§2.6,Equation,2.6.3,87,111,Checked,Prerequisite,Norm condition number from a matrix and inverse. Restrict to units or use infinity at singular inputs.,
-14,§2.6,Equation,2.6.4,87,111,Checked,Partial,First-order relative sensitivity to coefficient and right-hand-side errors. Distinguish from finite Theorem 2.6.2.,
+14,§2.6,Equation,2.6.4,87,111,Checked,Formalized on fork,solvePerturbation_relative includes both relative bounds with explicit positive denominator.,25444
 14,§2.6,Equation,2.6.5,88,112,Checked,Partial,Spectral condition as largest to smallest singular value ratio.,
-14,§2.6,Equation,2.6.6,88,112,Checked,Missing,Reciprocal induced condition equals relative distance to singularity. Need a perturbation attaining the minimum.,
+14,§2.6,Equation,2.6.6,88,112,Checked,Formalized on fork,isLeast_relative_singular_perturbation attains the minimum for invertible operators on nontrivial finite-dimensional real normed spaces.,25443
 14,§2.6,Equation,2.6.7,88,112,Checked,Partial,Normalized inverse derivative characterization. Check norm compatibility for the claimed equality beyond subordinate norms.,
 14,§2.6,Equation,2.6.8,88,112,Checked,Partial,"Compare one, two and infinity condition numbers with factors n and n². Include orthogonal spectral condition one.",
 14,§2.6,Equation,2.6.9,89,113,Checked,Missing,Unit determinant triangular example of infinity condition n times 2^(n−1) versus small determinant scalar matrices with condition one.,
@@ -261,7 +261,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Exercise,2.6.2,92,116,Checked,Formalized on fork,norm_mul_mul_norm_inv_le and norm_smul_mul_norm_inv for algebra norms.,25442
 14,§2.6,Exercise,2.6.3,92,116,Checked,Missing,Compare rectangular spectral conditioning with block upper unit triangular and vertically identity-augmented matrices.,
 14,§2.6,Exercise,2.6.4,92,116,Checked,Formalized on fork,forall_det_add_single_ne_zero_iff and explicit singularizing increment.,25441
-14,§2.6,Exercise,2.6.5,92,116,Checked,Partial,Derivative of solution component k with respect to entry ij equals minus xⱼ times inverse entry ki.,
+14,§2.6,Exercise,2.6.5,92,116,Checked,Formalized on fork,hasDerivAt_inv_mulVec_single gives the component derivative by inverse differentiation.,25444
 15,§3.2,Equation,3.2.1,111,135,Checked,Formalized on fork,solvePackedLU_spec on the original system with checked pivots.,25309
 15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization proves uniqueness even at a zero final pivot.,25307
 15,§3.2,Equation,3.2.6,114,138,Checked,Formalized on fork,packedLU_leadingMinor and packedLU_pivot_product.,25323
