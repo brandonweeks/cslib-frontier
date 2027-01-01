@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.DonskerVaradhan
+public import CslibFrontier.Probability.Divergence.LogRatio
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
@@ -19,7 +20,11 @@ import CslibFrontier.Probability.Divergence.Product
 /-!
 # Monte Carlo estimation of the evidence lower bound
 
-For one observation, let `f` be its log likelihood given the latent variable, `Q` the prior,
+For one observation the joint density slice defines a finite measure whose total mass
+is the evidence. Normalization gives the posterior. The signed integral in (4.16)
+is defined even when the separate expectations in the first objective are not.
+
+For sampling, let `f` be the log likelihood given the latent variable, `Q` the prior,
 and `R` the recognition law. Subtracting the log density ratio of recognition law to prior
 from `f` gives the log of the joint-to-recognition density ratio in
 [PolyanskiyWu2025, Example 4.2, (4.17)–(4.18)]. The evidence lower bound is its expectation.
@@ -40,6 +45,103 @@ open scoped NNReal ENNReal
 
 namespace Cslib.Probability
 
+variable {X : Type*} [MeasurableSpace X]
+
+private lemma shift_parts (x : EReal) (c : ℝ) :
+    (x + c).toENNReal + (-x).toENNReal + ENNReal.ofReal (-c) =
+      (-(x + c)).toENNReal + x.toENNReal + ENNReal.ofReal c := by
+  cases x with
+  | bot => simp
+  | top => simp
+  | coe r =>
+    rw [← EReal.coe_add, ← EReal.coe_neg, ← EReal.coe_neg]
+    simp only [EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe]
+    apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+    repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+    simp only [ENNReal.toReal_ofReal']
+    grind
+
+private lemma score_shift {a b d : ℝ≥0∞} {c : ℝ} (ha : a ≠ ⊤)
+    (h : a + d + ENNReal.ofReal (-c) = b + ENNReal.ofReal c) :
+    (a : EReal) - b = c - (d : EReal) := by
+  by_cases hd : d = ⊤
+  · have hb : b = ⊤ := by
+      by_contra hn
+      exact (ENNReal.add_ne_top.mpr ⟨hn, ENNReal.ofReal_ne_top⟩)
+        (by rw [← h, hd, add_top, top_add])
+    simp [hb, hd]
+  have hb := ne_top_of_le_ne_top (show b + ENNReal.ofReal c ≠ ⊤ by rw [← h]; finiteness)
+    le_self_add
+  have he := congrArg ENNReal.toReal h
+  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at he
+  simp only [ENNReal.toReal_ofReal'] at he
+  rw [← EReal.coe_ennreal_toReal ha, ← EReal.coe_ennreal_toReal hb,
+    ← EReal.coe_ennreal_toReal hd, ← EReal.coe_sub, ← EReal.coe_sub]
+  congr 1
+  grind
+
+/-- Expected log ratio of the unnormalized joint slice to a recognition law, in nats.
+Use a common σ-finite reference `μ` and a slice `M` of positive finite mass. -/
+public noncomputable def evidenceLowerBound (M R μ : Measure X) : EReal :=
+  ((∫⁻ x, logRatioPos M R μ x ∂R) : EReal) - (∫⁻ x, logRatioPos R M μ x ∂R)
+
+/-- The second objective in [PolyanskiyWu2025, (4.16)], evaluated without separating
+the log likelihood and the entropy penalty. The unnormalized joint slice `M` has
+positive finite mass, the evidence. Its normalization is the posterior. Any recognition
+law `R` is allowed by taking `μ = M + R`. Only the negative part can have infinite integral. -/
+public theorem evidenceLowerBound_eq {M R μ : Measure X} [IsFiniteMeasure M]
+    [IsProbabilityMeasure R] [SigmaFinite μ] (hm : M ≪ μ) (hr : R ≪ μ)
+    (hz : M Set.univ ≠ 0) :
+    (∫⁻ x, logRatioPos M R μ x ∂R) ≠ ⊤ ∧
+      evidenceLowerBound M R μ =
+        ENNReal.log (M Set.univ) - klDiv R ((M Set.univ)⁻¹ • M) := by
+  let z := M Set.univ
+  let c := Real.log z.toReal
+  have ht : z ≠ ⊤ := measure_ne_top _ _
+  let P := z⁻¹ • M
+  have hp : P ≪ μ := hm.smul_left _
+  have : IsProbabilityMeasure P := ⟨by
+    rw [show P = z⁻¹ • M from rfl, smul_apply, smul_eq_mul]
+    exact ENNReal.inv_mul_cancel hz ht⟩
+  have hs : z • P = M := by
+    rw [show P = z⁻¹ • M from rfl, smul_smul, ENNReal.mul_inv_cancel hz ht, one_smul]
+  have hshift : ∀ᵐ x ∂R, extendedLogRatio (M.rnDeriv μ x) (R.rnDeriv μ x) =
+      extendedLogRatio (P.rnDeriv μ x) (R.rnDeriv μ x) + c := by
+    filter_upwards [Measure.rnDeriv_pos hr,
+      hr.ae_le (Measure.rnDeriv_smul_left_of_ne_top P μ ht)] with x hx he
+    rw [hs, Pi.smul_apply, smul_eq_mul, mul_comm] at he
+    rw [he, extendedLogRatio_mul_left (a := P.rnDeriv μ x) (b := R.rnDeriv μ x)
+      (by simp [hx.ne']) hz ht, ENNReal.log_pos_real hz ht, EReal.sub_add_cancel]
+  have hf := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (lintegral_logRatioPos_reverse_le_exp_neg_one hr P)
+  have ha : (∫⁻ x, logRatioPos M R μ x ∂R) ≠ ⊤ := by
+    apply ne_top_of_le_ne_top (b := ∫⁻ x, logRatioPos P R μ x + ENNReal.ofReal c ∂R)
+    · rw [lintegral_add_right _ measurable_const]
+      simp [hf]
+    apply lintegral_mono_ae
+    filter_upwards [hshift] with x hx
+    simp only [logRatioPos_eq_toENNReal]
+    rw [hx]
+    simpa only [EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe] using
+      (EReal.toENNReal_add_le (x := extendedLogRatio (P.rnDeriv μ x) (R.rnDeriv μ x)) (y := c))
+  refine ⟨ha, ?_⟩
+  rw [ENNReal.log_pos_real hz ht]
+  unfold evidenceLowerBound
+  apply score_shift ha
+  have he : (fun x => logRatioPos M R μ x + logRatioPos R P μ x + ENNReal.ofReal (-c)) =ᵐ[R]
+      fun x => logRatioPos R M μ x + logRatioPos P R μ x + ENNReal.ofReal c := by
+    filter_upwards [hshift, hr.ae_le (Measure.rnDeriv_ne_top R μ)] with x hx ht'
+    simp only [logRatioPos_eq_toENNReal]
+    rw [extendedLogRatio_swap (a := M.rnDeriv μ x) (.inr ht'),
+      extendedLogRatio_swap (a := P.rnDeriv μ x) (.inr ht'), hx]
+    exact shift_parts _ _
+  have h := lintegral_congr_ae he
+  simp only [lintegral_add_right _ measurable_const, lintegral_add_left
+    (measurable_logRatioPos _ _ _), lintegral_const, measure_univ, mul_one,
+    lintegral_logRatioPos_eq hr hp] at h
+  apply (ENNReal.add_left_inj hf).mp
+  convert h using 1 <;> ac_rfl
+
 private theorem integral_sub_llr_eq {α : Type*} [MeasurableSpace α]
     {Q R : Measure α} [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
     (hk : klDiv R Q ≠ ⊤) {f : α → ℝ}
@@ -50,25 +152,35 @@ private theorem integral_sub_llr_eq {α : Type*} [MeasurableSpace α]
     toReal_klDiv_of_measure_eq hac (by simp)]
   ring
 
-/-- At each fixed decoder, the maximum in [PolyanskiyWu2025, Example 4.2, (4.17)]
-over unrestricted recognition laws is exactly the sample log likelihood. The posteriors
-realize the maximum when their log likelihoods are integrable. -/
-public theorem isGreatest_sum_integral_sub_llr {α ι : Type*} [MeasurableSpace α]
-    [Fintype ι] {Q : Measure α} [IsProbabilityMeasure Q] {f : ι → α → ℝ}
-    (he : ∀ i, Integrable (fun x => exp (f i x)) Q)
-    (ht : ∀ i, Integrable (f i) (Q.tilted (f i))) :
-    IsGreatest {v : ℝ | ∃ R : ι → Measure α, (∀ i, IsProbabilityMeasure (R i)) ∧
-      (∀ i, klDiv (R i) Q ≠ ⊤) ∧ (∀ i, Integrable (f i) (R i)) ∧
-      v = ∑ i, ∫ x, (f i - llr (R i) Q) x ∂R i} (∑ i, log (∫ x, exp (f i x) ∂Q)) := by
+/-- For a fixed decoder, the maximum in [PolyanskiyWu2025, Example 4.2, (4.17)] over
+all recognition laws equals the sample log likelihood. The measures `M i` are the
+unnormalized joint slices at the observations. Only their masses must be positive
+and finite. Choosing the sum of the slice and the candidate as dominating measure
+allows singular recognition laws. The pointwise maximum leaves any outer optimization
+over decoders unchanged. -/
+public theorem isGreatest_sum_evidenceLowerBound {ι : Type*} [Fintype ι]
+    (M : ι → Measure X) [∀ i, IsFiniteMeasure (M i)] (hz : ∀ i, M i Set.univ ≠ 0) :
+    IsGreatest {v : EReal | ∃ R : ι → Measure X, (∀ i, IsProbabilityMeasure (R i)) ∧
+      v = ∑ i, evidenceLowerBound (M i) (R i) (M i + R i)}
+      (∑ i, ENNReal.log (M i Set.univ)) := by
+  have h (i : ι) (R : Measure X) [IsProbabilityMeasure R] :=
+    (evidenceLowerBound_eq (M := M i) (R := R) (μ := M i + R)
+      ((Measure.le_add_right le_rfl).absolutelyContinuous)
+      ((Measure.le_add_left le_rfl).absolutelyContinuous) (hz i)).2
   constructor
-  · have hp := fun i => isProbabilityMeasure_tilted (he i)
-    have hk := fun i => klDiv_tilted_self_ne_top (he i) (ht i)
-    refine ⟨fun i => Q.tilted (f i), hp, hk, ht, Finset.sum_congr rfl fun i _ => ?_⟩
-    rw [integral_sub_llr_eq (hk i) (ht i) (he i), klDiv_self, ENNReal.toReal_zero, sub_zero]
-  · rintro _ ⟨R, hp, hk, hf, rfl⟩
+  · let P := fun i => (M i Set.univ)⁻¹ • M i
+    have hp : ∀ i, IsProbabilityMeasure (P i) := fun i => ⟨by
+      simp only [P, smul_apply, smul_eq_mul]
+      exact ENNReal.inv_mul_cancel (hz i) (measure_ne_top _ _)⟩
+    refine ⟨P, hp, Finset.sum_congr rfl fun i _ => ?_⟩
+    rw [h i (P i), show (M i Set.univ)⁻¹ • M i = P i from rfl, klDiv_self]
+    simp
+  · rintro _ ⟨R, hp, rfl⟩
     refine Finset.sum_le_sum fun i _ => ?_
-    rw [integral_sub_llr_eq (hk i) (hf i) (he i)]
-    exact sub_le_self _ ENNReal.toReal_nonneg
+    rw [h i (R i), sub_eq_add_neg]
+    apply add_le_of_nonpos_right
+    simpa using EReal.neg_le_neg_iff.mpr (EReal.coe_ennreal_nonneg
+      (klDiv (R i) ((M i Set.univ)⁻¹ • M i)))
 
 /-- Expected Monte Carlo objective in [PolyanskiyWu2025, Example 4.2, (4.18)].
 Index by observation and simulation replicate together. Each posterior is the prior
