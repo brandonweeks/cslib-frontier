@@ -81,7 +81,9 @@ theorem klDiv_gaussianComplex (m₁ m₀ : ℂ) {v₁ v₀ : ℝ≥0} (h₁ : v�
     rw [inv_div] at ht
     rw [add_div, div_div_div_cancel_right₀ two_ne_zero]
     linarith [show 0 ≤ x ^ 2 / (v₀ / 2 : ℝ) by positivity]
-  rw [gaussianComplex, gaussianComplex, klDiv_map_measurableEquiv, klDiv_prod,
+  rw [gaussianComplex, gaussianComplex,
+    klDiv_map_measurableEmbedding Complex.measurableEquivRealProd.symm.measurableEmbedding,
+    klDiv_prod,
     klDiv_gaussianReal _ _ (by positivity) (by positivity),
     klDiv_gaussianReal _ _ (by positivity) (by positivity)]
   simp only [NNReal.coe_div, NNReal.coe_ofNat, div_div_div_cancel_right₀ (two_ne_zero (α := ℝ)),
