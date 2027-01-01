@@ -151,7 +151,8 @@ theorem measureMutualInfo_jointlyGaussian {Ω : Type*} [MeasurableSpace Ω] {P :
       rw [gaussianNoise_apply, gaussianReal_zero_var, Kernel.id_apply], Measure.compProd_id]
     let μ := gaussianReal (P[fun ω => a * X ω]) (a ^ 2 * Var[X; P]).toNNReal
     have : NullSingletonClass μ := nullSingletonClass_gaussianReal (by positivity)
-    exact (measureMutualInfo_diagonal μ).2
+    exact (measureMutualInfo_diagonal μ fun s hs => by
+      simp [prob_compl_eq_one_sub hs.measurableSet, hs.measure_zero]).2
   next hn =>
     have hp := lt_of_le_of_ne hnneg (Ne.symm hn)
     rw [measureMutualInfo_gaussianNoise _ _ (Real.toNNReal_pos.mpr hp).ne',
