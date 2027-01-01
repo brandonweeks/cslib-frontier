@@ -12,9 +12,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 import CslibFrontier.Foundations.Probability.Gaussian.WeightMoments
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Differentiating a Gaussian convolution

@@ -12,8 +12,6 @@ public import CslibFrontier.Foundations.Probability.Gaussian.Observation
 public import Mathlib.Probability.Kernel.Posterior
 public import Mathlib.Probability.Moments.CovarianceBilin
 import CslibFrontier.Foundations.Probability.Gaussian.Standard
-import Mathlib.Probability.Kernel.Composition.WithDensity
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # The posterior of an additive Gaussian observation

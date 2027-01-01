@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Basic
-import Mathlib.Probability.Kernel.Composition.MapComap
 import CslibFrontier.Foundations.Probability.Gaussian.Multivariate
 
 /-!
