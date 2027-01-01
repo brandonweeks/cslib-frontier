@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Moments.SubGaussian
 import CslibFrontier.Probability.ChangeOfMeasure
-import Mathlib.Algebra.QuadraticDiscriminant
 
 /-!
 # Conditional exponential bounds and selection bias
