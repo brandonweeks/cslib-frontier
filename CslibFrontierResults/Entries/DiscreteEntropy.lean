@@ -181,10 +181,11 @@ register_result "divergence-full-chain" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
+    f77d47a90f19fce94968881f9f004fb033485517 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Arbitrary measurable factors in (2.27), including equality at infinite marginal sum. \
-    Countably generated coordinates and supplied conditional versions in (2.26)."
+    For (2.26), supplied conditional versions and, at each step, a countable prefix space or \
+    a countably generated next coordinate."
 
 register_result "divergence-conditioning-equality" where
   title := "Equality in convexity of divergence for mixtures"
@@ -199,7 +200,7 @@ register_result "divergence-conditioning-equality" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
+    f77d47a90f19fce94968881f9f004fb033485517 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Finite mixing measure and finite kernels with Markov reverse versions. \
     Infinite output divergence also gives equality."
@@ -216,7 +217,7 @@ register_result "divergence-processing-equality" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
+    f77d47a90f19fce94968881f9f004fb033485517 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Finite inputs to one Markov kernel. Equality holds for infinite output \
     divergence or vanishing reverse conditional divergence."
