@@ -438,3 +438,10 @@ The result extends to fields and exhibits a singularizing increment when the tra
 Lemma 2.6.1 and Theorem 2.6.2 in §2.6.4, printed pp. 89–90, give finite solution and error bounds.
 The proof uses compatibility of the vector and matrix norms and derives injectivity from the strict smallness condition.
 Multiplying through by the original solution norm in (2.6.10) also covers homogeneous systems.
+
+Theorem 2.6.3 and (2.6.12) in §2.6.5, printed p. 91, use entrywise bounds on both data perturbations.
+The smallness clause prints an undefined δ where the proof applies Lemma 2.6.1 with ε.
+The formal statement uses ε consistently and retains the ordinary infinity condition number in the denominator.
+
+P2.6.1–2 on printed p. 92 concern the product of the norms of a matrix and its inverse.
+The condition number interpretation requires a unit, even though the product inequality also holds for the totalized inverse.

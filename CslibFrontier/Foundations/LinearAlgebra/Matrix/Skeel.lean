@@ -86,13 +86,15 @@ private theorem skeel_bound (ha : IsUnit A) (hx : A *ᵥ x = b) (hy : (A + E) *�
 /-- Theorem 2.6.3. The smallness test uses the ordinary condition number,
 while the forward error scales with the potentially smaller Skeel number. -/
 theorem solvePerturbation_skeel (ha : IsUnit A) (hx : A *ᵥ x = b) (hb : b ≠ 0)
-    (hε : 0 ≤ ε)
     (he : ∀ i j, |E i j| ≤ ε * |A i j|) (hf : ∀ i, |f i| ≤ ε * |b i|)
     (hr : ε * (‖A‖ * ‖A⁻¹‖) < 1) :
     let r := ε * (‖A‖ * ‖A⁻¹‖)
     IsUnit (A + E) ∧ ∀ y, (A + E) *ᵥ y = b + f →
       ‖y - x‖ / ‖x‖ ≤ 2 * ε / (1 - r) * ‖(A⁻¹).map abs * A.map abs‖ := by
   intro r
+  have hε : 0 ≤ ε := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hb
+    exact nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hf i)) (abs_pos.mpr hi)
   have hE : ‖E‖ ≤ ε * ‖A‖ := by
     refine (linfty_opNorm_le_iff (by positivity)).mpr fun i => ?_
     refine (sum_le_sum fun j _ => he i j).trans ?_
@@ -107,7 +109,7 @@ theorem solvePerturbation_skeel (ha : IsUnit A) (hx : A *ᵥ x = b) (hb : b ≠ 
   refine ⟨isUnit_add_of_relative_error (normAddGroupNorm _) (normAddGroupNorm _)
     linfty_opNorm_mulVec ha hE hr, ?_⟩
   intro y hy
-  obtain ⟨_, hratio, _⟩ := solvePerturbation_infty ha hx hy hε hE hF hr
+  obtain ⟨_, hratio, _⟩ := solvePerturbation_infty ha hx hy hE hF hr
   have hxp : 0 < ‖x‖ := norm_pos_iff.mpr fun hz => hb (by simp [← hx, hz])
   have hd : 0 < 1 - r := sub_pos.mpr hr
   refine (div_le_iff₀ hxp).mpr ((skeel_bound ha hx hy hε he hf).trans ?_)
@@ -121,7 +123,7 @@ theorem solvePerturbation_skeel (ha : IsUnit A) (hx : A *ᵥ x = b) (hb : b ≠ 
 private example (hb : b ≠ 0) (hy : (1 + (0 : Matrix ι ι ℝ)) *ᵥ y = b + 0) :
     ‖y - b‖ / ‖b‖ ≤ 0 := by
   have h := solvePerturbation_skeel (A := 1) (x := b) (ε := 0) (E := 0) (f := 0)
-    isUnit_one (by simp) hb (by simp) (by simp) (by simp) (by simp)
+    isUnit_one (by simp) hb (by simp) (by simp) (by simp)
   simpa using h.2 y hy
 
 end Cslib.ForMathlib.Matrix

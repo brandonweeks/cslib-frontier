@@ -40,6 +40,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
 
 ## Shared results and direct solvers
 
+- The fork proves the Skeel refinement (2.6.12) for #25439 and the conditioning laws P2.6.1–2 for #25442. The distance to singularity in (2.6.6) still needs an attaining perturbation.
 - #25439 bounds perturbations of square solves in compatible norms (§2.6.4). The explicit specialization uses the maximum absolute row sum. #25441 characterizes single-entry changes preserving invertibility (P2.6.4).
 - #25440 proves the Oettli–Prager test in §2.6.5, p. 92, on the fork. It constructs perturbations attaining the maximum scaled residual and detects infeasible rows. Computing a certified rounded residual remains open.
 - **Register traffic (§1.5.2).** [The two register schedules](../CslibFrontier/Algorithms/LinearAlgebra/VectorTraffic.lean) use n+3 and 2n+2 vector transfers. Model shorter registers separately.

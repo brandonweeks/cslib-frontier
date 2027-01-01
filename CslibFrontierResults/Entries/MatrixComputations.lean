@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.ConditionNumber
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.Skeel
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SolvePerturbation
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.StructuredBackwardError
@@ -595,3 +597,32 @@ register_result "gvl-perturbed-solve" where
   scope := "For compatible norms and relative data errors at most ε with r = ε κ(A) below \
     one, the solution and error norms are bounded by (1+r)/(1−r) and 2r/(1−r) \
     times the original solution norm."
+
+register_result "gvl-skeel" where
+  title := "Relative solution error for componentwise perturbations"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 2.6.3 and (2.6.12)",
+      locator := "Fourth edition, §2.6.5, p. 91" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.solvePerturbation_skeel]
+  review := .recorded
+  scope := "The infinity condition number controls invertibility. The numerator uses twice \
+    the componentwise tolerance times the Skeel number. The right-hand side \
+    must be nonzero."
+
+
+register_result "gvl-conditioning" where
+  title := "Matrix condition number inequalities"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P2.6.1–2",
+      locator := "Fourth edition, §2.6, p. 92" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.one_le_norm_mul_norm_inv,
+    Cslib.ForMathlib.Matrix.norm_mul_mul_norm_inv_le,
+    Cslib.ForMathlib.Matrix.norm_smul_mul_norm_inv]
+  review := .recorded
+  scope := "Algebra norms over normed fields give a product inequality and invariance under \
+    nonzero scaling on units. The lower bound assumes the identity norm is at \
+    least one."
