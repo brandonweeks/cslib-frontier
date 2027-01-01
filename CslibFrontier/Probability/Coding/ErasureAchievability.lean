@@ -14,7 +14,7 @@ public import CslibFrontier.Probability.Coding.ErasureChannel
 import CslibFrontier.Foundations.Combinatorics.BinomialTail
 import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
-import CslibFrontier.Probability.Coding.ErasureMask
+public import CslibFrontier.Probability.Coding.ErasureMask
 import CslibFrontier.Probability.PMF.ToReal
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -151,8 +151,9 @@ open scoped unitInterval
 
 omit [Fintype F] in
 /-- If precisely the positions in `J` are erased, the unique erasure decoder
-fails exactly when some nonzero codeword vanishes on all surviving positions. -/
-private theorem uniqueErasureDecode_erasureObservation_ne_some_iff
+fails exactly when some nonzero codeword vanishes on all surviving positions,
+[Roth2006], Problem 12.13(1), p. 391. -/
+theorem uniqueErasureDecode_erasureObservation_ne_some_iff
     (C : Submodule F (Fin n → F)) (c : C) (J : Finset (Fin n)) :
     uniqueErasureDecode (C : Set _) (erasureObservation J c.val) ≠ some c ↔
       ∃ x ∈ C, x ≠ 0 ∧ ∀ i ∈ univ \ J, x i = 0 := by
@@ -331,7 +332,7 @@ theorem average_uniqueErasureDecode_failure_lt_of_fraction_lt {κ : Type*} {S : 
         (by exact_mod_cast card_le_card (filter_subset (bad J) S))
       rw [ite_eq_left hj]
       exact (by simpa only [mul_one] using mul_le_mul_of_nonneg_left ha (hw J).le :
-        w J * a J ≤ w J).trans (le_add_of_nonneg_right 
+        w J * a J ≤ w J).trans (le_add_of_nonneg_right
         (mul_nonneg (hw J).le (mul_pos hA0 (Real.exp_pos _)).le))
     · rw [ite_eq_right hj, zero_add]
       exact mul_le_mul_of_nonneg_left (hlow J (le_of_lt (not_le.mp hj))).le (hw J).le

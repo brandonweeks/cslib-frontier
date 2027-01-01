@@ -15,6 +15,7 @@ public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Analysis.SpecificLimits.Basic
 import CslibFrontier.Foundations.Data.Code.Concatenation
 import CslibFrontier.Foundations.Data.Code.Plotkin
+import CslibFrontier.Foundations.Data.Code.PlotkinEquality
 
 /-!
 # Upper bounds on the distance of linearly concatenated codes
@@ -255,8 +256,9 @@ theorem extendedReedSolomon_shortenedReedMuller_parameters {N K : ℕ} (hN : N =
     field_simp
     ring
 
-/-- [Roth2006], Problem 12.4(5), p. 385: for every fixed `K` the relative distance of the codes in
-`extendedReedSolomon_shortenedReedMuller_parameters` tends to `1 - 1 / q` as `m` grows. -/
+/-- [Roth2006], Problem 12.4(5), p. 385: for every fixed `K` the formula for the relative distance
+of the codes in `extendedReedSolomon_shortenedReedMuller_parameters` tends to `1 - 1 / q` as `m`
+grows. -/
 theorem tendsto_extendedReedSolomon_shortenedReedMuller {q : ℝ} (hq : 1 < q) (K : ℝ) :
     Tendsto (fun m : ℕ => (1 - 1 / q) * (q ^ (2 * m) - (K - 2) * q ^ m) / (q ^ (2 * m) - 1))
       atTop (𝓝 (1 - 1 / q)) := by
@@ -283,33 +285,6 @@ open Filter Topology
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The Plotkin bound as a bound on relative distance: a code of `M ≥ 2` words has relative
-distance at most `(1 - 1 / q) * M / (M - 1)`. -/
-theorem div_le_of_le_minDist {ι : Type*} [Fintype ι] {C : Finset (ι → α)} {d : ℕ}
-    (hC : 2 ≤ #C) (hd : (d : ℕ∞) ≤ minDist (C : Set (ι → α))) :
-    (d : ℝ) / Fintype.card ι ≤ (1 - 1 / (Fintype.card α : ℝ)) * (#C / (#C - 1 : ℝ)) := by
-  have hnt : (C : Set (ι → α)).Nontrivial := by
-    rw [← Set.one_lt_encard_iff_nontrivial, Set.encard_coe_eq_coe_finsetCard]
-    exact_mod_cast hC
-  obtain ⟨x, hx, y, hy, hxy⟩ := hnt
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hxy
-  have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos_iff.mpr ⟨i⟩
-  have hq1 : 1 ≤ Fintype.card α := Fintype.card_pos_iff.mpr ⟨x i⟩
-  have hq : (0 : ℝ) < Fintype.card α := by exact_mod_cast hq1
-  have hM : (0 : ℝ) < (#C : ℝ) - 1 := by
-    have : (2 : ℝ) ≤ #C := by exact_mod_cast hC
-    linarith
-  have h := card_mul_sub_le_of_le_minDist hd
-  rw [Nat.mul_sub, Nat.sub_le_iff_le_add] at h
-  have h' : (#C : ℝ) * (Fintype.card α * d) ≤
-      Fintype.card α * d + #C * ((Fintype.card α - 1) * Fintype.card ι) := by
-    have h'' := Nat.cast_le (α := ℝ).mpr h
-    push_cast [Nat.cast_sub hq1] at h''
-    exact h''
-  rw [div_le_iff₀ hn, mul_div_assoc', div_mul_eq_mul_div, le_div_iff₀ hM, one_sub_div hq.ne',
-    div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hq]
-  linarith
-
 /-- [Roth2006], Problem 12.4(6), p. 385: for codes over a fixed alphabet of `q` letters with
 strictly increasing sizes, the limit superior of the relative distance is at most `1 - 1 / q`. -/
 theorem limsup_div_le_one_sub_one_div {ι : ℕ → Type*} [∀ i, Fintype (ι i)]
@@ -318,22 +293,14 @@ theorem limsup_div_le_one_sub_one_div {ι : ℕ → Type*} [∀ i, Fintype (ι i
     limsup (fun i => (d i : ℝ) / Fintype.card (ι i)) atTop ≤ 1 - 1 / (Fintype.card α : ℝ) := by
   have hM : Tendsto (fun i => (#(C i) : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp hC.tendsto_atTop
-  have hratio : Tendsto (fun i => (#(C i) : ℝ) / (#(C i) - 1 : ℝ)) atTop (𝓝 1) := by
-    have h : Tendsto (fun x : ℝ => 1 + (x - 1)⁻¹) atTop (𝓝 (1 + 0)) :=
-      tendsto_const_nhds.add (tendsto_inv_atTop_zero.comp
-        (tendsto_atTop_add_const_right _ (-1) tendsto_id))
-    rw [add_zero] at h
-    refine (h.comp hM).congr' ?_
-    filter_upwards [hM.eventually_gt_atTop 1] with i hi
-    have : (#(C i) : ℝ) - 1 ≠ 0 := (sub_pos.mpr hi).ne'
-    simp only [Function.comp_apply]
-    field_simp
-    ring
-  have hlim := hratio.const_mul (1 - 1 / (Fintype.card α : ℝ))
-  rw [mul_one] at hlim
+  have hlim : Tendsto (fun i => (1 - 1 / (Fintype.card α : ℝ)) / (1 - 1 / (#(C i) : ℝ))) atTop
+      (𝓝 (1 - 1 / (Fintype.card α : ℝ))) := by
+    have h := (tendsto_const_nhds (x := 1 - 1 / (Fintype.card α : ℝ))).div
+      (((tendsto_const_nhds (x := (1 : ℝ))).div_atTop hM).const_sub 1) (by norm_num)
+    simpa only [sub_zero, div_one, Pi.div_def] using h
   refine (limsup_le_limsup ?_ ?_ hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
   · filter_upwards [hC.tendsto_atTop.eventually_ge_atTop 2] with i hi
-    exact div_le_of_le_minDist hi (hd i)
+    exact relative_distance_le_plotkin hi (hd i)
   · exact isCoboundedUnder_le_of_le atTop (x := 0) fun i => by positivity
 
 end Plotkin

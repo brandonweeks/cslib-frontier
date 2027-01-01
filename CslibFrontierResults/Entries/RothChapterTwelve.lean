@@ -39,6 +39,8 @@ register_result "roth-concatenation-matrices" where
   corollaries := [
     Cslib.Code.min_le_minDist_orthogonal_linearConcatCode,
     Cslib.Code.minDist_orthogonal_linearConcatCode_le,
+    Cslib.Code.linearIndependent_row_concatGeneratorMatrix,
+    Cslib.Code.exists_mul_transpose_eq_one,
     Cslib.Code.existsUnique_mul_transpose_eq_one_iff,
     Cslib.Code.leftMulMatrix_root_pow,
     Cslib.Code.rank_blockMatrix_submatrix]
@@ -64,12 +66,17 @@ register_result "roth-concatenation-distance" where
     Cslib.Code.le_minDist_expansion,
     Cslib.Code.minDist_expansion_reedSolomon_one,
     Cslib.Code.le_minDist_expansion_one,
-    Cslib.Code.le_minDist_expansion_two]
+    Cslib.Code.le_minDist_expansion_two,
+    Cslib.Code.exists_card_filter_eval_eq_zero,
+    Cslib.Code.card_filter_eval_C_eq,
+    Cslib.Code.exists_card_filter_mul_eval_eq,
+    Cslib.Code.finrank_expansion_reedSolomon]
   scope := "For one injective inner encoder at every position, a lower bound on the distance of \
     the concatenated code is compared with the weight of any nonzero outer codeword. Shortened \
     first-order Reed–Muller inner codes attain the bound. The limit superior of the relative \
-    distance of codes of growing size is at most 1 − 1/q. The corollaries on expansions are \
-    about the codes obtained by writing the symbols of a Reed–Solomon code in a basis."
+    distance of codes of growing size is at most 1 − 1/q. The limit in part 5 of Problem 12.4 is \
+    stated for the formula of the relative distance. The corollaries on expansions are about the \
+    codes obtained by writing the symbols of a Reed–Solomon code in a basis."
 
 register_result "roth-code-ensembles" where
   title := "Shortened cyclic codes and Goppa codes near the Gilbert–Varshamov bound"
@@ -86,16 +93,20 @@ register_result "roth-code-ensembles" where
     Cslib.Code.exists_cyclicCodeOfGen_eq_shortenLinear,
     Cslib.Code.injOn_cyclicCodeOfGen,
     Cslib.Code.card_filter_mem_cyclicCodeOfGen_le,
+    Cslib.Code.exists_card_filter_mem_cyclicCodeOfGen_eq,
     Cslib.FieldTheory.OreStickelberger.pow_lt_mul_card_monicIrredOfDeg_add,
     Cslib.Code.le_rate_goppaCode,
     Cslib.Code.goppaCode_map,
+    Cslib.Code.goppaCode_X_add_C_pow_card,
+    Cslib.Code.X_add_C_pow_card_ne,
     Cslib.Code.mul_card_goppaPolynomials_le,
     Cslib.Code.card_filter_mem_goppaCode_le]
   scope := "The cyclic codes of length n have an irreducible generator of degree m, and a nonzero \
     word lies in at most (n − 1)/m of them. The Goppa codes have distinct locators and an \
-    irreducible Goppa polynomial of degree r. Each existence theorem gives a code of the family \
-    with distance at least d from a counting inequality in d. The one for Goppa codes assumes \
-    nonzero locators and length at least 2."
+    irreducible Goppa polynomial of degree r that does not vanish at a locator, a condition the \
+    source leaves out. Each existence theorem gives a code of the family with distance at least \
+    d from a counting inequality in d. The one for Goppa codes assumes nonzero locators and \
+    length at least 2."
 
 register_result "roth-structured-ensemble-errors" where
   title := "Error probability averaged over structured families of codes"
@@ -112,12 +123,18 @@ register_result "roth-structured-ensemble-errors" where
     Cslib.Code.average_goppaCode_qarySymmetric_le,
     Cslib.Code.existsUnique_average_goppaCode_erasure_lt]
   corollaries := [
+    Cslib.Code.exists_hammingNorm_sub_le_of_decode_ne,
     Cslib.Code.card_filter_misled_le,
     Cslib.Code.sum_misled_hammingNorm_le,
-    Cslib.Code.card_filter_erasureAmbiguity_mul_le]
+    Cslib.Code.uniqueErasureDecode_erasureObservation_ne_some_iff,
+    Cslib.Code.sum_uniqueErasureDecode_failure_given_mask_le,
+    Cslib.Code.eventually_two_mul_le_pow]
   scope := "The families are shortened cyclic codes, Wozencraft codes and Goppa codes. For the \
     q-ary symmetric channel with nearest-codeword decoding, and for the erasure channel with \
     unique decoding, the average error probability of a fixed choice of transmitted codewords \
     decays exponentially in the length below capacity, with the exponent of random linear codes \
-    and an explicit factor. For a Goppa polynomial of degree one the length is at most half the \
-    field size."
+    and an explicit factor. The rate of a Goppa code in these bounds is the designed rate. The \
+    bounds for a fixed error word are for the event that some nonzero codeword is as close to it \
+    as zero is, which contains every error of a nearest-codeword decoder, and the bound for a \
+    fixed weight range is for the joint probability. For a Goppa polynomial of degree one the \
+    length is at most half the field size."

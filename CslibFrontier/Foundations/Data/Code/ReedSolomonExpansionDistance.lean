@@ -59,15 +59,11 @@ section Multiplicity
 
 variable {E ι : Type*} [Field E] [DecidableEq E] [Fintype ι] {x : ι → E} {K : ℕ} {v : E[X]}
 
-private theorem card_filter_eval_eq_zero_le_natDegree (hx : Function.Injective x) {p : E[X]}
-    (hp : p ≠ 0) : #{i | p.eval (x i) = 0} ≤ p.natDegree :=
-  card_filter_eval_eq_zero_le hx hp
-
 /-- [Roth2006], Problem 12.5(1), p. 385: a nonzero polynomial of degree less than `K` vanishes at
 no more than `K - 1` locators. -/
 theorem card_filter_eval_eq_zero_le_pred (hx : Function.Injective x) (hv : v ≠ 0)
     (hK : v.degree < K) : #{i | v.eval (x i) = 0} ≤ K - 1 :=
-  (card_filter_eval_eq_zero_le_natDegree hx hv).trans
+  (card_filter_eval_eq_zero_le hx hv).trans
     (Nat.le_sub_one_of_lt ((natDegree_lt_iff_degree_lt hv).mpr hK))
 
 omit [DecidableEq E] [Fintype ι] in
@@ -101,11 +97,12 @@ theorem exists_card_filter_eval_eq_zero (hx : Function.Injective x) (hK : 1 ≤ 
     ext i
     simp [eval_prod_X_sub_C_eq_zero_iff hx]
 
-omit [DecidableEq E] [Fintype ι] in
 /-- [Roth2006], Problem 12.5(2), p. 385: for evaluations of `v` with `deg v < K` and `K ≥ 1`, no
 bound on the number of occurrences of a nonzero symbol `β` is better than the length, because the
 constant polynomial `β` takes the value `β` everywhere. -/
-theorem forall_eval_C_eq (β : E) : ∀ i, (C β : E[X]).eval (x i) = β := fun _ => eval_C
+theorem card_filter_eval_C_eq (x : ι → E) (β : E) :
+    #{i | (C β : E[X]).eval (x i) = β} = Fintype.card ι := by
+  simp
 
 /-- [Roth2006], Problem 12.5(3), p. 385: if the locators are nonzero and `v ≠ 0` has degree less
 than `K`, then `x * v (x)` vanishes at no more than `K - 1` locators. -/
@@ -121,7 +118,7 @@ theorem card_filter_mul_eval_eq_le (hx : Function.Injective x) {β : E} (hβ : �
     intro h
     have h0 := congrArg (eval 0) h
     simp [hβ] at h0
-  have h := card_filter_eval_eq_zero_le_natDegree hx hp
+  have h := card_filter_eval_eq_zero_le hx hp
   simp only [eval_sub, eval_mul, eval_X, eval_C, sub_eq_zero] at h
   refine h.trans (natDegree_sub_C.le.trans ?_)
   rcases eq_or_ne v 0 with rfl | hv

@@ -393,6 +393,19 @@ section Average
 
 variable [Field F]
 
+omit [Fintype F] in
+/-- [Roth2006], Problem 12.12(1), p. 390: if a nearest-codeword decoder misdecodes the message `m`
+on the error word `e`, then some nonzero codeword is at least as close to `e` as zero is. -/
+theorem exists_hammingNorm_sub_le_of_decode_ne (C : Submodule F (Fin n → F))
+    {M : Type*} {E : M → Fin n → F} (hE : Function.Injective E) (hC : ∀ m, E m ∈ C)
+    {D : (Fin n → F) → M} (hD : BitString.IsNearestDecoder E D) {m : M} {e : Fin n → F}
+    (he : D (E m + e) ≠ m) : ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e := by
+  refine ⟨E (D (E m + e)) - E m, C.sub_mem (hC _) (hC m), sub_ne_zero.2 (hE.ne he), ?_⟩
+  have h := hD (E m + e) m
+  rw [hammingDist_eq_hammingNorm, hammingDist_eq_hammingNorm, neg_add_cancel_left] at h
+  convert h using 2
+  abel
+
 /-- On the q-ary symmetric channel, with an injective encoder into a linear code `C` and any
 nearest-codeword decoder, a message is misdecoded only on noise `e` that some nonzero codeword
 `u` brings at least as close to zero: `wt (e - u) ≤ wt e`. The probability of that event bounds
@@ -405,12 +418,8 @@ theorem memorylessError_qarySymmetric_le (hp : p ∈ Set.Icc 0 1) (C : Submodule
       ((PMF.pi fun _ : Fin n => qaryNoise (F := F) hp).toOuterMeasure
         {e | ∃ u ∈ C, u ≠ 0 ∧ hammingNorm (e - u) ≤ hammingNorm e}).toReal := by
   rw [memorylessError_qarySymmetric]
-  refine Cslib.Probability.PMF.toOuterMeasure_toReal_mono _ fun e (he : D (E m + e) ≠ m) => ?_
-  refine ⟨E (D (E m + e)) - E m, C.sub_mem (hC _) (hC m), sub_ne_zero.2 (hE.ne he), ?_⟩
-  have h := hD (E m + e) m
-  rw [hammingDist_eq_hammingNorm, hammingDist_eq_hammingNorm, neg_add_cancel_left] at h
-  convert h using 2
-  abel
+  refine Cslib.Probability.PMF.toOuterMeasure_toReal_mono _ fun e (he : D (E m + e) ≠ m) =>
+    exists_hammingNorm_sub_le_of_decode_ne C hE hC hD he
 
 omit [Fintype F] in
 /-- Split the misleading noise of one code at weight `t`. -/

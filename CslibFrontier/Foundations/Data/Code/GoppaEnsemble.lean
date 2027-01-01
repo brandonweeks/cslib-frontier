@@ -112,14 +112,41 @@ theorem goppaCode_map (σ : E →ₐ[F] E) {α : Fin n → E} (hα : ∀ i, σ (
     exact (eval_map_apply (σ : E →+* E) (α i)).symm
   simp only [Pi.mul_apply, map_mul, map_pow, map_inv₀, AlgHom.commutes, hα, h]
 
-/-- [Roth2006], Problem 12.11(2), p. 389: with locators in `F`, the distinct polynomials `X + β`
-and `X + β ^ q` give the same Goppa code. -/
+/-- [Roth2006], Problem 12.11(2), p. 389: with locators in `F`, the polynomials `X + β` and
+`X + β ^ q` give the same Goppa code. They are distinct for `β` outside `F` by
+`X_add_C_pow_card_ne`. -/
 theorem goppaCode_X_add_C_pow_card [Fintype F] (a : Fin n → F) (β : E) :
     goppaCode F (fun i => algebraMap F E (a i)) (X + C (β ^ Fintype.card F)) =
       goppaCode F (fun i => algebraMap F E (a i)) (X + C β) := by
   have h := goppaCode_map (FiniteField.frobeniusAlgHom F E)
     (α := fun i => algebraMap F E (a i)) (fun i => AlgHom.commutes _ _) (X + C β)
   simpa using h
+
+/-- [Roth2006], Problem 12.11(2), p. 389: if `β` is not in `F`, the polynomials `X + β ^ q` and
+`X + β` are distinct. -/
+theorem X_add_C_pow_card_ne [Fintype F] {β : E} (hβ : β ∉ Set.range (algebraMap F E)) :
+    X + C (β ^ Fintype.card F) ≠ X + C β := by
+  classical
+  intro h
+  have hq : 1 < Fintype.card F := Fintype.one_lt_card
+  have hp : (X ^ Fintype.card F - X : E[X]) ≠ 0 := X_pow_sub_X_ne_zero hq
+  have hroot : β ∈ (X ^ Fintype.card F - X : E[X]).roots.toFinset := by
+    rw [Multiset.mem_toFinset, mem_roots hp, IsRoot.def, eval_sub, eval_pow, eval_X,
+      C_injective (add_left_cancel h), sub_self]
+  have hsub : Finset.univ.image (algebraMap F E) ⊆
+      (X ^ Fintype.card F - X : E[X]).roots.toFinset := by
+    intro y hy
+    obtain ⟨a, -, rfl⟩ := Finset.mem_image.mp hy
+    rw [Multiset.mem_toFinset, mem_roots hp, IsRoot.def, eval_sub, eval_pow, eval_X, ← map_pow,
+      FiniteField.pow_card, sub_self]
+  have hcard : (X ^ Fintype.card F - X : E[X]).roots.toFinset.card ≤
+      (Finset.univ.image (algebraMap F E)).card := by
+    rw [Finset.card_image_of_injective _ (algebraMap F E).injective, Finset.card_univ]
+    exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans
+      (natDegree_X_pow_sub_X hq).le)
+  rw [← Finset.eq_of_subset_of_card_le hsub hcard] at hroot
+  obtain ⟨a, -, ha⟩ := Finset.mem_image.mp hroot
+  exact hβ ⟨a, ha⟩
 
 variable [DecidableEq F]
 

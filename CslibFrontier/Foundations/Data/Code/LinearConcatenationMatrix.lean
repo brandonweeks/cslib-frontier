@@ -9,7 +9,9 @@ module
 
 public import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.CompanionMatrix
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.DotProductOrthogonal
+public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.AdjoinRoot
@@ -34,7 +36,6 @@ When `E = F[ξ] / P` with the basis of powers of `ξ`, the matrix `L(ξ)` is the
 * `Cslib.Code.coordinateEncoder`: the inner encoder of a generator matrix in a basis.
 * `Cslib.Code.blockMatrix`: replace each entry `a` of a matrix over `E` by `L(a)`.
 * `Cslib.Code.concatGeneratorMatrix`, `Cslib.Code.concatParityCheckMatrix`: the two matrices.
-* `Cslib.Code.companionMatrix`: the companion matrix of a polynomial.
 
 ## Main results
 
@@ -68,7 +69,7 @@ variable (b : Basis κ F E)
 /-- Replace each entry `a` of a matrix over the extension field by the matrix `L(a)` of
 multiplication by `a` in the basis `b`. -/
 @[expose] noncomputable def blockMatrix (A : Matrix ρ τ E) : Matrix (ρ × κ) (τ × κ) F :=
-  Matrix.of fun x y => Algebra.leftMulMatrix b (A x.1 y.1) x.2 y.2
+  Matrix.comp ρ τ κ κ F (A.map (Algebra.leftMulMatrix b))
 
 /-- Coordinates of a vector over the extension field. -/
 @[expose] noncomputable def coordinates (τ : Type*) : (τ → E) ≃ₗ[F] (τ × κ → F) :=
@@ -90,7 +91,7 @@ theorem blockMatrix_mulVec_coordinates [Fintype τ] (A : Matrix ρ τ E) (x : τ
 
 /-- [Roth2006], hint to Problem 12.3(1), p. 384: replacing entries by multiplication blocks
 multiplies the rank by the degree of the extension. -/
-theorem rank_blockMatrix [Finite ρ] [Finite τ] (A : Matrix ρ τ E) :
+theorem rank_blockMatrix [Finite τ] (A : Matrix ρ τ E) :
     (blockMatrix b A).rank = Fintype.card κ * A.rank := by
   have := Fintype.ofFinite τ
   have h : (blockMatrix b A).mulVecLin =
@@ -317,25 +318,7 @@ end Matrices
 section Companion
 
 open Polynomial
-
-/-- The companion matrix of a monic polynomial of degree `n`, with ones below the diagonal and the
-negated coefficients in the last column, [Roth2006], Problem 12.2(4), p. 383. -/
-@[expose] def companionMatrix (P : F[X]) : Matrix (Fin P.natDegree) (Fin P.natDegree) F :=
-  Matrix.of fun i j => if (j : ℕ) + 1 = P.natDegree then -P.coeff i
-    else if (i : ℕ) = j + 1 then 1 else 0
-
-/-- Multiplication by the root `ξ` of `P` in `F[ξ] / P` has the companion matrix in the basis of
-powers of `ξ`. -/
-theorem leftMulMatrix_root {P : F[X]} (hP : P.Monic) :
-    Algebra.leftMulMatrix (AdjoinRoot.powerBasis' hP).basis (AdjoinRoot.root P) =
-      companionMatrix P := by
-  have h := (AdjoinRoot.powerBasis' hP).leftMulMatrix
-  have hmin : (AdjoinRoot.powerBasis' hP).minpolyGen = P := by
-    rw [PowerBasis.minpolyGen_eq]
-    change minpoly F (AdjoinRoot.root P) = P
-    rw [AdjoinRoot.minpoly_root hP.ne_zero, hP.leadingCoeff, inv_one, C_1, mul_one]
-  rw [hmin] at h
-  exact h
+open Cslib.ForMathlib.Matrix (companionMatrix)
 
 /-- [Roth2006], Problem 12.2(4), p. 383: `L(ξ ^ i)` is the `i`-th power of the companion matrix.
 This holds for every exponent and every monic polynomial; for a primitive polynomial the powers
@@ -343,7 +326,7 @@ with `i < q ^ k - 1` give all nonzero field elements. -/
 theorem leftMulMatrix_root_pow {P : F[X]} (hP : P.Monic) (i : ℕ) :
     Algebra.leftMulMatrix (AdjoinRoot.powerBasis' hP).basis (AdjoinRoot.root P ^ i) =
       companionMatrix P ^ i := by
-  rw [map_pow, leftMulMatrix_root]
+  rw [map_pow, Cslib.ForMathlib.Matrix.leftMulMatrix_adjoinRoot_root]
   rfl
 
 end Companion
