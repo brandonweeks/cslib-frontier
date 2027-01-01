@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
+public meta import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 public import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
 public import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
@@ -215,3 +217,16 @@ open Cslib.Query in
   t.value == #v[9, 14, 3] && t.adds == 2
 
 #guard (bandGaxpy 0 0 #v[#v[99]] #v[2] #v[] 1 le_rfl).muls == 0
+
+#guard
+  let u : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j => if i = 0 then 2 + (j.val : ℚ) else 0
+  match upperKernelCandidate u with
+  | some s => s.value 0 == 3/2 && s.value 1 == -1 && s.divs == 1
+  | none => false
+
+#guard
+  match upperKernelCandidate (0 : Matrix (Fin 1) (Fin 1) ℚ) with
+  | some s => s.value 0 == -1 && s.divs == 0
+  | none => false
+
+#guard (upperKernelCandidate (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone

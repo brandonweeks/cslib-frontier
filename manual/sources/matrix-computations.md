@@ -185,3 +185,8 @@ The end is exclusive at min(n,j+p+1).
 The sum of these segment lengths determines the exact count, while the full rectangular storage size gives an upper bound.
 P1.2.4 (p. 21) allows m rows and n columns, so the upper endpoint becomes min(m,j+p+1) with n storage columns.
 When the starting row lies past the last output row the segment length is zero by truncated subtraction.
+
+P3.1.1, §3.1, printed p. 110, asks for a nonzero null vector when the last upper triangular pivot alone vanishes.
+Setting the last component to −1 leaves a leading triangular solve with the last column as right-hand side.
+The exact field proof assumes decidable equality for the checked solve.
+The operation count excludes the constant −1 and is our analysis.

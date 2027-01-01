@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
 import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
@@ -285,3 +286,15 @@ register_result "gvl-band-gaxpy" where
   review := .recorded
   scope := "Each active slot of a rectangular band matrix costs one multiply and one add. \
     Padding is arbitrary. Boundary clipping makes 2n(p+q+1) an upper bound on scalar work."
+
+register_result "gvl-upper-kernel" where
+  title := "A nonzero null vector at the last triangular pivot"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.1",
+      locator := "Fourth edition, §3.1, p. 110" }]
+  theorems := [Cslib.LinearAlgebra.upperKernelCandidate_spec]
+  review := .recorded
+  scope := "For an upper triangular matrix of order n+1 over a field with only the last \
+    diagonal entry zero, the algorithm returns a null vector ending in −1. The leading \
+    solve uses n² arithmetic operations."
