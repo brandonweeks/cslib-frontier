@@ -12,6 +12,9 @@ public meta import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
 public import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 public import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
+
+public import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
@@ -163,3 +166,17 @@ open Cslib.Query in
 #guard
   let a : Matrix (Fin 1) (Fin 1) ℤ := 0
   (shiftProductMulVec a (Pi.single 0 1) []).eval ArithQuery.honest 0 == 1
+
+open Cslib.Query in
+#guard
+  let x := ![(1 : ℤ), 2]
+  let y := ![(3 : ℤ), 4]
+  let p := rankOnePower x y 3
+  let z := p.eval ArithQuery.honest
+  z 0 1 == 484 && z 1 0 == 726 && p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 15
+
+open Cslib.Query in
+#guard ((rankOnePower ![(0 : ℤ)] ![0] 0).eval ArithQuery.honest) 0 0 == 1
+
+open Cslib.Query in
+#guard (rankOnePower (0 : Fin 0 → ℤ) 0 3).cost ArithQuery.honest (ArithQuery.weight 1 1) == 6

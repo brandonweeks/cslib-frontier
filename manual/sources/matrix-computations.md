@@ -164,3 +164,11 @@ P1.1.1, §1.1, printed p. 13, asks for the first column of a product of scalar s
 The generalization starts with any basis vector and applies the factors from right to left.
 Only diagonal entries are shifted, so the additional subtraction per row replaces the addition saved by starting each dot with its first product.
 The exact arithmetic query count is our analysis.
+
+P1.1.3, §1.1, printed p. 13, asks for quadratic work to raise an outer product to a power.
+At exponent zero the program returns the identity without arithmetic queries.
+For k ≥ 1, the identity (xyᵀ)ᵏ = x((yᵀx)ᵏ⁻¹y)ᵀ reduces the problem to one scalar power.
+Our binary schedule charges three multiplications per bit of k−1, with zero bits for zero.
+It also charges n² + 2n multiplications and max(n−1, 0) additions for the dot product, scaling and output.
+Thus n² bits suffice as a condition for a 7n² arithmetic bound, which holds eventually for any fixed exponent.
+This query model excludes digit extraction, storage and finite-precision effects.
