@@ -274,3 +274,8 @@ With B = A + uvᵀ, the columns are successive powers of B applied to u and powe
 Telescoping proves the identity without assuming that A and B commute.
 The construction and weighted query count are original and extend to arbitrary natural exponents over commutative rings.
 The count excludes storage, column reversal and forming the product of the factors.
+
+P1.2.9, §1.2, printed p. 21, asks for symmetric band storage and its matrix-vector update.
+For 0 ≤ d ≤ p, slot d of column j holds the entry in row j+d of that column.
+The clipped column loop reads upper entries by reflection without allocating a second band.
+Each active off-diagonal slot contributes twice and each diagonal slot contributes once.

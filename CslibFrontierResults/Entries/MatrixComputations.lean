@@ -510,3 +510,16 @@ register_result "gvl-power-update" where
   scope := "Over a commutative ring, two n-by-k factors correct the kth power after \
     a rank-one change. Each of the k−1 transitions uses 2n+1 length-n dots, n extra \
     multiplications and n extra additions. Exponents zero and one require no queries."
+
+register_result "gvl-symmetric-band-gaxpy" where
+  title := "Matrix-vector updates from a single symmetric band"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.9",
+      locator := "Fourth edition, §1.2, p. 21" }]
+  theorems := [Cslib.LinearAlgebra.symmetricBandView_pack,
+    Cslib.LinearAlgebra.symmetricBandGaxpy_eq]
+  review := .recorded
+  scope := "A symmetric matrix of lower bandwidth p uses n columns of p+1 slots. \
+    Each active matrix position costs one multiplication and one addition. \
+    The count excludes packing, indexing and data movement."
