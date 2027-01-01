@@ -12,6 +12,7 @@ import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.AdditiveChannel.Reverse
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Quantization
 import CslibFrontier.Probability.Entropy.CrossEntropy
@@ -185,6 +186,47 @@ register_result "xor-equivocation" where
     c65b5162177fbc73b67cc91269c3aae9ca9c8e4e \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Uniform input. The flip probability is the disagreement probability."
+
+register_result "density-divergence-integral" where
+  title := "Divergence from densities and from countable mass functions"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Definition 2.1 and preceding special cases",
+      locator := "CUP prepublication 2024-08-16, p. 21 (PDF p. 46), (2.1), (2.2), (2.4)" }
+  ]
+  theorems := [
+    Cslib.Probability.absolutelyContinuous_iff_rnDeriv_zero,
+    Cslib.Probability.lintegral_neg_logRatio_le_exp_neg_one,
+    Cslib.Probability.klDiv_eq_lintegral_logRatio,
+    Cslib.Probability.PMF.klDiv_toMeasure_eq_tsum,
+    Cslib.Probability.PMF.tsum_neg_logRatio_le_exp_neg_one
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    5ff327eaf4b5faa7432c33a4104e0cdaf1a0737c \
+    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
+  scope := "Common reference admitting both densities. Units are nats."
+
+register_result "expected-log-density-ratio" where
+  title := "Expected log density ratios and differences of divergences"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Lemma 2.5 and Remark 2.1",
+      locator := "CUP prepublication 2024-08-16, pp. 25–26 (PDF pp. 50–51)" }
+  ]
+  theorems := [
+    Cslib.Probability.extendedLogRatio_swap,
+    Cslib.Probability.extendedLogRatio_chain,
+    Cslib.Probability.extendedLogRatio_mul_left,
+    Cslib.Probability.lintegral_logRatioPos_reverse_le_exp_neg_one,
+    Cslib.Probability.lintegral_logRatioPos_eq,
+    Cslib.Probability.lintegral_logRatioPos_difference
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    5ff327eaf4b5faa7432c33a4104e0cdaf1a0737c \
+    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
+  scope := "Common reference admitting densities. Negative part bounded by 1/e nats."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
