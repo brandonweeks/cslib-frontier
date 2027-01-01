@@ -46,7 +46,7 @@ namespace Cslib.NumberTheory.QuadraticFormsAndFourSquares
 /-- The quadruples `(a, b, c, d)` of integers with `a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = n` for which `a`
 is odd and positive and `b`, `c`, `d` are even ([Roth2006], §13.5, p. 410). -/
 @[expose] def oddFirstReps (n : ℕ) : Finset (ℤ × ℤ × ℤ × ℤ) :=
-  {q ∈ fourSquareReps n | 0 < q.1 ∧ Odd q.1 ∧ Even q.2.1 ∧ Even q.2.2.1 ∧ Even q.2.2.2}
+  (fourSquareReps n).filter fun (a, b, c, d) => 0 < a ∧ Odd a ∧ Even b ∧ Even c ∧ Even d
 
 private theorem sq_emod_four (a : ℤ) : a ^ 2 % 4 = if Odd a then 1 else 0 := by
   split_ifs with h
