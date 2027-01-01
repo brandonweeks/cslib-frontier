@@ -8,10 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.Measure
-public import CslibFrontier.Probability.MutualInformation.Projection
+import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Divergence.Mixture
-import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Information on a finite convex hull
@@ -152,9 +150,8 @@ theorem continuous_measureMutualInfo_finite_input [Finite X] [MeasurableSingleto
     Continuous fun t => measureMutualInfo (P t ⊗ₘ κ) := by
   let := Fintype.ofFinite X
   have hd (x : X) : measureMutualInfo (Measure.dirac x ⊗ₘ κ) ≠ ⊤ := by
-    have h := lintegral_klDiv_eq_measureMutualInfo_add (Measure.dirac x) (κ x) κ
-    rw [lintegral_dirac, klDiv_self, eq_comm, add_eq_zero] at h
-    exact h.1 ▸ (by simp)
+    rw [measureMutualInfo_eq_zero_of_fst_eq_dirac _ (Measure.fst_compProd _ _)]
+    exact ENNReal.zero_ne_top
   have he (t : T) : ∑ x, P t {x} • Measure.dirac x = P t := by
     rw [← Measure.sum_fintype, Measure.sum_smul_dirac]
   have hs (t : T) : ∑ x, P t {x} = 1 := by
@@ -195,8 +192,7 @@ private example :
   let : TopologicalSpace (Measure Bool) := ⊤
   intro mix
   have hz (i : Bool) : measureMutualInfo (Measure.dirac i ⊗ₘ Kernel.id) = 0 := by
-    rw [measureMutualInfo_eq_zero_iff, Measure.fst_compProd, Measure.snd_compProd]
-    simp [Measure.dirac_compProd, Kernel.id_apply, Measure.dirac_prod]
+    exact measureMutualInfo_eq_zero_of_fst_eq_dirac _ (Measure.fst_compProd _ _)
   refine ⟨continuous_of_indiscreteTopology, fun i => by simp [hz], ?_⟩
   intro hc
   let μ := (2 : ℝ≥0∞)⁻¹ • Measure.dirac true + (2 : ℝ≥0∞)⁻¹ • Measure.dirac false
