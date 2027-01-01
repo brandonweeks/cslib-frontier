@@ -89,4 +89,31 @@ theorem tendsto_klDiv_coin_inv_pow {p q : ℕ → I}
   simp only [Fintype.sum_bool, coin_apply_toReal, hp', hq', Bool.false_eq_true,
     ↓reduceIte, log_pow, log_inv, ← mul_assoc, inv_mul_cancel₀ hn', one_mul, sub_neg_eq_add]
 
+/-- Joint continuity of divergence fails even for a binary alphabet when both
+laws approach the same point mass (the warning after Proposition 4.8). -/
+theorem not_continuousAt_klDiv_coin_zero :
+    ¬ ContinuousAt (fun z : I × I => klDiv (coin z.1).toMeasure (coin z.2).toMeasure)
+      (0, 0) := by
+  intro h
+  let p : ℕ → I := fun n => ⟨(n : ℝ)⁻¹, by
+    cases n with
+    | zero => simp
+    | succ n => exact ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩⟩
+  let q : ℕ → I := fun n => ⟨(2 : ℝ)⁻¹ ^ n, by positivity,
+    pow_le_one₀ (by norm_num) (by norm_num)⟩
+  have hp : Tendsto p atTop (𝓝 0) := by
+    rw [tendsto_subtype_rng]
+    exact tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  have hq : Tendsto q atTop (𝓝 0) := by
+    rw [tendsto_subtype_rng]
+    change Tendsto (fun n : ℕ => ((2 : ℝ)⁻¹) ^ n) atTop (𝓝 0)
+    exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hl := tendsto_klDiv_coin_inv_pow (p := p) (q := q)
+    (Eventually.of_forall fun _ => rfl) (Eventually.of_forall fun _ => rfl)
+  have hzero := h.tendsto.comp (hp.prodMk_nhds hq)
+  change Tendsto (fun n => klDiv (coin (p n)).toMeasure (coin (q n)).toMeasure)
+    atTop (𝓝 (klDiv (coin 0).toMeasure (coin 0).toMeasure)) at hzero
+  rw [klDiv_self] at hzero
+  exact (ENNReal.ofReal_pos.mpr (log_pos one_lt_two)).ne' (tendsto_nhds_unique hl hzero)
+
 end Cslib.Probability.PMF
