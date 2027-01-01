@@ -35,7 +35,15 @@ register_result "roth-cyclic-windows" where
     Cslib.Code.mem_cyclicCodeOfGen_gcd_mul_iff]
   corollaries := [
     Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.eq_zero_of_window]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed p. 256, at \
+    commit 881b2d8534ac. Compared the cyclic shift, the generator polynomials, the wrapped \
+    windows, the order of the columns in the systematic matrix and the three parts of \
+    Problem 8.3. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25354#issuecomment-8269176015"
   scope := "The code is over any field. In Problem 8.2 the k columns are consecutive modulo the \
     length, so a window that wraps around the end is included. The systematic generator matrix \
     has the identity in the first k columns. In Problem 8.3 the generators are the least common \
@@ -57,7 +65,14 @@ register_result "roth-reed-solomon-dual-generator" where
   theorems := [
     Cslib.Code.coeff_prod_X_sub_C_pow_ne_zero,
     Cslib.Code.orthogonal_bchCode_self]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed p. 257, at \
+    commit 881b2d8534ac. Compared the order of α, the range of coefficients, the roots of \
+    the dual code and the exponents modulo n. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25354#issuecomment-8269176015"
   scope := "The element α has multiplicative order n in any field, which need not be finite. \
     The starting exponent b is a natural number, and every integer exponent has such a \
     representative modulo n. Part 1 is for a generator with r roots, where r < n, and states that \
@@ -80,7 +95,15 @@ register_result "roth-cyclic-prime-power-length" where
     Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.eq_reedSolomon,
     Cslib.Code.BerlekampMasseyBCHForney.IsCyclicSubmodule.isMDSCode_iff_finrank]
   corollaries := [Cslib.Code.eq_X_sub_one_pow_of_dvd]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 257–258, \
+    at commit 881b2d8534ac. Compared the length and the characteristic, the convention for \
+    the power 0 ^ 0, the generator matrix of part 3 and the dimensions in part 4. Six-point \
+    record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25354#issuecomment-8269176015"
   scope := "The book takes the length q over the field with q elements. Here the field is any \
     field of characteristic p and the length is any power p ^ m. Part 2 holds for every natural \
     number i, with the exponent p ^ m − 1 − i cut off at zero. In part 3 the length is p, and the \
