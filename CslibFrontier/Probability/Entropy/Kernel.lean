@@ -72,11 +72,9 @@ theorem kernelConditionalEntropy_eq_extendedConditionalEntropy
   refine tsum_congr fun y => ?_
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton y), mul_comm]
 
-variable [IsProbabilityMeasure μ]
-
 /-- Conditional entropy is the expectation of posterior information content under the joint
 law. The value of the logarithm on zero posterior mass does not affect the integral. -/
-theorem kernelConditionalEntropy_eq_lintegral :
+theorem kernelConditionalEntropy_eq_lintegral [SFinite μ] :
     kernelConditionalEntropy μ κ =
       ∫⁻ z, ENNReal.ofReal (PMF.surprisal (κ z.1).toPMF z.2) ∂(μ ⊗ₘ κ) := by
   rw [Measure.lintegral_compProd (measurable_from_prod_countable_left
@@ -84,6 +82,8 @@ theorem kernelConditionalEntropy_eq_lintegral :
   refine lintegral_congr fun y => ?_
   rw [PMF.extendedEntropy_eq_tsum, lintegral_countable']
   exact tsum_congr fun x => mul_comm _ _
+
+variable [IsProbabilityMeasure μ]
 
 private lemma marginal_loss :
     (∫⁻ y, PMF.crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF ∂μ) =
@@ -130,8 +130,8 @@ theorem kernelConditionalEntropy_eq_iff :
     rw [Kernel.const_apply] at hy
     simp [hy]
 
-private lemma lintegral_posterior [StandardBorelSpace X] [Nonempty X]
-    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+private lemma lintegral_posterior [Nonempty X]
+    (π : Measure X) [IsFiniteMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
     (g : Y → X → ℝ≥0∞) (hg : ∀ x, Measurable fun y => g y x) :
     (∫⁻ y, ∫⁻ x, g y x ∂(K†π) y ∂(K ∘ₘ π)) = ∫⁻ x, ∫⁻ y, g y x ∂K x ∂π := by
   have hm : Measurable (Function.uncurry g) := measurable_from_prod_countable_left hg
@@ -140,10 +140,10 @@ private lemma lintegral_posterior [StandardBorelSpace X] [Nonempty X]
   rfl
 
 /-- Processing the observation through another channel can only increase the remaining
-uncertainty about the discrete input. Both posterior kernels are derived from the prior. -/
+uncertainty about the discrete input. Both posterior kernels use the same finite prior. -/
 theorem kernelConditionalEntropy_le_posterior_comp {Z : Type*} [MeasurableSpace Z]
-    [StandardBorelSpace X] [Nonempty X]
-    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+    [Nonempty X]
+    (π : Measure X) [IsFiniteMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
     (L : Kernel Y Z) [IsMarkovKernel L] :
     kernelConditionalEntropy (K ∘ₘ π) (K†π) ≤
       kernelConditionalEntropy ((L ∘ₖ K) ∘ₘ π) ((L ∘ₖ K)†π) := by

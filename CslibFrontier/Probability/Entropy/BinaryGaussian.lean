@@ -47,9 +47,9 @@ instance (v : ℝ≥0) : IsMarkovKernel (binaryGaussian v) := by
   unfold binaryGaussian
   infer_instance
 
-/-- For any prior on the bit, more Gaussian noise cannot decrease equivocation. -/
+/-- For any finite prior on the bit, more Gaussian noise cannot decrease equivocation. -/
 theorem monotone_kernelConditionalEntropy_binaryGaussian
-    (π : Measure Bool) [IsProbabilityMeasure π] :
+    (π : Measure Bool) [IsFiniteMeasure π] :
     Monotone fun v => kernelConditionalEntropy (binaryGaussian v ∘ₘ π) ((binaryGaussian v)†π) := by
   intro v w h
   let N := Kernel.const ℝ (gaussianReal 0 (w - v))
