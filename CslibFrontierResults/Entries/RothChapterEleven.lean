@@ -41,20 +41,22 @@ register_result "roth-mds-criteria" where
     Cslib.ForMathlib.Matrix.isExtendedCauchy_option_iff,
     Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions]
   scope := "The criteria by projections are for codes that need not be linear. The criterion for \
-    extended Cauchy matrices by minors of order two and three has a corrected range: as printed \
-    it fails for a single row or column when the length exceeds q + 1. A systematic generator \
-    matrix gives an extended generalized Reed–Solomon code exactly when its other block is an \
-    extended Cauchy matrix. Problem 11.13 is for matrices with at least two rows."
+    extended Cauchy matrices by minors of order two and three is for at least two rows and two \
+    columns: as printed it fails for a single row or column when the length exceeds q + 1. A \
+    systematic generator matrix gives an extended generalized Reed–Solomon code exactly when its \
+    other block is an extended Cauchy matrix. Problem 11.13 is for matrices with at least two \
+    rows."
 
 register_result "roth-mds-length" where
   title := "Greatest length of a linear MDS code"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Proposition 11.6, Lemmas 11.7–11.14, Proposition 11.15 and \
-        Problem 11.12",
-      locator := "Ch. 11, §11.3, pp. 338–341, and Problems, p. 359" }
+    { paper := Roth2006, theorem := "Proposition 11.6, Lemmas 11.7–11.14, Proposition 11.15, \
+        Conjecture 11.16 (statement only) and Problem 11.12",
+      locator := "Ch. 11, §11.3, pp. 338–342, and Problems, p. 359" }
   ]
   theorems := [
+    Cslib.Code.mdsMaxLength_one,
     Cslib.Code.mdsMaxLength_two,
     Cslib.Code.mdsMaxLength_three_of_odd,
     Cslib.Code.mdsMaxLength_three_of_even,
@@ -71,9 +73,9 @@ register_result "roth-mds-length" where
     Cslib.Code.natCast_le_mdsMaxLength_sub_iff,
     Cslib.Code.mdsConjecture_iff]
   scope := "The greatest length for dimension k over a field with q elements is a value in ℕ∞. It \
-    is q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 for k = 3 with \
-    q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition for 2 ≤ k ≤ q − \
-    1 and is not proved; the last corollary lists the cases that remain open."
+    is ∞ for k = 1, q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 \
+    for k = 3 with q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition \
+    and is not proved; the last corollary lists the cases that Proposition 11.15 leaves open."
 
 register_result "roth-grs-threshold" where
   title := "Lengths above which MDS codes are extended Reed–Solomon codes"
@@ -100,11 +102,14 @@ register_result "roth-grs-threshold" where
     Cslib.Code.grsThreshold_succ_le,
     Cslib.Code.grsThreshold_sub_le,
     Cslib.Code.le_grsThreshold_sub_sub_one,
-    Cslib.Code.grsThreshold_three_le_of_odd]
+    Cslib.Code.grsThreshold_three_le_of_odd,
+    Cslib.Code.mdsMaxLength_eq_of_forall_isExtendedGRS,
+    Cslib.Code.mdsConjecture_of_card_le]
   scope := "If two codes obtained from a linear MDS code by puncturing one coordinate are \
-    extended generalized Reed–Solomon codes, then so is the code, for dimension at least 2; the \
-    same holds for shortening when the length exceeds the dimension by at least 2. Two \
-    corollaries show that these added hypotheses are needed. For odd q ≥ 5 every linear MDS code \
-    of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre), and \
-    the greatest length is q + 1 for dimensions 4 and q − 2. The threshold is capped at q + 2. \
-    Proposition 11.27 and Corollary 11.28 are not included."
+    extended generalized Reed–Solomon codes, then so is the code, for dimension k ≥ 2 and length \
+    n > k + 3; the same holds for shortening for k > 3 and n ≥ k + 2. The source omits k ≥ 2 and \
+    n ≥ k + 2, and two corollaries show that they are needed. For odd q ≥ 5 every linear MDS \
+    code of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre), \
+    and the greatest length is q + 1 for dimensions 4 and q − 2. The threshold is the least N ≥ \
+    k with the stated property, capped at q + 2. The conjecture is a corollary for at most five \
+    and for seven elements. Proposition 11.27 and Corollary 11.28 are not included."

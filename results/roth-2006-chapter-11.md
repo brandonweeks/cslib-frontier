@@ -17,7 +17,7 @@ The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
 do not mention the corrections listed here: 11.5 fails for a single row or column when the length
-exceeds `q + 1`, 11.19 needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. Lean has counterexamples to the
+exceeds `q + 1` and is proved for at least two rows and two columns, 11.19 needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. Lean has counterexamples to the
 printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Lean.
 
 ## Numbered results
@@ -26,20 +26,20 @@ printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Le
 |---|---|---|
 | Lemma 11.1 · 333 | Distance and projections | `isLeast_injOn_restrict`. |
 | Corollary 11.2 · 334 | Singleton bound | `card_le_pow_of_le_minDist`. |
-| Proposition 11.3 · 334 | MDS codes as orthogonal arrays | `le_minDist_iff_bijective_restrict`. |
+| Proposition 11.3 · 334 | MDS codes as orthogonal arrays | `le_minDist_iff_bijective_restrict`, for codes with `q ^ k` words. The book includes this size in the equivalence. |
 | Proposition 11.4 · 335 | Criteria for linear MDS codes | `Cslib.Code.MacWilliamsGleason.isMDSCode_tfae`. |
-| Proposition 11.5 · 336 | Extended Cauchy matrices | `Cslib.ForMathlib.Matrix.isExtendedCauchy_iff_minors` and `isExtendedGRS_range_fromCols_one_iff`, with a corrected range. |
-| Proposition 11.6 · 338 | Lower bounds for the length | `add_one_le_mdsMaxLength`, `card_add_one_le_mdsMaxLength` and `card_add_two_le_mdsMaxLength`. |
-| Lemma 11.7 · 338 | Dimension two | `mdsMaxLength_two_le`. |
+| Proposition 11.5 · 336 | Extended Cauchy matrices | `Cslib.ForMathlib.Matrix.isExtendedCauchy_iff_minors` and `isExtendedGRS_range_fromCols_one_iff`, for at least two rows and two columns. |
+| Proposition 11.6 · 338 | Lower bounds for the length | `mdsMaxLength_one`, `add_one_le_mdsMaxLength`, `card_add_one_le_mdsMaxLength` and `card_add_two_le_mdsMaxLength`. |
+| Lemma 11.7 · 339 | Dimension two | `mdsMaxLength_two_le`. |
 | Lemma 11.8 · 339 | One more dimension | `mdsMaxLength_succ_le`. |
 | Lemma 11.9 · 339 | Ratios of two enumerations | `image_div_eq_compl`. |
-| Lemma 11.10 · 339 | Dimension three | `mdsMaxLength_le` and `mdsMaxLength_three_le_of_odd`. |
+| Lemma 11.10 · 340 | Dimension three | `mdsMaxLength_le` and `mdsMaxLength_three_le_of_odd`. |
 | Lemma 11.11 · 340 | Upper bounds for the length | `mdsMaxLength_le` and `mdsMaxLength_le_of_odd`. |
 | Lemma 11.12 · 341 | Duality | `mdsMaxLength_sub_add_one_le`. |
 | Lemma 11.13 · 341 | Large dimensions | `mdsMaxLength_le_add_one`. |
 | Lemma 11.14 · 341 | Dimension `q − 1` | `mdsMaxLength_card_sub_one_le_of_odd`. |
-| Proposition 11.15 · 341 | Exact values | `mdsMaxLength_two`, `mdsMaxLength_three_of_odd`, `mdsMaxLength_three_of_even`, `mdsMaxLength_card_sub_one_of_odd` and `mdsMaxLength_of_card_le`. |
-| Conjecture 11.16 · 342 | The MDS conjecture | The proposition `MDSConjecture`, for `2 ≤ k ≤ q − 1`. It is not asserted. `mdsConjecture_iff` restates it. |
+| Proposition 11.15 · 341 | Exact values | `mdsMaxLength_one`, `mdsMaxLength_two`, `mdsMaxLength_three_of_odd`, `mdsMaxLength_three_of_even`, `mdsMaxLength_card_sub_one_of_odd` and `mdsMaxLength_of_card_le`. |
+| Conjecture 11.16 · 342 | The MDS conjecture | The proposition `MDSConjecture`, which is not asserted. `mdsConjecture_iff` restates it as the cases that Proposition 11.15 leaves open, and `mdsConjecture_of_card_le` proves it for at most five and for seven elements. |
 | Lemma 11.17 · 342 | Threshold and length | `mdsMaxLength_eq_of_grsThreshold_le`. |
 | Lemma 11.18 · 342 | Threshold for dimension two | `grsThreshold_two`. |
 | Lemma 11.19 · 343 | Two punctured codes | `IsExtendedGRS.of_two_punctureLinear` and `exists_not_isExtendedGRS_of_punctureLinear`. |
@@ -57,10 +57,12 @@ printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Le
 
 | Item · page | Lean route or remaining work |
 |---|---|
-| The threshold `Γ_q(k)` · 342 | `grsThreshold`. It is capped at `q + 2`, since the printed minimum needs a bound to exist. |
+| The threshold `Γ_q(k)` · 342 | `grsThreshold`. The minimum is over lengths `N ≥ k`, and it is capped at `q + 2`. Read literally, the printed minimum is `q + 3` for `k = 3` and even `q`, where p. 345 gives `q + 2`. |
 | Example 11.1 · 337 | Remaining. |
-| Tables 11.1–11.3 · 337, 363–364 | Remaining. |
-| Example 11.2 · 345 | `grsThreshold_three_le_of_odd`. |
+| Extended GRS codes are MDS · 336 | `IsExtendedGRS.isMDSCode`. |
+| Tables 11.1–11.3 · 338, 363–364 | Remaining. |
+| Method for the MDS conjecture · 345 | `mdsMaxLength_eq_of_forall_isExtendedGRS`. |
+| Example 11.2 · 345 | `grsThreshold_three_le_of_odd`, with `mdsMaxLength_three_of_odd`, `mdsMaxLength_four_of_odd`, `mdsMaxLength_card_sub_two_of_odd` and `mdsMaxLength_card_sub_one_of_odd`. |
 
 ## Problems
 
@@ -71,8 +73,8 @@ printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Le
 | 11.9–11.11 · 356–358 | Remaining |  |
 | 11.12 · 359 | Covered | `natCast_le_mdsMaxLength_sub_iff`. |
 | 11.13 · 359 | Partial | `Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions`, for at least two rows. The question about three columns remains. |
-| 11.14 · 359 | Covered | Lemma 11.19. |
-| 11.15 · 360 | Covered | Lemma 11.20. |
+| 11.14 · 359 | Covered | Lemma 11.19, with `k ≥ 2`. |
+| 11.15 · 360 | Covered | Lemma 11.20, with `n ≥ k + 2`. |
 | 11.16 · 360 | Covered | `le_grsThreshold_sub_sub_one`. |
 | 11.17–11.18 · 360 | Remaining |  |
 

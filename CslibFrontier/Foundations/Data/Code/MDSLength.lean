@@ -41,7 +41,8 @@ conjecture consists of upper bounds for `4 ≤ k ≤ q - 2`, and for `k = q - 1`
 * `Cslib.Code.image_div_eq_compl`: the ratios of two enumerations of the nonzero elements.
 * `Cslib.Code.mdsMaxLength_succ_le`, `Cslib.Code.mdsMaxLength_sub_add_one_le`: the bounds from
   shortening and duality.
-* `Cslib.Code.mdsMaxLength_one`, `Cslib.Code.mdsMaxLength_two`, `Cslib.Code.mdsMaxLength_three`,
+* `Cslib.Code.mdsMaxLength_one`, `Cslib.Code.mdsMaxLength_two`,
+  `Cslib.Code.mdsMaxLength_three_of_odd`, `Cslib.Code.mdsMaxLength_three_of_even`,
   `Cslib.Code.mdsMaxLength_card_sub_one_of_odd`, `Cslib.Code.mdsMaxLength_of_card_le`: the known
   values.
 

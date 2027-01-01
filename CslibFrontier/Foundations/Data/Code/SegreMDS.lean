@@ -34,7 +34,7 @@ extended Cauchy matrix.
 
 ## References
 
-* [R. M. Roth, *Introduction to Coding Theory*, §11.5, pp. 345–350][Roth2006]
+* [R. M. Roth, *Introduction to Coding Theory*, §§11.4–11.5, pp. 345–350][Roth2006]
 -/
 
 public section
