@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Algorithms.LinearAlgebra.SymmetricLDL
+public import CslibFrontier.Algorithms.LinearAlgebra.GaxpyLDL
 public import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -78,10 +78,10 @@ theorem solveLDLTFactors_spec (hl : L.IsLowerTriangular) (hd : ∀ i, L i i = 1)
     · rw [ite_eq_right hp]
       exact Classical.byContradiction fun ha => hp (hdet.mp ha)
 
-/-- Obtain the symmetric factors by checked unpivoted elimination, then perform
+/-- Obtain the symmetric factors by checked gaxpy LDLᵀ, then perform
 the three solves using only the lower triangle and diagonal of the packed result. -/
 def solveLDLT : Option (Fin n → F) := do
-  let P ← packedLU A
+  let P ← gaxpyLDL A n le_rfl
   solveLDLTFactors (packedLower P) P.diag b
 
 /-- On symmetric inputs the solve requires all proper leading minors to be
@@ -93,14 +93,15 @@ theorem solveLDLT_spec (hs : A.IsSymm) :
     | some x => ok ∧ ∀ w, A *ᵥ w = b ↔ w = x := by
   unfold solveLDLT
   by_cases hm : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0
-  · obtain ⟨P, hp, hl, hd, he, _⟩ := packedLU_ldlt hs hm
-    have ht := solveLDLTFactors_spec A (packedLower P) P.diag b hl hd he
+  · obtain ⟨P, hp, _, he⟩ := gaxpyLDL_spec hs hm
+    have ht := solveLDLTFactors_spec A (packedLower P) P.diag b
+      (packedLower_isLowerTriangular P) (fun i => by simp [packedLower]) he
     rw [hp, Option.bind_eq_bind, Option.bind_some]
     cases hx : solveLDLTFactors (packedLower P) P.diag b <;> rw [hx] at ht
     · exact fun h => h.2 ht
     · exact ⟨⟨hm, ht.1⟩, ht.2⟩
-  · have hp : packedLU A = none := by
-      simpa using (packedLU_isSome_iff A).not.mpr hm
+  · have hp : gaxpyLDL A n le_rfl = none := by
+      simpa using (gaxpyLDL_isSome_iff hs).not.mpr hm
     rw [hp]
     exact fun h => hm h.1
 
@@ -119,9 +120,9 @@ private example (b : Fin 0 → ℚ) : (solveLDLT 1 b).isSome := by
 
 -- Elimination accepts a zero final pivot, but diagonal solution cannot divide by it.
 private example (b : Fin 1 → ℚ) :
-    (packedLU (0 : Matrix (Fin 1) (Fin 1) ℚ)).isSome ∧ solveLDLT 0 b = none := by
+    (gaxpyLDL (0 : Matrix (Fin 1) (Fin 1) ℚ) 1 le_rfl).isSome ∧ solveLDLT 0 b = none := by
   constructor
-  · rw [packedLU_isSome_iff]
+  · rw [gaxpyLDL_isSome_iff isSymm_zero]
     intro i hi
     omega
   · simpa using (solveLDLT_isSome_iff (0 : Matrix (Fin 1) (Fin 1) ℚ) b isSymm_zero).not
