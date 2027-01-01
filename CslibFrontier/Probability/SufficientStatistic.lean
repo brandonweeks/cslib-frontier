@@ -96,7 +96,7 @@ private lemma finite_mixture (μ : Measure X) [SFinite μ] (p : Θ → X → ℝ
   rwa [hu]
 
 private lemma tilt_statistic {Q : Measure X} [IsFiniteMeasure Q]
-    {f : X → T} (hf : Measurable f) {R : Kernel T X} [IsMarkovKernel R]
+    {f : X → T} (hf : Measurable f) {R : Kernel T X}
     (h : Q.map f ⊗ₘ R = Q.map fun x => (f x, x)) {g : T → ℝ≥0∞} (hg : Measurable g) :
     (Q.map f).withDensity g ⊗ₘ R =
       (Q.withDensity (g ∘ f)).map fun x => (f x, x) := by
@@ -265,7 +265,7 @@ theorem IsSufficientStatistic.of_countable [StandardBorelSpace X]
   obtain ⟨R, hR, hr⟩ := h s hs
   refine ⟨R, hR, fun θ => ?_⟩
   obtain ⟨L, hL, hl⟩ := h (insert θ s) (hs.insert θ)
-  refine (Measure.compProd_congr (hd θ |>.ae_le ?_)).trans (hl ⟨θ, Set.mem_insert _ _⟩)
+  refine (Measure.compProd_congr (hd θ |>.ae_le ?_)).trans (hl ⟨θ, by simp⟩)
   apply Measure.ae_sum_iff.mpr
   intro i
   have he := (hr i).trans (hl ⟨i, Set.mem_insert_of_mem θ i.property⟩).symm
