@@ -7,7 +7,6 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.SubspaceRankEntropy
-import CslibFrontier.Probability.InformationAtoms
 import CslibFrontier.Probability.IngletonConeFour.ExtremeRays
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
