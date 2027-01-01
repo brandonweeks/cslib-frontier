@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DistanceToSingular
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.SolveDerivative
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.ConditionNumber
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Skeel
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
@@ -626,3 +628,34 @@ register_result "gvl-conditioning" where
   scope := "Algebra norms over normed fields give a product inequality and invariance under \
     nonzero scaling on units. The lower bound assumes the identity norm is at \
     least one."
+
+register_result "gvl-distance-singular" where
+  title := "Attained relative distance to singularity"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.6)",
+      locator := "Fourth edition, §2.6.2, p. 88" }]
+  theorems := [
+    Cslib.ForMathlib.ContinuousLinearEquiv.isLeast_relative_singular_perturbation]
+  review := .recorded
+  scope := "On a nontrivial finite-dimensional real normed space the minimum relative \
+    operator norm perturbation giving a nontrivial kernel equals the reciprocal \
+    condition number."
+
+
+register_result "gvl-solve-derivative" where
+  title := "Solution sensitivity and finite Taylor remainder"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.2), (2.6.4) and P2.6.5",
+      locator := "Fourth edition, §2.6, pp. 87–88 and 92" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.hasDerivAt_inv_mulVec_affine,
+    Cslib.ForMathlib.Matrix.hasDerivAt_inv_mulVec_single,
+    Cslib.ForMathlib.Matrix.solvePerturbation_remainder,
+    Cslib.ForMathlib.Matrix.solvePerturbation_relative]
+  review := .recorded
+  scope := "Affine real perturbations of invertible systems have a quadratic remainder \
+    bounded using the reciprocal of one minus the step magnitude times the \
+    perturbation and inverse norms. This denominator must be positive. Relative \
+    bounds require a nonzero right-hand side."

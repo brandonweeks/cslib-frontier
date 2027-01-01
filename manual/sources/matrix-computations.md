@@ -445,3 +445,13 @@ The formal statement uses ε consistently and retains the ordinary infinity cond
 
 P2.6.1–2 on printed p. 92 concern the product of the norms of a matrix and its inverse.
 The condition number interpretation requires a unit, even though the product inequality also holds for the totalized inverse.
+
+For (2.6.6) in §2.6.2 on printed p. 88, the inverse attains its operator norm on the unit sphere.
+A norming functional at the image of a maximizing vector constructs a rank-one perturbation attaining the minimum.
+The proof includes all induced real p-norms in positive finite dimension.
+
+Equations (2.6.2) and (2.6.4) on printed p. 87 use the relative perturbations defined on printed p. 88.
+For affine changes with parameter t and matrix direction F, put q = |t| ‖F‖ ‖A⁻¹‖ and assume q < 1.
+The finite bounds divide both printed linear terms by 1 − q.
+The Taylor remainder is at most q |t| times the derivative norm divided by 1 − q.
+P2.6.5 on printed p. 92 follows by specializing the derivative to a single matrix entry.
