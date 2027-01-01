@@ -12,8 +12,6 @@ public import CslibFrontier.Probability.SufficientStatistic
 public import Mathlib.Probability.Independence.Conditional
 import CslibFrontier.Probability.BitString.ProbabilityLimit
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Prior-dependent reversals

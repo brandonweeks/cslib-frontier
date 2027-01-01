@@ -12,7 +12,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import CslibFrontier.Probability.BitString.CoinFlips
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.Baire.BaireMeasurable
-import Mathlib.Topology.MetricSpace.PiNat
 
 /-!
 # No Borel indicator for the limit in probability of bit sequences
