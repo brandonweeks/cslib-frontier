@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
-import CslibFrontier.Probability.Divergence.Information
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
@@ -50,14 +49,6 @@ theorem measureMutualInfo_eq_zero_iff : measureMutualInfo P = 0 ↔ P = P.fst.pr
 theorem measureMutualInfo_swap : measureMutualInfo (P.map Prod.swap) = measureMutualInfo P := by
   rw [measureMutualInfo, Measure.fst_map_swap, Measure.snd_map_swap, ← Measure.prod_swap]
   exact klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding P _
-
-/-- Disintegrating over the first coordinate expresses mutual information as
-the mean divergence from the second marginal. -/
-theorem measureMutualInfo_eq_lintegral [StandardBorelSpace Y] [Nonempty Y] :
-    measureMutualInfo P = ∫⁻ x, klDiv (P.condKernel x) P.snd ∂P.fst := by
-  have h := klDiv_compProd_prod_comp_eq_lintegral P.fst P.condKernel
-  rw [← Measure.snd_compProd, Measure.disintegrate] at h
-  exact h
 
 private lemma prod_marginals_map {f : X → Z} {g : Y → W}
     (hf : Measurable f) (hg : Measurable g) :
