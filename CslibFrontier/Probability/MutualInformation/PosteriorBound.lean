@@ -47,8 +47,7 @@ noncomputable def posteriorLogScore : EReal :=
   let L := fun p : Y × X => ENNReal.log (κ.rnDeriv (Kernel.const Y P.snd) p.1 p.2)
   ((∫⁻ p, (L p).toENNReal ∂P) : EReal) - (∫⁻ p, (-L p).toENNReal ∂P)
 
-private lemma score_parts (h : measureMutualInfo P ≠ ⊤)
-    (hk : ∀ᵐ y ∂P.fst, κ y ≪ P.snd) :
+private lemma score_parts (h : measureMutualInfo P ≠ ⊤) :
     let L := fun p : Y × X => ENNReal.log (κ.rnDeriv (Kernel.const Y P.snd) p.1 p.2)
     let a := ∫⁻ p, (L p).toENNReal ∂P
     let b := ∫⁻ p, (-L p).toENNReal ∂P
@@ -57,10 +56,6 @@ private lemma score_parts (h : measureMutualInfo P ≠ ⊤)
   let Q := P.fst.prod P.snd
   let R := P.fst ⊗ₘ κ
   have hp : P ≪ Q := (klDiv_ne_top_iff.mp h).1
-  have hr : R ≪ Q := by
-    unfold Q R
-    rw [← Measure.compProd_const, Measure.absolutelyContinuous_compProd_right_iff]
-    exact hk
   have he : R.rnDeriv Q =ᵐ[Q] fun p => κ.rnDeriv (Kernel.const Y P.snd) p.1 p.2 := by
     unfold R Q
     rw [← Measure.compProd_const]
@@ -73,8 +68,7 @@ private lemma score_parts (h : measureMutualInfo P ≠ ⊤)
     apply lintegral_congr_ae
     filter_upwards [hp.ae_le he, hp.ae_le Q.rnDeriv_self] with p hv hu
     simp [L, logRatioPos_eq, hu, hv, ENNReal.log_inv]
-  obtain ⟨hf, hd⟩ := lintegral_logRatioPos_difference hp
-    (Measure.AbsolutelyContinuous.rfl : Q ≪ Q) hr (.inl h)
+  obtain ⟨hf, hd⟩ := lintegral_logRatioPos_difference (Q := Q) (R := R) hp (.inl h)
   rw [← ha, ← hb] at hf hd
   refine ⟨hf.elim id fun hn => ?_, hd⟩
   have hi : klDiv P Q ≠ ⊤ := h
@@ -98,19 +92,19 @@ private lemma gap {a b i d : ℝ≥0∞} (ha : a ≠ ⊤) (hi : i ≠ ⊤) (he :
   linarith
 
 /-- Equation (4.8). The gap is the divergence from the proposed joint law.
-This includes score minus infinity for an infinite mismatch. -/
-theorem posteriorLogScore_eq_sub (h : measureMutualInfo P ≠ ⊤)
-    (hk : ∀ᵐ y ∂P.fst, κ y ≪ P.snd) :
+For arbitrary proposals the density is that of the absolutely continuous
+part relative to the input marginal. Infinite mismatch gives score minus infinity. -/
+theorem posteriorLogScore_eq_sub (h : measureMutualInfo P ≠ ⊤) :
     posteriorLogScore P κ = (measureMutualInfo P : EReal) - klDiv P (P.fst ⊗ₘ κ) :=
-  gap (score_parts P κ h hk).1 h (score_parts P κ h hk).2
+  gap (score_parts P κ h).1 h (score_parts P κ h).2
 
-/-- Theorem 4.4. An admissible posterior gives a lower bound on information.
+/-- Theorem 4.4. Any proposed posterior gives a lower bound on information.
 At infinite information this comparison is automatic for every defined score. -/
-theorem posteriorLogScore_le (hk : ∀ᵐ y ∂P.fst, κ y ≪ P.snd) :
+theorem posteriorLogScore_le :
     posteriorLogScore P κ ≤ (measureMutualInfo P : EReal) := by
   by_cases h : measureMutualInfo P = ⊤
   · simp [h]
-  rw [posteriorLogScore_eq_sub P κ h hk]
+  rw [posteriorLogScore_eq_sub P κ h]
   rw [sub_eq_add_neg]
   apply add_le_of_nonpos_right
   simpa only [neg_zero] using EReal.neg_le_neg_iff.mpr
@@ -129,10 +123,10 @@ theorem isGreatest_posteriorLogScore [StandardBorelSpace X] [Nonempty X]
         (show P.fst ⊗ₘ P.condKernel ≪ P.fst ⊗ₘ Kernel.const Y P.snd by
           rw [Measure.disintegrate]; exact hp)
     refine ⟨P.condKernel, inferInstance, hk, ?_⟩
-    rw [posteriorLogScore_eq_sub P _ h hk, Measure.disintegrate, klDiv_self,
+    rw [posteriorLogScore_eq_sub P _ h, Measure.disintegrate, klDiv_self,
       EReal.coe_ennreal_zero, sub_zero]
-  rintro _ ⟨η, hη, hk, rfl⟩
-  exact posteriorLogScore_le P η hk
+  rintro _ ⟨η, hη, _, rfl⟩
+  exact posteriorLogScore_le P η
 
 -- At infinite information, the expectation in the first claim of Theorem 4.4
 -- need not exist. Copy a source of infinite entropy and deliberately predict
@@ -208,7 +202,7 @@ private example :
       PMF.surprisal, Real.logb, neg_mul, div_mul_cancel₀ _ hlog.ne', mul_comm]
   refine ⟨P, K, inferInstance, inferInstance, ha, ?_, hi, ?_⟩
   · by_contra h
-    exact (score_parts P K h ha).1 hi
+    exact (score_parts P K h).1 hi
   · unfold P
     rw [lintegral_map (measurable_of_countable _) (measurable_of_countable _), lintegral_countable']
     apply top_unique
