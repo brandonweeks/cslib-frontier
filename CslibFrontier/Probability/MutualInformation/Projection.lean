@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
@@ -23,7 +24,7 @@ infinite information every product law attains the same infinite value.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 67–69,
-  Theorem 4.1, Corollary 4.2 and Theorem 4.3.
+  Theorem 4.1, Corollary 4.2 and Theorem 4.3. See also Theorem 3.2(a), p. 42.
 -/
 
 public section
@@ -90,6 +91,20 @@ theorem lintegral_klDiv_eq_measureMutualInfo_add :
     klDiv_compProd_right_eq_lintegral] at h
   exact h
 
+/-- Mutual information of a channel is its average divergence from its output mixture. -/
+theorem measureMutualInfo_compProd_eq_lintegral :
+    measureMutualInfo (μ ⊗ₘ κ) = ∫⁻ x, klDiv (κ x) (κ ∘ₘ μ) ∂μ := by
+  rw [lintegral_klDiv_eq_measureMutualInfo_add, klDiv_self, add_zero]
+
+omit [MeasurableSpace.CountableOrCountablyGenerated X Y] in
+/-- Disintegrating over the first coordinate expresses mutual information as
+the mean divergence from the second marginal. -/
+theorem measureMutualInfo_eq_lintegral [StandardBorelSpace Y] [Nonempty Y] :
+    measureMutualInfo P = ∫⁻ x, klDiv (P.condKernel x) P.snd ∂P.fst := by
+  have h := measureMutualInfo_compProd_eq_lintegral P.fst P.condKernel
+  rw [← Measure.snd_compProd, Measure.disintegrate] at h
+  exact h
+
 /-- Equation (4.3) permits subtraction when the output mismatch is finite. -/
 theorem measureMutualInfo_eq_lintegral_klDiv_sub (h : klDiv (κ ∘ₘ μ) ν ≠ ⊤) :
     measureMutualInfo (μ ⊗ₘ κ) =
@@ -102,8 +117,7 @@ theorem isLeast_lintegral_klDiv :
     IsLeast {d | ∃ R : Measure Y, IsProbabilityMeasure R ∧ d = ∫⁻ x, klDiv (κ x) R ∂μ}
       (measureMutualInfo (μ ⊗ₘ κ)) := by
   constructor
-  · refine ⟨κ ∘ₘ μ, inferInstance, ?_⟩
-    rw [lintegral_klDiv_eq_measureMutualInfo_add, klDiv_self, add_zero]
+  · exact ⟨κ ∘ₘ μ, inferInstance, measureMutualInfo_compProd_eq_lintegral μ κ⟩
   rintro _ ⟨R, hR, rfl⟩
   rw [lintegral_klDiv_eq_measureMutualInfo_add]
   exact le_self_add
