@@ -13,9 +13,9 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 1,§1.1,Exercise,1.1.4,13,37,Checked,Formalized on fork,cost_schoolbook_assoc and ijkUpdate_assoc_lt_iff. IntervalDP optimizes multiplication counts.,25347
 1,§1.1,Exercise,1.1.5,13,37,Checked,Formalized on fork,complexMulGauss_eval_matrix with CSLib complexMulGauss_cost. Uses a sum in place of the optional hint on p. 14.,25349
 1,§1.1,Exercise,1.1.6,14,38,Checked,Formalized on fork,eval_tripleContraction and cost_tripleContraction_le.,25352
-2,§2.7,Equation,2.7.9,98,122,Checked,Formalized on fork,roundedDot,25283
-2,§2.7,Equation,2.7.11,99,123,Checked,Formalized on fork,roundedDot_error_le in PR #25320. Binary.checkedDot_error_le on fork.,25283 25317
-2,§2.7,Lemma,2.7.1,99,123,Checked,Formalized on fork,relativeError_prod_le,25283
+2,§2.7,Equation,2.7.9,98,122,Checked,Already formalized,Upstream #25320. roundedDot,25283
+2,§2.7,Equation,2.7.11,99,123,Checked,Already formalized,Upstream #25320. roundedDot_error_le. Binary.checkedDot_error_le on fork.,25283 25317
+2,§2.7,Lemma,2.7.1,99,123,Checked,Already formalized,Upstream #25320. relativeError_prod_le,25283
 2,§2.7,Equation,2.7.17,100,124,Checked,Formalized on fork,roundedSaxpy_error_le,25290
 2,§2.7,Equation,2.7.18,100,124,Checked,Formalized on fork,roundedOuter_error_le,25290
 2,§2.7,Equation,2.7.19,100,124,Checked,Partial,roundedMul_error_le for the dot-product schedule,25290
@@ -29,7 +29,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 2,§2.7,Exercise,2.7.8,103,127,Checked,Missing,Derive the largest exact decimal power and largest finite integer using Float.Model.Format.binary64. Distinguish maximal integer from consecutive integer coverage.,
 2,§2.7,Exercise,2.7.9,103,127,Checked,Missing,Analyze decimal powers for each mantissa allocation. Specify the implicit bit and exponent convention. At k = 62 a single exponent bit falls outside Float.Model.Format.he.,
 2,§2.7,Exercise,2.7.10,103,127,Checked,Missing,"Compute the eigenvalue nearest z of the symmetric two-by-two matrix with diagonal w,z and off-diagonal x. Specify the accuracy criterion, ties and zero roots.",
-3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact solver in PR #25277. Counts, arrays and relative error on fork. Machine and format open.",25274 25278 25286
+3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact solver merged #25277. Counts and arrays in #25387. Relative error on fork. Machine and format open.",25274 25278 25286
 3,§3.1,Equation,3.1.1,106,130,Checked,Formalized on fork,roundedForward_backward in bounded local relative-error model,25286
 3,§3.1,Algorithm,3.1.2,107,131,Checked,Partial,checkedBackSubstitute_spec agrees with Cslib.LinearAlgebra.backSubstitute and proves n² work. Format and runtime open.,25312
 3,§3.1,Algorithm,3.1.3,107,131,Checked,Partial,forwardSubstituteColumns_eq residual and arithmetic count. Rounding open.,25359
@@ -68,8 +68,8 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 4,§1.2,Exercise,1.2.4,21,45,Checked,Formalized on fork,bandGaxpy_value handles m rows and n storage columns.,25357
 4,§1.2,Exercise,1.2.5,21,45,Checked,Formalized on fork,eval_hermitianAction and cost_hermitianAction.,25381
 4,§1.2,Exercise,1.2.6,21,45,Checked,Formalized on fork,packedCongruence_eq with lower-only output dots.,25382
-4,§1.2,Exercise,1.2.7,21,45,Checked,Partial,Symmetric Toeplitz gaxpy. Compare Query.Arith.FFT.Toeplitz with requested representation.,
-4,§1.2,Exercise,1.2.8,21,45,Checked,Missing,Modular index gaxpy using sum of indices.,
+4,§1.2,Exercise,1.2.7,21,45,Checked,Formalized on fork,columnGaxpy_distance with n-entry generator.,25386
+4,§1.2,Exercise,1.2.8,21,45,Checked,Formalized on fork,columnGaxpy_circulant_rev with cyclic offset.,25386
 4,§1.2,Exercise,1.2.9,21,45,Checked,Missing,Compact symmetric band gaxpy.,
 4,§1.2,Exercise,1.2.10,21,45,Checked,Missing,Rank-k update to kth power and work.,
 4,§1.2,Exercise,1.2.11,21,45,Checked,Missing,Single-loop downshift power.,
