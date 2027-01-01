@@ -13,7 +13,9 @@ public import Mathlib.Probability.Kernel.Composition.Prod
 public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Probability.Independence.Conditional
 import CslibFrontier.Probability.Divergence.Chain
-import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
+import CslibFrontier.Probability.MutualInformation.Projection
 import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
@@ -28,7 +30,7 @@ the integral, without subtracting possibly infinite quantities.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 50–52,
-  Definition 3.6 and Theorem 3.7.
+  Definition 3.6 and Theorem 3.7. See also equation (4.6), p. 69.
 -/
 
 public section
@@ -67,14 +69,37 @@ theorem measureCondMutualInfo_eq_zero_iff :
   rw [measureCondMutualInfo, lintegral_eq_zero_iff hm]
   simp only [Filter.EventuallyEq, Pi.zero_apply, measureMutualInfo_eq_zero_iff]
 
-omit [StandardBorelSpace Z] in
-private lemma klDiv_prod_snd (P : Measure (Y × Z)) [IsProbabilityMeasure P]
-    (ν : Measure Z) [IsProbabilityMeasure ν] :
-    klDiv P (P.fst.prod ν) = klDiv P.snd ν + measureMutualInfo P := by
-  rw [← measureMutualInfo_swap, measureMutualInfo, Measure.fst_map_swap, Measure.snd_map_swap,
-    ← klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding P (P.fst.prod ν)]
-  change klDiv (P.map Prod.swap) ((P.fst.prod ν).map Prod.swap) = _
-  rw [Measure.prod_swap, klDiv_prod_eq_add_fst, Measure.fst_map_swap]
+/-- The divergence to a law with conditionally independent outputs splits into
+conditional information and two discrepancies. The first compares the input and
+first output jointly. The second compares second-output kernels at the true input. -/
+theorem klDiv_compProd_prod_eq_measureCondMutualInfo_add
+    (ν : Measure X) [IsProbabilityMeasure ν]
+    (η : Kernel X Y) (θ : Kernel X Z) [IsMarkovKernel η] [IsMarkovKernel θ] :
+    klDiv (μ ⊗ₘ κ) (ν ⊗ₘ (η ×ₖ θ)) = measureCondMutualInfo μ κ +
+      (klDiv (μ ⊗ₘ κ.fst) (ν ⊗ₘ η) + klDiv (μ ⊗ₘ κ.snd) (μ ⊗ₘ θ)) := by
+  have hm : Measurable fun x => klDiv (κ.fst x) (η x) + klDiv (κ.snd x) (θ x) :=
+    (measurable_klDiv_kernel κ.fst η).add (measurable_klDiv_kernel κ.snd θ)
+  rw [klDiv_compProd_eq_add_lintegral, klDiv_compProd_eq_add_lintegral,
+    klDiv_compProd_right_eq_lintegral, measureCondMutualInfo, add_assoc (klDiv μ ν),
+    ← lintegral_add_left (measurable_klDiv_kernel κ.fst η), add_left_comm _ (klDiv μ ν),
+    ← lintegral_add_right _ hm]
+  congr 1
+  refine lintegral_congr fun x => ?_
+  rw [Kernel.prod_apply, klDiv_prod_eq_measureMutualInfo_add]
+  simp only [Kernel.fst_apply, Kernel.snd_apply, Measure.fst, Measure.snd]
+
+/-- Equation (4.6). Among all Markov laws with the first coordinate as the
+middle of the chain, the true input and conditionally independent outputs
+with their true conditional marginals minimize divergence. -/
+theorem isLeast_klDiv_compProd_prod :
+    IsLeast {d | ∃ (ν : Measure X) (η : Kernel X Y) (θ : Kernel X Z),
+      IsProbabilityMeasure ν ∧ IsMarkovKernel η ∧ IsMarkovKernel θ ∧
+        d = klDiv (μ ⊗ₘ κ) (ν ⊗ₘ (η ×ₖ θ))} (measureCondMutualInfo μ κ) := by
+  refine ⟨⟨μ, κ.fst, κ.snd, inferInstance, inferInstance, inferInstance,
+    measureCondMutualInfo_eq_klDiv μ κ⟩, ?_⟩
+  rintro _ ⟨ν, η, θ, hν, hη, hθ, rfl⟩
+  rw [klDiv_compProd_prod_eq_measureCondMutualInfo_add]
+  exact le_self_add
 
 /-- Kolmogorov's identity for the information between a pair and a third
 observation, conditioning on the first member of the pair. -/
@@ -91,21 +116,17 @@ theorem measureMutualInfo_chain :
       Measure.compProd_map measurable_snd, Measure.map_map measurable_snd e.measurable,
       Measure.map_map measurable_snd (measurable_id.prodMap measurable_snd)]
     rfl
-  let ν := κ.snd ∘ₘ μ
-  let η := κ.fst ⊗ₖ Kernel.const (X × Y) ν
-  have hη (x : X) : η x = (κ x).fst.prod ν := by
-    ext s hs
-    rw [Kernel.compProd_apply hs, Measure.prod_apply hs, Kernel.fst_apply]
+  have hη (ν : Measure Z) [IsProbabilityMeasure ν] :
+      κ.fst ⊗ₖ Kernel.const (X × Y) ν = κ.fst ×ₖ Kernel.const X ν := by
+    ext x s hs
+    rw [Kernel.compProd_apply hs, Kernel.prod_apply, Measure.prod_apply hs]
     rfl
-  have hm := measurable_klDiv_kernel κ.snd (Kernel.const X ν)
-  change Measurable (fun x => klDiv (κ.snd x) ν) at hm
   change measureMutualInfo ((μ ⊗ₘ κ).map e) = _
   rw [measureMutualInfo, hf, hs, ← Measure.compProd_const, ← Measure.compProd_assoc,
-    klDiv_map_measurableEmbedding e.measurableEmbedding,
-    klDiv_compProd_right_eq_lintegral, measureMutualInfo,
-    Measure.fst_compProd, Measure.snd_compProd, klDiv_compProd_prod_comp_eq_lintegral,
-    measureCondMutualInfo, ← lintegral_add_left hm]
-  exact lintegral_congr fun x => by rw [hη x, klDiv_prod_snd]; rfl
+    klDiv_map_measurableEmbedding e.measurableEmbedding, hη,
+    klDiv_compProd_prod_eq_measureCondMutualInfo_add, klDiv_self, zero_add,
+    Measure.compProd_const, measureMutualInfo, Measure.fst_compProd, Measure.snd_compProd,
+    add_comm]
 
 section Variables
 
