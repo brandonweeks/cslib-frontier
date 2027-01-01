@@ -494,23 +494,21 @@ public theorem extendedDiffEntropy_conv_ne_none {P : Measure ℝ} [IsProbability
     · contradiction
     · exact hv (Option.some.inj hp.symm)
   rw [Measure.conv_comm]
-  by_cases hc : Q ∗ P ≪ volume
-  · let r := (Q ∗ P).rnDeriv volume
-    have hr : Measurable r := Measure.measurable_rnDeriv _ _
-    have hi : (∫⁻ z, ENNReal.ofReal (log (r z).toReal) ∂Q ∗ P) ≠ ⊤ := by
-      rw [Measure.lintegral_conv (by fun_prop)]
-      refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hn, ENNReal.one_ne_top⟩) ?_
-      conv_rhs => rw [← mul_one (_ + _), ← measure_univ (μ := Q), ← lintegral_const]
-      apply lintegral_mono
-      intro y
-      refine (log_test_bound ha (g := fun x => (r (y + x)).toReal)
-        (by fun_prop) (fun _ => ENNReal.toReal_nonneg)).trans (add_le_add le_rfl ?_)
-      refine (lintegral_mono fun x => ENNReal.ofReal_toReal_le).trans ?_
-      rw [lintegral_add_left_eq_self r]
-      exact Measure.lintegral_rnDeriv_le.trans_eq (by simp)
-    rw [extendedDiffEntropy_eq_expectation hc]
-    simp [show (∫⁻ z, ENNReal.ofReal (log ((Q ∗ P).rnDeriv volume z).toReal) ∂Q ∗ P) ≠ ⊤ from hi]
-  · rw [extendedDiffEntropy_of_not_ac hc]
-    simp
+  have hc : Q ∗ P ≪ volume := Measure.conv_absolutelyContinuous ha
+  let r := (Q ∗ P).rnDeriv volume
+  have hr : Measurable r := Measure.measurable_rnDeriv _ _
+  have hi : (∫⁻ z, ENNReal.ofReal (log (r z).toReal) ∂Q ∗ P) ≠ ⊤ := by
+    rw [Measure.lintegral_conv (by fun_prop)]
+    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hn, ENNReal.one_ne_top⟩) ?_
+    conv_rhs => rw [← mul_one (_ + _), ← measure_univ (μ := Q), ← lintegral_const]
+    apply lintegral_mono
+    intro y
+    refine (log_test_bound ha (g := fun x => (r (y + x)).toReal)
+      (by fun_prop) (fun _ => ENNReal.toReal_nonneg)).trans (add_le_add le_rfl ?_)
+    refine (lintegral_mono fun x => ENNReal.ofReal_toReal_le).trans ?_
+    rw [lintegral_add_left_eq_self r]
+    exact Measure.lintegral_rnDeriv_le.trans_eq (by simp)
+  rw [extendedDiffEntropy_eq_expectation hc]
+  simp [show (∫⁻ z, ENNReal.ofReal (log ((Q ∗ P).rnDeriv volume z).toReal) ∂Q ∗ P) ≠ ⊤ from hi]
 
 end Cslib.Probability
