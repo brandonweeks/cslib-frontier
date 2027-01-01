@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
 import CslibFrontierResults.Registry
@@ -60,3 +61,32 @@ register_result "gvl-multiple-triangular-systems" where
   scope := "On lower triangular input the column loop rejects exactly a singular \
     coefficient matrix with at least one right-hand side. Otherwise it returns the \
     unique solution matrix. Block updates (3.1.3)–(3.1.4) remain open."
+
+register_result "gvl-counted-dot" where
+  title := "Dot product with an explicit initial accumulator"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.1.1",
+      locator := "Fourth edition, §1.1.5, p. 4" }]
+  theorems := [
+    Cslib.LinearAlgebra.dotPrefix_eq,
+    Cslib.LinearAlgebra.dotProductCounted_eq]
+  review := .recorded
+  scope := "Over semirings the zero-initialized dot product takes n products and n sums. \
+    Forward substitution instead initializes at the first product of each nonempty row."
+
+register_result "gvl-gaxpy" where
+  title := "Saxpy and two schedules for a matrix-vector update"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithms 1.1.2–1.1.4",
+      locator := "Fourth edition, §§1.1.5–6, pp. 4–5" }]
+  theorems := [
+    Cslib.LinearAlgebra.saxpyPrefix_eq,
+    Cslib.LinearAlgebra.rowGaxpy_eq,
+    Cslib.LinearAlgebra.columnGaxpy_eq,
+    Cslib.LinearAlgebra.gaxpy_eq]
+  review := .recorded
+  scope := "For an m by n matrix over a commutative semiring both schedules \
+    update the output vector with mn products and mn additions. Indexing, \
+    memory traffic, runtime and rounding are outside these counts."

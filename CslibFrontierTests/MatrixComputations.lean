@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
+public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
+public meta import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 
 /-!
 # Execution checks for dense linear algebra
@@ -48,3 +50,15 @@ open Cslib.LinearAlgebra
 #guard (blockLU 1 (by decide) (0 : Matrix (Fin 0) (Fin 0) ℚ)).isSome
 -- Even though 0 = I * 0, a proper zero pivot prevents a panel division.
 #guard (blockLU 1 (by decide) (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone
+
+-- The matrix and vector on p. 5 with a nonzero initial accumulator.
+#guard
+  let A := !![1, 2; 3, 4; 5, 6]
+  let x := ![7, 8]
+  let y := #v[1, 2, 3]
+  let rows := rowGaxpy A x y 3 le_rfl
+  let cols := columnGaxpy A x y 2 le_rfl
+  rows.value == #v[24, 55, 86] && cols.value == rows.value && rows.muls == 6 && cols.adds == 6
+
+#guard (rowGaxpy (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 #v[7] 1 le_rfl).value == #v[7]
+#guard (columnGaxpy (0 : Matrix (Fin 0) (Fin 2) ℕ) 0 #v[] 2 le_rfl).adds == 0

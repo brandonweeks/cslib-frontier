@@ -112,3 +112,9 @@ For the specified unpivoted implementation this alone does not exclude a zero di
 For example, the two-by-two zero matrix factors as identity times zero but fails at width one.
 The checked procedure instead characterizes success exactly by the proper leading minors, using Theorem 3.2.1 on p. 114.
 The leading-minor identity for the recursive Schur update is an auxiliary derivation by block determinants.
+
+Algorithms 1.1.1–1.1.2 in §1.1.5, printed p. 4, compute a dot product starting at zero and a saxpy update.
+Algorithms 1.1.3–1.1.4 in §1.1.6, p. 5, interchange the loops of the matrix-vector update.
+The row loop starts the dot product at the current output entry.
+The column loop performs a saxpy per column, using commutativity to reverse the scalar factors.
+These counts include addition into zero in Algorithm 1.1.1, unlike the direct first product stored in (2.7.9).
