@@ -159,3 +159,8 @@ The existing complexMulGauss_cost theorem prices three multiplications and five 
 P1.1.6, §1.1, printed p. 14, contracts three indices.
 The repeated F shares indices with E and then H, while the first occurrence of G has reversed indices.
 Right-to-left contraction preserves the scalar factor order and costs at most 6n³ arithmetic queries.
+
+P1.1.1, §1.1, printed p. 13, asks for the first column of a product of scalar shifts.
+The generalization starts with any basis vector and applies the factors from right to left.
+Only diagonal entries are shifted, so the additional subtraction per row replaces the addition saved by starting each dot with its first product.
+The exact arithmetic query count is our analysis.

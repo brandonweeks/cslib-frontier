@@ -15,6 +15,7 @@ import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatrixChain
 import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
 import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
+import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -231,3 +232,15 @@ register_result "gvl-triple-contraction" where
   review := .recorded
   scope := "Three dense products and two entrywise products compute every entry over an \
     exact semiring. At most 6n³ unit arithmetic queries for every oracle."
+
+register_result "gvl-shift-product" where
+  title := "A selected column of an ordered product of shifted matrices"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.1.1",
+      locator := "Fourth edition, §1.1, p. 13" }]
+  theorems := [Cslib.Query.eval_shiftProductMulVec, Cslib.Query.eval_shiftProduct_column,
+    Cslib.Query.cost_shiftProductMulVec]
+  review := .recorded
+  scope := "A ring-valued algorithm for any column, with the first available in positive \
+    dimension. Per shift, n² multiplicative and n² additive queries. No runtime claim."

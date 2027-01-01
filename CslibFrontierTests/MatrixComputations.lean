@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
 public import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 public import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
@@ -149,3 +151,15 @@ open Cslib.Query in
 #guard
   let a : Matrix (Fin 0) (Fin 0) ℕ := 0
   (tripleContraction a a a a).cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j => 2 * (i.val : ℤ) + j.val + 1
+  let u := shiftProductMulVec a (Pi.single 0 1) [1, 2]
+  u.eval ArithQuery.honest 0 == 6 && u.eval ArithQuery.honest 1 == 6 &&
+    u.cost ArithQuery.honest (ArithQuery.weight 1 1) == 16
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 1) (Fin 1) ℤ := 0
+  (shiftProductMulVec a (Pi.single 0 1) []).eval ArithQuery.honest 0 == 1
