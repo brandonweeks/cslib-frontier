@@ -1,8 +1,8 @@
 Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverage,Notes,Issues
-1,§1.1,Algorithm,1.1.1,4,28,Checked,Partial,Dot product. Rounded recurrence verified.,25283
-1,§1.1,Algorithm,1.1.2,4,28,Checked,Partial,Saxpy. Componentwise error verified.,25290
-1,§1.1,Algorithm,1.1.3,5,29,Checked,Unassessed,Row-oriented gaxpy,
-1,§1.1,Algorithm,1.1.4,5,29,Checked,Unassessed,Column-oriented gaxpy,
+1,§1.1,Algorithm,1.1.1,4,28,Checked,Partial,Dot product. Rounded recurrence verified.,25283 25333
+1,§1.1,Algorithm,1.1.2,4,28,Checked,Partial,Saxpy. Componentwise error verified.,25290 25333
+1,§1.1,Algorithm,1.1.3,5,29,Checked,Unassessed,Row-oriented gaxpy,25333
+1,§1.1,Algorithm,1.1.4,5,29,Checked,Unassessed,Column-oriented gaxpy,25333
 1,§1.1,Algorithm,1.1.5,8,32,Checked,Unassessed,ijk matrix update,
 1,§1.1,Algorithm,1.1.6,10,34,Checked,Partial,Dot-product matrix update. Product and final addition verified in the error model.,25290
 1,§1.1,Algorithm,1.1.7,11,35,Checked,Unassessed,Saxpy matrix update,
@@ -35,6 +35,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 3,§3.1,Algorithm,3.1.3,107,131,Checked,Missing,Column updates require a residual invariant.,
 3,§3.1,Equation,3.1.2,107,131,Checked,Formalized on fork,roundedBack_backward under bounded local relative errors.,25312
 3,§3.1,Algorithm,3.1.4,108,132,Checked,Missing,Column updates require a residual invariant.,
+3,§3.1,Unnumbered,3.1.4,108,132,Checked,Formalized on fork,forwardSubstituteMany_spec for independent right-hand sides.,25331
 3,§3.1,Section,3.1.6,109,133,Checked,Partial,Lower tall consistency and wide free tails on the fork. Upper variants remain open.,25304
 3,§3.1,Exercise,3.1.1,110,134,Checked,Unassessed,See triangular exercises in the roadmap.,
 3,§3.1,Exercise,3.1.2,110,134,Checked,Unassessed,See triangular exercises in the roadmap.,
@@ -172,8 +173,9 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 15,§3.2,Equation,3.2.6,114,138,Checked,Formalized on fork,packedLU_leadingMinor and packedLU_pivot_product.,25323
 15,§3.2,Algorithm,3.2.1,116,140,Checked,Partial,"Packed LU reconstructs A iff proper leading minors permit elimination. packedLUCounted_flops gives (4n³−3n²−n)/6 on success. Storage, runtime and rounding open.",25307 25314
 15,§3.2,Algorithm,3.2.2,117,141,Checked,Partial,"gaxpyColumns_eq_packedLU on fork including failure. Counts, traffic and rounding open.",25324
-15,§3.2,Equation,3.2.9,119,143,Checked,Prerequisite,Show L21 U12 = A21 A11⁻¹ A12 for the solved panel.,25329
-15,§3.2,Algorithm,3.2.3,119,143,Checked,Missing,"Recursive block LU uses the panel, triangular solve and Schur update. A positive width and an existing LU alone do not justify all divisions. Check the missing width factor in the displayed update cost.",25329
+15,§3.2,Equation,3.2.8,118,142,Checked,Partial,panelLU_spec for tall panels. Counts and rounding open.,25330
+15,§3.2,Equation,3.2.9,119,143,Checked,Formalized on fork,schur_update_of_panel and schur_leadingMinor.,25329 25332
+15,§3.2,Algorithm,3.2.3,119,143,Checked,Partial,blockLU_spec computes factors iff proper leading minors are nonzero. Exact costs and rounding remain open.,25329 25330 25331 25332
 15,§3.2,Algorithm,3.2.4,120,144,Checked,Missing,Iterative equal-block LU assumes n = N r. State pivot requirements and derive the level-3 fraction from counted block products. The printed update table appears to omit a factor r.,
 15,§3.2,Exercise,3.2.1,120,144,Checked,Formalized on fork,packedLU_pivot_product includes zero last pivot and later failure.,25323
 15,§3.2,Exercise,3.2.2,120,144,Checked,Missing,For a continuously differentiable matrix curve with nonsingular principal submatrices at zero prove local existence and continuous differentiability of both LU factors.,
