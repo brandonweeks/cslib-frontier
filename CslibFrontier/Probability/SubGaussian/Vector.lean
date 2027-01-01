@@ -12,8 +12,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Foundations.Analysis.ChernoffParameter
 import CslibFrontier.MachineLearning.PACBayes.Basic
 import CslibFrontier.Probability.Divergence.MultivariateGaussian
-import CslibFrontier.Probability.ChangeOfMeasure
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
