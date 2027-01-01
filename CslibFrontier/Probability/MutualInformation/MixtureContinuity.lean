@@ -184,4 +184,36 @@ theorem continuousOn_measureMutualInfo_hull
   exact continuous_measureMutualInfo_mixture P κ hP (fun w : S => w.val)
     (fun i => (continuous_apply i).comp continuous_subtypeVal) (fun w => w.property)
 
+-- Footnote 5 needs separation. With the indiscrete topology every mixture map is
+-- continuous, yet the noiseless bit distinguishes a point mass from a fair input.
+private example :
+    letI : TopologicalSpace (Measure Bool) := ⊤
+    let mix := fun w : {w : Bool → ℝ≥0∞ // ∑ i, w i = 1} =>
+      ∑ i, w.val i • Measure.dirac i
+    Continuous mix ∧ (∀ i : Bool, measureMutualInfo (Measure.dirac i ⊗ₘ Kernel.id) ≠ ⊤) ∧
+      ¬ ContinuousOn (fun μ => measureMutualInfo (μ ⊗ₘ Kernel.id)) (Set.range mix) := by
+  let : TopologicalSpace (Measure Bool) := ⊤
+  intro mix
+  have hz (i : Bool) : measureMutualInfo (Measure.dirac i ⊗ₘ Kernel.id) = 0 := by
+    rw [measureMutualInfo_eq_zero_iff, Measure.fst_compProd, Measure.snd_compProd]
+    simp [Measure.dirac_compProd, Kernel.id_apply, Measure.dirac_prod]
+  refine ⟨continuous_of_indiscreteTopology, fun i => by simp [hz], ?_⟩
+  intro hc
+  let μ := (2 : ℝ≥0∞)⁻¹ • Measure.dirac true + (2 : ℝ≥0∞)⁻¹ • Measure.dirac false
+  have : IsProbabilityMeasure μ := ⟨by simp [μ, ENNReal.inv_two_add_inv_two]⟩
+  let x : Set.range mix := ⟨μ, ⟨fun _ => 2⁻¹,
+    by rw [Fintype.sum_bool, ENNReal.inv_two_add_inv_two]⟩,
+    by simp [mix, μ]⟩
+  let y : Set.range mix := ⟨Measure.dirac true, ⟨fun b => if b then 1 else 0, by simp⟩,
+    by simp [mix]⟩
+  have he : measureMutualInfo (μ ⊗ₘ Kernel.id) = measureMutualInfo
+      (Measure.dirac true ⊗ₘ Kernel.id) :=
+    ((TopologicalSpace.indiscrete_iff_forall_inseparable.mp inferInstance x y).map
+      (continuousOn_iff_continuous_domRestrict.mp hc)).eq
+  rw [hz, measureMutualInfo_eq_zero_iff, Measure.fst_compProd, Measure.snd_compProd] at he
+  have h := congrArg (fun P => P ({true} ×ˢ {false})) he
+  rw [Measure.prod_prod] at h
+  simp [μ, Measure.compProd_add_left, Measure.compProd_smul_left, Measure.dirac_compProd,
+    Kernel.id_apply] at h
+
 end Cslib.Probability
