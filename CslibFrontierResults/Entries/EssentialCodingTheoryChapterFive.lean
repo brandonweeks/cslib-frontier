@@ -42,6 +42,9 @@ register_result "grs-quotient-field" where
     Cslib.ForMathlib.AdjoinRoot.modByMonicHom_one,
     Cslib.ForMathlib.AdjoinRoot.modByMonicHom_mul,
     Cslib.ForMathlib.AdjoinRoot.modByMonicHom_inv]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Field isomorphism for irreducible moduli and arithmetic of canonical \
     representatives for monic moduli. Bit encoding and runtime remain open."
 
@@ -55,6 +58,9 @@ register_result "grs-irreducible-count" where
   theorems := [
     Cslib.FieldTheory.OreStickelberger.sum_mul_card_monicIrredOfDeg,
     Cslib.FieldTheory.OreStickelberger.mul_card_monicIrredOfDeg_bounds]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "For positive degree s, s times the count is between q^s/2 and q^s."
 
 register_result "grs-irreducible-tests" where
@@ -69,6 +75,9 @@ register_result "grs-irreducible-tests" where
     Cslib.FieldTheory.OreStickelberger.irreducible_iff_properDivisorGcds,
     Cslib.FieldTheory.OreStickelberger.irreducible_iff_primeFactorGcds,
     Cslib.FieldTheory.OreStickelberger.two_pow_card_primeFactors_le_card_divisors]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Checks the unique binary irreducible quadratic. Counts gcd checks with a \
     full-degree remainder for the proper-divisor version."
 
@@ -83,6 +92,9 @@ register_result "grs-irreducible-sampling" where
     Cslib.Probability.PMF.irreducibleStep_none_lt_one,
     Cslib.Probability.PMF.rejectionSample_irreducibleStep,
     Cslib.Probability.PMF.irreducibleStep_expected_trials_le]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Corrects the omitted divisor one. The unbounded loop takes at most twice the \
     degree in expected proposals. Bit complexity remains open."
 
@@ -95,6 +107,9 @@ register_result "grs-minimum-weight" where
       locator := "Chapter 5, p. 102" }]
   theorems := [
     Cslib.Code.reedSolomon_nodal_mem_and_hammingNorm]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "The nodal witness requires positive dimension at most the length."
 
 register_result "grs-systematic-interpolation" where
@@ -106,6 +121,9 @@ register_result "grs-systematic-interpolation" where
       locator := "Chapter 5, pp. 103–104" }]
   theorems := [
     Cslib.Code.systematic_reedSolomon]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "The evaluation map on interpolated messages has the original code as its \
     image."
 
@@ -120,6 +138,9 @@ register_result "grs-mds-projections" where
     Cslib.Code.bijective_restrict_of_singleton_eq,
     Cslib.Code.not_surjective_restrict_of_card_le,
     Cslib.Code.exists_code_bijective_restrict]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "No linearity assumption for the bijection. A larger coordinate set exists \
     only below full dimension."
 
@@ -133,6 +154,9 @@ register_result "grs-evaluation-duals" where
   theorems := [
     Cslib.Code.orthogonal_reedSolomon_primitive,
     Cslib.Code.orthogonal_reedSolomon_fullField]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Dimension at most the length. The nonzero evaluation set has locators as dual \
     multipliers."
 
@@ -149,6 +173,9 @@ register_result "grs-bch-redundancy" where
     Cslib.Code.exists_binary_code_bch,
     Cslib.Code.pow_le_factorial_mul_pow_redundancy,
     Cslib.Code.exists_binary_uniform_projections]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Shortening permits n below 2^m. Exact projection counts use at most \
     floor(k/2) times ceil(log₂(n+1)) plus k mod 2 seed bits. The printed \
     budget fails at k = 1."
@@ -163,6 +190,9 @@ register_result "grs-subfield-multipliers" where
   theorems := [
     Cslib.Code.exists_equiv_subfieldSubcode_grs,
     Cslib.Code.card_mem_subfieldSubcode_grs_le]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "The multiplier bijection transfers the finite alternant bounds. No asymptotic \
     rate limit is asserted."
 
@@ -176,6 +206,9 @@ register_result "grs-independent-bits" where
   theorems := [
     Cslib.Code.exists_binary_expansion,
     Cslib.Code.le_pow_mul_binary_expansion_width]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Exact finite fiber counts. A basis gives uniform samples from the linear \
     source."
 
@@ -189,6 +222,9 @@ register_result "grs-dyadic-bias" where
   theorems := [
     Cslib.Code.natCard_allTrue_blocks,
     Cslib.Code.exists_dyadic_biased_projections]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Finite uniform seeds give exact joint preimage counts for dyadic biases."
 
 register_result "grs-multiple-bursts" where
@@ -204,6 +240,9 @@ register_result "grs-multiple-bursts" where
     Cslib.Code.exists_correctsBursts_of_quarter,
     Cslib.Code.exists_correctsBursts_of_reedSolomon,
     Cslib.Code.eventually_exists_correctsBursts]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Union of at most s intervals of width t. The large-length bound uses padding \
     and the threshold εt ≥ 4 ceil(log₂ n)."
 
@@ -217,6 +256,9 @@ register_result "grs-residue-distance" where
   theorems := [
     Cslib.Code.prod_lt_mul_prod_ne_mod,
     Cslib.Code.le_hammingDist_mod]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Compares natural residues, multiplying through by the message bound to avoid \
     rounding."
 
@@ -234,6 +276,9 @@ register_result "grs-derivative-codes" where
     Cslib.Code.card_iterate_derivative_zeros_le,
     Cslib.Code.mem_derivativeCode,
     Cslib.Code.derivativeCode_parameters]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Ordinary derivatives through order m minus one recover multiplicities when m \
     is at most the characteristic."
 
@@ -250,6 +295,9 @@ register_result "grs-polynomial-remainders" where
     Cslib.Code.polynomialRemainder_eq_reedSolomon,
     Cslib.Code.polynomialRemainder_eq_derivativeCode,
     Cslib.Code.polynomialRemainder_eq_frsEval]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "All folded evaluation points must be distinct, including within blocks. The \
     printed disjointness condition alone is insufficient. The derivative \
     identification requires invertible factorials."
@@ -264,6 +312,9 @@ register_result "grs-hermitian-points" where
   theorems := [
     Cslib.Code.natCard_hermitianCurve,
     Cslib.Code.irreducible_hermitianCurve]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Quadratic extension of any finite field for the count. The equation is monic \
     in the first variable up to sign."
 
@@ -278,6 +329,9 @@ register_result "grs-hermitian-evaluation" where
     Cslib.Code.le_hammingNorm_hermitian_of_bezout,
     Cslib.Code.finrank_hermitianMessage,
     Cslib.Code.hermitian_parameters_of_bezout]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Assumes the general affine Bézout bound permitted in part 3. Uses triangular \
     coefficient arrays, q ≤ l+1 for the count and positive designed distance \
     for injectivity. Here q denotes the base field size."
@@ -293,6 +347,9 @@ register_result "grs-streaming-fingerprints" where
     Cslib.Code.update_fingerprint,
     Cslib.Code.syndromeFactor_eq,
     Cslib.Code.reedSolomon_fingerprint]
+  review := .agentReviewed
+  reviewNote := "Independent Codex reviewer fivesource checked the August 26, 2025 draft. \
+    See https://github.com/cslib-community/cslib-frontier/pull/25350#issuecomment-8269068584."
   scope := "Counts failing seeds in an extension field. A field at least three times the \
     checked vector length suffices. Machine time, space and extension \
     construction remain open."
