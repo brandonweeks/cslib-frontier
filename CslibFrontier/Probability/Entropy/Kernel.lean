@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Posterior
+public import CslibFrontier.Probability.Entropy.CrossEntropy
+
+/-!
+# Conditional entropy given an arbitrary observation
+
+A Markov kernel from observations to a countable alphabet specifies the posterior.
+Integrating its entropy gives the expected posterior logarithmic loss. Replacing the
+posterior model by the marginal gives the unconditional entropy, so optimal log loss
+bounds conditional entropy even when either side is infinite.
+
+## Main results
+
+* `Cslib.Probability.kernelConditionalEntropy_eq_iff`
+* `Cslib.Probability.kernelConditionalEntropy_le_posterior_comp`
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 10–11, Definition 1.3 and
+  Theorem 1.4(d). Equality also occurs for infinite conditional entropy.
+-/
+
+public section
+
+namespace Cslib.Probability
+
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal
+
+variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
+  [Countable X] [MeasurableSingletonClass X] (μ : Measure Y) (κ : Kernel Y X) [IsMarkovKernel κ]
+
+/-- Conditional entropy in bits of the second coordinate given the first under
+the joint law `μ ⊗ₘ κ` [PolyanskiyWu2025, Definition 1.3]. -/
+@[expose] noncomputable def kernelConditionalEntropy : ℝ≥0∞ :=
+  ∫⁻ y, PMF.extendedEntropy (κ y).toPMF ∂μ
+
+private lemma measurable_surprisal (x : X) :
+    Measurable fun y => ENNReal.ofReal (PMF.surprisal (κ y).toPMF x) := by
+  simp only [PMF.surprisal, Measure.toPMF_apply, Real.logb]
+  have h := κ.measurable_coe (measurableSet_singleton x)
+  fun_prop
+
+/-- Cross entropy against a fixed prediction is measurable in the observation. -/
+theorem measurable_crossEntropy_kernel (q : PMF X) :
+    Measurable fun y => PMF.crossEntropy (κ y).toPMF q := by
+  simp only [PMF.crossEntropy, Measure.toPMF_apply]
+  exact Measurable.tsum fun x => (κ.measurable_coe (measurableSet_singleton x)).mul_const _
+
+/-- Entropy of a countable posterior is measurable in the observation. -/
+theorem measurable_extendedEntropy_kernel :
+    Measurable fun y => PMF.extendedEntropy (κ y).toPMF := by
+  simp only [PMF.extendedEntropy_eq_tsum]
+  exact Measurable.tsum fun x =>
+    (κ.measurable_coe (measurableSet_singleton x)).mul (measurable_surprisal κ x)
+
+/-- For a discrete observation, taking the posterior from the joint mass function
+recovers the discrete conditional entropy. -/
+theorem kernelConditionalEntropy_eq_extendedConditionalEntropy
+    [Countable Y] [MeasurableSingletonClass Y] (joint : PMF (Y × X))
+    (h : ∀ᵐ y ∂(joint.map Prod.fst).toMeasure, (κ y).toPMF = PMF.conditionalSnd joint y) :
+    kernelConditionalEntropy (joint.map Prod.fst).toMeasure κ =
+      PMF.extendedConditionalEntropy joint := by
+  trans ∫⁻ y, PMF.extendedEntropy (PMF.conditionalSnd joint y) ∂(joint.map Prod.fst).toMeasure
+  · exact lintegral_congr_ae (h.mono fun _ hy => congrArg PMF.extendedEntropy hy)
+  rw [lintegral_countable', PMF.extendedConditionalEntropy]
+  refine tsum_congr fun y => ?_
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton y), mul_comm]
+
+variable [IsProbabilityMeasure μ]
+
+/-- Conditional entropy is the expectation of posterior information content under the joint
+law. The value of the logarithm on zero posterior mass does not affect the integral. -/
+theorem kernelConditionalEntropy_eq_lintegral :
+    kernelConditionalEntropy μ κ =
+      ∫⁻ z, ENNReal.ofReal (PMF.surprisal (κ z.1).toPMF z.2) ∂(μ ⊗ₘ κ) := by
+  rw [Measure.lintegral_compProd (measurable_from_prod_countable_left
+    (fun x => measurable_surprisal κ x))]
+  refine lintegral_congr fun y => ?_
+  rw [PMF.extendedEntropy_eq_tsum, lintegral_countable']
+  exact tsum_congr fun x => mul_comm _ _
+
+/-- Marginal log loss averaged over posteriors equals the marginal entropy. -/
+theorem lintegral_crossEntropy_marginal :
+    (∫⁻ y, PMF.crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF ∂μ) =
+      PMF.extendedEntropy (κ ∘ₘ μ).toPMF := by
+  rw [← PMF.crossEntropy_self]
+  simp only [PMF.crossEntropy, Measure.toPMF_apply]
+  rw [lintegral_tsum (fun x =>
+    ((κ.measurable_coe (measurableSet_singleton x)).mul_const _).aemeasurable)]
+  refine tsum_congr fun x => ?_
+  rw [lintegral_mul_const _ (κ.measurable_coe (measurableSet_singleton x)),
+    ← Measure.bind_apply (measurableSet_singleton x) κ.aemeasurable]
+
+/-- An arbitrary observation cannot increase the entropy of a countable outcome. -/
+theorem kernelConditionalEntropy_le :
+    kernelConditionalEntropy μ κ ≤ PMF.extendedEntropy (κ ∘ₘ μ).toPMF := by
+  rw [← lintegral_crossEntropy_marginal]
+  exact lintegral_mono fun _ => PMF.extendedEntropy_le_crossEntropy _ _
+
+/-- Corrected equality criterion for [PolyanskiyWu2025, Theorem 1.4(d)]. At finite
+conditional entropy, equality characterizes independence. -/
+theorem kernelConditionalEntropy_eq_iff :
+    kernelConditionalEntropy μ κ = PMF.extendedEntropy (κ ∘ₘ μ).toPMF ↔
+      kernelConditionalEntropy μ κ = ⊤ ∨ μ ⊗ₘ κ = μ.prod (κ ∘ₘ μ) := by
+  rw [← Measure.compProd_const, Kernel.compProd_eq_iff, ← lintegral_crossEntropy_marginal]
+  constructor
+  · intro h
+    by_cases ht : kernelConditionalEntropy μ κ = ⊤
+    · exact Or.inl ht
+    right
+    have hg := measurable_crossEntropy_kernel κ (κ ∘ₘ μ).toPMF
+    have he := ae_eq_of_ae_le_of_lintegral_le
+      (Filter.Eventually.of_forall fun y =>
+        PMF.extendedEntropy_le_crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF) ht hg.aemeasurable h.ge
+    filter_upwards [he, ae_lt_top (measurable_extendedEntropy_kernel κ) ht] with y hy hfin
+    have hp := ((PMF.crossEntropy_eq_iff _ _).mp hy.symm).resolve_left hfin.ne
+    simpa only [Measure.toPMF_toMeasure, Kernel.const_apply] using congrArg PMF.toMeasure hp
+  · rintro (ht | h)
+    · rw [lintegral_crossEntropy_marginal]
+      exact le_antisymm (kernelConditionalEntropy_le μ κ) (ht ▸ le_top)
+    refine lintegral_congr_ae ?_
+    filter_upwards [h] with y hy
+    rw [Kernel.const_apply] at hy
+    simp [hy]
+
+private lemma lintegral_posterior [StandardBorelSpace X] [Nonempty X]
+    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+    (g : Y → X → ℝ≥0∞) (hg : ∀ x, Measurable fun y => g y x) :
+    (∫⁻ y, ∫⁻ x, g y x ∂(K†π) y ∂(K ∘ₘ π)) = ∫⁻ x, ∫⁻ y, g y x ∂K x ∂π := by
+  have hm : Measurable (Function.uncurry g) := measurable_from_prod_countable_left hg
+  erw [← Measure.lintegral_compProd hm, compProd_posterior_eq_map_swap,
+    lintegral_map hm measurable_swap, Measure.lintegral_compProd (hm.comp measurable_swap)]
+  rfl
+
+private noncomputable def predictionLoss (y : Y) (x : X) : ℝ≥0∞ :=
+  if κ y {x} = 0 then ⊤ else ENNReal.ofReal (PMF.surprisal (κ y).toPMF x)
+
+private lemma measurable_predictionLoss (x : X) :
+    Measurable fun y => predictionLoss κ y x :=
+  Measurable.ite (measurableSet_eq_fun (κ.measurable_coe (measurableSet_singleton x))
+    measurable_const) measurable_const (measurable_surprisal κ x)
+
+private lemma crossEntropy_predictionLoss (ν : Measure X) [IsProbabilityMeasure ν] (y : Y) :
+    PMF.crossEntropy ν.toPMF (κ y).toPMF = ∫⁻ x, predictionLoss κ y x ∂ν := by
+  rw [lintegral_countable']
+  simp only [PMF.crossEntropy, Measure.toPMF_apply]
+  exact tsum_congr fun x => mul_comm _ _
+
+/-- Processing the observation through another channel can only increase the remaining
+uncertainty about the discrete input. Both posterior kernels are derived from the prior. -/
+theorem kernelConditionalEntropy_le_posterior_comp {Z : Type*} [MeasurableSpace Z]
+    [StandardBorelSpace X] [Nonempty X]
+    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+    (L : Kernel Y Z) [IsMarkovKernel L] :
+    kernelConditionalEntropy (K ∘ₘ π) (K†π) ≤
+      kernelConditionalEntropy ((L ∘ₖ K) ∘ₘ π) ((L ∘ₖ K)†π) := by
+  let M := (L ∘ₖ K)†π
+  let loss := predictionLoss M
+  have hm := measurable_predictionLoss M
+  unfold kernelConditionalEntropy
+  calc
+    _ ≤ ∫⁻ y, ∫⁻ x, ∫⁻ z, loss z x ∂L y ∂(K†π) y ∂(K ∘ₘ π) := by
+      refine lintegral_mono fun y => ?_
+      rw [lintegral_lintegral_swap (f := fun x z => loss z x)
+        (measurable_from_prod_countable_right hm).aemeasurable]
+      simpa only [lintegral_const, measure_univ, mul_one] using
+        (lintegral_mono (μ := L y) fun z =>
+          (PMF.extendedEntropy_le_crossEntropy ((K†π) y).toPMF (M z).toPMF).trans_eq
+            (crossEntropy_predictionLoss M _ z))
+    _ = ∫⁻ z, ∫⁻ x, loss z x ∂M z ∂((L ∘ₖ K) ∘ₘ π) := by
+      rw [lintegral_posterior π K (fun y x => ∫⁻ z, loss z x ∂L y)
+        (fun x => (hm x).lintegral_kernel), lintegral_posterior π (L ∘ₖ K) loss hm]
+      exact lintegral_congr fun x => (Kernel.lintegral_comp L K x (hm x)).symm
+    _ = _ := lintegral_congr fun z =>
+      (crossEntropy_predictionLoss M (M z) z).symm.trans (PMF.crossEntropy_self _)
+
+/-- At a fixed channel, mixing priors can only increase the expected remaining
+entropy over the mixture of the individual values. This is the conditional
+concavity assertion of [PolyanskiyWu2025], CUP prepublication 2024-08-16,
+Theorem 5.2, p. 92. The output space is arbitrary. -/
+theorem le_kernelConditionalEntropy_posterior_smul_add_smul
+    [StandardBorelSpace X] [Nonempty X] (P Q R : Measure X)
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
+    (K : Kernel X Y) [IsMarkovKernel K]
+    {a b : ℝ≥0∞} (hR : R = a • P + b • Q) :
+    a * kernelConditionalEntropy (K ∘ₘ P) (K†P) +
+      b * kernelConditionalEntropy (K ∘ₘ Q) (K†Q) ≤
+        kernelConditionalEntropy (K ∘ₘ R) (K†R) := by
+  let M := K†R
+  let cost := fun x => ∫⁻ y, predictionLoss M y x ∂K x
+  have bound (π : Measure X) [IsProbabilityMeasure π] :
+      kernelConditionalEntropy (K ∘ₘ π) (K†π) ≤ ∫⁻ x, cost x ∂π := by
+    unfold cost
+    rw [← lintegral_posterior π K _ (measurable_predictionLoss M)]
+    refine lintegral_mono fun y => ?_
+    rw [← crossEntropy_predictionLoss]
+    exact PMF.extendedEntropy_le_crossEntropy _ _
+  have he : (∫⁻ x, cost x ∂R) = kernelConditionalEntropy (K ∘ₘ R) M := by
+    unfold cost
+    rw [← lintegral_posterior R K _ (measurable_predictionLoss M)]
+    exact lintegral_congr fun y =>
+      (crossEntropy_predictionLoss M (M y) y).symm.trans (PMF.crossEntropy_self _)
+  refine le_trans ?_ he.le
+  conv_rhs => rw [hR]
+  rw [lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure]
+  exact add_le_add (mul_le_mul_of_nonneg_left (bound P) zero_le)
+    (mul_le_mul_of_nonneg_left (bound Q) zero_le)
+
+end Cslib.Probability
