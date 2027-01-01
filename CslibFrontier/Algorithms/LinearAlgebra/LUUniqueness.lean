@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.Block
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.LDL
 
 /-!
 # Uniqueness of triangular factors
@@ -31,7 +31,8 @@ open Cslib.ForMathlib.Matrix
 variable {n : ℕ} {F : Type*} {L U L' U' : Matrix (Fin n) (Fin n) F}
 
 /-- The determinant is the product of the pivots, including a possibly zero final pivot. -/
-theorem det_mul_of_unitLower_upper [CommRing F]
+theorem det_mul_of_unitLower_upper {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι]
+    [CommRing F] {L U : Matrix ι ι F}
     (hL : L.IsLowerTriangular) (hd : ∀ i, L i i = 1)
     (hU : U.IsUpperTriangular) : (L * U).det = ∏ i, U i i := by
   simp [det_mul, det_of_isLowerTriangular L hL, det_of_isUpperTriangular hU, hd]
@@ -48,7 +49,7 @@ theorem lu_unique (hL : L.IsLowerTriangular) (hd : ∀ i, L i i = 1) (hU : U.IsU
     isUnitUpperTriangular_iff.mpr ⟨hL, hd⟩
   have hl' : IsUnitUpperTriangular (V := (Fin n)ᵒᵈ) L' :=
     isUnitUpperTriangular_iff.mpr ⟨hL', hd'⟩
-  let := L'.invertibleOfIsUnitDet (hl'.det.symm ▸ isUnit_one)
+  let := (Matrix.isUnit_of_isLowerTriangular hL' hd').invertible
   have he : L'⁻¹ * L * U = U' := by
     rw [Matrix.mul_assoc, h, inv_mul_cancel_left_of_invertible]
   have hlo := hl'.inv.mul hl

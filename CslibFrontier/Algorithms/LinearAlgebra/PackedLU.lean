@@ -10,11 +10,10 @@ module
 public import CslibFrontier.Init
 import CslibFrontier.Foundations.Algebra.BigOperators.InitialSegment
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.GershgorinAndMMatrix
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.LeadingMinor
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
 import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -33,7 +32,6 @@ public section
 namespace Cslib.LinearAlgebra
 
 open Matrix GershgorinAndMMatrix
-open Cslib.ForMathlib.Matrix (det_eq_pivot_mul_schur)
 
 variable {F : Type*} {n : ℕ}
 
@@ -121,19 +119,10 @@ private theorem proper_step (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) :
     (∀ k : Fin (n + 1), k.val + 1 < n + 1 → sylvesterLeadingMinor A k ≠ 0) ↔
       (n ≠ 0 → A 0 0 ≠ 0) ∧
       ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor (trailing A) k ≠ 0 := by
-  have hzero : sylvesterLeadingMinor A 0 = A 0 0 := by
-    change (A.submatrix (fun r : Fin 1 => (⟨r.val, by omega⟩ : Fin (n + 1)))
-      (fun c : Fin 1 => (⟨c.val, by omega⟩ : Fin (n + 1)))).det = _
-    rw [Matrix.det_fin_one]
-    rfl
+  have hzero := sylvesterLeadingMinor_zero A
   have hstep (k : Fin n) (hp : A 0 0 ≠ 0) :
       sylvesterLeadingMinor A k.succ = A 0 0 * sylvesterLeadingMinor (trailing A) k := by
-    let B : Matrix (Fin (k.val + 1 + 1)) (Fin (k.val + 1 + 1)) F :=
-      A.submatrix (fun a => ⟨a.val, by omega⟩) (fun b => ⟨b.val, by omega⟩)
-    change B.det = _
-    rw [det_eq_pivot_mul_schur B hp]
-    simp only [trailing, div_eq_mul_inv]
-    rfl
+    simpa only [trailing, div_eq_mul_inv] using sylvesterLeadingMinor_succ A k hp
   constructor
   · intro h
     have hp : n ≠ 0 → A 0 0 ≠ 0 := fun hn => hzero ▸ h 0 (by simp; omega)
