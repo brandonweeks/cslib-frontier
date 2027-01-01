@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.Data.Code.LinearProjection
 public import CslibFrontier.Foundations.Data.Code.ReedSolomon
+import CslibFrontier.Foundations.Data.Code.Duality
 import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 import Mathlib.FieldTheory.Finite.GaloisField
 
@@ -79,11 +80,7 @@ theorem exists_binary_expansion (hn : n ≤ 2 ^ r * r) (k : ℕ) :
   refine ⟨punctureLinear D a, ?_, fun e v => ?_⟩
   · have h := LinearMap.finrank_range_le (reedSolomonEncode (id : E → E) k)
     rw [range_reedSolomonEncode, finrank_pi, Fintype.card_fin] at h
-    have he : punctureLinear D a = D.map (LinearMap.funLeft (ZMod 2) (ZMod 2) a) := by
-      ext z
-      exact mem_punctureLinear
-    rw [he]
-    refine (Submodule.finrank_map_le _ D).trans ?_
+    refine (finrank_punctureLinear_le D a).trans ?_
     unfold D
     rw [finrank_linearConcatCode (fun _ => b.injective), hd, mul_comm k]
     exact Nat.mul_le_mul_left _ h

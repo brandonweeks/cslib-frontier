@@ -13,6 +13,7 @@ import CslibFrontier.Foundations.Data.Code.CyclicDefiningSet
 import CslibFrontier.Foundations.Data.Code.CyclicHamming
 import CslibFrontier.Foundations.Data.Code.CyclicMDSLength
 import CslibFrontier.Foundations.Data.Code.CyclicPrimePowerLength
+import CslibFrontier.Foundations.Data.Code.CyclicReedMuller
 import CslibFrontier.Foundations.Data.Code.CyclicReedSolomonDual
 import CslibFrontier.Foundations.Data.Code.CyclicWindows
 
@@ -180,6 +181,36 @@ register_result "roth-primitive-bch-dimension" where
     dimension instead of subtracting, and write ⌈(q − 1)s/q⌉ as s − ⌊s/q⌋. Part 2 does not \
     include D = 1, for which the book's formula fails: the code then has no prescribed roots \
     and its redundancy is 0, not 1."
+
+register_result "roth-shortened-reed-muller-cyclic" where
+  title := "Shortened Reed–Muller codes are cyclic"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problem 8.13",
+      locator := "Ch. 8, Problems, pp. 260–262" }
+  ]
+  theorems := [
+    Cslib.Code.shortenLinear_reedMuller_eq_cyclicCodeOfGen,
+    Cslib.Code.exists_isCyclicSubmodule_shortenLinear_reedMuller]
+  corollaries := [
+    Cslib.Code.apply_sum_smul_pow_mem_reedMuller,
+    Cslib.Code.cosetClosure_filter_sum_digits,
+    Cslib.Code.shortenLinear_reedMuller_le_bchCode,
+    Cslib.Code.comp_mem_bchCode_of_mem_reedMuller]
+  review := .recorded
+  scope := "The book takes the binary field and the basis of powers of one element. Here the \
+    field has q elements, the binary weight of an exponent becomes the sum of its base-q \
+    digits, and the extension has any given basis. The nonzero points of F^m are listed as \
+    the powers of an element α of order q^m − 1 in the extension. For d < m(q − 1) the code \
+    of degree m(q − 1) − d − 1, shortened at zero, is the cyclic code whose roots are the \
+    α^s with digit sum at most d. That set of exponents is closed, so these are all the \
+    roots. One order of the nonzero points makes the shortened codes of all degrees cyclic. \
+    Codes are spaces of evaluation tables of polynomials of bounded total degree, where the \
+    book uses a generator matrix of monomials. The shortened code lies in the BCH code with \
+    first root 1 and designed distance D = (v + 1)q^u, where u(q − 1) + v = d + 1. The full \
+    code lies in the narrow-sense BCH code of designed distance D − 1, extended by a parity \
+    symbol. For q = 2 and d = r one can take D = 2^(r+1); the book has 2^r. The binary form \
+    of each part is in CslibFrontierTests."
 
 register_result "roth-cyclic-mds-length-q-add-one" where
   title := "Cyclic MDS codes of length q + 1"
