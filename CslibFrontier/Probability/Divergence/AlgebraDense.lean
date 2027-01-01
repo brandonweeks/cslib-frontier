@@ -15,7 +15,6 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Approximating divergence on an algebra
