@@ -13,6 +13,7 @@ import CslibFrontier.Probability.AdditiveChannel.Reverse
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Product
@@ -294,6 +295,27 @@ register_result "divergence-full-chain" where
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Given conditional versions. Each step requires a countable prefix space or a \
     countably generated next coordinate."
+
+register_result "density-divergence-integral" where
+  title := "Divergence from densities and from countable mass functions"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Definition 2.1 and density formulas",
+      locator := "CUP prepublication 2024-08-16, p. 21 (PDF p. 46), (2.1), (2.2), (2.4), \
+        p. 22 (PDF p. 47), (2.5), and p. 26 (PDF p. 51), (2.15)" }
+  ]
+  theorems := [
+    Cslib.Probability.absolutelyContinuous_iff_rnDeriv_zero,
+    Cslib.Probability.lintegral_neg_logRatio_le_exp_neg_one,
+    Cslib.Probability.klDiv_eq_lintegral_logRatio,
+    Cslib.Probability.PMF.klDiv_toMeasure_eq_tsum,
+    Cslib.Probability.PMF.tsum_neg_logRatio_le_exp_neg_one
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
+  scope := "Common reference admitting both densities. Units are nats."
 
 register_result "conditional-information-chain" where
   title := "Conditional mutual information, chain rules and data processing"
@@ -591,10 +613,10 @@ register_result "submodular-subset-averages" where
   scope := "Real subset averages and nonnegative extended values for weighted covers."
 
 register_result "subset-coupling-ratios" where
-  title := "Mean subset coupling per coordinate decreases to zero for finite alphabets"
+  title := "Mean coupling per coordinate is nonincreasing, with value zero at full size"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Example 1.5, finite alphabets",
+    { paper := PolyanskiyWu2025, theorem := "Example 1.5",
       locator := "CUP prepublication 2024-08-16, p. 19 (PDF p. 44)" }
   ]
   theorems := [
@@ -604,9 +626,9 @@ register_result "subset-coupling-ratios" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe2f73ac3f205ef56557783f50e422681d271bcb \
-    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
-  scope := "Finite vectors with finite alphabets. General laws remain open."
+    89a86b47e9ff930d5e5dee1f9453817b9c54be5e \
+    (https://github.com/cslib-community/cslib-frontier/pull/25506#independent-source-check)."
+  scope := "Finite vectors with countable alphabets. Infinite information is allowed."
 
 register_result "measure-mutual-information" where
   title := "Mutual information of a joint law"
