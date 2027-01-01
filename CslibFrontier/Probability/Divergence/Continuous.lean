@@ -57,6 +57,58 @@ private lemma approx_simple {μ : Measure X} [IsFiniteMeasure μ] [μ.WeaklyRegu
   rw [show clip (f x) = f x by unfold clip; rw [min_eq_right ha.2, max_eq_right ha.1]] at h
   exact h
 
+private theorem approx_integrals (P Q : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] [(P + Q).WeaklyRegular] (f : SimpleFunc X ℝ) :
+    ∃ g : ℕ → X →ᵇ ℝ,
+      Tendsto (fun n => ∫ x, g n x ∂P) atTop (𝓝 (∫ x, f x ∂P)) ∧
+      Tendsto (fun n => ∫ x, Real.exp (g n x) ∂Q) atTop
+        (𝓝 (∫ x, Real.exp (f x) ∂Q)) := by
+  obtain ⟨g, C, hb, ht⟩ := approx_simple (μ := P + Q) f
+  obtain ⟨hp, hq⟩ := ae_add_measure_iff.mp ht
+  have h₁ := tendsto_integral_of_dominated_convergence (μ := P) (F := fun n => ⇑(g n))
+    (fun _ => C) (fun n => (g n).continuous.aestronglyMeasurable)
+    (integrable_const _) (fun n => Eventually.of_forall (hb n)) hp
+  have h₂ := tendsto_integral_of_dominated_convergence (μ := Q)
+    (F := fun n x => Real.exp (g n x)) (f := fun x => Real.exp (f x))
+    (fun _ => Real.exp C) (fun n => (g n).continuous.rexp.aestronglyMeasurable)
+    (integrable_const _) (fun n => Eventually.of_forall fun x => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.mpr ((le_abs_self _).trans (hb n x)))
+    (hq.mono fun x hx => hx.rexp)
+  exact ⟨g, h₁, h₂⟩
+
+/-- Corrected simultaneous limits in [PolyanskiyWu2025, (4.14), p. 72].
+The exponential of a scaled indicator equals one on the complement. -/
+theorem exists_tendsto_indicator_integral_exp (P Q : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] [(P + Q).WeaklyRegular] {A : Set X} (hA : MeasurableSet A)
+    (a : ℝ) :
+    ∃ g : ℕ → X →ᵇ ℝ,
+      Tendsto (fun n => ∫ x, g n x ∂P) atTop (𝓝 (a * P.real A)) ∧
+      Tendsto (fun n => ∫ x, Real.exp (g n x) ∂Q) atTop
+        (𝓝 (Real.exp a * Q.real A + Q.real Aᶜ)) := by
+  classical
+  let f := SimpleFunc.piecewise A hA (SimpleFunc.const X a) 0
+  obtain ⟨g, hp, hq⟩ := approx_integrals P Q f
+  have he : (fun x => Real.exp (f x)) =
+      A.piecewise (fun _ => Real.exp a) (fun _ => (1 : ℝ)) := by
+    funext x
+    by_cases hx : x ∈ A <;> simp [f, SimpleFunc.coe_piecewise, Set.piecewise, hx]
+  refine ⟨g, ?_, ?_⟩
+  · simpa [f, SimpleFunc.coe_piecewise, Set.piecewise_eq_indicator, integral_indicator hA,
+      setIntegral_const, mul_comm] using hp
+  rw [he, integral_piecewise hA (integrable_const _).integrableOn
+    (integrable_const _).integrableOn] at hq
+  simpa [setIntegral_const, mul_comm] using hq
+
+-- For the empty event the printed pair of limits would require exp(0) = 0.
+private example : ¬ ∃ g : ℕ → Unit →ᵇ ℝ,
+    Tendsto (fun n => ∫ x, g n x ∂Measure.dirac ()) atTop (𝓝 0) ∧
+    Tendsto (fun n => ∫ x, Real.exp (g n x) ∂Measure.dirac ()) atTop (𝓝 0) := by
+  rintro ⟨g, hp, hq⟩
+  simp only [integral_dirac] at hp hq
+  have h := tendsto_nhds_unique hp.rexp hq
+  exact (Real.exp_pos _).ne' h
+
 /-- The bounded continuous Donsker–Varadhan formula, [PolyanskiyWu2025],
 CUP prepublication 2024-08-16, Theorem 4.6, pp. 72–73, (4.12).
 We require weak regularity of the sum measure for approximation, as in
@@ -69,18 +121,7 @@ theorem klDiv_eq_iSup_boundedContinuous (P Q : Measure X) [IsProbabilityMeasure 
   apply le_antisymm
   · rw [klDiv_eq_iSup_simple]
     refine iSup_le fun f => ?_
-    obtain ⟨g, C, hb, ht⟩ := approx_simple (μ := P + Q) f
-    obtain ⟨hp, hq⟩ := ae_add_measure_iff.mp ht
-    have h₁ := tendsto_integral_of_dominated_convergence (μ := P) (F := fun n => ⇑(g n))
-      (fun _ => C) (fun n => (g n).continuous.aestronglyMeasurable)
-      (integrable_const _) (fun n => Eventually.of_forall (hb n)) hp
-    have h₂ := tendsto_integral_of_dominated_convergence (μ := Q)
-      (F := fun n x => Real.exp (g n x)) (f := fun x => Real.exp (f x))
-      (fun _ => Real.exp C) (fun n => (g n).continuous.rexp.aestronglyMeasurable)
-      (integrable_const _) (fun n => Eventually.of_forall fun x => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.mpr ((le_abs_self _).trans (hb n x)))
-      (hq.mono fun x hx => hx.rexp)
+    obtain ⟨g, h₁, h₂⟩ := approx_integrals P Q f
     have he : Integrable (fun x => Real.exp (f x)) Q :=
       (f.map Real.exp).integrable_of_isFiniteMeasure
     exact le_of_tendsto (ENNReal.tendsto_ofReal (h₁.sub (h₂.log (integral_exp_pos he).ne')))
