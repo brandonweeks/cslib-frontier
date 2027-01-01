@@ -24,6 +24,7 @@ import CslibFrontier.Probability.Entropy.Kernel
 import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.Entropy.SubsetCoupling
 import CslibFrontier.Probability.LoomisWhitney
+import CslibFrontier.Probability.MutualInformation.Conditional
 import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Shearer
 
@@ -293,6 +294,47 @@ register_result "divergence-full-chain" where
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Given conditional versions. Each step requires a countable prefix space or a \
     countably generated next coordinate."
+
+register_result "conditional-information-chain" where
+  title := "Conditional mutual information, chain rules and data processing"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Definition 3.6 and Theorem 3.7",
+      locator := "CUP prepublication 2024-08-16, pp. 50–52 (PDF pp. 75–77), (3.9)–(3.12)" }
+  ]
+  theorems := [
+    Cslib.Probability.measureCondMutualInfo_eq_klDiv,
+    Cslib.Probability.measureCondMutualInfo_eq_zero_iff,
+    Cslib.Probability.measureMutualInfo_chain,
+    Cslib.Probability.measureCondMutualInfo_eq_zero_iff_condIndepFun,
+    Cslib.Probability.measureMutualInfo_chain_map,
+    Cslib.Probability.measureMutualInfo_dataProcessing,
+    Cslib.Probability.measureMutualInfo_le_middle,
+    Cslib.Probability.measureMutualInfo_eq_sum_conditional
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    d15d7fd01aa597ad312f23f3f2a172750454e940 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
+  scope := "Standard Borel outputs. CondIndepFun uses a standard Borel sample space. \
+    Infinite retained information also gives equality in (3.12)."
+
+register_result "conditional-information-projection" where
+  title := "Projection onto conditionally independent laws"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Equation (4.6) following Theorem 4.3",
+      locator := "CUP prepublication 2024-08-16, p. 69 (PDF p. 94)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_compProd_prod_eq_measureCondMutualInfo_add,
+    Cslib.Probability.isLeast_klDiv_compProd_prod
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    d15d7fd01aa597ad312f23f3f2a172750454e940 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
+  scope := "Optimization over the middle law and both endpoint kernels, in nats."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
