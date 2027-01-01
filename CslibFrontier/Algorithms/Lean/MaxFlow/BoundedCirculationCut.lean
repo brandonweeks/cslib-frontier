@@ -16,8 +16,11 @@ import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 /-!
 # The integral bounded-circulation cut criterion
 
-For finite vertices and indexed arcs, signed integer lower and upper bounds admit an integral
-circulation exactly when every vertex subset has entering lower sum at most leaving upper sum.
+For finite vertices and indexed arcs, suppose the signed integer bounds satisfy
+`lower e ≤ upper e` on every arc. An integral circulation between these bounds exists exactly
+when every vertex subset has entering lower sum at most leaving upper sum.
+A single loop with lower bound 1 and upper bound 0 has zero sums on both sides of every cut,
+but no integer value satisfies both bounds.
 
 Subtracting the lower bounds gives nonnegative capacities. Two fresh terminals supply and absorb
 the resulting vertex imbalances. The cut inequalities force a maximum flow to saturate these
