@@ -31,6 +31,7 @@ an addition of weights, so in the square case (`n = m = p`) this is the cubic (m
 
 * `Cslib.Query.schoolbookDot`: the dot product as a query program.
 * `Cslib.Query.schoolbookMatMul`: the schoolbook matrix product as a query program.
+* `Cslib.Query.schoolbookMatMulUpdate`: the row-major update `C + A * B`.
 
 ## Main results
 
@@ -42,6 +43,7 @@ an addition of weights, so in the square case (`n = m = p`) this is the cubic (m
 
 ## References
 
+* [GolubVanLoan2013], §1.1.12, Algorithm 1.1.6, p. 10.
 * [Cormen, Leiserson, Rivest and Stein, *Introduction to Algorithms*][CLRS2009], Sections 4.2
   and 25.1.
 -/
@@ -52,8 +54,8 @@ namespace Cslib.Query
 
 variable {S : Type}
 
-/-- The dot product `∑ k, a k * b k`, computed left to right with `n` multiplication queries and
-`n - 1` addition queries. -/
+/-- The dot product `∑ k, a k * b k`, products queried in increasing index order with
+`n` multiplication queries and `n - 1` right-associated addition queries. -/
 @[expose] def schoolbookDot [Zero S] : (n : ℕ) → (Fin n → S) → (Fin n → S) → FreeM (ArithQuery S) S
   | 0, _, _ => pure 0
   | 1, a, b => ArithQuery.doMul (a 0) (b 0)
@@ -105,6 +107,38 @@ theorem cost_schoolbookMatMul [Zero S] (oracle : {ι : Type} → ArithQuery S ι
       n * p * (m * cMul + (m - 1) * cAdd) := by
   simp only [schoolbookMatMul, FreeM.cost_tabulateMatrix, cost_schoolbookDot, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  ring
+
+/-- Algorithm 1.1.6 updates entries in row-major order. Each dot product uses
+the right-associated sum of `schoolbookDot` before adding the old entry.
+This exact-arithmetic interpretation makes no floating-point claim. -/
+def schoolbookMatMulUpdate [Zero S] (n m p : ℕ)
+    (A : Matrix (Fin n) (Fin m) S) (B : Matrix (Fin m) (Fin p) S)
+    (C : Matrix (Fin n) (Fin p) S) : FreeM (ArithQuery S) (Matrix (Fin n) (Fin p) S) :=
+  FreeM.tabulateMatrix n p fun i j => do
+    let d ← schoolbookDot m (A i) (fun k => B k j)
+    ArithQuery.doAdd (C i j) d
+
+theorem eval_schoolbookMatMulUpdate [NonUnitalNonAssocSemiring S]
+    (oracle : {ι : Type} → ArithQuery S ι → ι)
+    (hadd : ∀ a b, oracle (.add a b) = a + b) (hmul : ∀ a b, oracle (.mul a b) = a * b)
+    (n m p : ℕ) (A : Matrix (Fin n) (Fin m) S) (B : Matrix (Fin m) (Fin p) S)
+    (C : Matrix (Fin n) (Fin p) S) :
+    (schoolbookMatMulUpdate n m p A B C).eval oracle = C + A * B := by
+  rw [schoolbookMatMulUpdate, FreeM.eval_tabulateMatrix]
+  ext i j
+  simp only [Matrix.of_apply, FreeM.eval_bind, FreeM.eval_lift, hadd,
+    eval_schoolbookDot oracle hadd hmul, Matrix.add_apply, Matrix.mul_apply]
+
+/-- Even for an empty inner dimension each entry incurs one addition of zero. -/
+theorem cost_schoolbookMatMulUpdate [Zero S] (oracle : {ι : Type} → ArithQuery S ι → ι)
+    (cAdd cMul n m p : ℕ) (A : Matrix (Fin n) (Fin m) S) (B : Matrix (Fin m) (Fin p) S)
+    (C : Matrix (Fin n) (Fin p) S) :
+    (schoolbookMatMulUpdate n m p A B C).cost oracle (ArithQuery.weight cAdd cMul) =
+      n * p * (m * cMul + (m - 1 + 1) * cAdd) := by
+  simp only [schoolbookMatMulUpdate, FreeM.cost_tabulateMatrix, FreeM.cost_bind,
+    cost_schoolbookDot, FreeM.cost_lift, ArithQuery.weight, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, smul_eq_mul]
   ring
 
 end Cslib.Query
