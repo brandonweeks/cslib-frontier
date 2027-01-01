@@ -32,21 +32,55 @@ variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
 @[expose] noncomputable def choleskyResidual (j i : Fin n) : ℝ :=
   A i j - ∑ k ∈ Iio j, A i k * A j k
 
+/-- First rejected column and the packed buffer before that column. -/
+structure CholeskyStop (n : ℕ) where
+  /-- Column whose residual diagonal is nonpositive. -/
+  column : Fin n
+  /-- Completed columns and untouched trailing input. -/
+  buffer : Matrix (Fin n) (Fin n) ℝ
+
+/-- Retain the stopped state for constructing a certificate of negative curvature. -/
+noncomputable def gaxpyCholeskyRun :
+    (k : ℕ) → k ≤ n → Except (CholeskyStop n) (Matrix (Fin n) (Fin n) ℝ)
+  | 0, _ => .ok A
+  | k + 1, hk =>
+    match gaxpyCholeskyRun k (Nat.le_of_succ_le hk) with
+    | .error e => .error e
+    | .ok B =>
+      let j : Fin n := ⟨k, hk⟩
+      let v := choleskyResidual B j
+      if 0 < v j then
+        let d := Real.sqrt (v j)
+        .ok (Matrix.of fun i l => if l = j ∧ j ≤ i then v i / d else B i l)
+      else .error ⟨j, B⟩
+
 /-- The first k columns of Algorithm 4.2.1. Reject a nonpositive radicand
 before taking the square root and dividing the column. -/
-noncomputable def gaxpyCholesky : (k : ℕ) → k ≤ n → Option (Matrix (Fin n) (Fin n) ℝ)
-  | 0, _ => some A
-  | k + 1, hk => do
-    let B ← gaxpyCholesky k (Nat.le_of_succ_le hk)
-    let j : Fin n := ⟨k, hk⟩
-    let v := choleskyResidual B j
-    if 0 < v j then
-      let d := Real.sqrt (v j)
-      return Matrix.of fun i l => if l = j ∧ j ≤ i then v i / d else B i l
-    else none
+@[expose] noncomputable def gaxpyCholesky (k : ℕ) (hk : k ≤ n) :=
+  (gaxpyCholeskyRun A k hk).toOption
+
+/-- A rejected pivot and the associated buffer persist through the end of the run. -/
+theorem gaxpyCholeskyRun_stop (j : Fin n) {B : Matrix (Fin n) (Fin n) ℝ}
+    (hr : gaxpyCholesky A j.val j.isLt.le = some B) (hp : choleskyResidual B j j ≤ 0) :
+    gaxpyCholeskyRun A n le_rfl = .error ⟨j, B⟩ := by
+  suffices ∀ k (hk : k ≤ n), j.val < k → gaxpyCholeskyRun A k hk = .error ⟨j, B⟩ from
+    this n le_rfl j.isLt
+  intro k hk hj
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [gaxpyCholeskyRun]
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with rfl | h
+    · unfold gaxpyCholesky at hr
+      cases he : gaxpyCholeskyRun A j.val j.isLt.le with
+      | error => simp [he, Except.toOption] at hr
+      | ok P =>
+        have hP : P = B := by simpa [he, Except.toOption] using hr
+        simp [hP, not_lt.mpr hp]
+    · rw [ih (by omega) h]
 
 theorem gaxpyCholesky_zero (hk : 0 ≤ n) : gaxpyCholesky A 0 hk = some A := by
-  rw [gaxpyCholesky]
+  rw [gaxpyCholesky, gaxpyCholeskyRun]; rfl
 
 /-- Unfold a checked step without exposing the recursive implementation. -/
 theorem gaxpyCholesky_succ (k : ℕ) (hk : k + 1 ≤ n) :
@@ -58,7 +92,13 @@ theorem gaxpyCholesky_succ (k : ℕ) (hk : k + 1 ≤ n) :
       let d := Real.sqrt (v j)
       return Matrix.of fun i l => if l = j ∧ j ≤ i then v i / d else B i l
     else none) := by
-  rw [gaxpyCholesky]
+  unfold gaxpyCholesky
+  rw [gaxpyCholeskyRun]
+  cases gaxpyCholeskyRun A k (Nat.le_of_succ_le hk) with
+  | error => rfl
+  | ok B =>
+    by_cases h : 0 < choleskyResidual B ⟨k, hk⟩ ⟨k, hk⟩ <;>
+      simp [Except.toOption, h]
 
 variable {A} {G : Matrix (Fin n) (Fin n) ℝ}
 
@@ -89,14 +129,14 @@ private theorem run_prefix (ht : G.IsLowerTriangular) (hd : ∀ i, 0 < G i i)
     gaxpyCholesky A k hk = some (packedPrefix A G k) := by
   induction k with
   | zero =>
-    rw [gaxpyCholesky]
+    rw [gaxpyCholesky_zero]
     congr 1
   | succ k ih =>
     let j : Fin n := ⟨k, hk⟩
     have hr := residual_prefix ht he j j le_rfl
     have hp : 0 < choleskyResidual (packedPrefix A G k) j j :=
       hr.symm ▸ mul_pos (hd j) (hd j)
-    rw [gaxpyCholesky, ih]
+    rw [gaxpyCholesky_succ, ih]
     simp only [Option.bind_eq_bind, Option.bind_some]
     rw [ite_eq_left hp]
     apply congrArg some
@@ -147,10 +187,10 @@ theorem gaxpyCholesky_full (ha : A.PosDef) :
     exact cholesky_unique ht' hd' ht hd (he'.symm.trans he)
 
 private example (A : Matrix (Fin 0) (Fin 0) ℝ) : gaxpyCholesky A 0 le_rfl = some A := by
-  rw [gaxpyCholesky]
+  rw [gaxpyCholesky_zero]
 
 private example : gaxpyCholesky (0 : Matrix (Fin 1) (Fin 1) ℝ) 1 le_rfl = none := by
-  simp [gaxpyCholesky, choleskyResidual]
+  simp [gaxpyCholesky_succ, gaxpyCholesky_zero, choleskyResidual]
 
 private example : (gaxpyCholesky (1 : Matrix (Fin 2) (Fin 2) ℝ) 2 le_rfl).isSome := by
   obtain ⟨B, hb, _⟩ := gaxpyCholesky_full (A := (1 : Matrix (Fin 2) (Fin 2) ℝ)) PosDef.one

@@ -28,7 +28,9 @@ open Matrix Finset
 
 variable {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ}
 
-private theorem prefix_entries {k : ℕ} {hk : k ≤ n}
+/-- Unvisited columns retain their input and completed columns satisfy the
+lower-triangular product identity with positive diagonal. -/
+theorem gaxpyCholesky_prefix_entries {k : ℕ} {hk : k ≤ n}
     (hr : gaxpyCholesky A k hk = some B) :
     (∀ j : Fin n, k ≤ j.val → ∀ i, B i j = A i j) ∧
     ∀ j : Fin n, j.val < k → 0 < B j j ∧ ∀ i, j ≤ i →
@@ -85,7 +87,7 @@ theorem gaxpyCholesky_reconstruct (ha : A.IsSymm) (hr : gaxpyCholesky A n le_rfl
     G.IsLowerTriangular ∧ (∀ i, 0 < G i i) ∧ A = G * Gᵀ := by
   intro G
   have ht : G.IsLowerTriangular := fun i j h => ite_eq_right (not_le.mpr h)
-  have hp := (prefix_entries hr).2
+  have hp := (gaxpyCholesky_prefix_entries hr).2
   refine ⟨ht, fun i => by simpa [G] using (hp i i.isLt).1, ?_⟩
   have hl (i j : Fin n) (h : j ≤ i) : A i j = (G * Gᵀ) i j := by
     rw [Matrix.mul_apply, Cslib.ForMathlib.Finset.sum_eq_add_sum_Iio j _
@@ -128,15 +130,8 @@ private example (A : Matrix (Fin 0) (Fin 0) ℝ) :
 theorem gaxpyCholesky_eq_none_of_nonpos (j : Fin n)
     (hr : gaxpyCholesky A j.val j.isLt.le = some B) (hp : choleskyResidual B j j ≤ 0) :
     gaxpyCholesky A n le_rfl = none := by
-  suffices ∀ k (hk : k ≤ n), j.val < k → gaxpyCholesky A k hk = none from this n le_rfl j.isLt
-  intro k hk hj
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    rw [gaxpyCholesky_succ]
-    rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with rfl | h
-    · simp [hr, not_lt.mpr hp]
-    · simp [ih (by omega) h]
+  rw [gaxpyCholesky, gaxpyCholeskyRun_stop A j hr hp]
+  rfl
 
 -- Only the lower triangle is read. The strict upper entry destroys symmetry.
 private example :
