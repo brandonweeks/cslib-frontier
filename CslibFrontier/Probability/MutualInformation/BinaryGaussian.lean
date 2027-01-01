@@ -14,7 +14,7 @@ import CslibFrontier.Foundations.Probability.Gaussian.Moments
 import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.MutualInformation.Entropy
-import CslibFrontier.Probability.MutualInformation.Gaussian
+import CslibFrontier.Probability.MutualInformation.GaussianChannel
 import CslibFrontier.Probability.MutualInformation.Projection
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
