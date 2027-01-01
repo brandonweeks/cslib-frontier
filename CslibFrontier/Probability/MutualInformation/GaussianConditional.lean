@@ -9,6 +9,9 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
+public import Mathlib.Analysis.Convex.Function
+import Mathlib.Analysis.Convex.Deriv
+import CslibFrontier.Probability.MutualInformation.GaussianError
 import CslibFrontier.Probability.DifferentialEntropy.Smoothing
 import CslibFrontier.Probability.MutualInformation.GaussianSum
 import CslibFrontier.Probability.Divergence.Mixture
@@ -317,5 +320,79 @@ public theorem gaussianSideJoint_map_statistic {X : Type*} [MeasurableSpace X]
     lintegral_map (by fun_prop) (by fun_prop), lintegral_map (by fun_prop) (by fun_prop),
     lintegral_map (by fun_prop) (by fun_prop), lintegral_map (by fun_prop) (by fun_prop)]
   rfl
+
+omit [Nontrivial E] in
+private theorem info_concave {P : Measure E} [IsProbabilityMeasure P] (hi : MemLp id 2 P) :
+    ConcaveOn ℝ (Set.Ioi 0) (gaussianChannelInfo P) := by
+  let b := stdOrthonormalBasis ℝ E
+  have hd (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ (gaussianChannelInfo P) r :=
+    (hasDerivAt_measureMutualInfo_sqrt_smul_add hi hr).differentiableAt
+  refine concaveOn_of_deriv2_nonpos (convex_Ioi _)
+    (fun r hr => (hd r hr).continuousAt.continuousWithinAt) ?_ ?_ ?_
+  all_goals rw [isOpen_Ioi.interior_eq]
+  · exact fun r hr => (hd r hr).differentiableWithinAt
+  · exact fun r hr => (hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi hr b).differentiableAt
+      |>.differentiableWithinAt
+  intro r hr
+  change deriv (deriv (gaussianChannelInfo P)) r ≤ 0
+  unfold gaussianChannelInfo
+  rw [(hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi hr b).deriv]
+  exact mul_nonpos_of_nonpos_of_nonneg (by norm_num)
+    (integral_nonneg fun _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+      sq_nonneg _)
+
+omit [IsProbabilityMeasure μ] in
+/-- Conditional information in the Gaussian channel is concave in its signal-to-noise
+parameter. This also applies to a scalar channel with the other coordinates held fixed. -/
+public theorem concaveOn_measureCondMutualInfo_gaussianChannelJoint
+    (hi : MemLp id 2 (K ∘ₘ μ)) :
+    ConcaveOn ℝ (Set.Ioi 0) (fun r => (measureCondMutualInfo μ
+      (gaussianChannelJoint K r)).toReal) := by
+  have h (r : ℝ) (hr : 0 < r) :
+      (measureCondMutualInfo μ (gaussianChannelJoint K r)).toReal =
+        ∫ s, gaussianChannelInfo (K s) r ∂μ := by
+    rw [(cond_info hi hr).2, ENNReal.toReal_ofReal]
+    exact integral_nonneg fun _ => ENNReal.toReal_nonneg
+  refine ⟨convex_Ioi _, ?_⟩
+  intro x hx y hy a b ha hb hab
+  have hxy := convex_Ioi (𝕜 := ℝ) (0 : ℝ) hx hy ha hb hab
+  dsimp only
+  erw [h x hx, h y hy, h _ hxy, ← integral_smul, ← integral_smul,
+    ← integral_add ((cond_info hi hx).1.smul a) ((cond_info hi hy).1.smul b)]
+  refine integral_mono_ae (((cond_info hi hx).1.smul a).add ((cond_info hi hy).1.smul b))
+    (cond_info hi hxy).1 ?_
+  filter_upwards [(fiber_moments hi).1] with s hs
+  exact (info_concave hs).2 hx hy ha hb hab
+
+/-- Varying the gain of the last channel preserves concavity with the other
+observations fixed. If the side observation already has infinite information,
+the real-valued function is identically zero by the convention for `toReal`. -/
+public theorem gaussianSideJoint_slice {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+    {J : Kernel S X} [IsMarkovKernel J] {g : X → E} (hg : Measurable g)
+    (hi : MemLp g 2 (J ∘ₘ μ)) :
+    let F := fun r => (measureMutualInfo (gaussianSideJoint μ J g r)).toReal
+    ConcaveOn ℝ (Set.Ioi 0) F ∧ ∀ r, 0 < r → DifferentiableAt ℝ F r := by
+  intro F
+  by_cases hfin : measureMutualInfo (μ ⊗ₘ J) = ⊤
+  · have he : F = fun _ => 0 := by
+      funext r
+      simp [F, measureMutualInfo_gaussianSideJoint μ J hg, hfin]
+    rw [he]
+    exact ⟨concaveOn_const _ (convex_Ioi _), fun _ _ => differentiableAt_const _⟩
+  have : IsMarkovKernel (J.map g) := Kernel.IsMarkovKernel.map _ hg
+  have hm : MemLp id 2 (J.map g ∘ₘ μ) := by
+    rw [← Measure.map_comp _ _ hg]
+    exact (memLp_map_measure_iff (by fun_prop) hg.aemeasurable).mpr hi
+  refine ⟨?_, fun r hr =>
+    (hasDerivAt_measureMutualInfo_gaussianSideJoint hg hi hfin hr).differentiableAt⟩
+  have hc := (concaveOn_const (measureMutualInfo (μ ⊗ₘ J)).toReal
+    (convex_Ioi (𝕜 := ℝ) (0 : ℝ))).add (concaveOn_measureCondMutualInfo_gaussianChannelJoint hm)
+  apply hc.congr
+  intro r hr
+  unfold F
+  rw [measureMutualInfo_gaussianSideJoint μ J hg, ENNReal.toReal_add hfin]
+  · rfl
+  rw [(cond_info hm hr).2]
+  exact ENNReal.ofReal_ne_top
 
 end Cslib.Probability

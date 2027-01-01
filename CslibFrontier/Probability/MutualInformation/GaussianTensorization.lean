@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.GaussianConditional
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import CslibFrontier.Foundations.Analysis.Calculus.Diagonal
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
@@ -187,8 +188,10 @@ private theorem coordinate_error (P : Measure E) [IsProbabilityMeasure P] (t : �
   simp only [← he, posteriorError_map_equiv]
   rfl
 
-private theorem full_finite (hp : MemLp id 2 P) (ht : 0 < t) :
-    measureMutualInfo (gaussianCoordinateJoint P b (fun _ => t)) ≠ ⊤ := by
+private theorem diagonal_info (P : Measure E) [IsProbabilityMeasure P] (t : ℝ) :
+    measureMutualInfo (gaussianCoordinateJoint P b (fun _ => t)) =
+      measureMutualInfo ((P.prod (stdGaussian E)).map
+        (fun p => (p.1, √t • p.1 + p.2))) := by
   let Q := (P.prod (stdGaussian E)).map (fun p => (√t • p.1 + p.2, p.1))
   have : IsProbabilityMeasure Q :=
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
@@ -197,6 +200,11 @@ private theorem full_finite (hp : MemLp id 2 P) (ht : 0 < t) :
     ← measureMutualInfo_swap Q]
   unfold Q
   rw [Measure.map_map measurable_swap (by fun_prop)]
+  rfl
+
+private theorem full_finite (hp : MemLp id 2 P) (ht : 0 < t) :
+    measureMutualInfo (gaussianCoordinateJoint P b (fun _ => t)) ≠ ⊤ := by
+  rw [diagonal_info]
   erw [measureMutualInfo_smul_add_eq_gaussianShift P (sqrt_pos.mpr ht)]
   exact (measureMutualInfo_gaussianShift hp
     (show 0 < √(2 * π) / √t by positivity)).1
@@ -239,14 +247,33 @@ public theorem hasDerivAt_gaussianCoordinateJoint (hp : MemLp id 2 P) (ht : 0 < 
   exact (deriv_measureCondMutualInfo_eq_posteriorError hi ht).trans
     (congrArg (fun z => 1 / 2 * z) h.symm)
 
-/-- Tensorization of I-MMSE [PolyanskiyWu2025, Remark 3.7, p. 63]. The derivative
-on the diagonal is the sum of the partial derivatives. The diagonal derivative is
-identified using the direct vector I-MMSE proof, and each partial derivative
-uses the scalar identity with side information. -/
-public theorem deriv_gaussianChannelInfo_eq_sum (hp : MemLp id 2 P) (ht : 0 < t) :
-    deriv (gaussianChannelInfo P) t =
-      ∑ j : Fin (n + 1), deriv (fun r => (measureMutualInfo
-        (gaussianCoordinateJoint P b (Function.update (fun _ => t) j r))).toReal) t := by
+/-- Tensorization of I-MMSE [PolyanskiyWu2025, Remark 3.7, p. 63]. The scalar
+channel identities give the coordinate derivatives. Separate concavity controls
+moving secants and justifies summing them to obtain the vector derivative. -/
+public theorem hasDerivAt_gaussianChannelInfo_of_scalar (hp : MemLp id 2 P) (ht : 0 < t) :
+    let D := ∑ j : Fin (n + 1), deriv (fun r => (measureMutualInfo
+      (gaussianCoordinateJoint P b (Function.update (fun _ => t) j r))).toReal) t
+    HasDerivAt (gaussianChannelInfo P) D t ∧
+      D = 1 / 2 * posteriorError ((P.prod (stdGaussian E)).map
+        (fun p => (√t • p.1 + p.2, p.1))) := by
+  intro D
+  let F := fun x => (measureMutualInfo (gaussianCoordinateJoint P b x)).toReal
+  have hs (x : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
+      let f := fun y => F (Function.update x i y)
+      ConcaveOn ℝ (Set.Ioi 0) f ∧ ∀ r, 0 < r → DifferentiableAt ℝ f r := by
+    let ρ := gaussianOtherJoint P b x i
+    have hi : MemLp (fun z => ⟪b i, z⟫) 2 (ρ.condKernel ∘ₘ ρ.fst) := by
+      rw [← Measure.snd_compProd, ρ.disintegrate ρ.condKernel, other_snd]
+      exact hp.const_inner (b i)
+    unfold F
+    simp_rw [split_info b x i P]
+    exact gaussianSideJoint_slice (by fun_prop) hi
+  constructor
+  · have h := Cslib.ForMathlib.hasDerivAt_diagonal_of_concaveOn (F := F)
+      (show Set.Ioi (0 : ℝ) ∈ nhds t from lt_mem_nhds ht)
+      (fun x i => (hs x i).1) (fun x i => (hs x i).2 t ht)
+    exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r =>
+      congrArg ENNReal.toReal (diagonal_info b P r).symm)
   let Q := (P.prod (stdGaussian E)).map (fun p => (√t • p.1 + p.2, p.1))
   have : IsProbabilityMeasure Q :=
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
@@ -261,10 +288,11 @@ public theorem deriv_gaussianChannelInfo_eq_sum (hp : MemLp id 2 P) (ht : 0 < t)
     simp only [diagonal]
     exact posteriorError_map_equiv Q (coords b)
   have hi : MemLp id 2 R.snd := he.symm ▸ hp
-  rw [deriv_gaussianChannelInfo_eq_posteriorError hp ht, ← hr,
+  unfold D
+  rw [← hr,
     posteriorError_eq_sum R hi b, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   obtain ⟨hd, hh⟩ := hasDerivAt_gaussianCoordinateJoint b i hp ht
-  exact (hd.deriv.trans hh).symm
+  exact hd.deriv.trans hh
 
 end Cslib.Probability
