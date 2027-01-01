@@ -19,7 +19,8 @@ import Mathlib.Analysis.Normed.Group.Tannery
 
 The Gibbs cross-entropy is affine in the mean energy. On a countably infinite
 alphabet an interior budget selects a Gibbs law by minimizing the partition
-sum of the centered energy.
+sum of the centered energy. The attainment proofs for all feasible budgets,
+including the minimum energy boundary, are original extensions of Example 5.2.
 
 ## References
 
