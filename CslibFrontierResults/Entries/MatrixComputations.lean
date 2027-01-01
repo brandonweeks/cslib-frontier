@@ -644,18 +644,28 @@ register_result "gvl-distance-singular" where
 
 
 register_result "gvl-solve-derivative" where
-  title := "Solution sensitivity and finite Taylor remainder"
+  title := "Solution sensitivity under affine perturbations"
   topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "(2.6.2), (2.6.4) and P2.6.5",
       locator := "Fourth edition, §2.6, pp. 87–88 and 92" }]
   theorems := [
     Cslib.ForMathlib.Matrix.hasDerivAt_inv_mulVec_affine,
-    Cslib.ForMathlib.Matrix.hasDerivAt_inv_mulVec_single,
+    Cslib.ForMathlib.Matrix.hasDerivAt_inv_mulVec_single]
+  review := .recorded
+  scope := "Derivative at zero of the perturbed solution for affine real data and \
+    its specialization to a single matrix entry for invertible systems."
+
+register_result "gvl-solve-remainder" where
+  title := "Finite Taylor remainder for square solves"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.2) and (2.6.4)",
+      locator := "Fourth edition, §2.6.2, pp. 87–88" }]
+  theorems := [
     Cslib.ForMathlib.Matrix.solvePerturbation_remainder,
     Cslib.ForMathlib.Matrix.solvePerturbation_relative]
   review := .recorded
-  scope := "Affine real perturbations of invertible systems have a quadratic remainder \
-    bounded using the reciprocal of one minus the step magnitude times the \
-    perturbation and inverse norms. This denominator must be positive. Relative \
-    bounds require a nonzero right-hand side."
+  scope := "The denominator is one minus the step magnitude times the direction and inverse \
+    norms. It must be positive. Relative bounds require a nonzero right-hand \
+    side."
