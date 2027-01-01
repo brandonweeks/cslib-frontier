@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
@@ -169,3 +170,16 @@ register_result "gvl-rounded-lu-solve" where
     by u, with nu and 2(n−1)u at most 0.01, the coefficients on absolute input and \
     absolute factor product have leading terms 2(n−1)u and (4n−2)u for positive order. \
     The finite bound retains the cross term. No format or range guarantee."
+
+register_result "gvl-absolute-factor-product" where
+  title := "Quadratic arithmetic for the infinity norm of the absolute factor product"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.3.2(a)–(b)",
+      locator := "Fourth edition, §3.3, p. 125" }]
+  theorems := [Cslib.Query.eval_packedRowSums, Cslib.Query.norm_eval_packedRowSums,
+    Cslib.Query.cost_packedRowSums, Cslib.Query.rounded_absolute_product_le]
+  review := .recorded
+  scope := "Summing upper rows and applying the unit lower factor costs n(n−1) additions \
+    and half as many multiplications. Absolute values and maximum selection are uncharged. \
+    The separate rounded product bound assumes local relative errors and nu ≤ 0.01."

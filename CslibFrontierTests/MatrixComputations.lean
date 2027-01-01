@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 public import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 public import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
@@ -419,3 +421,14 @@ open Cslib.Query in
 #guard
   let t := symmetricBandGaxpy 1 #v[] (#v[] : Vector ℕ 0) #v[]
   t.value.size == 0 && t.muls + t.adds == 0
+
+open Cslib.Query in
+#guard
+  let p := packedRowSums !![(2 : ℤ), 3; 4, 5]
+  let y := p.eval ArithQuery.honest
+  y 0 == 5 && y 1 == 25 && p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 3
+
+open Cslib.Query in
+#guard
+  let p := packedRowSums (0 : Matrix (Fin 0) (Fin 0) ℤ)
+  p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0

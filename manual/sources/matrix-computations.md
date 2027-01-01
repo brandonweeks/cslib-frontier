@@ -294,3 +294,10 @@ For t = 2(n−1)u, write q = t + t² and s = nu + 8(nu)² for the two finite err
 The input coefficient is q and the absolute factor product coefficient is q + 2s + s².
 These original finite estimates require t and nu at most 0.01 and retain the product of the two triangular solve perturbations.
 For positive order their leading coefficients are bounded by the stated 2n and 4n respectively.
+
+P3.3.2(a), printed p. 125, asks for the work to compute the infinity norm of the product of absolute factors.
+The two triangular passes use the upper diagonal as summation seeds and the implicit lower diagonal to avoid multiplying by one.
+A maximum over the nonnegative row sums gives the induced infinity norm.
+The query count omits absolute values and comparisons.
+For P3.3.2(b), dot-product multiplication gives the stronger factor 1 + nu + (nu)² under nu ≤ 0.01.
+That estimate concerns the explicitly formed product.
