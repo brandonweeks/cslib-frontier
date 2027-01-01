@@ -252,3 +252,8 @@ With zero-based row i and column j the position is nj+i−j(j+1)/2 for i≥j.
 Algorithm 1.2.3, printed p. 19, reads the reflected entry strictly above the diagonal.
 The existing column loop uses a single lookup view to implement the two adjacent row ranges and counts the diagonal once.
 The arithmetic count excludes packing, slot arithmetic and data movement.
+
+P1.2.6, §1.2, printed p. 21, requires the symmetric storage scheme (1.2.2) on p. 18 for both A and XᵀAX.
+Our schedule stores AX once as an n by p array and forms only the lower triangle of the result.
+Each of the np intermediate entries and p(p+1)/2 output slots uses a length-n dot product initialized at zero.
+The resulting count excludes packing, indexing and copies.

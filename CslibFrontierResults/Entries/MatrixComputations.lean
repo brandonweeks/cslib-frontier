@@ -454,3 +454,16 @@ register_result "gvl-symmetric-gaxpy" where
   scope := "Column stacking uses n(n+1)/2 slots. Reflecting the upper positions gives \
     the original symmetric matrix. The gaxpy schedule takes n² products and n² sums \
     over commutative semirings, excluding packing and indexing costs."
+
+register_result "gvl-packed-congruence" where
+  title := "Congruence using packed symmetric input and output"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.6",
+      locator := "Fourth edition, §1.2, p. 21, using (1.2.2) on p. 18" }]
+  theorems := [Cslib.LinearAlgebra.packedCongruence_eq,
+    Cslib.LinearAlgebra.symmetricView_packedCongruence]
+  review := .recorded
+  scope := "For symmetric A and n by p X over a commutative semiring, the packed \
+    result reconstructs XᵀAX. Saving AX and evaluating only lower output dots costs \
+    n²p + np(p+1)/2 products and as many additions. Indexing and copies are excluded."
