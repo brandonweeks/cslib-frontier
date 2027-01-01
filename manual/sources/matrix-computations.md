@@ -377,6 +377,7 @@ Immediately after Theorem 4.2.7, printed p. 163, the authors solve Gy = b and th
 The exact solver accepts any lower triangular factor over a field and rejects a zero diagonal entry.
 The shared triangular pair routine handles the non-unit lower factor here and the unit lower factor in packed LU.
 
+Equation (4.2.9) on printed p. 164 gives the whole column identity before the update restricts to the active suffix.
 Algorithm 4.2.1, §4.2.5, printed p. 164 (PDF page 188), overwrites the lower triangle one column at a time.
 The exact real model checks the active radicand before division and preserves every untouched entry.
 The bounds in §4.2.6, printed p. 165, apply to the lower factor extracted from the returned matrix.

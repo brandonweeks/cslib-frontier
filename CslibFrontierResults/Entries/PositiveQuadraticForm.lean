@@ -100,9 +100,10 @@ register_result "gvl-gaxpy-cholesky" where
   title := "Checked lower-triangle Cholesky by column updates"
   topic := "matrix analysis"
   sources := [
-    { paper := GolubVanLoan2013, theorem := "Algorithm 4.2.1",
+    { paper := GolubVanLoan2013, theorem := "Equation (4.2.9) and Algorithm 4.2.1",
       locator := "Fourth edition, §4.2.5, p. 164" }]
-  theorems := [Cslib.LinearAlgebra.gaxpyCholesky_spec, Cslib.LinearAlgebra.gaxpyCholesky_full]
+  theorems := [Cslib.LinearAlgebra.cholesky_column, Cslib.LinearAlgebra.gaxpyCholesky_spec,
+    Cslib.LinearAlgebra.gaxpyCholesky_full]
   review := .recorded
   scope := "On real symmetric positive definite input the checked recurrence succeeds \
     at every prefix. Each active radicand is positive. Only the lower triangle changes. \
