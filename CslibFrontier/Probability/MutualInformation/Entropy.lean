@@ -22,6 +22,7 @@ marginal. The identity is additive even when both entropies are infinite.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 44, Theorem 3.4(a–c).
+  See also p. 45, Theorem 3.4(e).
 -/
 
 public section
@@ -149,5 +150,83 @@ theorem measureMutualInfo_add_joint_entropy [Countable Y] [MeasurableSingletonCl
   simp only [hs, Measure.disintegrate, he] at h
   rw [PMF.extendedEntropy_chain_rule, hf, add_mul, add_mul, ← h]
   ac_rfl
+
+/-- Zero conditional entropy means the discrete outcome is a measurable function of
+the observation almost surely. Select the first supported value in an enumeration. -/
+theorem kernelConditionalEntropy_eq_zero_iff (μ : Measure Y) [IsProbabilityMeasure μ]
+    (κ : Kernel Y X) [IsMarkovKernel κ] :
+    kernelConditionalEntropy μ κ = 0 ↔
+      ∃ f : Y → X, Measurable f ∧ ∀ᵐ z ∂μ ⊗ₘ κ, z.2 = f z.1 := by
+  classical
+  rw [kernelConditionalEntropy, lintegral_eq_zero_iff (measurable_extendedEntropy_kernel κ)]
+  have hgraph (f : Y → X) (hf : Measurable f) :=
+    Measure.ae_compProd_iff (μ := μ) (κ := κ) (p := fun z => z.2 = f z.1)
+      (measurableSet_eq_fun measurable_snd (hf.comp measurable_fst))
+  constructor
+  · intro h
+    have : Nonempty X := nonempty_of_isProbabilityMeasure (κ ∘ₘ μ)
+    obtain ⟨e, he⟩ := exists_surjective_nat X
+    have hs (y : Y) : ∃ n, κ y {e n} ≠ 0 := by
+      obtain ⟨x, hx⟩ := (κ y).toPMF.support_nonempty
+      obtain ⟨n, rfl⟩ := he x
+      exact ⟨n, hx⟩
+    have hm : Measurable fun y => Nat.find (hs y) :=
+      measurable_find hs fun n =>
+        (κ.measurable_coe (measurableSet_singleton (e n))) (measurableSet_singleton 0).compl
+    have hf := (measurable_of_countable e).comp hm
+    refine ⟨_, hf, (hgraph _ hf).mpr ?_⟩
+    filter_upwards [h] with y hy
+    exact ae_iff_of_countable.mpr fun x hx => (PMF.extendedEntropy_eq_zero_iff _).mp hy
+      hx (Nat.find_spec (hs y))
+  · rintro ⟨f, hf, h⟩
+    filter_upwards [(hgraph f hf).mp h] with y hy
+    have he := ae_iff_of_countable.mp hy
+    exact (PMF.extendedEntropy_eq_zero_iff _).mpr fun x hx x' hx' =>
+      (he x hx).trans (he x' hx').symm
+
+/-- Information is bounded by the discrete marginal entropy. Equality means
+exact recovery unless information is infinite, when equality is automatic. -/
+theorem measureMutualInfo_le_entropy (P : Measure (Y × X)) [IsProbabilityMeasure P] :
+    let I := measureMutualInfo P
+    let H := PMF.extendedEntropy P.snd.toPMF * ENNReal.ofReal (Real.log 2)
+    I ≤ H ∧ (I = H ↔ I = ⊤ ∨ ∃ f : Y → X, Measurable f ∧ ∀ᵐ z ∂P, z.2 = f z.1) := by
+  intro I H
+  have : Nonempty X := nonempty_of_isProbabilityMeasure P.snd
+  have he := measureMutualInfo_add_kernelConditionalEntropy P.fst P.condKernel
+  have hs : P.condKernel ∘ₘ P.fst = P.snd := by
+    rw [← Measure.snd_compProd, Measure.disintegrate]
+  simp only [hs, Measure.disintegrate] at he
+  have hz := kernelConditionalEntropy_eq_zero_iff P.fst P.condKernel
+  rw [Measure.disintegrate] at hz
+  change I + _ = H at he
+  rw [← he, ← hz]
+  refine ⟨le_self_add, ?_⟩
+  by_cases hi : I = ⊤
+  · simp [hi]
+  have hc (a : ℝ≥0∞) : I = I + a ↔ a = 0 := by
+    rw [← ENNReal.add_right_inj hi (c := 0), add_zero, eq_comm]
+  rw [or_iff_right hi, hc, mul_eq_zero,
+    or_iff_left (ENNReal.ofReal_pos.mpr (Real.log_pos one_lt_two)).ne']
+
+-- When both coordinates are discrete, either direction of recovery suffices.
+private example [Countable Y] [MeasurableSingletonClass Y]
+    (P : Measure (Y × X)) [IsProbabilityMeasure P] :
+    let I := measureMutualInfo P
+    let c := ENNReal.ofReal (Real.log 2)
+    let H := min (PMF.extendedEntropy P.fst.toPMF * c) (PMF.extendedEntropy P.snd.toPMF * c)
+    I ≤ H ∧ (I = H ↔ I = ⊤ ∨ (∃ f : X → Y, ∀ᵐ z ∂P, z.1 = f z.2) ∨
+      ∃ g : Y → X, ∀ᵐ z ∂P, z.2 = g z.1) := by
+  have hx := measureMutualInfo_le_entropy P
+  have hy := measureMutualInfo_le_entropy (P.map Prod.swap)
+  have ha (f : X → Y) : (∀ᵐ z ∂P.map Prod.swap, z.2 = f z.1) ↔ ∀ᵐ z ∂P, z.1 = f z.2 :=
+    ae_map_iff measurable_swap.aemeasurable
+      (measurableSet_eq_fun measurable_snd ((measurable_of_countable f).comp measurable_fst))
+  simp only [measureMutualInfo_swap, Measure.snd_map_swap,
+    measurable_of_countable, true_and, ha] at hx hy
+  refine ⟨le_min hy.1 hx.1, ?_⟩
+  have he {a b : ℝ≥0∞} (h : a ≤ b) : b ≤ a ↔ a = b :=
+    ⟨le_antisymm h, fun e => e.ge⟩
+  rw [le_antisymm_iff, and_iff_right (le_min hy.1 hx.1), min_le_iff, he hy.1, he hx.1, hy.2, hx.2]
+  tauto
 
 end Cslib.Probability

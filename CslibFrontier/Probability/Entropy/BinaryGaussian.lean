@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.PMF.Uniform
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import CslibFrontier.Probability.Coding.GaussianNoise
 import CslibFrontier.Probability.Entropy.Fano
 
 /-!
@@ -52,14 +53,9 @@ theorem monotone_kernelConditionalEntropy_binaryGaussian
     (π : Measure Bool) [IsProbabilityMeasure π] :
     Monotone fun v => kernelConditionalEntropy (binaryGaussian v ∘ₘ π) ((binaryGaussian v)†π) := by
   intro v w h
-  let N := Kernel.const ℝ (gaussianReal 0 (w - v))
-  let L := (Kernel.id ×ₖ N).map (fun z => z.1 + z.2)
-  have hm : Measurable (fun z : ℝ × ℝ => z.1 + z.2) := by fun_prop
-  have : IsMarkovKernel L := Kernel.IsMarkovKernel.map _ hm
+  let L := gaussianNoise (w - v)
   have step (m : ℝ) : L ∘ₘ gaussianReal m v = gaussianReal m w := by
-    unfold L
-    rw [← Measure.map_comp _ _ hm, ← Measure.compProd_eq_comp_prod, Measure.compProd_const]
-    exact gaussianReal_conv_gaussianReal.trans (by rw [add_zero, add_tsub_cancel_of_le h])
+    rw [gaussianNoise_comp_gaussianReal, add_tsub_cancel_of_le h]
   have he : L ∘ₖ binaryGaussian v = binaryGaussian w := by
     rw [binaryGaussian, Kernel.comp_boolKernel, step, step, binaryGaussian]
   have hd := kernelConditionalEntropy_le_posterior_comp π (binaryGaussian v) L
