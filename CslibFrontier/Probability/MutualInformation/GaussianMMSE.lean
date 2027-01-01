@@ -85,7 +85,9 @@ private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
   exact integral_congr_ae (Filter.Eventually.of_forall fun y =>
     (posterior_average (memLp_gaussianPosterior μ hi s y) y).symm)
 
-private lemma rescale_info (μ : Measure E) [IsProbabilityMeasure μ] {a : ℝ} (ha : 0 < a) :
+/-- Rescaling a positive-gain Gaussian observation to unit gain preserves information. -/
+theorem measureMutualInfo_smul_add_eq_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ]
+    {a : ℝ} (ha : 0 < a) :
     let W := Real.sqrt (2 * Real.pi)
     measureMutualInfo ((μ.prod (stdGaussian E)).map (fun p => (p.1, a • p.1 + p.2))) =
       measureMutualInfo (μ ⊗ₘ gaussianShift ((W / a) / W)) := by
@@ -144,6 +146,7 @@ theorem hasDerivAt_measureMutualInfo_sqrt_smul_add (hi : MemLp id 2 μ) {γ : �
   rw [neg_mul_neg] at hd
   apply hd.congr_of_eventuallyEq
   filter_upwards [lt_mem_nhds hγ] with t ht
-  exact congrArg ENNReal.toReal (rescale_info μ (Real.sqrt_pos.mpr ht))
+  exact congrArg ENNReal.toReal
+    (measureMutualInfo_smul_add_eq_gaussianShift μ (Real.sqrt_pos.mpr ht))
 
 end Cslib.Probability
