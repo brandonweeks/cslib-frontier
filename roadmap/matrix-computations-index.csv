@@ -38,12 +38,12 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 3,§3.1,Unnumbered,3.1.4,108,132,Checked,Formalized on fork,forwardSubstituteMany_spec for independent right-hand sides.,25331
 3,§3.1,Section,3.1.6,109,133,Checked,Partial,Lower tall consistency and wide free tails on the fork. Upper variants remain open.,25304
 3,§3.1,Exercise,3.1.1,110,134,Checked,Formalized on fork,upperKernelCandidate_spec constructs a nonzero null vector.,25358
-3,§3.1,Exercise,3.1.2,110,134,Checked,Missing,Finite inverse series and explicit Frobenius norm.,
+3,§3.1,Exercise,3.1.2,110,134,Checked,Formalized on fork,inv_one_sub_strictLower and inv_one_sub_lowerOnes_frobenius.,25365
 3,§3.1,Exercise,3.1.3,110,134,Checked,Partial,forwardSubstituteMany_spec covers independent columns. Short final block open.,
 3,§3.1,Exercise,3.1.4,110,134,Checked,Partial,Mathlib BlockTriangular.mul. Check remaining §3.1.7 facts.,
 3,§3.1,Exercise,3.1.5,110,134,Checked,Missing,Shifted two-factor triangular solve with intermediate tail product.,
 3,§3.1,Exercise,3.1.6,110,134,Checked,Missing,Generalize P3.1.5 to p factors with maintained tail products.,
-3,§3.1,Exercise,3.1.7,110,134,Checked,Partial,forwardSubstituteMany_spec handles the left solve. Need a right solve and nonsingularity.,
+3,§3.1,Exercise,3.1.7,110,134,Checked,Partial,solveTwoSided_spec for nonsingular lower factors. Consistent singular systems open.,25363
 4,§1.2,Unnumbered,1.2.1,15,39,Checked,Prerequisite,Bandwidth and structure under products. Mathlib Matrix.BlockTriangular handles triangular structure.,
 4,§1.2,Unnumbered,1.2.2,15,39,Checked,Partial,Upper triangular product closure via Matrix.BlockTriangular.mul. Need reduced loop bounds.,
 4,§1.2,Unnumbered,1.2.3,16,40,Checked,Prerequisite,Subvector operations indexed by ranges. Reuse Matrix.submatrix.,
