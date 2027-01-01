@@ -15,11 +15,8 @@ import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Coin
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
-<<<<<<< HEAD
-import CslibFrontier.Probability.Entropy.BinaryGaussian
-
 import CslibFrontier.Probability.Divergence.Product
->>>>>>> codex/pw-mixture-continuity
+import CslibFrontier.Probability.Entropy.BinaryGaussian
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Kernel
@@ -155,7 +152,6 @@ register_result "discrete-cross-entropy-minimum" where
   scope := "Discrete laws with expected loss in bits. The minimizer is unique at finite entropy. \
     At infinite entropy all models incur infinite loss."
 
-<<<<<<< HEAD
 register_result "kernel-conditional-entropy" where
   title := "Conditional entropy given an arbitrary observation"
   topic := "probability"
@@ -303,7 +299,6 @@ register_result "divergence-embedding" where
     7251d573fd272e18dae879a17ff7fcedd2546d48 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Includes measurable injections between standard Borel spaces."
->>>>>>> codex/pw-mixture-continuity
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
