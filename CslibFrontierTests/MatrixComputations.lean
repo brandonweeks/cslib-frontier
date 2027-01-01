@@ -359,3 +359,15 @@ open Cslib.Query in
 #guard
   let t := hermitianAction (0 : Matrix (Fin 0) (Fin 0) ℤ) 0 0
   t.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
+
+#guard
+  let t := packedCongruence #v[2, 3, 5] !![(1 : ℕ), 0, 1; 0, 1, 2]
+  t.value == #v[2, 3, 8, 5, 13, 34] && t.muls == 24 && t.adds == 24 && t.divs == 0
+
+#guard
+  let t := packedCongruence #v[] (0 : Matrix (Fin 0) (Fin 2) ℕ)
+  t.value == #v[0, 0, 0] && t.muls + t.adds == 0
+
+#guard
+  let t := packedCongruence #v[2, 3, 5] (0 : Matrix (Fin 2) (Fin 0) ℕ)
+  t.value.size == 0 && t.muls + t.adds == 0

@@ -468,3 +468,16 @@ register_result "gvl-hermitian-action" where
   scope := "The real array determines the Hermitian input. Four real dot products per row \
     compute both output components, sharing each reflected imaginary negation. Scalar \
     query costs exclude packing and movement."
+
+register_result "gvl-packed-congruence" where
+  title := "Congruence using packed symmetric input and output"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.6",
+      locator := "Fourth edition, §1.2, p. 21, using (1.2.2) on p. 18" }]
+  theorems := [Cslib.LinearAlgebra.packedCongruence_eq,
+    Cslib.LinearAlgebra.symmetricView_packedCongruence]
+  review := .recorded
+  scope := "For symmetric A and n by p X over a commutative semiring, the packed \
+    result reconstructs XᵀAX. Saving AX and evaluating only lower output dots costs \
+    n²p + np(p+1)/2 products and as many additions. Indexing and copies are excluded."

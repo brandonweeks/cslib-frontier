@@ -257,3 +257,8 @@ P1.2.5, printed p. 21, stores the real part on and below the diagonal and the im
 The Hermitian condition forces every diagonal imaginary entry to vanish.
 Each row uses four real dot products, one subtraction for the real component and one addition for the imaginary component.
 Our schedule also charges one subtraction from zero per reflected imaginary entry.
+
+P1.2.6, §1.2, printed p. 21, requires the symmetric storage scheme (1.2.2) on p. 18 for both A and XᵀAX.
+Our schedule stores AX once as an n by p array and forms only the lower triangle of the result.
+Each of the np intermediate entries and p(p+1)/2 output slots uses a length-n dot product initialized at zero.
+The resulting count excludes packing, indexing and copies.
