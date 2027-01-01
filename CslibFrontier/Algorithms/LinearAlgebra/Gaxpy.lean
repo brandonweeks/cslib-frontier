@@ -38,9 +38,9 @@ private def writeRows (f : Fin m → FreeM (FlopQuery F) α) (y : Vector α m) :
     let t ← f ⟨k, h⟩
     return s.set k t h
 
-private theorem writeRows_eq [Semiring F] [Sub F] [Div F] (f : Fin m → FreeM (FlopQuery F) α)
-    (y : Vector α m) (z : Fin m → α) (hf : ∀ i, (f i).eval honest = z i) (k : ℕ) (h : k ≤ m) :
-    (writeRows f y k h).eval honest =
+private theorem writeRows_eq [Semiring F] (f : Fin m → FreeM (FlopQuery F) α)
+    (y : Vector α m) (z : Fin m → α) (hf : ∀ i, (f i).eval evalAddMul = z i) (k : ℕ) (h : k ≤ m) :
+    (writeRows f y k h).eval evalAddMul =
       Vector.ofFn fun i => if i.val < k then z i else y.get i := by
   induction k with
   | zero => simp [writeRows, Vector.get]
@@ -69,9 +69,9 @@ def saxpyPrefix (a : F) (x : Fin m → F) (y : Vector F m) :=
     let t ← FreeM.lift (FlopQuery.arith (.mul a (x i)))
     FreeM.lift (.arith (.add (y.get i) t))) y
 
-theorem saxpyPrefix_eq [Semiring F] [Sub F] [Div F] (a : F) (x : Fin m → F) (y : Vector F m)
+theorem saxpyPrefix_eq [Semiring F] (a : F) (x : Fin m → F) (y : Vector F m)
     (k : ℕ) (h : k ≤ m) :
-    (saxpyPrefix a x y k h).eval honest =
+    (saxpyPrefix a x y k h).eval evalAddMul =
       Vector.ofFn fun i => if i.val < k then y.get i + a * x i else y.get i := by
   apply writeRows_eq _ _ (fun i => y.get i + a * x i)
   intro i
@@ -110,23 +110,23 @@ theorem columnGaxpy_cost (o : {ι : Type} → FlopQuery F ι → ι) (a b d k : 
     rw [columnGaxpy, FreeM.cost_bind, ih, saxpyPrefix_cost]
     ring
 
-theorem rowGaxpy_eq [Semiring F] [Sub F] [Div F] (k : ℕ) (h : k ≤ m) :
-    (rowGaxpy A x y k h).eval honest =
+theorem rowGaxpy_eq [Semiring F] (k : ℕ) (h : k ≤ m) :
+    (rowGaxpy A x y k h).eval evalAddMul =
       Vector.ofFn fun i => if i.val < k then y.get i + (A *ᵥ x) i else y.get i := by
   apply writeRows_eq _ _ (fun i => y.get i + (A *ᵥ x) i)
   intro i
-  rw [dotPrefix_eq]
+  rw [dotPrefix_eq evalAddMul (fun _ _ => rfl) (fun _ _ => rfl)]
   rfl
 
-variable [CommSemiring F] [Sub F] [Div F]
+variable [CommSemiring F]
 
 theorem columnGaxpy_step (k : ℕ) (h : k + 1 ≤ n) :
-    (columnGaxpy A x y (k + 1) h).eval honest = (saxpyPrefix (x ⟨k, h⟩) (A.col ⟨k, h⟩)
-      ((columnGaxpy A x y k (Nat.le_of_succ_le h)).eval honest) m le_rfl).eval honest := by
+    (columnGaxpy A x y (k + 1) h).eval evalAddMul = (saxpyPrefix (x ⟨k, h⟩) (A.col ⟨k, h⟩)
+      ((columnGaxpy A x y k (Nat.le_of_succ_le h)).eval evalAddMul) m le_rfl).eval evalAddMul := by
   rw [columnGaxpy, FreeM.eval_bind]
 
 theorem columnGaxpy_eq (k : ℕ) (h : k ≤ n) :
-    (columnGaxpy A x y k h).eval honest =
+    (columnGaxpy A x y k h).eval evalAddMul =
       Vector.ofFn fun i => y.get i + ∑ j : Fin k, A i (j.castLE h) * x (j.castLE h) := by
   induction k with
   | zero => simp [columnGaxpy, Vector.get]
@@ -140,8 +140,8 @@ theorem columnGaxpy_eq (k : ℕ) (h : k ≤ n) :
     rfl
 
 theorem gaxpy_eq :
-    (columnGaxpy A x y n le_rfl).eval honest = (rowGaxpy A x y m le_rfl).eval honest ∧
-      (rowGaxpy A x y m le_rfl).eval honest = Vector.ofFn (y.get + A *ᵥ x) := by
+    (columnGaxpy A x y n le_rfl).eval evalAddMul = (rowGaxpy A x y m le_rfl).eval evalAddMul ∧
+      (rowGaxpy A x y m le_rfl).eval evalAddMul = Vector.ofFn (y.get + A *ᵥ x) := by
   rw [columnGaxpy_eq, rowGaxpy_eq]
   simp only [Fin.is_lt, ite_true]
   exact ⟨rfl, rfl⟩
@@ -204,11 +204,11 @@ theorem saxpyUpdate_cost (o : {ι : Type} → FlopQuery F ι → ι) (a b d k : 
 
 section
 
-variable [Semiring F] [Sub F] [Div F]
+variable [Semiring F]
 
 /-- The first k rows hold C + AB. Later rows retain their initial values. -/
 theorem ijkUpdate_eq (k : ℕ) (h : k ≤ m) :
-    (ijkUpdate A B C k h).eval honest =
+    (ijkUpdate A B C k h).eval evalAddMul =
       Vector.ofFn fun i => Vector.ofFn (if i.val < k then (C + A * B) i else C i) := by
   unfold ijkUpdate
   rw [writeRows_eq _ _ (fun i => Vector.ofFn ((C + A * B) i))]
@@ -218,12 +218,12 @@ theorem ijkUpdate_eq (k : ℕ) (h : k ≤ m) :
     rw [writeRows_eq _ _ ((C + A * B) i)]
     · simp only [Fin.is_lt, ite_true]
     · intro j
-      rw [dotPrefix_eq]
+      rw [dotPrefix_eq evalAddMul (fun _ _ => rfl) (fun _ _ => rfl)]
       rfl
 
 /-- The kth outer update completes one more term of every inner product. -/
 theorem outerUpdate_eq (k : ℕ) (h : k ≤ r) :
-    (outerUpdate A B C k h).eval honest =
+    (outerUpdate A B C k h).eval evalAddMul =
       Vector.ofFn fun i => Vector.ofFn fun j => C i j +
         ∑ t : Fin k, A i (t.castLE h) * B (t.castLE h) j := by
   induction k with
@@ -241,18 +241,18 @@ theorem outerUpdate_eq (k : ℕ) (h : k ≤ r) :
 
 /-- The outer-product schedule agrees with scalar ijk, on all entries. -/
 theorem outerUpdate_eq_ijkUpdate :
-    (outerUpdate A B C r le_rfl).eval honest = (ijkUpdate A B C m le_rfl).eval honest := by
+    (outerUpdate A B C r le_rfl).eval evalAddMul = (ijkUpdate A B C m le_rfl).eval evalAddMul := by
   rw [outerUpdate_eq, ijkUpdate_eq]
   simp only [Fin.is_lt, ite_true]
   rfl
 
 end
 
-variable [CommSemiring F] [Sub F] [Div F]
+variable [CommSemiring F]
 
 /-- The first k output columns are complete after k column updates. -/
 theorem saxpyUpdate_eq (k : ℕ) (h : k ≤ n) :
-    (saxpyUpdate A B C k h).eval honest =
+    (saxpyUpdate A B C k h).eval evalAddMul =
       Vector.ofFn fun j => Vector.ofFn (if j.val < k then (C + A * B).col j else C.col j) := by
   unfold saxpyUpdate
   rw [writeRows_eq _ _ (fun j => Vector.ofFn ((C + A * B).col j))]
@@ -265,8 +265,8 @@ theorem saxpyUpdate_eq (k : ℕ) (h : k ≤ n) :
 
 /-- Reading the column-major buffer by rows gives the same entries as ijk. -/
 theorem saxpyUpdate_entry (i : Fin m) (j : Fin n) :
-    (((saxpyUpdate A B C n le_rfl).eval honest).get j).get i =
-      (((ijkUpdate A B C m le_rfl).eval honest).get i).get j := by
+    (((saxpyUpdate A B C n le_rfl).eval evalAddMul).get j).get i =
+      (((ijkUpdate A B C m le_rfl).eval evalAddMul).get i).get j := by
   rw [saxpyUpdate_eq, ijkUpdate_eq]
   simp [read_ofFn]
 

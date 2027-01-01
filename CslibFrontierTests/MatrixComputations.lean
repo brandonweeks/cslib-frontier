@@ -138,8 +138,10 @@ open Cslib.Query
   let A := !![(1 : ℕ), 2; 3, 4]
   let x := #v[2, 3]
   let y := #v[5, 6]
-  Id.run ((registerGaxpy A x y).run 0) == (#v[13, 24], 5) &&
-    Id.run ((registerRankOne A x y).run 0) == (#v[#v[11, 15], #v[17, 22]], 6)
+  (registerGaxpy A x y).eval VectorTransfer.honest == #v[13, 24] &&
+    (registerGaxpy A x y).cost VectorTransfer.honest (VectorTransfer.weight 1 1) == 5 &&
+    (registerRankOne A x y).eval VectorTransfer.honest == #v[#v[11, 15], #v[17, 22]] &&
+    (registerRankOne A x y).cost VectorTransfer.honest (VectorTransfer.weight 1 1) == 6
 
 #guard
   let a := #v[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]

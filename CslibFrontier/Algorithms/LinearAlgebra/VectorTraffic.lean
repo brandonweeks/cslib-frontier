@@ -55,7 +55,7 @@ end VectorTransfer
 
 open VectorTransfer
 
-variable [CommSemiring F] [Sub F] [Div F]
+variable [CommSemiring F]
 
 private def gaxpySteps (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
     (k : ℕ) → k ≤ n → FreeM (VectorTransfer F n) (Vector F n)
@@ -63,7 +63,7 @@ private def gaxpySteps (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
   | k + 1, h => do
     let z ← gaxpySteps A x y k (by omega)
     let a ← FreeM.lift <| VectorTransfer.load (Vector.ofFn (A.col ⟨k, h⟩))
-    return (saxpyPrefix (x.get ⟨k, h⟩) a.get z n le_rfl).eval Query.FlopQuery.honest
+    return (saxpyPrefix (x.get ⟨k, h⟩) a.get z n le_rfl).eval Query.FlopQuery.evalAddMul
 
 /-- Load the input and accumulator once, then store the final accumulator. -/
 def registerGaxpy (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
@@ -76,7 +76,7 @@ def registerGaxpy (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
 private theorem gaxpySteps_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n)
     (k : ℕ) (h : k ≤ n) :
     (gaxpySteps A x y k h).eval honest =
-      (columnGaxpy A x.get y k h).eval Query.FlopQuery.honest := by
+      (columnGaxpy A x.get y k h).eval Query.FlopQuery.evalAddMul := by
   induction k with
   | zero =>
     rw [columnGaxpy_eq]
@@ -112,7 +112,7 @@ private def rankOneSteps (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
     let cols ← rankOneSteps A x y k (by omega)
     let a ← FreeM.lift <| VectorTransfer.load (cols.get ⟨k, h⟩)
     let b ← FreeM.lift <| VectorTransfer.store
-      ((saxpyPrefix (x.get ⟨k, h⟩) y.get a n le_rfl).eval Query.FlopQuery.honest)
+      ((saxpyPrefix (x.get ⟨k, h⟩) y.get a n le_rfl).eval Query.FlopQuery.evalAddMul)
     return cols.set k b h
 
 /-- Keep both vectors resident and transfer each column into and out of a register. -/

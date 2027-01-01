@@ -168,6 +168,8 @@ register_result "gvl-vector-register-traffic" where
   theorems := [
     Cslib.LinearAlgebra.registerGaxpy_eq,
     Cslib.LinearAlgebra.registerRankOne_eq,
+    Cslib.LinearAlgebra.registerGaxpy_cost,
+    Cslib.LinearAlgebra.registerRankOne_cost,
     Cslib.LinearAlgebra.registerTraffic_gap,
     Cslib.LinearAlgebra.registerTraffic_ratio]
   review := .recorded
@@ -474,7 +476,7 @@ register_result "gvl-symmetric-gaxpy" where
   review := .recorded
   scope := "Column stacking uses n(n+1)/2 slots. Reflecting the upper positions gives \
     the original symmetric matrix. The gaxpy schedule takes n² products and n² sums \
-    over commutative semirings, excluding packing and indexing costs."
+    over commutative semirings by columnGaxpy_cost, excluding packing and indexing costs."
 
 register_result "gvl-hermitian-action" where
   title := "Hermitian matrix action from one real array"
@@ -515,7 +517,7 @@ register_result "gvl-structured-gaxpy" where
     Cslib.LinearAlgebra.columnGaxpy_circulant_rev]
   review := .recorded
   scope := "Over commutative semirings, the column updates from n coefficients use \
-    n² additions and n² products each. Index arithmetic, physical storage reuse and \
+    n² additions and n² products each by columnGaxpy_cost. Indexing, buffer reuse and \
     machine time are outside the count."
 
 register_result "gvl-power-update" where

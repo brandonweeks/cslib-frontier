@@ -133,10 +133,10 @@ variable {F : Type} {n p : ℕ}
 
 /-- Algorithm 1.2.3 delegates the column loops to the dense kernel on a lookup view.
 The two ranges in each column are separated by the strict comparison in the view. -/
-theorem columnGaxpy_packLower [CommSemiring F] [Sub F] [Div F]
+theorem columnGaxpy_packLower [CommSemiring F]
     (A : Matrix (Fin n) (Fin n) F)
     (h : A.IsSymm) (x : Fin n → F) (y : Vector F n) :
-    (columnGaxpy (symmetricView (n := n) (packLower A)) x y n le_rfl).eval honest =
+    (columnGaxpy (symmetricView (n := n) (packLower A)) x y n le_rfl).eval evalAddMul =
       Vector.ofFn (y.get + A.mulVec x) := by
   rw [symmetricView_packLower A h, columnGaxpy_eq]
   rfl
@@ -164,12 +164,11 @@ theorem packedCongruence_cost [Zero F] (v : Vector F (n * (n + 1) / 2))
     dotProductCounted_cost, FreeM.cost_pure, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, smul_eq_mul, Nat.add_zero, Nat.add_mul, Nat.mul_assoc]
 
-variable [Sub F] [Div F]
 
 /-- Each output slot stores its lower-triangular entry in the congruence. -/
 theorem packedCongruence_eq [Semiring F] (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
     (X : Matrix (Fin n) (Fin p) F) :
-    (packedCongruence (packLower A) X).eval honest = packLower (Xᵀ * A * X) := by
+    (packedCongruence (packLower A) X).eval evalAddMul = packLower (Xᵀ * A * X) := by
   rw [packedCongruence, FreeM.eval_bind, symmetricView_packLower A hA, ijkUpdate_eq,
     FreeM.eval_bind, FreeM.eval_tabulate, FreeM.eval_pure]
   ext k hk
@@ -177,7 +176,8 @@ theorem packedCongruence_eq [Semiring F] (A : Matrix (Fin n) (Fin n) F) (hA : A.
   have hv : (lowerSlot i j h).val = k := congrArg Fin.val he
   subst k
   rw [Vector.getElem_ofFn, packLower_get]
-  simp only [packLower_get, Matrix.of_apply, dotProductCounted_eq, Fin.is_lt,
+  simp only [packLower_get, Matrix.of_apply,
+    dotProductCounted_eq (F := F) evalAddMul (fun _ _ => rfl) (fun _ _ => rfl), Fin.is_lt,
     ite_true, zero_add, Fin.getElem_fin, Vector.getElem_ofFn, Matrix.mul_assoc]
   rfl
 
@@ -185,7 +185,7 @@ theorem packedCongruence_eq [Semiring F] (A : Matrix (Fin n) (Fin n) F) (hA : A.
 theorem symmetricView_packedCongruence [CommSemiring F]
     (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
     (X : Matrix (Fin n) (Fin p) F) :
-    symmetricView (n := p) ((packedCongruence (packLower A) X).eval honest) = Xᵀ * A * X := by
+    symmetricView (n := p) ((packedCongruence (packLower A) X).eval evalAddMul) = Xᵀ * A * X := by
   rw [packedCongruence_eq A hA]
   apply symmetricView_packLower
   change (Xᵀ * A * X)ᵀ = _

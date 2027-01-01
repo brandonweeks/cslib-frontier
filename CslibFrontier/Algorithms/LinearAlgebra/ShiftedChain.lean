@@ -80,7 +80,8 @@ private theorem buildStage_spec (As : List (Matrix (Fin (n + 1)) (Fin (n + 1)) F
     obtain ⟨hv, he⟩ := ih (fun B hb => ha B (List.mem_cons_of_mem _ hb))
     simp only [List.map_cons, images, buildStage, extend, List.tail_cons, List.headD_cons,
       FreeM.eval_bind, FreeM.eval_lift, FreeM.eval_pure, honest, ArithQuery.honest,
-      dotProductCounted_eq, images_head, List.prod_cons, ← mulVec_mulVec, hv,
+      dotProductCounted_eq (F := F) honest (fun _ _ => rfl) (fun _ _ => rfl),
+      images_head, List.prod_cons, ← mulVec_mulVec, hv,
       upperCons A (ha A List.mem_cons_self), he, trailing]
     constructor
     · congr 1

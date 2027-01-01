@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-public import Cslib.Algorithms.Lean.Query.Arith.Defs
+public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
 public import Cslib.Algorithms.Lean.Query.FreeM
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -56,9 +56,9 @@ private def updateSegment (j : Fin n) (x : F) (y : Vector F m) :
     let z ← doAdd s[i] t
     return s.set i z
 
-private theorem updateSegment_eq [Semiring F] [Sub F] (j : Fin n) (x : F) (y : Vector F m)
+private theorem updateSegment_eq [Semiring F] (j : Fin n) (x : F) (y : Vector F m)
     (r : ℕ) (h : r ≤ bandLength p q m j) :
-    (updateSegment p q A j x y r h).eval honest =
+    (updateSegment p q A j x y r h).eval evalAddMul =
       Vector.ofFn fun i => if j.val - q ≤ i.val ∧ i.val < j.val - q + r then
         y.get i + A i j * x else y.get i := by
   induction r with
@@ -68,7 +68,7 @@ private theorem updateSegment_eq [Semiring F] [Sub F] (j : Fin n) (x : F) (y : V
     simp [Vector.get]
   | succ r ih =>
     simp only [updateSegment, FreeM.eval_bind, ih, doMul, doAdd, FreeM.eval_lift,
-      honest, FreeM.eval_pure]
+      evalAddMul, FreeM.eval_pure]
     ext i hi
     unfold bandLength at h
     by_cases he : j.val - q + r = i
@@ -105,11 +105,11 @@ private theorem bandLoop_cost (o : {ι : Type} → ArithQuery F ι → ι) (a b 
     rfl
 
 /-- The prefix adds exactly the contribution of the first k columns. -/
-private theorem bandLoop_eq [Semiring F] [Sub F]
+private theorem bandLoop_eq [Semiring F]
     (hzA : ∀ i : Fin m, ∀ j : Fin n,
     ¬(j.val ≤ i.val + q ∧ i.val ≤ j.val + p) → A i j = 0)
     (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
-    (bandLoop p q A x y k h).eval honest =
+    (bandLoop p q A x y k h).eval evalAddMul =
       Vector.ofFn fun i => y.get i +
         ∑ j : Fin k, A i (j.castLE h) * x.get (j.castLE h) := by
   induction k with
@@ -152,15 +152,15 @@ theorem bandGaxpy_cost [Zero F] (x : Vector F n) (y : Vector F m) (k : ℕ) (h :
   bandLoop_cost p q _ o a b x y k h
 
 /-- Exact action of a prefix of the stored columns. -/
-theorem bandGaxpy_eq [Semiring F] [Sub F] (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
-    (bandGaxpy p q B x y k h).eval honest =
+theorem bandGaxpy_eq [Semiring F] (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
+    (bandGaxpy p q B x y k h).eval evalAddMul =
       Vector.ofFn fun i => y.get i +
         ∑ j : Fin k, bandMatrix p q B m i (j.castLE h) * x.get (j.castLE h) := by
   exact bandLoop_eq p q (bandMatrix p q B m) (fun i j h => by simp [bandMatrix, h]) x y k h
 
 /-- At the final column the compact algorithm computes the dense matrix action. -/
-theorem bandGaxpy_value [Semiring F] [Sub F] (x : Vector F n) (y : Vector F m) :
-    (bandGaxpy p q B x y n le_rfl).eval honest =
+theorem bandGaxpy_value [Semiring F] (x : Vector F n) (y : Vector F m) :
+    (bandGaxpy p q B x y n le_rfl).eval evalAddMul =
       Vector.ofFn (y.get + (bandMatrix p q B m).mulVec x.get) := by
   rw [bandGaxpy_eq]
   rfl
@@ -228,9 +228,9 @@ theorem symmetricBandGaxpy_cost [Zero F] (V : Vector (Vector F (p + 1)) n)
   bandLoop_cost p p _ o a b x y n le_rfl
 
 /-- Evaluation recovers the original symmetric matrix action. -/
-theorem symmetricBandGaxpy_eq [Semiring F] [Sub F] (A : Matrix (Fin n) (Fin n) F) (hs : A.IsSymm)
+theorem symmetricBandGaxpy_eq [Semiring F] (A : Matrix (Fin n) (Fin n) F) (hs : A.IsSymm)
     (hb : ∀ i j : Fin n, j.val + p < i.val → A i j = 0) (x y : Vector F n) :
-    (symmetricBandGaxpy p (packSymmetricBand p A) x y).eval honest =
+    (symmetricBandGaxpy p (packSymmetricBand p A) x y).eval evalAddMul =
       Vector.ofFn (y.get + A.mulVec x.get) := by
   rw [symmetricBandGaxpy, bandLoop_eq p p _ (fun i j h => by simp [symmetricBandView, h]),
     symmetricBandView_pack p A hs hb]

@@ -8,7 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Cslib.Algorithms.Lean.Query.Arith.Defs
+public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
 public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Tridiagonal
 
@@ -64,15 +64,15 @@ theorem tridiagonalGaxpy_cost (o : {ι : Type} → ArithQuery F ι → ι) (a b 
     Nat.add_comm b a, Nat.add_assoc]
 
 /-- The compact update agrees with the dense matrix action. -/
-theorem tridiagonalGaxpy_eq [Semiring F] [Sub F] :
-    (tridiagonalGaxpy e d f x y).eval honest =
+theorem tridiagonalGaxpy_eq [Semiring F] :
+    (tridiagonalGaxpy e d f x y).eval evalAddMul =
       Vector.ofFn (y.get + (tridiagonal (fun i => f[i]?.getD 0) (fun i => d[i]?.getD 0)
         (fun i => e[i]?.getD 0) n).mulVec x.get) := by
   have hx : x.get = fun i : Fin n => x[i.val]?.getD 0 := by
     funext i
     simp [Vector.get]
   simp only [tridiagonalGaxpy, updateLanes, FreeM.eval_bind, FreeM.eval_tabulate,
-    doMul, doAdd, FreeM.eval_lift, honest, FreeM.eval_pure]
+    doMul, doAdd, FreeM.eval_lift, evalAddMul, FreeM.eval_pure]
   apply congrArg Vector.ofFn
   funext i
   conv_rhs => rw [Pi.add_apply, hx, tridiagonal_mulVec _ _ _ (fun j => x[j]?.getD 0)]

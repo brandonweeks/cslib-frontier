@@ -163,7 +163,8 @@ theorem solveShiftedPair_spec (hs : S.IsUpperTriangular) (ht : T.IsUpperTriangul
         exact ha (i := i.succ) (j := j.succ) (Fin.succ_lt_succ_iff.mpr h)
       obtain ⟨hi, he⟩ := ih _ _ _ (hl S hs) (hl T ht) t hx
       simp only [hx, FreeM.eval_bind, FreeM.eval_lift, FreeM.eval_pure, honest, ArithQuery.honest,
-        hp, ite_false, Option.some.injEq, dotProductCounted_eq] at hr
+        hp, ite_false, Option.some.injEq,
+        dotProductCounted_eq (F := F) honest (fun _ _ => rfl) (fun _ _ => rfl)] at hr
       subst s
       dsimp only
       rw [upperCons T ht, hi, upperCons S hs]

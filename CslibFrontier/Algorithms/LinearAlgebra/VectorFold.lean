@@ -25,6 +25,13 @@ public section
 
 namespace Cslib.Query
 
+/-- Semiring interpretation for algorithms using only additions and products.
+The unused subtraction branch returns zero. -/
+@[expose] def ArithQuery.evalAddMul {F : Type} [Semiring F] {ι : Type} : ArithQuery F ι → ι
+  | .add x y => x + y
+  | .mul x y => x * y
+  | .sub _ _ => 0
+
 /-- Extend arithmetic queries by a primitive division. Inverting a pivot and
 multiplying would charge two operations instead of one. -/
 inductive FlopQuery (F : Type) : Type → Type where
@@ -42,6 +49,12 @@ variable {F : Type}
   | .arith q => ArithQuery.honest q
   | .div x y => x / y
 
+/-- Semiring interpretation for addition and product programs. The unused
+division and subtraction branches return zero. -/
+@[expose] def evalAddMul [Semiring F] {ι : Type} : FlopQuery F ι → ι
+  | .arith q => ArithQuery.evalAddMul q
+  | .div _ _ => 0
+
 /-- Charge independent weights for additive operations, products and divisions. -/
 @[expose] def weight (a m d : ℕ) {ι : Type} : FlopQuery F ι → ℕ
   | .arith q => ArithQuery.weight a m q
@@ -51,7 +64,6 @@ end FlopQuery
 end Cslib.Query
 
 namespace Cslib.LinearAlgebra
-
 
 open Query FlopQuery
 
@@ -65,14 +77,16 @@ variable {F : Type} {n : ℕ}
     let p ← FreeM.lift (FlopQuery.arith (.mul (a ⟨k, h⟩) (x ⟨k, h⟩)))
     FreeM.lift (.arith (.add r p))
 
-theorem dotPrefix_eq [Semiring F] [Sub F] [Div F] (a x : Fin n → F) (b : F)
+theorem dotPrefix_eq [Semiring F] (o : {ι : Type} → FlopQuery F ι → ι)
+    (ha : ∀ x y, o (.arith (.add x y)) = x + y)
+    (hm : ∀ x y, o (.arith (.mul x y)) = x * y) (a x : Fin n → F) (b : F)
     (k : ℕ) (h : k ≤ n) :
-    (dotPrefix a x b k h).eval honest = b + ∑ j : Fin k, a (j.castLE h) * x (j.castLE h) := by
+    (dotPrefix a x b k h).eval o = b + ∑ j : Fin k, a (j.castLE h) * x (j.castLE h) := by
   induction k with
   | zero => simp [dotPrefix]
   | succ k ih =>
     rw [dotPrefix, FreeM.eval_bind, ih, FreeM.eval_bind, FreeM.eval_lift, FreeM.eval_lift,
-      Fin.sum_univ_castSucc, ← add_assoc]
+      ha, hm, Fin.sum_univ_castSucc, ← add_assoc]
     rfl
 
 theorem dotPrefix_cost (o : {ι : Type} → FlopQuery F ι → ι) (c m d : ℕ)
@@ -87,9 +101,11 @@ theorem dotPrefix_cost (o : {ι : Type} → FlopQuery F ι → ι) (c m d : ℕ)
 /-- Algorithm 1.1.1 starts the running sum at zero. -/
 @[expose] def dotProductCounted [Zero F] (a x : Fin n → F) := dotPrefix a x 0 n le_rfl
 
-theorem dotProductCounted_eq [Semiring F] [Sub F] [Div F] (a x : Fin n → F) :
-    (dotProductCounted a x).eval honest = dotProduct a x := by
-  rw [dotProductCounted, dotPrefix_eq, zero_add]
+theorem dotProductCounted_eq [Semiring F] (o : {ι : Type} → FlopQuery F ι → ι)
+    (ha : ∀ x y, o (.arith (.add x y)) = x + y)
+    (hm : ∀ x y, o (.arith (.mul x y)) = x * y) (a x : Fin n → F) :
+    (dotProductCounted a x).eval o = dotProduct a x := by
+  rw [dotProductCounted, dotPrefix_eq o ha hm, zero_add]
   rfl
 
 theorem dotProductCounted_cost (o : {ι : Type} → FlopQuery F ι → ι) (c m d : ℕ)

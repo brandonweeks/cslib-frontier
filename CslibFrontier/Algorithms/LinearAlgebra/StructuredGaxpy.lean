@@ -65,13 +65,13 @@ end
 
 open Query FlopQuery
 
-variable {F : Type} {n : ℕ} (a : Vector F n) [CommSemiring F] [Sub F] [Div F]
+variable {F : Type} {n : ℕ} (a : Vector F n) [CommSemiring F]
   (A : Matrix (Fin n) (Fin n) F) (x : Fin n → F) (y : Vector F n)
 
 /-- P1.2.7. Run the column loop directly on the n distance coefficients. -/
 theorem columnGaxpy_distance (h : ∀ i j : Fin n,
     A i j = a[i.val - j.val + (j.val - i.val)]'(by omega)) :
-    (columnGaxpy (symmetricToeplitz a) x y n le_rfl).eval honest =
+    (columnGaxpy (symmetricToeplitz a) x y n le_rfl).eval evalAddMul =
       Vector.ofFn (y.get + A.mulVec x) := by
   have he : A = symmetricToeplitz a := Matrix.ext h
   rw [he, columnGaxpy_eq]
@@ -80,7 +80,7 @@ theorem columnGaxpy_distance (h : ∀ i j : Fin n,
 /-- P1.2.8. The reversed circulant reads precisely the shifted cyclic sums. -/
 theorem columnGaxpy_circulant_rev (h : ∀ i j : Fin n,
     A i j = a[(i.val + j.val + 1) % n]'(Nat.mod_lt _ (Fin.pos i))) :
-    (columnGaxpy ((circulant a.get).submatrix id Fin.revPerm) x y n le_rfl).eval honest =
+    (columnGaxpy ((circulant a.get).submatrix id Fin.revPerm) x y n le_rfl).eval evalAddMul =
       Vector.ofFn (y.get + A.mulVec x) := by
   have he : A = (circulant a.get).submatrix id Fin.revPerm :=
     Matrix.ext fun i j => (h i j).trans (circulant_rev_apply a i j).symm
