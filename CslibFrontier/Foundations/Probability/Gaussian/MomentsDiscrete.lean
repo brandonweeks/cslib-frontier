@@ -69,6 +69,7 @@ public section
 noncomputable section
 
 open Module MeasureTheory ProbabilityTheory ZLattice
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal RealInnerProductSpace
 
 namespace Cslib.ForMathlib.ZLattice
