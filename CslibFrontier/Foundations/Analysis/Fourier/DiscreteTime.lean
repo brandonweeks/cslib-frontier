@@ -299,7 +299,7 @@ private theorem sum_char_div (hM : M ≠ 0) (n : ℤ) :
 
 /-- A finite tone isolates one alias among the `M` translates of a given frequency.
 This lets us test necessity of cancellation using only absolutely summable inputs. -/
-theorem alias_probe (hM : M ≠ 0) (f : ℝ) {j : ℕ} (hj : j < M) :
+theorem alias_probe (f : ℝ) {j : ℕ} (hj : j < M) :
     ∃ x : ℤ → ℂ, Summable x ∧ ∀ k : ℕ, k < M →
       dtft x (f + k / M) = if k = j then (M : ℂ) else 0 := by
   let s := (range M).map (Nat.castEmbedding : ℕ ↪ ℤ)
@@ -308,7 +308,7 @@ theorem alias_probe (hM : M ≠ 0) (f : ℝ) {j : ℕ} (hj : j < M) :
   refine ⟨x, summable_of_ne_finset_zero hs, ?_⟩
   intro k hk
   rw [dtft_eq_sum hs, sum_map]
-  have hc := sum_char_div hM ((k : ℤ) - j)
+  have hc := sum_char_div (Nat.ne_zero_of_lt hj) ((k : ℤ) - j)
   have he : (M : ℤ) ∣ (k : ℤ) - j ↔ k = j := by
     rw [← Int.modEq_iff_dvd, Int.ModEq, Int.emod_eq_of_lt (by omega) (by omega),
       Int.emod_eq_of_lt (by omega) (by omega)]

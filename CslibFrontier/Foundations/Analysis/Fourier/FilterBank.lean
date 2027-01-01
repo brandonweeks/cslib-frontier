@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Analysis.Fourier.Polyphase
+public import CslibFrontier.Foundations.Analysis.Fourier.Multirate
 import CslibFrontier.Foundations.Analysis.Fourier.FiniteFilter
+import CslibFrontier.Foundations.Analysis.Fourier.Polyphase
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -35,7 +36,7 @@ open Finset
 
 namespace Cslib.DiscreteTime
 
-variable {M : ℕ} {x : ℤ → ℂ} {ι : Type} [Fintype ι] {a b : ι → ℤ → ℂ}
+variable {M : ℕ} {x : ℤ → ℂ} {ι : Type*} [Fintype ι] {a b : ι → ℤ → ℂ}
 
 /-- A uniform analysis and synthesis bank with analysis taps `a` and synthesis taps `b`. -/
 @[expose] noncomputable def filterBank (M : ℕ) (a b : ι → ℤ → ℂ) (x : ℤ → ℂ) :=
@@ -90,7 +91,7 @@ theorem filterBank_response_iff (hM : M ≠ 0) (ha : ∀ i, Summable (a i)) (hb 
   have hm : (M : ℂ) ≠ 0 := by exact_mod_cast hM
   constructor
   · intro h f j hj
-    obtain ⟨x, hx, he⟩ := alias_probe hM f (mem_range.mp hj)
+    obtain ⟨x, hx, he⟩ := alias_probe f (mem_range.mp hj)
     have e := h x hx f
     rw [dtft_filterBank hM ha hb hx, sum_eq_single_of_mem j hj, he j (mem_range.mp hj),
       ite_eq_left rfl, mul_div_cancel_right₀ _ hm] at e
@@ -127,10 +128,12 @@ theorem filterBank_delay_iff (hM : M ≠ 0) (ha : ∀ i, Summable (a i)) (hb : �
 
 /-- The synthesis vectors at the alias frequencies must be independent, so the number of
 channels is at least the decimation rate. -/
-theorem le_card_of_filterBank_delay (hM : M ≠ 0) (ha : ∀ i, Summable (a i))
+theorem le_card_of_filterBank_delay (ha : ∀ i, Summable (a i))
     (hb : ∀ i, Summable (b i)) (p : ℤ)
     (h : ∀ x : ℤ → ℂ, Summable x → filterBank M a b x = fun n => x (n - p)) :
     M ≤ Fintype.card ι := by
+  rcases eq_or_ne M 0 with rfl | hM
+  · exact Nat.zero_le _
   have hm : (M : ℝ) ≠ 0 := by exact_mod_cast hM
   have hs := (filterBank_delay_iff hM ha hb p).mp h
   let synth (j : Fin M) (i : ι) := dtft (b i) (j.val / (M : ℝ))
