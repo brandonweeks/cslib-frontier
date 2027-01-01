@@ -137,6 +137,48 @@ theorem forwardSubstitute_spec (hL : L.IsLowerTriangular) :
     exact ⟨hd, fun y => ⟨fun hy => mulVec_injective_of_isUnit hu (hy.trans he.symm),
       fun hy => hy.symm ▸ he⟩⟩
 
+variable {q : ℕ} (B : Matrix (Fin n) (Fin q) F)
+
+/-- Solve each right-hand side independently and retain the computed columns.
+With no columns to solve there is no pivot test. -/
+def forwardSubstituteMany : Option (Matrix (Fin n) (Fin q) F) :=
+  let cols := Vector.ofFn fun j => forwardSubstitute L (B.col j)
+  if ∀ j : Fin q, cols[j.val].isSome then
+    some (Matrix.of fun i j => cols[j.val].getD 0 i)
+  else none
+
+/-- A successful result is the unique matrix solution. Rejection certifies both
+singularity and the presence of at least one right-hand side. -/
+theorem forwardSubstituteMany_spec (hl : L.IsLowerTriangular) :
+    match forwardSubstituteMany L B with
+    | none => q ≠ 0 ∧ L.det = 0
+    | some X => ∀ Y, L * Y = B ↔ Y = X := by
+  unfold forwardSubstituteMany
+  simp only [Vector.getElem_ofFn]
+  by_cases h : ∀ j, (forwardSubstitute L (B.col j)).isSome
+  · rw [ite_eq_left h]
+    intro Y
+    have hc (j : Fin q) := forwardSubstitute_spec L (B.col j) hl
+    have hs (j : Fin q) : L *ᵥ Y.col j = B.col j ↔
+        Y.col j = (forwardSubstitute L (B.col j)).getD 0 := by
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp (h j)
+      specialize hc j
+      rw [hx] at hc ⊢
+      exact hc.2 _
+    constructor
+    · intro he
+      ext i j
+      exact congrFun ((hs j).mp (congrArg (fun M => Matrix.col M j) he)) i
+    · intro he
+      subst Y
+      ext i j
+      exact congrFun ((hs j).mpr rfl) i
+  · rw [ite_eq_right h]
+    obtain ⟨j, hj⟩ := not_forall.mp h
+    have hc := forwardSubstitute_spec L (B.col j) hl
+    rw [Option.not_isSome_iff_eq_none.mp hj] at hc
+    exact ⟨(Fin.pos j).ne', hc⟩
+
 end Cslib.LinearAlgebra
 
 /-! ## Scalar operation counts
