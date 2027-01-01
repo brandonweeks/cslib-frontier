@@ -37,14 +37,6 @@ namespace Cslib.Probability
 
 open Cslib.Probability.PMF
 
-/-- Every integer law with infinite entropy achieves infinite information through
-the identity channel. -/
-theorem measureMutualInfo_id_eq_top_of_extendedEntropy_eq_top (p : PMF ℤ)
-    (h : extendedEntropy p = ⊤) :
-    measureMutualInfo (p.toMeasure ⊗ₘ Kernel.id) = ⊤ := by
-  rw [Measure.compProd_id, measureMutualInfo_diag, PMF.toMeasure_toPMF, h,
-    ENNReal.top_mul (ENNReal.ofReal_pos.mpr (Real.log_pos one_lt_two)).ne']
-
 /-- Infinite capacity permits distinct optimal outputs even for a noiseless channel. -/
 theorem exists_ne_optimal_id :
     let κ : Kernel ℤ ℤ := Kernel.id
@@ -55,9 +47,7 @@ theorem exists_ne_optimal_id :
   obtain ⟨u, _, _, _, h⟩ := exists_logTail_extendedEntropy_eq_top
   let a := fun n : ℕ => (n : ℤ)
   let b := fun n : ℕ => -(n : ℤ) - 1
-  refine ⟨u.map a, u.map b, ?_,
-    measureMutualInfo_id_eq_top_of_extendedEntropy_eq_top _ ?_,
-    measureMutualInfo_id_eq_top_of_extendedEntropy_eq_top _ ?_⟩
+  refine ⟨u.map a, u.map b, ?_, ?_, ?_⟩
   · obtain ⟨n, hn⟩ := u.support_nonempty
     simp only [Measure.id_comp]
     intro he
@@ -66,10 +56,13 @@ theorem exists_ne_optimal_id :
     obtain ⟨k, _, hk⟩ := ha
     unfold a b at hk
     omega
-  · rw [extendedEntropy_map_of_injOn _ (show Function.Injective a by
-      intro i j h; unfold a at h; omega).injOn, h]
-  · rw [extendedEntropy_map_of_injOn _ (show Function.Injective b by
-      intro i j h; unfold b at h; omega).injOn, h]
+  all_goals
+    rw [Measure.compProd_id, PMF.measureMutualInfo_diag,
+      extendedEntropy_map_of_injOn _ (Function.Injective.injOn ?_), h,
+      ENNReal.top_mul (ENNReal.ofReal_pos.mpr (Real.log_pos one_lt_two)).ne']
+    intro i j hij
+    dsimp [a, b] at hij
+    omega
 
 namespace PMF
 
