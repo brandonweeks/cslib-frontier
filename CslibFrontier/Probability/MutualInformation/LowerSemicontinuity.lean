@@ -12,7 +12,6 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 
 /-!
