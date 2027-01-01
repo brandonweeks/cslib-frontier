@@ -116,8 +116,8 @@ theorem qmf_analysis (hs : ∀ n : ℤ, Summable fun j => a j * x (2 * n - j)) :
     decimate 2 (a ⋆ᵣ₊ x) = e + o ∧
       decimate 2 (modulate (1 / 2) a ⋆ᵣ₊ x) = e - o := by
   have hm (n : ℤ) : Summable fun j => modulate (1 / 2) a j * x (2 * n - j) := by
-    apply Summable.of_norm
-    simpa only [modulate, norm_mul, Circle.norm_coe, mul_one] using (hs n).norm
+    exact (summable_modulate (hs n) (1 / 2)).congr fun j => by
+      simp only [modulate, mul_right_comm]
   rw [decimate_convolution_polyphase 2 a x hs,
     decimate_convolution_polyphase 2 _ x hm,
     Fin.sum_univ_two, Fin.sum_univ_two, mod_even, mod_odd]

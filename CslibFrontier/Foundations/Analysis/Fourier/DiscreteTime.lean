@@ -14,6 +14,7 @@ import CslibFrontier.Foundations.RingTheory.RootsOfUnity.Principal
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -76,8 +77,7 @@ theorem coe_fourierChar_add (a b : ℝ) : (𝐞 (a + b) : ℂ) = 𝐞 a * 𝐞 b
 
 /-- An integer number of cycles has unit phase factor. -/
 theorem coe_fourierChar_intCast (n : ℤ) : (𝐞 (n : ℝ) : ℂ) = 1 := by
-  rw [Real.fourierChar_apply, Complex.exp_eq_one_iff]
-  exact ⟨n, by push_cast; ring⟩
+  rw [Real.fourierChar_apply' (Int.cast _), Circle.exp_two_pi_mul_int, Circle.coe_one]
 
 private theorem norm_term (x : ℤ → ℂ) (f : ℝ) (n : ℤ) : ‖x n * 𝐞 (-(n * f))‖ = ‖x n‖ := by
   rw [norm_mul, Circle.norm_coe, mul_one]
