@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Probability.Collision
 public import CslibFrontier.Probability.Entropy
 import CslibFrontier.Probability.PMF.Event
+import CslibFrontier.Probability.PMF.EventBind
 import CslibFrontier.Probability.PMF.RealExpect
 import CslibFrontier.Probability.PMF.SupportTsum
 import CslibFrontier.Probability.StatisticalDistance
@@ -121,6 +122,30 @@ theorem exists_surprisal_eq_minEntropy [Finite α] (p : PMF α) :
   have : Nonempty p.support := p.support_nonempty.to_subtype
   obtain ⟨⟨a, ha⟩, h⟩ := exists_eq_ciInf_of_finite (f := fun a : p.support => surprisal p a)
   exact ⟨a, ha, h⟩
+
+/-- The optimal success probability of an independent random guess is
+two to the negative min-entropy. A deterministic mode attains it
+[PolyanskiyWu2025, CUP prepublication 2024-08-16, p. 57, (3.16)–(3.17)]. -/
+theorem isGreatest_independent_guess [Finite α] (p : PMF α) :
+    IsGreatest (Set.range fun q : PMF α =>
+      ((q.bind fun a => p.map (a, ·)).toOuterMeasure {z | z.1 = z.2}).toReal)
+      ((2 : ℝ) ^ (-minEntropy p)) := by
+  have he (a : α) : (p.map (a, ·)).toOuterMeasure {z | z.1 = z.2} = p a := by
+    rw [PMF.toOuterMeasure_map_apply,
+      show (fun b => (a, b)) ⁻¹' {z : α × α | z.1 = z.2} = {a} by ext; simp [eq_comm],
+      PMF.toOuterMeasure_apply_singleton]
+  constructor
+  · obtain ⟨a, ha, h⟩ := exists_surprisal_eq_minEntropy p
+    refine ⟨PMF.pure a, ?_⟩
+    dsimp only
+    rw [PMF.pure_bind, he, ← h, surprisal, neg_neg, Real.rpow_logb (by norm_num)
+      (by norm_num) (ENNReal.toReal_pos ha (PMF.apply_ne_top _ _))]
+  rintro _ ⟨q, rfl⟩
+  apply ENNReal.toReal_le_of_le_ofReal (by positivity)
+  refine toOuterMeasure_bind_le _ _ _ fun a => ?_
+  rw [he]
+  simpa only [ENNReal.ofReal_toReal (PMF.apply_ne_top _ _)] using
+    ENNReal.ofReal_le_ofReal (toReal_apply_le_rpow_neg_minEntropy p a)
 
 /-- Min-entropy is at most Shannon entropy, which averages the information content. -/
 theorem minEntropy_le_entropy [Finite α] (p : PMF α) : minEntropy p ≤ entropy p := by
