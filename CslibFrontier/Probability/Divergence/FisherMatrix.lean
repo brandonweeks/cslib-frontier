@@ -9,9 +9,11 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import Mathlib.MeasureTheory.Integral.Pi
-public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
@@ -38,19 +40,19 @@ variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace Ω]
 
 /-- Coordinate of the score for a differentiable log density at the parameter θ.
 As with `fderiv`, the derivative defaults to zero at nondifferentiable points. -/
-noncomputable def score (p : (ι → ℝ) → Ω → ℝ) (θ : ι → ℝ) (x : Ω) (i : ι) : ℝ :=
+@[expose] noncomputable def score (p : (ι → ℝ) → Ω → ℝ) (θ : ι → ℝ) (x : Ω) (i : ι) : ℝ :=
   fderiv ℝ (fun t => log (p t x)) θ (Pi.single i 1)
 
 /-- Matrix of second moments of the score, for a family of densities relative
 to μ with integrable score products. The integral defaults to zero for a
 nonintegrable entry. -/
-noncomputable def fisherMatrix (μ : Measure Ω) (p : (ι → ℝ) → Ω → ℝ) (θ : ι → ℝ) :
+@[expose] noncomputable def fisherMatrix (μ : Measure Ω) (p : (ι → ℝ) → Ω → ℝ) (θ : ι → ℝ) :
     Matrix ι ι ℝ :=
   of fun i j => ∫ x, p θ x * score p θ x i * score p θ x j ∂μ
 
 /-- Categorical probabilities in free coordinates. The remaining mass belongs
 to `none`. On the open simplex all entries are positive. -/
-def categoricalMass (θ : ι → ℝ) : Option ι → ℝ
+@[expose] def categoricalMass (θ : ι → ℝ) : Option ι → ℝ
   | none => 1 - ∑ i, θ i
   | some i => θ i
 
@@ -198,18 +200,18 @@ variable {p : (ι → ℝ) → Ω → ℝ} {n : ℕ}
 omit [MeasurableSpace Ω] in
 /-- At a sample of nonzero density, the score of independent observations
 is the sum of their individual scores. -/
-theorem score_prod (hd : ∀ x, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => p t x) θ)
-    (x : Fin n → Ω) (hx : ∀ a, p θ (x a) ≠ 0) (i : ι) :
+theorem score_prod (x : Fin n → Ω) (hx : ∀ a, p θ (x a) ≠ 0)
+    (hd : ∀ a, DifferentiableAt ℝ (fun t => p t (x a)) θ) (i : ι) :
     score (fun t y => ∏ a : Fin n, p t (y a)) θ x i = ∑ a, score p θ (x a) i := by
   let := Fintype.ofFinite ι
   have he : (fun t => log (∏ a, p t (x a))) =ᶠ[𝓝 θ]
       ∑ a, (fun t => log (p t (x a))) := by
     have ha : ∀ a, ∀ᶠ t in 𝓝 θ, p t (x a) ≠ 0 := fun a =>
-      (hd _ (hx a)).continuousAt.eventually_ne (hx a)
+      (hd a).continuousAt.eventually_ne (hx a)
     filter_upwards [Filter.eventually_all.mpr ha] with t ht
     rw [Finset.sum_apply, log_prod (fun a _ => ht a)]
   have hs := HasFDerivAt.sum (u := Finset.univ) fun a _ =>
-    ((hd _ (hx a)).log (hx a)).hasFDerivAt
+    ((hd a).log (hx a)).hasFDerivAt
   unfold score
   rw [he.fderiv_eq, hs.fderiv]
   simp
@@ -217,7 +219,7 @@ theorem score_prod (hd : ∀ x, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => 
 /-- Information of an i.i.d. sample (2.36). The density integrates to one,
 its score has mean zero, and all density-weighted score products are integrable. -/
 theorem fisherMatrix_prod (μ : Measure Ω) [SigmaFinite μ] (n : ℕ)
-    (hd : ∀ x, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => p t x) θ)
+    (hd : ∀ᵐ x ∂μ, p θ x ≠ 0 → DifferentiableAt ℝ (fun t => p t x) θ)
     (hn : (∫ x, p θ x ∂μ) = 1)
     (hi : ∀ i, Integrable (fun x => p θ x * score p θ x i) μ)
     (hz : ∀ i, (∫ x, p θ x * score p θ x i ∂μ) = 0)
@@ -255,14 +257,18 @@ theorem fisherMatrix_prod (μ : Measure Ω) [SigmaFinite μ] (n : ℕ)
     _ = ∫ x, ∑ a, ∑ b, G a b x ∂ν := by
       rw [fisherMatrix, of_apply]
       apply integral_congr_ae
-      apply Filter.Eventually.of_forall
-      intro x
+      have hd' : ∀ᵐ x ∂ν, ∀ a, p θ (x a) ≠ 0 →
+          DifferentiableAt ℝ (fun t => p t (x a)) θ :=
+        Filter.eventually_all.mpr fun a =>
+          (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin n => μ) (i := a)).eventually hd
+      filter_upwards [hd'] with x hdx
       have he (a b) : G a b x = (∏ k, p θ (x k)) * score p θ (x a) i * score p θ (x b) j := by
         simp only [G, F, Finset.prod_mul_distrib]
         simp
       simp_rw [he, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum]
       by_cases hx : ∀ a, p θ (x a) ≠ 0
-      · rw [score_prod hd x hx, score_prod hd x hx]
+      · have hs := score_prod x hx (fun a => hdx a (hx a))
+        rw [hs, hs]
       · obtain ⟨a, ha⟩ := not_forall.mp hx
         have hz : ∏ k, p θ (x k) = 0 := Finset.prod_eq_zero (Finset.mem_univ a) (not_ne_iff.mp ha)
         simp [hz]
@@ -278,7 +284,7 @@ section Location
 variable {p : (ι → ℝ) → ℝ}
 
 /-- Spatial derivative of the log density in the indicated coordinate. -/
-noncomputable def spatialScore (p : (ι → ℝ) → ℝ) (i : ι) (x : ι → ℝ) : ℝ :=
+@[expose] noncomputable def spatialScore (p : (ι → ℝ) → ℝ) (i : ι) (x : ι → ℝ) : ℝ :=
   fderiv ℝ (log ∘ p) x (Pi.single i 1)
 
 /-- Translation does not change the information matrix. The location score
