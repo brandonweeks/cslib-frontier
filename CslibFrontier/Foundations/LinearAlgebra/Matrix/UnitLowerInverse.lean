@@ -82,6 +82,18 @@ theorem inv_one_sub_lowerOnes_apply (N : Matrix (Fin n) (Fin n) ℝ)
   rw [inv_eq_right_inv hx]
   simp only [X, Matrix.of_apply, entry, Fin.ext_iff, Fin.lt_def]
 
+/-- Column sums used in the infinity condition number of the transposed example
+[GolubVanLoan2013], (2.6.9), p. 89. -/
+theorem inv_one_sub_lowerOnes_colSum (N : Matrix (Fin n) (Fin n) ℝ)
+    (h : ∀ i j, N i j = if j < i then 1 else 0) (j : Fin n) :
+    ∑ i, |(1 - N)⁻¹ i j| = 2 ^ (n - j.val - 1) := by
+  have he (i : Fin n) : |(1 - N)⁻¹ i j| = entry i.val j.val := by
+    rw [inv_one_sub_lowerOnes_apply N h]
+    simp only [entry, Fin.ext_iff, Fin.lt_def]
+    split_ifs <;> simp
+  simp_rw [he]
+  rw [Fin.sum_univ_eq_sum_range (fun i => entry i j.val), colSum, ite_eq_left j.isLt]
+
 private theorem lastRow (n : ℕ) :
     3 * (∑ j : Fin n, entry n j.val ^ 2) = 4 ^ n - 1 := by
   induction n with
