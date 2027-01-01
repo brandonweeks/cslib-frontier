@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.CrossEntropy
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Posterior
-import Mathlib.Probability.Kernel.CompProdEqIff
 
 /-!
 # Conditional entropy given an arbitrary observation
