@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
+import CslibFrontier.Algorithms.LinearAlgebra.SymmetricLDL
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PivotDominance
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Linarith
@@ -130,5 +131,24 @@ theorem packedLU_columnDominant_sharp :
     fin_cases i <;> fin_cases j <;> decide +kernel
   · norm_num [Fin.sum_univ_two, packedLower]
   · norm_num
+
+omit [DecidableEq F] in
+/-- P4.1.3 for any supplied unit lower and diagonal factors. The maximum
+absolute column sum of L is at most two. -/
+theorem ldlt_columnDominant_bounds {A L : Matrix (Fin n) (Fin n) F} {d : Fin n → F}
+    (ha : A.det ≠ 0) (hc : ∀ j, ∑ i ∈ univ.erase j, |A i j| ≤ |A j j|)
+    (hl : L.IsLowerTriangular) (hd : ∀ i, L i i = 1) (he : A = L * diagonal d * Lᵀ) :
+    (∀ j, |d j| ≤ 2 * |A j j|) ∧ (∀ j, ∑ i, |L i j| ≤ 2) ∧ ∀ i j, |L i j| ≤ 1 := by
+  classical
+  obtain ⟨P, hp, _, hu, hs, hm⟩ := packedLU_of_columnDominant A ha hc
+  have hsym : A.IsSymm := by
+    rw [he]
+    change _ᵀ = _
+    rw [transpose_mul, transpose_transpose, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
+  obtain ⟨Q, hq, _, _, _, huniq⟩ :=
+    packedLU_ldlt hsym ((packedLU_isSome_iff A).mp (by rw [hp]; rfl))
+  obtain rfl := Option.some.inj (hp.symm.trans hq)
+  obtain ⟨rfl, rfl⟩ := huniq L d hl hd he
+  exact ⟨hu, hs, hm⟩
 
 end Cslib.LinearAlgebra

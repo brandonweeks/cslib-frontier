@@ -411,3 +411,17 @@ Algorithm 4.1.1, printed p. 158 (PDF page 182), writes the diagonal and strict l
 The printed assumption of LU existence alone permits the order-two zero matrix, which factors as identity times zero but would divide zero by zero in column one.
 The checked schedule uses the proper leading minor condition from Theorem 4.1.3 and guards every required divisor.
 It preserves the original upper triangle.
+
+Section 4.1.1, printed p. 155 (PDF page 179), allows weak diagonal dominance in Theorem 4.1.1 and requires nonsingularity.
+The elimination step in (4.1.2) preserves column dominance and does not increase the absolute sum of each remaining column.
+For P4.1.3, printed pp. 158–159, this bounds each pivot magnitude by twice the original diagonal magnitude.
+The absolute column sums of the unit lower factor are at most two.
+The symmetric matrix with rows (1, 1) and (1, −1) attains both constants.
+Theorem 4.1.2 and (4.1.3), printed p. 156, bound the induced inverse one-norm using the minimum column margin.
+P4.1.2 on printed p. 158 uses row margins and the induced infinity norm.
+The proofs first allow a uniform positive lower bound and take a minimum only for a nonempty index set.
+
+For Algorithm 4.1.1 on printed p. 158, reusing the scaled row across the diagonal and column tail gives the leading n³/3 arithmetic count.
+Each previous column contributes one multiplication to that row, and every strict lower entry in the active column uses one division.
+The recurrence rejects an intermediate zero pivot even on symmetric singular inputs admitting an LU factorization.
+The converse success criterion uses reconstruction from the returned entries and the checked LU criterion.

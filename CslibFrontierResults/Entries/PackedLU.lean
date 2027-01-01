@@ -17,6 +17,9 @@ import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 import CslibFrontier.Algorithms.LinearAlgebra.SkewGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.SymmetricLDL
+import CslibFrontier.Algorithms.LinearAlgebra.ColumnDominance
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DominanceMargin
+import CslibFrontier.Algorithms.LinearAlgebra.GaxpyLDLCost
 import CslibFrontier.Algorithms.LinearAlgebra.GaxpyLDL
 import CslibFrontier.Algorithms.LinearAlgebra.LDLTSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
@@ -305,9 +308,11 @@ register_result "gvl-gaxpy-ldlt" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 4.1.1",
       locator := "Fourth edition, §4.1.2, pp. 157–158" }]
-  theorems := [Cslib.LinearAlgebra.gaxpyLDL_prefix, Cslib.LinearAlgebra.gaxpyLDL_spec]
+  theorems := [Cslib.LinearAlgebra.gaxpyLDL_prefix, Cslib.LinearAlgebra.gaxpyLDL_prefix_entries,
+    Cslib.LinearAlgebra.gaxpyLDL_reconstruct, Cslib.LinearAlgebra.gaxpyLDL_isSome_iff,
+    Cslib.LinearAlgebra.gaxpyLDL_spec]
   review := .recorded
-  scope := "Existence of LU alone permits zero divisors. For symmetric inputs with \
+  scope := "LU alone permits zero intermediate pivots. For symmetric inputs with \
     nonzero proper leading minors the lower-triangle loop completes, reconstructs A \
     and preserves strict upper entries. A zero final pivot requires no division."
 
@@ -323,3 +328,55 @@ register_result "gvl-ldlt-solve" where
   scope := "For symmetric input the exact factor-and-solve succeeds precisely when all \
     leading principal blocks including the full matrix are nonsingular. It returns the \
     unique solution. A zero last pivot prevents the diagonal solve."
+
+register_result "gvl-column-dominance" where
+  title := "Sharp pivot and multiplier bounds for column dominant matrices"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.1.1 and P4.1.3",
+      locator := "Fourth edition, §4.1, pp. 155 and 158–159" }]
+  theorems := [
+    Cslib.LinearAlgebra.columnDominant_schur,
+    Cslib.LinearAlgebra.packedLU_of_columnDominant,
+    Cslib.LinearAlgebra.packedLU_columnDominant_sharp,
+    Cslib.LinearAlgebra.ldlt_columnDominant_bounds]
+  review := .recorded
+  scope := "Nonsingular column dominant matrices admit packed LU with multipliers bounded \
+    by one. Absolute column sums of L are at most two. Pivot magnitudes are at \
+    most twice the original diagonal magnitudes. A symmetric example attains \
+    both constants."
+
+
+register_result "gvl-dominance-margin" where
+  title := "Inverse norm bounds from strict diagonal dominance"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.1.2, equation (4.1.3) and P4.1.2",
+      locator := "Fourth edition, §4.1, pp. 156 and 158" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.mul_le_norm_mulVec_of_row_margin,
+    Cslib.ForMathlib.Matrix.norm_inv_le_of_row_margin,
+    Cslib.ForMathlib.Matrix.norm_transpose_inv_le_of_col_margin,
+    Cslib.ForMathlib.Matrix.norm_inv_le_of_min_row_margin,
+    Cslib.ForMathlib.Matrix.norm_transpose_inv_le_of_min_col_margin]
+  review := .recorded
+  scope := "Positive row or column margins give nonsingularity and reciprocal bounds on \
+    inverse infinity or one norms. The induced one norm is the infinity norm of \
+    the transpose."
+
+
+register_result "gvl-ldlt-arithmetic" where
+  title := "Arithmetic counts for cached gaxpy LDLᵀ"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 4.1.1",
+      locator := "Fourth edition, §4.1.2, p. 158" }]
+  theorems := [
+    Cslib.LinearAlgebra.gaxpyLDLCounted_eq,
+    Cslib.LinearAlgebra.gaxpyLDLCounted_cost,
+    Cslib.LinearAlgebra.gaxpyLDLCounted_total,
+    Cslib.LinearAlgebra.gaxpyLDLCounted_flops]
+  review := .recorded
+  scope := "The counted column loop agrees on success and failure. On symmetric inputs with \
+    nonzero proper leading minors the unit arithmetic cost W satisfies 3W + 4n \
+    = n³ + 3n². Indexing and machine time remain open."

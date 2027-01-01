@@ -37,23 +37,26 @@ def solveLDLTFactors : Option (Fin n → F) := do
     (checkedBackSubstitute Lᵀ (fun i => z i / d i)).eval honest
   else none
 
-/-- With unit lower L the only possible failure is a singular diagonal factor. -/
-theorem solveLDLTFactors_spec (hl : L.IsLowerTriangular) (hd : ∀ i, L i i = 1)
+/-- The three solves with a supplied lower factor succeed exactly for invertible A. -/
+theorem solveLDLTFactors_spec (hl : L.IsLowerTriangular)
     (he : A = L * diagonal d * Lᵀ) :
     match solveLDLTFactors L d b with
     | none => A.det = 0
     | some x => A.det ≠ 0 ∧ ∀ w, A *ᵥ w = b ↔ w = x := by
-  have hL := hl.det_ne_zero_iff.mpr fun i => by rw [diag_apply, hd]; exact one_ne_zero
   have ht : Lᵀ.IsUpperTriangular := fun _ _ hij => hl hij
-  have hdet : A.det ≠ 0 ↔ ∀ i, d i ≠ 0 := by
-    rw [he, det_mul, det_mul, det_transpose, det_diagonal]
-    simp [hL, Finset.prod_ne_zero_iff]
   have hs := forwardSubstitute_spec L b hl
   unfold solveLDLTFactors
   cases hz : forwardSubstitute L b with
-  | none => rw [hz] at hs; exact (hL hs).elim
+  | none =>
+    rw [hz] at hs
+    change A.det = 0
+    rw [he, det_mul, det_mul, hs, zero_mul, zero_mul]
   | some z =>
     rw [hz] at hs
+    have hL := hs.1
+    have hdet : A.det ≠ 0 ↔ ∀ i, d i ≠ 0 := by
+      rw [he, det_mul, det_mul, det_transpose, det_diagonal]
+      simp [hL, Finset.prod_ne_zero_iff]
     simp only [Option.bind_eq_bind, Option.bind_some]
     by_cases hp : ∀ i, d i ≠ 0
     · rw [ite_eq_left hp]
@@ -95,7 +98,7 @@ theorem solveLDLT_spec (hs : A.IsSymm) :
   by_cases hm : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0
   · obtain ⟨P, hp, _, he⟩ := gaxpyLDL_spec hs hm
     have ht := solveLDLTFactors_spec A (packedLower P) P.diag b
-      (packedLower_isLowerTriangular P) (fun i => by simp [packedLower]) he
+      (packedLower_isLowerTriangular P) he
     rw [hp, Option.bind_eq_bind, Option.bind_some]
     cases hx : solveLDLTFactors (packedLower P) P.diag b <;> rw [hx] at ht
     · exact fun h => h.2 ht
