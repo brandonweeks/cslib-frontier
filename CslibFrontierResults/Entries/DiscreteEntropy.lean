@@ -147,9 +147,10 @@ register_result "divergence-full-chain" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    33484d195254ec27a7ddedb17495e29e20462fbb \
+    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
-  scope := "Standard Borel spaces. An infinite marginal sum also gives equality."
+  scope := "Arbitrary measurable factors in (2.27), including equality at infinite marginal sum. \
+    Countably generated coordinates and supplied conditional versions in (2.26)."
 
 register_result "divergence-conditioning-equality" where
   title := "Equality in convexity of divergence for mixtures"
@@ -164,9 +165,10 @@ register_result "divergence-conditioning-equality" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    33484d195254ec27a7ddedb17495e29e20462fbb \
+    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
-  scope := "The output divergence can be infinite. Reverse versions are arbitrary."
+  scope := "Finite mixing measure and finite kernels with Markov reverse versions. \
+    Infinite output divergence also gives equality."
 
 register_result "divergence-processing-equality" where
   title := "Equality in data processing for a common channel"
@@ -180,9 +182,10 @@ register_result "divergence-processing-equality" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    7251d573fd272e18dae879a17ff7fcedd2546d48 \
+    b847cd4671a33baf7cd0b19f2c82094924d526a8 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
-  scope := "Infinite output divergence or vanishing reverse conditional divergence."
+  scope := "Finite inputs to one Markov kernel. Equality holds for infinite output \
+    divergence or vanishing reverse conditional divergence."
 
 register_result "divergence-embedding" where
   title := "Divergence is invariant under measurable embeddings"
