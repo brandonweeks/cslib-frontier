@@ -122,7 +122,7 @@ public theorem empiricalRademacherComplexity_le_of_klDiv {Θ Z : Type*} [Measura
       rw [← mul_expect]
       exact mul_le_mul_of_nonneg_left hmean (exp_pos _).le
     rw [exp_le_exp] at hu
-    rw [div_add' _ _ _ ht.ne', le_div_iff₀ ht]
+    rw [← sub_le_iff_le_add, le_div_iff₀ ht]
     linear_combination hu
   rw [empiricalRademacherComplexity_def]
   exact optimizePenalty hm (fun g : F => fun i => g.val (S i)) hC hM key
