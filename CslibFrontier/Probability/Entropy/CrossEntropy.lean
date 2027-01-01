@@ -24,7 +24,7 @@ possibly infinite entropies.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 24, Corollary 2.4.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 24, Corollary 2.4 and p. 100, Example 5.2.
 -/
 
 public section
@@ -46,17 +46,24 @@ noncomputable def crossEntropy (p q : PMF α) : ℝ≥0∞ :=
   refine tsum_congr fun a => ?_
   by_cases ha : p a = 0 <;> simp [ha]
 
-/-- If the model covers the support, the finite loss sum uses the ordinary information
-content even at outcomes of probability zero. -/
-theorem crossEntropy_eq_ofReal [Fintype α] {p q : PMF α} (h : p.support ⊆ q.support) :
-    crossEntropy p q = ENNReal.ofReal (∑ a, (p a).toReal * surprisal q a) := by
-  rw [crossEntropy, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun a _ =>
-    mul_nonneg ENNReal.toReal_nonneg (surprisal_nonneg q a)]
-  refine Finset.sum_congr rfl fun a _ => ?_
+/-- When the model covers the data and the weighted surprisals are summable,
+their sum computes the extended log loss. -/
+theorem crossEntropy_eq_of_hasSum {p q : PMF α} (h : p.support ⊆ q.support)
+    {L : ℝ} (hs : HasSum (fun a => (p a).toReal * surprisal q a) L) :
+    crossEntropy p q = ENNReal.ofReal L := by
+  rw [crossEntropy, ← hs.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun a =>
+    mul_nonneg ENNReal.toReal_nonneg (surprisal_nonneg q a)) hs.summable]
+  refine tsum_congr fun a => ?_
   rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (p.apply_ne_top a)]
   by_cases ha : p a = 0
   · simp [ha]
   rw [ite_eq_right (show q a ≠ 0 from h ha)]
+
+/-- If the model covers the support, the finite loss sum uses the ordinary information
+content even at outcomes of probability zero. -/
+theorem crossEntropy_eq_ofReal [Fintype α] {p q : PMF α} (h : p.support ⊆ q.support) :
+    crossEntropy p q = ENNReal.ofReal (∑ a, (p a).toReal * surprisal q a) :=
+  crossEntropy_eq_of_hasSum h (hasSum_fintype _)
 
 private lemma strict_log_loss (p q : PMF α) (a : α) (hne : p a ≠ q a) :
     p a * ENNReal.ofReal (surprisal p a) + p a / ENNReal.ofReal (Real.log 2) <
@@ -140,5 +147,44 @@ theorem crossEntropy_eq_iff (p q : PMF α) :
   rintro (ht | rfl)
   · exact le_antisymm (ht ▸ le_top) (extendedEntropy_le_crossEntropy p q)
   exact crossEntropy_self p
+
+/-- The Gibbs bound for discrete entropy (Example 5.2). The mean energy is
+at most `a` and the partition sum converges at every positive inverse
+temperature. Entropy on the left is converted from bits to nats. -/
+theorem extendedEntropy_le_iInf_log_partition (p : PMF α) (f : α → ℝ) {m a : ℝ}
+    (hm : HasSum (fun x => (p x).toReal * f x) m) (ha : m ≤ a)
+    (hz : ∀ t : ℝ, 0 < t → Summable fun x => Real.exp (-t * f x)) :
+    extendedEntropy p * ENNReal.ofReal (Real.log 2) ≤
+      ⨅ t : ℝ, ⨅ _ : 0 < t, ENNReal.ofReal (t * a + Real.log (∑' x, Real.exp (-t * f x))) := by
+  refine le_iInf fun t => le_iInf fun ht => ?_
+  let w := fun x => Real.exp (-t * f x)
+  let Z := ∑' x, w x
+  obtain ⟨x, _⟩ := p.support_nonempty
+  have hZ : 0 < Z := (hz t ht).tsum_pos (fun _ => (Real.exp_pos _).le) x (Real.exp_pos _)
+  have he : (∑' x, ENNReal.ofReal (w x)) = ENNReal.ofReal Z :=
+    (ENNReal.ofReal_tsum_of_nonneg (fun _ => (Real.exp_pos _).le) (hz t ht)).symm
+  let q := PMF.normalize (fun x => ENNReal.ofReal (w x))
+    (he.trans_ne (ENNReal.ofReal_pos.mpr hZ).ne') (he.trans_ne ENNReal.ofReal_ne_top)
+  have hq (y : α) : (q y).toReal = w y / Z := by
+    rw [PMF.normalize_apply, he, ENNReal.toReal_mul,
+      ENNReal.toReal_inv, ENNReal.toReal_ofReal (Real.exp_pos _).le,
+      ENNReal.toReal_ofReal hZ.le, div_eq_mul_inv]
+  have hs : p.support ⊆ q.support := by
+    intro y _ hy
+    have h : 0 < (q y).toReal := (hq y).symm ▸ div_pos (Real.exp_pos _) hZ
+    simp [hy] at h
+  have hl := Real.log_pos one_lt_two
+  have hsum : HasSum (fun y => (p y).toReal * surprisal q y)
+      ((t * m + Real.log Z) / Real.log 2) := by
+    have h := ((hm.mul_left t).add
+      ((summable_toReal p).hasSum.mul_right (Real.log Z))).div_const (Real.log 2)
+    rw [tsum_toReal, one_mul] at h
+    refine h.congr_fun fun y => ?_
+    rw [surprisal, Real.logb, hq, Real.log_div (Real.exp_pos _).ne' hZ.ne']
+    rw [Real.log_exp]
+    ring
+  apply le_trans (mul_le_mul_of_nonneg_right (extendedEntropy_le_crossEntropy p q) zero_le)
+  rw [crossEntropy_eq_of_hasSum hs hsum, ← ENNReal.ofReal_mul' hl.le, div_mul_cancel₀ _ hl.ne']
+  exact ENNReal.ofReal_le_ofReal (add_le_add (mul_le_mul_of_nonneg_left ha ht.le) le_rfl)
 
 end Cslib.Probability.PMF
