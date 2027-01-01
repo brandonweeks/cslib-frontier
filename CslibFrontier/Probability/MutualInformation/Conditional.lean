@@ -17,7 +17,6 @@ import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.MutualInformation.Projection
 import Mathlib.Probability.Independence.Basic
-import Mathlib.Probability.Kernel.Composition.Lemmas
 
 /-!
 # Conditional information
