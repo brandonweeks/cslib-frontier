@@ -40,7 +40,8 @@ parallel edges.
 ## References
 
 [A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*][Schrijver2003],
-Vol. A (Springer, 2003), §37.1, Theorem 37.1, equation (37.2), printed p. 610.
+Vol. A, §37.1, Theorem 37.1, equation (37.2), printed p. 610, in the Springer-Verlag
+electronic edition (© 2004, ISBN 3-540-20456-3).
 The source uses the dimension of the convex hull, which has the same affine span as its
 incidence-vector generators. The input here is simple, and the contractions are multigraphs.
 -/

@@ -11,6 +11,10 @@ import CslibFrontier.Foundations.Combinatorics.SimpleGraph.TightCutAffineDimensi
 
 /-!
 # Affine dimension across a tight cut
+
+`Schrijver2003` is the bibliographic key for the print volume. The locator identifies the
+electronic edition used for the source check. The author also checked the definitions of
+parallel edges and perfect matchings in §3.1, printed pp. 16 and 23, of that edition.
 -/
 
 register_result "schrijver-tight-cut-affine-dimension" where
@@ -19,16 +23,19 @@ register_result "schrijver-tight-cut-affine-dimension" where
   sources := [
     { paper := Schrijver2003,
       theorem := "Theorem 37.1, equation (37.2)",
-      locator := "Springer 2003, Vol. A, Chapter 37, §37.1, printed p. 610" }
+      locator := "Springer-Verlag electronic edition (© 2004, ISBN 3-540-20456-3), \
+        Vol. A, Chapter 37, §37.1, printed p. 610" }
   ]
   theorems := [
     Cslib.ForMathlib.SimpleGraph.finrank_perfectMatching_of_isTightCut
   ]
-  review := .recorded
-  reviewNote := "The author checked the local Springer-Verlag PDF (© 2004, ISBN 3-540-20456-3), \
-    including §25.1, printed p. 438, and §37.1, printed pp. 609–610. The independent six-point \
-    source check in Luna scout run 20261231-205631-138172-scout used extracted text from that \
-    edition and checked the polytope, coverage, tight cut, contraction, and dimension formula."
+  review := .agentReviewed
+  reviewNote := "Independent agent va-scout-21e684 checked Lean commit \
+    051598296e20b4a72f600efb9964758b5328a798 against extracted text from the electronic \
+    edition in the locator. The six-point record is in the repository at \
+    results/schrijver-tight-cut-affine-dimension.md. The scout checked the polytope in §25.1 \
+    (printed p. 438) and edge coverage, odd and tight cuts, contraction, and the formula in \
+    §37.1 (printed pp. 609–610). The source inspection used extracted text."
   scope := "Covers equation (37.2) for finite simple input and a nonempty tight cut. Each edge \
     belongs to some perfect matching, and every perfect matching uses exactly one crossing \
     edge. The explicit nonempty cut premise is equivalent to existence of a perfect matching \
