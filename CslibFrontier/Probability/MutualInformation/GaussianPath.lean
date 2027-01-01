@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.GaussianShift
+import CslibFrontier.Foundations.Probability.Gaussian.WeightMoments
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -57,50 +58,69 @@ private lemma inner_path_le (x u v : E) :
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [IsProbabilityMeasure μ]
 
-private lemma evidence_path (hi : MemLp id 2 μ) (hs : 0 < s) (x v : E) :
-    HasDerivAt (fun t : ℝ => gaussianEvidence μ t (x + t • v))
-      (∫ u, 2 * Real.pi / s ^ 3 * (gaussianWeight s (x + s • v - u) *
-        ⟪x + s • v - u, x - u⟫) ∂μ) s := by
-  let B := fun u => 2 * Real.pi / (s / 2) ^ 3 * (2 * ‖x - u‖ ^ 2 + (2 * s) ^ 2 * ‖v‖ ^ 2)
-  have hB : Integrable B μ :=
-    (((((memLp_const x).sub hi).norm.integrable_sq).const_mul 2).add
-      (integrable_const _)).const_mul _
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private lemma weighted_path_le (hs : 0 < s) (x v u : E) :
+    ‖2 * Real.pi / s ^ 3 * (gaussianWeight s (x + s • v - u) *
+      ⟪x + s • v - u, x - u⟫)‖ ≤ 2 * Real.pi / s * (2 + ‖v‖ ^ 2) := by
+  let y := x + s • v
+  have hw := gaussianWeight_pos s (y - u)
+  have ha := inner_path_le y u (-(s • v))
+  rw [show y + -(s • v) = x by unfold y; abel, real_inner_comm, norm_neg,
+    norm_smul, Real.norm_of_nonneg hs.le, mul_pow] at ha
+  have hb := (norm_sq_mul_gaussianWeight_le s hs (y - u)).trans
+    (mul_le_of_le_one_right (sq_nonneg _) (Cslib.ForMathlib.ProbabilityTheory.gaussianWeight_le_one
+      (2 * s) (y - u)))
+  rw [norm_mul, norm_mul, Real.norm_of_nonneg (by positivity : 0 ≤ 2 * Real.pi / s ^ 3),
+    Real.norm_of_nonneg hw.le, show 2 * Real.pi / s * (2 + ‖v‖ ^ 2) =
+      2 * Real.pi / s ^ 3 * (s ^ 2 * (2 + ‖v‖ ^ 2)) by field_simp]
+  refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left ha hw.le).trans ?_) (by positivity)
+  nlinarith [mul_le_of_le_one_left (by positivity : 0 ≤ s ^ 2 * ‖v‖ ^ 2)
+    (Cslib.ForMathlib.ProbabilityTheory.gaussianWeight_le_one s (y - u))]
+
+private lemma weighted_path {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {f : E → F} (hf : Integrable f μ) (hs : 0 < s) (x v : E) :
+    HasDerivAt (fun t : ℝ => ∫ u, gaussianWeight t (x + t • v - u) • f u ∂μ)
+      (∫ u, (2 * Real.pi / s ^ 3 * (gaussianWeight s (x + s • v - u) *
+        ⟪x + s • v - u, x - u⟫)) • f u ∂μ) s := by
+  let C := 2 * Real.pi / (s / 2) * (2 + ‖v‖ ^ 2)
   have hn : Set.Ioo (s / 2) (2 * s) ∈ 𝓝 s := Ioo_mem_nhds (by linarith) (by linarith)
+  have hi (t : ℝ) : Integrable (fun u => gaussianWeight t (x + t • v - u) • f u) μ := by
+    refine hf.bdd_smul (φ := fun u => gaussianWeight t (x + t • v - u)) 1
+      (integrable_gaussianWeight_sub μ t _).aestronglyMeasurable ?_
+    filter_upwards with u
+    rw [Real.norm_of_nonneg (gaussianWeight_pos _ _).le]
+    exact Cslib.ForMathlib.ProbabilityTheory.gaussianWeight_le_one _ _
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
-    (F := fun t u => gaussianWeight t (x + t • v - u))
-    (F' := fun t u => 2 * Real.pi / t ^ 3 * (gaussianWeight t (x + t • v - u) *
-      ⟪x + t • v - u, x - u⟫)) hn
-    (Filter.Eventually.of_forall fun t =>
-      (integrable_gaussianWeight_sub μ t _).aestronglyMeasurable)
-    (integrable_gaussianWeight_sub μ s _) ?_ ?_ hB ?_).2
-  · unfold gaussianWeight
+    (F := fun t u => gaussianWeight t (x + t • v - u) • f u)
+    (F' := fun t u => (2 * Real.pi / t ^ 3 * (gaussianWeight t (x + t • v - u) *
+      ⟪x + t • v - u, x - u⟫)) • f u) hn
+    (Filter.Eventually.of_forall fun t => (hi t).aestronglyMeasurable) (hi s) ?_ ?_
+    (hf.norm.const_mul C) ?_).2
+  · apply AEStronglyMeasurable.smul _ hf.aestronglyMeasurable
+    unfold gaussianWeight
     fun_prop
   · filter_upwards with u t ht
     have ht0 : 0 < t := lt_trans (by positivity) ht.1
-    rw [norm_mul, norm_mul, Real.norm_of_nonneg (by positivity : 0 ≤ 2 * Real.pi / t ^ 3),
-      Real.norm_of_nonneg (gaussianWeight_pos _ _).le]
-    have h := inner_path_le x u (t • v)
-    rw [norm_smul, Real.norm_of_nonneg ht0.le, mul_pow] at h
-    unfold B
-    refine mul_le_mul ?_ ((mul_le_of_le_one_left (norm_nonneg _)
-      (Cslib.ForMathlib.ProbabilityTheory.gaussianWeight_le_one _ _)).trans (h.trans ?_))
-      (by exact mul_nonneg (gaussianWeight_pos _ _).le (norm_nonneg _)) (by positivity)
-    · gcongr
-      exact ht.1.le
-    · gcongr
-      exact ht.2.le
+    rw [norm_smul]
+    refine mul_le_mul_of_nonneg_right ((weighted_path_le ht0 x v u).trans ?_) (norm_nonneg _)
+    unfold C
+    gcongr
+    exact ht.1.le
   exact Filter.Eventually.of_forall fun u t ht =>
-    weight_path (lt_trans (by positivity) ht.1) x u v
+    (weight_path (lt_trans (by positivity) ht.1) x u v).smul_const (f u)
 
 /-- Derivative when the observation moves along a fixed noise direction. -/
-theorem hasDerivAt_log_gaussianEvidence_path (hi : MemLp id 2 μ) (hs : 0 < s) (x v : E) :
+theorem hasDerivAt_log_gaussianEvidence_path (μ : Measure E) [IsProbabilityMeasure μ]
+    (hs : 0 < s) (x v : E) :
     HasDerivAt (fun t : ℝ => Real.log (gaussianEvidence μ t (x + t • v)))
       (2 * Real.pi / s ^ 3 *
         ∫ u, ⟪x + s • v - u, x - u⟫ ∂gaussianPosterior μ s (x + s • v)) s := by
   have hp := (gaussianEvidence_pos μ s (x + s • v)).ne'
-  convert (evidence_path hi hs x v).log hp using 1
+  have hd := (weighted_path (μ := μ) (integrable_const (1 : ℝ)) hs x v)
+  simp only [smul_eq_mul, mul_one] at hd
+  convert hd.log hp using 1 <;> try rfl
   rw [integral_gaussianPosterior, integral_const_mul]
-  simp only [smul_eq_mul]
+  simp only [smul_eq_mul, gaussianEvidence]
   ring
 
 private lemma posterior_inner_le (hi : MemLp id 2 μ) (s : ℝ) (x y : E) :
@@ -186,7 +206,7 @@ theorem hasDerivAt_measureMutualInfo_gaussianShift_path (hi : MemLp id 2 μ) (hs
     filter_upwards with p t ht
     have ht0 : 0 < t := lt_trans (by positivity) ht.1
     simpa only [F, G, Y, ← mul_smul, ← div_eq_mul_inv] using
-      (hasDerivAt_log_gaussianEvidence_path hi ht0 p.1 (W⁻¹ • p.2)).const_sub (-‖p.2‖ ^ 2 / 2)
+      (hasDerivAt_log_gaussianEvidence_path μ ht0 p.1 (W⁻¹ • p.2)).const_sub (-‖p.2‖ ^ 2 / 2)
   obtain ⟨hg, h⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := G) hn
     (Filter.Eventually.of_forall fun t =>
       (integrable_gaussianShift_information hi t (t / W)).aestronglyMeasurable)
@@ -201,5 +221,29 @@ theorem hasDerivAt_measureMutualInfo_gaussianShift_path (hi : MemLp id 2 μ) (hs
     apply h.congr_of_eventuallyEq
     filter_upwards [lt_mem_nhds hs] with t ht
     exact (measureMutualInfo_gaussianShift hi ht).2
+
+/-- Along a fixed noise sample the derivative of a posterior expectation
+is a covariance with the derivative of the log likelihood. -/
+theorem hasDerivAt_gaussianPosterior_path {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] {f : E → F} (hf : Integrable f μ)
+    (hs : 0 < s) (x v : E) :
+    let R := gaussianPosterior μ s (x + s • v)
+    let h := fun u => ⟪x + s • v - u, x - u⟫
+    HasDerivAt (fun t : ℝ => ∫ u, f u ∂gaussianPosterior μ t (x + t • v))
+      ((2 * Real.pi / s ^ 3) •
+        ((∫ u, h u • f u ∂R) - (∫ u, h u ∂R) • ∫ u, f u ∂R)) s := by
+  intro R h
+  have hd := (hasDerivAt_log_gaussianEvidence_path μ hs x v).neg.exp
+  have he (t : ℝ) : Real.exp (-Real.log (gaussianEvidence μ t (x + t • v))) =
+      (gaussianEvidence μ t (x + t • v))⁻¹ := by
+    rw [Real.exp_neg, Real.exp_log (gaussianEvidence_pos μ _ _)]
+  simp only [Pi.neg_apply, he] at hd
+  convert hd.smul (weighted_path hf hs x v) using 1
+  · ext t
+    exact integral_gaussianPosterior μ t _ f
+  unfold R h
+  simp only [integral_gaussianPosterior, smul_eq_mul, mul_smul, integral_smul,
+    sub_eq_add_neg, neg_smul]
+  module
 
 end Cslib.Probability
