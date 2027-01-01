@@ -20,7 +20,9 @@ control discrete sums and derivatives of convolutions against general laws.
 
 public section
 
-namespace ProbabilityTheory
+namespace Cslib.ForMathlib.ProbabilityTheory
+
+open _root_.ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E]
 
@@ -51,4 +53,4 @@ theorem norm_sq_mul_gaussianWeight_le (s : ℝ) (hs : 0 < s) (x : E) :
   exact mul_le_mul_of_nonneg_right ((div_le_iff₀' (sq_pos_of_pos hs)).mp hexp')
     (gaussianWeight_pos s x).le
 
-end ProbabilityTheory
+end Cslib.ForMathlib.ProbabilityTheory
