@@ -14,10 +14,8 @@ register_result "tree-four-point-necessity" where
   topic := "metric geometry"
   sources := [
     { paper := MaclaganSturmfels2014,
- \
-     theorem := "Lemma 4.3.6, necessary direction for positive edge lengths",
- \
-     locator := "11 August 2014 draft, §4.3, p. 173 (PDF 179)" }
+      theorem := "Lemma 4.3.6, necessary direction for positive edge lengths",
+      locator := "11 August 2014 draft, §4.3, p. 173 (PDF 179)" }
   ]
   theorems := [Cslib.ForMathlib.SimpleGraph.MetricGraph.fourPoint_of_isTree]
   review := .agentReviewed
