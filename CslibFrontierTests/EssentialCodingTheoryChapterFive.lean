@@ -8,6 +8,8 @@ module
 -- upstream: local-only (chapter examples)
 
 import CslibFrontier.Foundations.Data.Code.MDSProjection
+import CslibFrontier.Foundations.Data.Code.BCHIndependence
+import CslibFrontier.Foundations.Data.Code.ReedSolomonExpansion
 import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
 import CslibFrontier.Foundations.Data.Code.ChineseRemainder
 import CslibFrontier.Foundations.Data.Code.LinearHadamard
@@ -85,3 +87,17 @@ example : syndromeFactor 3 (1 : ZMod 2) = 1 := by
   simp only [one_pow, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
     Nat.cast_ofNat, mul_one]
   decide
+
+-- Full-length binary BCH at designed distance three uses each nonzero column once.
+example {E : Type*} [Field E] [Algebra (ZMod 2) E] {n : ℕ} (e : Fin n ≃ Eˣ)
+    (x : Fin n → ZMod 2) :
+    x ∈ alternantCode (ZMod 2) (fun i => (e i : E)) (fun i => (e i : E)) 3 ↔
+      ∑ i, x i • (e i : E) = 0 :=
+  mem_binary_bch_three_iff _ _
+
+-- Zero block width forces length zero. The unique empty pattern occurs once.
+example : ∃ C : Submodule (ZMod 2) (Fin 0 → ZMod 2),
+    Nat.card {x : C // x.val ∘ Function.Embedding.refl (Fin 0) = 0} = 1 := by
+  obtain ⟨C, h, hC⟩ := exists_binary_expansion (r := 0) (n := 0) (by decide) 0
+  have hr : Module.finrank (ZMod 2) C = 0 := by omega
+  exact ⟨C, by simpa only [hr, Nat.sub_zero, pow_zero] using hC (.refl _) 0⟩

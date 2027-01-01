@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearProjection
+public import CslibFrontier.Foundations.Data.Code.Linear
+import CslibFrontier.Foundations.Data.Code.LinearProjection
 public import CslibFrontier.Foundations.Data.Code.ReedSolomon
 import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 import Mathlib.FieldTheory.Finite.GaloisField
@@ -50,12 +51,20 @@ variable {n r k : ℕ}
 /-- Expanding a field symbol into `r` bits and keeping any `n ≤ r · 2^r` positions gives
 uniform patterns on `k` coordinates with at most `kr` seed bits. This includes the
 `m`-symbol construction of [GuruswamiRudraSudan2025, Exercise 5.14(3)] for `m ≤ 2^r`. -/
-theorem exists_binary_expansion (hr : 0 < r) (hn : n ≤ 2 ^ r * r) (k : ℕ) :
+theorem exists_binary_expansion (hn : n ≤ 2 ^ r * r) (k : ℕ) :
     ∃ C : Submodule (ZMod 2) (Fin n → ZMod 2),
       finrank (ZMod 2) C ≤ k * r ∧
       ∀ (e : Fin k ↪ Fin n) (v : Fin k → ZMod 2),
         Nat.card {x : C // x.val ∘ e = v} = 2 ^ (finrank (ZMod 2) C - k) := by
   classical
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · simp only [mul_zero, nonpos_iff_eq_zero] at hn
+    subst n
+    refine ⟨⊥, by simp, fun e v => ?_⟩
+    have : IsEmpty (Fin k) := Function.isEmpty e
+    have he : punctureLinear (⊥ : Submodule (ZMod 2) (Fin 0 → ZMod 2)) e = ⊤ :=
+      Subsingleton.elim _ _
+    rw [natCard_projection_fiber _ _ he, Nat.card_zmod, Fintype.card_fin]
   let E := GaloisField 2 r
   let := Fintype.ofFinite E
   have hE : Fintype.card E = 2 ^ r := by

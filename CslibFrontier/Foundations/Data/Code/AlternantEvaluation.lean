@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
+public import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonCode
+import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
 public import CslibFrontier.Foundations.Data.Code.AlternantCode
 import CslibFrontier.Foundations.Data.Code.AlternantMultipliers
 
@@ -54,10 +55,15 @@ theorem exists_equiv_subfieldSubcode_grs (F : Type*) [Field F] [Algebra F E]
 /-- For any fixed nonzero subfield word, at most `(|E| - 1)^k` multiplier vectors
 include it in the evaluation code [GuruswamiRudraSudan2025, Exercise 5.12(3)]. -/
 theorem card_mem_subfieldSubcode_grs_le [Fintype E] (hα : Function.Injective α)
-    (hk : k ≤ n) {x : Fin n → F} (hx : x ≠ 0) :
+    {x : Fin n → F} (hx : x ≠ 0) :
     Nat.card {v : Fin n → Eˣ //
       x ∈ subfieldSubcode F (generalizedReedSolomon α (fun i => (v i : E)) k)} ≤
       (Fintype.card E - 1) ^ k := by
+  by_cases hk : k ≤ n
+  swap
+  · refine (Nat.card_le_card_of_injective (fun v => v.val) Subtype.val_injective).trans ?_
+    rw [Nat.card_fun, Nat.card_units, Nat.card_eq_fintype_card, Nat.card_fin]
+    exact Nat.pow_le_pow_right (Nat.sub_pos_of_lt Fintype.one_lt_card) (by omega)
   obtain ⟨e, he⟩ := exists_equiv_subfieldSubcode_grs F hα hk
   have h := card_mem_alternantCode_le (D := n - k + 1) hα hx
   rw [Nat.add_sub_cancel, Nat.sub_sub_self hk] at h

@@ -73,8 +73,9 @@ variable {R : Type*} [CommRing R] {g : R[X]}
 
 /-- Together with `AdjoinRoot.mk_leftInverse`, this identifies the classes bijectively
 with their representatives, including the zero polynomial. -/
-theorem range_modByMonicHom [Nontrivial R] (hg : g.Monic) :
+theorem range_modByMonicHom (hg : g.Monic) :
     LinearMap.range (AdjoinRoot.modByMonicHom hg) = degreeLT R g.natDegree := by
+  nontriviality R
   ext p
   rw [LinearMap.mem_range, mem_degreeLT, ← degree_eq_natDegree hg.ne_zero]
   constructor

@@ -11,6 +11,7 @@ import CslibFrontier.Foundations.Data.Code.AlternantEvaluation
 import CslibFrontier.Foundations.Data.Code.BCHIndependence
 import CslibFrontier.Foundations.Data.Code.BiasedProjections
 import CslibFrontier.Foundations.Data.Code.ChineseRemainder
+import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
 import CslibFrontier.Foundations.Data.Code.HermitianCurve
 import CslibFrontier.Foundations.Data.Code.HermitianEvaluation
 import CslibFrontier.Foundations.Data.Code.MDSProjection
@@ -34,7 +35,7 @@ register_result "grs-quotient-field" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Theorem 5.1.7, Lemma 5.1.8, Corollary 5.1.10 and Exercise 5.6",
+      theorem := "Theorem 5.1.7, Lemma 5.1.8, Corollary 5.1.10 and Exercise 5.6 (algebra only)",
       locator := "Chapter 5, pp. 96–97, 103" }]
   theorems := [
     Cslib.ForMathlib.AdjoinRoot.nonempty_algEquiv_adjoinRoot_iff,
@@ -68,7 +69,7 @@ register_result "grs-irreducible-tests" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercises 5.4–5.5",
+      theorem := "Exercise 5.4 and Exercise 5.5 (normalized gcd for monic inputs)",
       locator := "Chapter 5, pp. 102–103" }]
   theorems := [
     Cslib.FieldTheory.OreStickelberger.irreducible_quadratic_iff,
@@ -86,7 +87,7 @@ register_result "grs-irreducible-sampling" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Algorithm 5.1.1 and Corollary 5.1.11",
+      theorem := "Algorithm 5.1.1 (corrected) and Corollary 5.1.11 (expected proposals only)",
       locator := "Chapter 5, p. 98" }]
   theorems := [
     Cslib.Probability.PMF.irreducibleStep_none_lt_one,
@@ -103,7 +104,7 @@ register_result "grs-minimum-weight" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercise 5.2",
+      theorem := "Exercise 5.2 (positive dimension)",
       locator := "Chapter 5, p. 102" }]
   theorems := [
     Cslib.Code.reedSolomon_nodal_mem_and_hammingNorm]
@@ -132,7 +133,7 @@ register_result "grs-mds-projections" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Proposition 5.3.3 and Exercise 5.14(2–3)",
+      theorem := "Proposition 5.3.3 and Exercise 5.14(2–3) (field-valued projections)",
       locator := "Chapter 5, pp. 101–102, 106" }]
   theorems := [
     Cslib.Code.bijective_restrict_of_singleton_eq,
@@ -165,7 +166,7 @@ register_result "grs-bch-redundancy" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercises 5.11 and 5.15",
+      theorem := "Exercise 5.11 and Exercise 5.15 (corrected seed budget)",
       locator := "Chapter 5, pp. 105, 107" }]
   theorems := [
     Cslib.Code.alternantCode_eq_subfieldSubcode_reedSolomon,
@@ -185,7 +186,7 @@ register_result "grs-subfield-multipliers" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercise 5.12",
+      theorem := "Exercise 5.12 (multiplier change and part 3)",
       locator := "Chapter 5, p. 106" }]
   theorems := [
     Cslib.Code.exists_equiv_subfieldSubcode_grs,
@@ -287,7 +288,7 @@ register_result "grs-polynomial-remainders" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercises 5.20–5.21",
+      theorem := "Exercise 5.20 (corrected) and 5.21 (derivative order below characteristic)",
       locator := "Chapter 5, pp. 109–110" }]
   theorems := [
     Cslib.Code.frsEval_parameters,
@@ -307,7 +308,7 @@ register_result "grs-hermitian-points" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercises 5.22 and 5.23(1–2)",
+      theorem := "Exercise 5.22 (application) and Exercise 5.23(1–2)",
       locator := "Chapter 5, pp. 110–111" }]
   theorems := [
     Cslib.Code.natCard_hermitianCurve,
@@ -323,7 +324,7 @@ register_result "grs-hermitian-evaluation" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercise 5.23(3–6)",
+      theorem := "Exercise 5.23(3–6) (conditional on affine Bézout, corrected dimension range)",
       locator := "Chapter 5, p. 111" }]
   theorems := [
     Cslib.Code.le_hammingNorm_hermitian_of_bezout,
@@ -341,7 +342,7 @@ register_result "grs-streaming-fingerprints" where
   topic := "coding theory"
   sources := [
     { paper := GuruswamiRudraSudan2025,
-      theorem := "Exercise 5.24",
+      theorem := "Exercise 5.24 (algebraic fingerprint bounds only)",
       locator := "Chapter 5, p. 112" }]
   theorems := [
     Cslib.Code.update_fingerprint,

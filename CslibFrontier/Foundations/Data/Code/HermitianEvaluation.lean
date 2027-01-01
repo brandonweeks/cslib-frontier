@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Algebra.Polynomial.Bivariate
 public import CslibFrontier.Foundations.Data.Code.Linear
-public import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.Algebra.Polynomial.OfFn
 import CslibFrontier.Foundations.Data.Code.HermitianCurve
 import CslibFrontier.Foundations.Data.Hamming
 

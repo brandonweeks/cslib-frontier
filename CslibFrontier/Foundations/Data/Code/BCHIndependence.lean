@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.BinaryAlternantCode
+public import CslibFrontier.Foundations.Data.Code.AlternantCode
+import CslibFrontier.Foundations.Data.Code.BinaryAlternantCode
 import CslibFrontier.Foundations.Data.Code.LinearProjection
 import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 import Mathlib.FieldTheory.Finite.GaloisField
@@ -38,13 +39,12 @@ theorem alternantCode_eq_subfieldSubcode_reedSolomon (F : Type*) {E : Type*}
     mem_parityCheckCode_grsParityCheck, mem_reedSolomon_iff_syndromes_of_pow_eq_one hi hp]
   simp only [Pi.mul_apply, pow_add, pow_one, mul_assoc]
 
-/-- At designed distance three the only check is the Hamming syndrome, with one
-column for each nonzero extension-field element [GuruswamiRudraSudan2025, Exercise 5.11(3)].
-A binary basis identifies these columns with all nonzero binary vectors. -/
-theorem mem_binary_bch_three_iff {E : Type*} [Field E] [Algebra (ZMod 2) E] {n : ℕ}
-    (e : Fin n ≃ Eˣ) (x : Fin n → ZMod 2) :
-    x ∈ alternantCode (ZMod 2) (fun i => (e i : E)) (fun i => (e i : E)) 3 ↔
-      ∑ i, x i • (e i : E) = 0 := by
+/-- At designed distance three only the linear syndrome remains. When the locators
+enumerate all nonzero extension-field elements, representing them in a binary basis gives
+the Hamming parity-check matrix [GuruswamiRudraSudan2025, Exercise 5.11(3)]. -/
+theorem mem_binary_bch_three_iff {E ι : Type*} [Field E] [Algebra (ZMod 2) E] [Fintype ι]
+    (α : ι → E) (x : ι → ZMod 2) :
+    x ∈ alternantCode (ZMod 2) α α 3 ↔ ∑ i, x i • α i = 0 := by
   rw [mem_alternantCode_binary_narrow_iff]
   simp [Algebra.smul_def]
 
@@ -74,11 +74,16 @@ theorem pow_le_factorial_mul_pow_redundancy {n t : ℕ}
 
 /-- Shortened binary BCH parameters, with a parity check exactly when the designed
 distance `k + 1` is even [GuruswamiRudraSudan2025, Exercise 5.11(4–5)]. -/
-theorem exists_binary_code_bch {n m : ℕ} (hm : m ≠ 0) (hn : n < 2 ^ m) (k : ℕ) :
+theorem exists_binary_code_bch {n m : ℕ} (hn : n < 2 ^ m) (k : ℕ) :
     ∃ C : Submodule (ZMod 2) (Fin n → ZMod 2),
       ((k + 1 : ℕ) : ℕ∞) ≤ minDist (C : Set (Fin n → ZMod 2)) ∧
       n - (k / 2 * m + k % 2) ≤ finrank (ZMod 2) C := by
   classical
+  by_cases hm : m = 0
+  · subst m
+    simp only [pow_zero] at hn
+    refine ⟨⊥, ?_, by omega⟩
+    exact le_top.trans_eq (minDist_eq_top_iff.mpr (by simp)).symm
   let E := GaloisField 2 m
   let := Fintype.ofFinite E
   obtain ⟨e⟩ : Nonempty (Fin n ↪ Eˣ) := Function.Embedding.nonempty_of_card_le (by
@@ -102,13 +107,12 @@ theorem exists_binary_code_bch {n m : ℕ} (hm : m ≠ 0) (hn : n < 2 ^ m) (k : 
 /-- Exact binary projection counts with a seed of at most `⌊k/2⌋ ⌈log₂(n+1)⌉ + (k mod 2)`
 bits. Exercise 5.15 of [GuruswamiRudraSudan2025] omits the parity bit, which is necessary
 already at `k = 1`. A basis identifies uniform seeds with uniform words in the subspace. -/
-theorem exists_binary_uniform_projections {n : ℕ} (hn : 0 < n) (k : ℕ) :
+theorem exists_binary_uniform_projections (n k : ℕ) :
     ∃ C : Submodule (ZMod 2) (Fin n → ZMod 2),
       finrank (ZMod 2) C ≤ k / 2 * Nat.clog 2 (n + 1) + k % 2 ∧
       ∀ (e : Fin k ↪ Fin n) (v : Fin k → ZMod 2),
         Nat.card {x : C // x.val ∘ e = v} = 2 ^ (finrank (ZMod 2) C - k) := by
   obtain ⟨D, hd, hr⟩ := exists_binary_code_bch
-    (Nat.clog_pos (by decide : 1 < 2) (by omega : 1 < n + 1)).ne'
     (Nat.le_pow_clog (by decide : 1 < 2) (n + 1) : n < _) k
   refine ⟨orthogonal D, ?_, fun e v => ?_⟩
   · have h := finrank_orthogonal_add_finrank D
