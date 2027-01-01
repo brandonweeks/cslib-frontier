@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+import CslibFrontier.Foundations.Algebra.BigOperators.InitialSegment
 public import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
 import Mathlib.Algebra.Order.Star.Real
 
@@ -28,7 +29,7 @@ open Matrix Finset
 variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
 
 /-- Residual entry of column j after subtracting contributions of earlier columns. -/
-noncomputable def choleskyResidual (j i : Fin n) : ℝ :=
+@[expose] noncomputable def choleskyResidual (j i : Fin n) : ℝ :=
   A i j - ∑ k ∈ Iio j, A i k * A j k
 
 /-- The first k columns of Algorithm 4.2.1. Reject a nonpositive radicand
@@ -44,7 +45,30 @@ noncomputable def gaxpyCholesky : (k : ℕ) → k ≤ n → Option (Matrix (Fin 
       return Matrix.of fun i l => if l = j ∧ j ≤ i then v i / d else B i l
     else none
 
+theorem gaxpyCholesky_zero (hk : 0 ≤ n) : gaxpyCholesky A 0 hk = some A := by
+  rw [gaxpyCholesky]
+
+/-- Unfold a checked step without exposing the recursive implementation. -/
+theorem gaxpyCholesky_succ (k : ℕ) (hk : k + 1 ≤ n) :
+    gaxpyCholesky A (k + 1) hk = (do
+    let B ← gaxpyCholesky A k (Nat.le_of_succ_le hk)
+    let j : Fin n := ⟨k, hk⟩
+    let v := choleskyResidual B j
+    if 0 < v j then
+      let d := Real.sqrt (v j)
+      return Matrix.of fun i l => if l = j ∧ j ≤ i then v i / d else B i l
+    else none) := by
+  rw [gaxpyCholesky]
+
 variable {A} {G : Matrix (Fin n) (Fin n) ℝ}
+
+/-- Equation (4.2.9) for every row of column j, including rows above the diagonal. -/
+theorem cholesky_column (ht : G.IsLowerTriangular) (he : A = G * Gᵀ) (j i : Fin n) :
+    A i j - ∑ k ∈ Iio j, G i k * G j k = G i j * G j j := by
+  rw [he, Matrix.mul_apply, Cslib.ForMathlib.Finset.sum_eq_add_sum_Iio j]
+  · simp only [transpose_apply, add_sub_cancel_right]
+  · intro k hk
+    rw [transpose_apply, ht (i := j) (j := k) hk, mul_zero]
 
 private def packedPrefix (A G : Matrix (Fin n) (Fin n) ℝ) (k : ℕ) :=
   Matrix.of fun i j => if j.val < k ∧ j ≤ i then G i j else A i j
@@ -52,21 +76,13 @@ private def packedPrefix (A G : Matrix (Fin n) (Fin n) ℝ) (k : ℕ) :=
 private theorem residual_prefix (ht : G.IsLowerTriangular) (he : A = G * Gᵀ)
     (j i : Fin n) (hij : j ≤ i) :
     choleskyResidual (packedPrefix A G j.val) j i = G i j * G j j := by
-  have hsum : A i j = ∑ k ∈ Iic j, G i k * G j k := by
-    rw [he, Matrix.mul_apply]
-    simp only [transpose_apply]
-    refine (sum_subset (subset_univ (Iic j)) ?_).symm
-    intro k _ hk
-    have h : j < k := lt_of_not_ge (mt mem_Iic.mpr hk)
-    rw [ht (i := j) (j := k) h, mul_zero]
-  rw [← insert_Iio, sum_insert (by simp)] at hsum
   have hs : (∑ k ∈ Iio j, packedPrefix A G j.val i k * packedPrefix A G j.val j k) =
       ∑ k ∈ Iio j, G i k * G j k := by
     refine sum_congr rfl fun k hk => ?_
     have h := mem_Iio.mp hk
     simp [packedPrefix, h, h.le, h.le.trans hij]
   rw [choleskyResidual, hs, show packedPrefix A G j.val i j = A i j by simp [packedPrefix],
-    hsum, add_sub_cancel_right]
+    cholesky_column ht he]
 
 private theorem run_prefix (ht : G.IsLowerTriangular) (hd : ∀ i, 0 < G i i)
     (he : A = G * Gᵀ) (k : ℕ) (hk : k ≤ n) :

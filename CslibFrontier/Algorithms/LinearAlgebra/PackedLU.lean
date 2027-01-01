@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+import CslibFrontier.Foundations.Algebra.BigOperators.InitialSegment
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.GershgorinAndMMatrix
 public import Mathlib.LinearAlgebra.Matrix.Block
@@ -435,19 +436,14 @@ def gaxpyColumns (A : Matrix (Fin n) (Fin n) F) :
     else return Matrix.of fun i l =>
       if l ≠ j then B i l else if i < j then z i else if i = j then p else v i / p
 
-omit [DecidableEq F] in
-private theorem split_last_term (i : Fin n) (f : Fin n → F) (h : ∀ j, i < j → f j = 0) :
-    ∑ j, f j = f i + ∑ j ∈ Iio i, f j := by
-  rw [← sum_subset (subset_univ (insert i (Iio i))) (fun j _ hj => by
-    simp only [mem_insert, mem_Iio, not_or] at hj
-    exact h j (lt_of_le_of_ne (le_of_not_gt hj.2) (Ne.symm hj.1))), sum_insert (by simp)]
+open Cslib.ForMathlib.Finset (sum_eq_add_sum_Iio)
 
 omit [DecidableEq F] in
 private theorem gaxpy_entry (A P : Matrix (Fin n) (Fin n) F)
     (he : packedLower P * packedUpper P = A) (i j : Fin n) :
     A i j = (if j < i then P i j * P j j else P i j) +
       ∑ t ∈ Iio (min i j), P i t * P t j := by
-  rw [← he, Matrix.mul_apply, split_last_term (min i j)]
+  rw [← he, Matrix.mul_apply, sum_eq_add_sum_Iio (min i j)]
   · congr 1
     · rcases lt_or_ge j i with h | h
       · simp [min_eq_right h.le, packedLower, packedUpper, h]
@@ -476,7 +472,7 @@ private theorem gaxpy_prefix (A B : Matrix (Fin n) (Fin n) F) (j : Fin n) :
     refine ⟨z, rfl, fun i hi => ?_⟩
     have eq := (hs.1 i hi).2
     change ∑ t, packedLower B i t * z t = A i j at eq
-    rw [split_last_term i _ (fun t ht => by simp [packedLower, ht.not_gt, ht.ne])] at eq
+    rw [sum_eq_add_sum_Iio i _ (fun t ht => by simp [packedLower, ht.not_gt, ht.ne])] at eq
     rw [← eq]
     simp only [packedLower, of_apply, lt_self_iff_false, ite_false, ite_true, one_mul]
     congr 1
