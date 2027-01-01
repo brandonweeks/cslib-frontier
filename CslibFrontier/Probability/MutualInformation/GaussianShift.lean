@@ -45,6 +45,20 @@ theorem compProd_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ] (σ : 
   rw [gaussianShift_apply]
   exact lintegral_map (hf.comp measurable_prodMk_left) (by fun_prop)
 
+omit [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Bound the second moment about a fixed point using the moment about zero. -/
+theorem integral_sq_dist_le (hi : MemLp id 2 μ) (y : E) :
+    (∫ x, ‖y - x‖ ^ 2 ∂μ) ≤ 2 * ‖y‖ ^ 2 + 2 * ∫ x, ‖x‖ ^ 2 ∂μ := by
+  have hsq : Integrable (fun x => ‖y - x‖ ^ 2) μ :=
+    ((memLp_const y).sub hi).norm.integrable_sq
+  have hb := integral_mono hsq
+    ((integrable_const (2 * ‖y‖ ^ 2)).add (hi.norm.integrable_sq.const_mul 2)) (fun x => by
+      change ‖y - x‖ ^ 2 ≤ 2 * ‖y‖ ^ 2 + 2 * ‖x‖ ^ 2
+      nlinarith [norm_sub_le y x, norm_nonneg (y - x), sq_nonneg (‖y‖ - ‖x‖)])
+  erw [integral_add (integrable_const _) (hi.norm.integrable_sq.const_mul 2),
+    integral_const, probReal_univ, one_smul, integral_const_mul] at hb
+  exact hb
+
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Quadratic control of the log normalizer for a finite-second-moment prior. -/
 theorem norm_log_gaussianEvidence_le (hi : MemLp id 2 μ) (s : ℝ) (y : E) :
@@ -62,15 +76,9 @@ theorem norm_log_gaussianEvidence_le (hi : MemLp id 2 μ) (s : ℝ) (y : E) :
     ((hsq.const_mul (-Real.pi)).div_const (s ^ 2)) hv
   change Real.exp _ ≤ gaussianEvidence μ s y at hj
   rw [integral_div, integral_const_mul, ← Real.le_log_iff_exp_le hp] at hj
-  have hb := integral_mono hsq
-    ((integrable_const (2 * ‖y‖ ^ 2)).add (hi.norm.integrable_sq.const_mul 2)) (fun x => by
-      change ‖y - x‖ ^ 2 ≤ 2 * ‖y‖ ^ 2 + 2 * ‖x‖ ^ 2
-      nlinarith [norm_sub_le y x, norm_nonneg (y - x), sq_nonneg (‖y‖ - ‖x‖)])
-  erw [integral_add (integrable_const _) (hi.norm.integrable_sq.const_mul 2),
-    integral_const, probReal_univ, one_smul, integral_const_mul] at hb
-  simp only [id_eq] at hb
   rw [Real.norm_eq_abs, abs_of_nonpos (Real.log_nonpos hp.le hu)]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ Real.pi / s ^ 2))
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (integral_sq_dist_le hi y)
+    (by positivity : 0 ≤ Real.pi / s ^ 2))
   convert neg_le_neg hj using 1
   ring
 
@@ -110,6 +118,22 @@ private lemma gaussian_llr (μ : Measure E) [IsProbabilityMeasure μ] (hs : 0 < 
     (gaussianEvidence_pos μ s _).le), Real.log_div (gaussianWeight_pos _ _).ne'
     (gaussianEvidence_pos μ s _).ne', gaussianWeight, Real.log_exp]
 
+/-- The fixed-noise integrand of Gaussian information is integrable. -/
+theorem integrable_gaussianShift_information (hi : MemLp id 2 μ) (s σ : ℝ) :
+    Integrable (fun p => -‖p.2‖ ^ 2 / 2 -
+      Real.log (gaussianEvidence μ s (p.1 + σ • p.2))) (μ.prod (stdGaussian E)) := by
+  let Q := μ.prod (stdGaussian E)
+  have hx : MemLp Prod.fst 2 Q := hi.comp_measurePreserving measurePreserving_fst
+  have hz : MemLp Prod.snd 2 Q :=
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).comp_measurePreserving measurePreserving_snd
+  have hy : MemLp (fun p => p.1 + σ • p.2) 2 Q := hx.add (hz.const_smul σ)
+  refine (hz.norm.integrable_sq.neg.div_const 2).sub ?_
+  refine (((hy.norm.integrable_sq.const_mul 2).add
+    (integrable_const (2 * ∫ x, ‖x‖ ^ 2 ∂μ))).const_mul (Real.pi / s ^ 2)).mono' ?_ ?_
+  · exact (Measurable.log ((measurable_gaussianEvidence μ s).comp
+      (measurable_fst.add (measurable_const.smul measurable_snd)))).aestronglyMeasurable
+  exact Filter.Eventually.of_forall fun p => norm_log_gaussianEvidence_le hi s _
+
 /-- Information in a Gaussian observation is finite for every prior of
 finite second moment. Its value in nats is a fixed-noise expectation, so
 the integration law does not depend on the noise width. -/
@@ -138,19 +162,10 @@ theorem measureMutualInfo_gaussianShift (hi : MemLp id 2 μ) (hs : 0 < s) :
     unfold σ
     rw [div_pow, Real.sq_sqrt (by positivity)]
     field_simp
-  have hx : MemLp Prod.fst 2 Q := hi.comp_measurePreserving measurePreserving_fst
-  have hz : MemLp Prod.snd 2 Q :=
-    (IsGaussian.memLp_two_id (μ := stdGaussian E)).comp_measurePreserving measurePreserving_snd
-  have hy : MemLp (fun p => p.1 + σ • p.2) 2 Q := hx.add (hz.const_smul σ)
   have hj : Integrable L P := by
     rw [he, integrable_map_measure hL.aestronglyMeasurable hg.aemeasurable]
     simp only [Function.comp_def, heq]
-    refine (hz.norm.integrable_sq.neg.div_const 2).sub ?_
-    refine (((hy.norm.integrable_sq.const_mul 2).add
-      (integrable_const (2 * ∫ x, ‖x‖ ^ 2 ∂μ))).const_mul (Real.pi / s ^ 2)).mono' ?_ ?_
-    · exact (Measurable.log ((measurable_gaussianEvidence μ s).comp
-        (measurable_fst.add (measurable_const.smul measurable_snd)))).aestronglyMeasurable
-    exact Filter.Eventually.of_forall fun p => norm_log_gaussianEvidence_le hi s _
+    exact integrable_gaussianShift_information hi s σ
   have hk : Integrable (llr P (P.fst.prod P.snd)) P := hj.congr hr.symm
   rw [hI]
   refine ⟨klDiv_ne_top ha hk, ?_⟩
