@@ -26,7 +26,7 @@ open SimpleGraph
 namespace Cslib.ForMathlib.SimpleGraph
 
 /-- A coloring of the complement partitions the original graph into at most `c` cliques. -/
-theorem indepNum_strongPow_le_of_colorable_compl {V : Type*} [Finite V] {G : SimpleGraph V}
+theorem indepNum_strongPow_le_of_colorable_compl {V : Type*} {G : SimpleGraph V}
     {c : ℕ} (hc : Gᶜ.Colorable c) (n : ℕ) : (strongPow G n).indepNum ≤ c ^ n := by
   classical
   obtain ⟨f⟩ := hc
