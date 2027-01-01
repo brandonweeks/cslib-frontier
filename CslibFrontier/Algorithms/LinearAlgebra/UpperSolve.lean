@@ -50,6 +50,12 @@ def checkedBackSubstitute : Option (FlopCount (Fin n → F)) :=
   (forwardSubstituteCounted (U.submatrix Fin.revPerm Fin.revPerm) (b ∘ Fin.rev)
     n le_rfl).map fun s => { s with value := s.value ∘ Fin.rev }
 
+theorem checkedBackSubstitute_eq_reverse :
+    checkedBackSubstitute U b =
+      (forwardSubstituteCounted (U.submatrix Fin.revPerm Fin.revPerm) (b ∘ Fin.rev)
+        n le_rfl).map fun s => { s with value := s.value ∘ Fin.rev } := by
+  rw [checkedBackSubstitute]
+
 /-- On upper triangular inputs the checked procedure rejects singular matrices.
 Otherwise it agrees with the existing recursive upper solver and uses n² flops. -/
 theorem checkedBackSubstitute_spec (hU : U.IsUpperTriangular) :

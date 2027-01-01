@@ -54,6 +54,18 @@ def forwardSubstituteRows : (k : ℕ) → k ≤ n → Option (Fin n → F)
     if L i i = 0 then none
     else return Function.update x i ((x i - ∑ j ∈ Iio i, L i j * x j) / L i i)
 
+theorem forwardSubstituteRows_zero (h : 0 ≤ n) :
+    forwardSubstituteRows L b 0 h = some b := by
+  rw [forwardSubstituteRows]
+
+theorem forwardSubstituteRows_succ (k : ℕ) (hk : k + 1 ≤ n) :
+    forwardSubstituteRows L b (k + 1) hk = (do
+      let x ← forwardSubstituteRows L b k (Nat.le_of_succ_le hk)
+      let i : Fin n := ⟨k, hk⟩
+      if L i i = 0 then none
+      else return Function.update x i ((x i - ∑ j ∈ Iio i, L i j * x j) / L i i)) := by
+  rw [forwardSubstituteRows]
+
 /-- Solve a lower triangular system by row-oriented forward substitution. -/
 def forwardSubstitute : Option (Fin n → F) :=
   forwardSubstituteRows L b n le_rfl

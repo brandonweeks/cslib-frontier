@@ -190,3 +190,8 @@ P3.1.1, §3.1, printed p. 110, asks for a nonzero null vector when the last uppe
 Setting the last component to −1 leaves a leading triangular solve with the last column as right-hand side.
 The exact field proof assumes decidable equality for the checked solve.
 The operation count excludes the constant −1 and is our analysis.
+
+Algorithms 3.1.3 and 3.1.4, printed pp. 107–108, divide each pivot residual before updating the unsolved entries of the right-hand side using the pivot column.
+The last iteration in traversal order has an empty update, covering the separate final division in the text.
+The checked procedures reject zero pivots and handle empty systems.
+A functional vector models overwrite semantics, so the counts are for the mathematical schedule and do not bound runtime or recomputation.

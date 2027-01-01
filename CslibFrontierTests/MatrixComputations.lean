@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 public meta import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 public import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
@@ -230,3 +232,19 @@ open Cslib.Query in
   | none => false
 
 #guard (upperKernelCandidate (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone
+
+#guard
+  let l : Matrix (Fin 3) (Fin 3) ℚ := Matrix.of ![![2,0,0], ![1,5,0], ![7,9,8]]
+  match forwardSubstituteColumns l ![6,2,5] 1 (by decide) with
+  | some s => s.value 0 == 3 && s.value 1 == -1 && s.value 2 == -16 &&
+    s.adds == 2 && s.muls == 2 && s.divs == 1
+  | none => false
+
+#guard
+  let u : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of ![![2,3], ![0,4]]
+  match backSubstituteColumns u ![8,8] with
+  | some s => s.value 0 == 1 && s.value 1 == 2 && s.muls + s.adds + s.divs == 4
+  | none => false
+
+#guard (forwardSubstituteColumns (0 : Matrix (Fin 1) (Fin 1) ℚ) 0 1 le_rfl).isNone
+#guard (backSubstituteColumns (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).isSome

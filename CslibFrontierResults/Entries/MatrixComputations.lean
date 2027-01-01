@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
@@ -298,3 +299,17 @@ register_result "gvl-upper-kernel" where
   scope := "For an upper triangular matrix of order n+1 over a field with only the last \
     diagonal entry zero, the algorithm returns a null vector ending in −1. The leading \
     solve uses n² arithmetic operations."
+
+register_result "gvl-column-substitution" where
+  title := "Residual invariants for column-oriented triangular solves"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithms 3.1.3 and 3.1.4",
+      locator := "Fourth edition, §3.1, pp. 107–108" }]
+  theorems := [Cslib.LinearAlgebra.forwardSubstituteColumns_eq,
+    Cslib.LinearAlgebra.forwardSubstituteColumns_full,
+    Cslib.LinearAlgebra.backSubstituteColumns_eq]
+  review := .recorded
+  scope := "Over a field with decidable equality the column schedules agree with checked \
+    row substitution, including zero-pivot failures and successful arithmetic counts. \
+    Counts price vector updates once per affected component, independent of evaluation strategy."
