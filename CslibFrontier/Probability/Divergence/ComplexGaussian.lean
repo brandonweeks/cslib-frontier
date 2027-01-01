@@ -36,7 +36,7 @@ open scoped NNReal ENNReal
 
 /-- Complex Gaussian with mean `m` and variance `v`, with independent Gaussian real and
 imaginary parts of variance `v / 2`. -/
-noncomputable def gaussianComplex (m : ℂ) (v : ℝ≥0) : Measure ℂ :=
+@[expose] noncomputable def gaussianComplex (m : ℂ) (v : ℝ≥0) : Measure ℂ :=
   ((gaussianReal m.re (v / 2)).prod (gaussianReal m.im (v / 2))).map
     Complex.measurableEquivRealProd.symm
 

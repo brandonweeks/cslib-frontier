@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence.MultivariateGaussian
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.Realification
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Realification
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -58,6 +58,13 @@ the covariance has blocks `[Re S, -Im S; Im S, Re S] / 2`. -/
 noncomputable def multivariateGaussianComplex (m : ι → ℂ) (S : Matrix ι ι ℂ) :
     Measure (ι → ℂ) :=
   (multivariateGaussian (stackComplex m) ((2 : ℝ)⁻¹ • realifyMatrix S)).map stackComplex.symm
+
+/-- Real-coordinate representation of the complex Gaussian, including singular covariances. -/
+theorem multivariateGaussianComplex_eq_map (m : ι → ℂ) (S : Matrix ι ι ℂ) :
+    multivariateGaussianComplex m S =
+      (multivariateGaussian (WithLp.toLp 2 (Sum.elim (fun i => (m i).re) (fun i => (m i).im)))
+        ((2 : ℝ)⁻¹ • realifyMatrix S)).map
+          (fun y i => (⟨y (Sum.inl i), y (Sum.inr i)⟩ : ℂ)) := by rfl
 
 instance (m : ι → ℂ) (S : Matrix ι ι ℂ) :
     IsProbabilityMeasure (multivariateGaussianComplex m S) :=
