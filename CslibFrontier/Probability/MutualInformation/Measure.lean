@@ -59,7 +59,9 @@ theorem measureMutualInfo_eq_lintegral [StandardBorelSpace Y] [Nonempty Y] :
   rw [← Measure.snd_compProd, Measure.disintegrate] at h
   exact h
 
-private lemma prod_marginals_map {f : X → Z} {g : Y → W}
+/-- Mapping each coordinate commutes with forming the independent law
+having the same marginals. -/
+lemma prod_marginals_map {f : X → Z} {g : Y → W}
     (hf : Measurable f) (hg : Measurable g) :
     (P.map (Prod.map f g)).fst.prod (P.map (Prod.map f g)).snd =
       (P.fst.prod P.snd).map (Prod.map f g) := by

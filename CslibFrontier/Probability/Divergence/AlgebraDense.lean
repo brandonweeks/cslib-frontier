@@ -216,16 +216,14 @@ theorem tendsto_klDiv_map_of_iSup (P Q : Measure X) [IsProbabilityMeasure P]
   simp only [F, M, algebraKL_comap P Q (hm _)] at ht
   exact EReal.tendsto_coe_ennreal.mp ht
 
-/-- Infinite-sequence clause of [PolyanskiyWu2025], CUP prepublication
-2024-08-16, Theorem 4.11, p. 80. Prefix laws converge in divergence to the
-divergence of the full process laws, without independence or stationarity. -/
-theorem tendsto_klDiv_prefix {Y : ℕ → Type*} [∀ k, MeasurableSpace (Y k)]
-    (P Q : Measure (∀ k, Y k)) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
-    Tendsto (fun n : ℕ => klDiv (P.map fun x (i : Fin n) => x i)
-      (Q.map fun x (i : Fin n) => x i)) atTop (𝓝 (klDiv P Q)) := by
+/-- The prefix observations generate increasing σ-algebras whose supremum
+is the product σ-algebra, even for varying coordinate spaces. -/
+theorem comap_prefix_mono_iSup (Y : ℕ → Type*) [∀ k, MeasurableSpace (Y k)] :
+    let M := fun n : ℕ => MeasurableSpace.pi.comap (fun (x : ∀ k, Y k) (i : Fin n) => x i)
+    Monotone M ∧ MeasurableSpace.pi = ⨆ n, M n := by
   let u := fun (n : ℕ) (x : ∀ k, Y k) (i : Fin n) => x i
   let M := fun n => MeasurableSpace.pi.comap (u n)
-  refine tendsto_klDiv_map_of_iSup P Q (Y := fun n => ∀ i : Fin n, Y i) u ?_ ?_
+  constructor
   · intro i j hij
     have hm : Measurable[M j] (u j) := Measurable.of_comap_le le_rfl
     have hi : Measurable[M j] (u i) := by
@@ -239,5 +237,15 @@ theorem tendsto_klDiv_prefix {Y : ℕ → Type*} [∀ k, MeasurableSpace (Y k)]
     exact ((measurable_pi_apply (Fin.last k)).comp hm).comap_le
   exact iSup_le fun k => (show Measurable (u k) from
     measurable_pi_iff.mpr fun i => measurable_pi_apply i.val).comap_le
+
+/-- Infinite-sequence clause of [PolyanskiyWu2025], CUP prepublication
+2024-08-16, Theorem 4.11, p. 80. Prefix laws converge in divergence to the
+divergence of the full process laws, without independence or stationarity. -/
+theorem tendsto_klDiv_prefix {Y : ℕ → Type*} [∀ k, MeasurableSpace (Y k)]
+    (P Q : Measure (∀ k, Y k)) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+    Tendsto (fun n : ℕ => klDiv (P.map fun x (i : Fin n) => x i)
+      (Q.map fun x (i : Fin n) => x i)) atTop (𝓝 (klDiv P Q)) := by
+  exact tendsto_klDiv_map_of_iSup P Q (Y := fun n => ∀ i : Fin n, Y i)
+    (fun n x (i : Fin n) => x i) (comap_prefix_mono_iSup Y).1 (comap_prefix_mono_iSup Y).2
 
 end Cslib.Probability
