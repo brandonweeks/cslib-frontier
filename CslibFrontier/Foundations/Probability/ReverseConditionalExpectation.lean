@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Conditional expectations along decreasing σ-algebras
