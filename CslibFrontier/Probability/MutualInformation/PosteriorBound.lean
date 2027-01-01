@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
@@ -46,7 +47,7 @@ variable [MeasurableSpace.CountableOrCountablyGenerated Y X]
 /-- Expected log density of a proposed posterior relative to the input
 marginal, in nats. At infinite information the positive and negative
 parts can both be infinite. Only use the difference when defined. -/
-noncomputable def posteriorLogScore : EReal :=
+@[expose] noncomputable def posteriorLogScore : EReal :=
   let L := fun p : Y × X => ENNReal.log (κ.rnDeriv (Kernel.const Y P.snd) p.1 p.2)
   ((∫⁻ p, (L p).toENNReal ∂P) : EReal) - (∫⁻ p, (-L p).toENNReal ∂P)
 
