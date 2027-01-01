@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
@@ -138,3 +139,23 @@ register_result "gvl-vector-register-traffic" where
   review := .recorded
   scope := "When a register holds n entries, the schedules use n+3 and 2n+2 \
     full-vector transfers. The ratio tends to two. No cache or runtime claim."
+
+register_result "gvl-cache-blocking" where
+  title := "Sharp work bound for three resident matrix tiles"
+  topic := "matrix analysis"
+  original := true
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Constraint (1.5.5) and correction to (1.5.6)",
+      locator := "Fourth edition, §1.5.4, pp. 47–48" }]
+  theorems := [
+    Cslib.LinearAlgebra.cacheTile_work_le,
+    Cslib.LinearAlgebra.cacheTile_work_eq_iff,
+    Cslib.LinearAlgebra.cacheBlock_work_eq_iff,
+    Cslib.LinearAlgebra.cacheBlock_attains,
+    Cslib.LinearAlgebra.printed_block_capacity,
+    Cslib.LinearAlgebra.ijkUpdate_work_le]
+  review := .recorded
+  scope := "Original correction to the printed continuous optimum. Each of three \
+    square tiles occupies a third of capacity. The printed counts require nine times \
+    capacity. The bound applies to counted integer tiles, without asserting optimal \
+    discrete partitions, transfer counts or machine performance."

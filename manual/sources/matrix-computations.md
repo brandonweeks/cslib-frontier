@@ -129,3 +129,10 @@ Section 1.5.2, printed p. 45, assumes one register can hold an entire vector.
 The gaxpy loads both vectors and each matrix column, then stores one vector.
 The rank-one update loads both vectors and loads and stores each matrix column.
 The ratio tends to two and the exact difference at positive dimension is n−1 transfers.
+
+Section 1.5.4, printed pp. 47–48, models three resident tiles for the update in (1.5.4).
+Equation (1.5.5) bounds their total area by the cache capacity of M scalars.
+The displayed (1.5.6) on p. 48 gives approximately √(n²/(3M)) subdivisions per axis.
+Taking that expression literally gives total area 9M.
+Our original correction n/√(M/3) follows from the sharp continuous work bound and agrees with the adjacent one-third allocation.
+The bound also applies to the measured scalar counts of an integer ijk update, with no claim that an integer partition attains equality.

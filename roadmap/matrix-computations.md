@@ -31,6 +31,7 @@ The index covers selected equations only and omits unnumbered results.
 ## Shared results and direct solvers
 
 - **Register traffic (§1.5.2).** [The two register schedules](../CslibFrontier/Algorithms/LinearAlgebra/VectorTraffic.lean) use n+3 and 2n+2 vector transfers. Model shorter registers separately.
+- **Cache blocking (§1.5.4).** [The continuous optimum](../CslibFrontier/Algorithms/LinearAlgebra/CacheBlocking.lean) corrects (1.5.6) under the capacity constraint (1.5.5). Integer partitions and schedule-specific transfers remain open.
 - **Kernels (§§1.1–1.6).** [Dot and saxpy loops](../CslibFrontier/Algorithms/LinearAlgebra/Gaxpy.lean) give exact row and column schedules and scalar counts for Algorithms 1.1.1–4. Algorithms 1.1.5–8 compute the same exact matrix update. The [dot-product query program](../CslibFrontier/Algorithms/Lean/Query/Arith/MatMul.lean) separately charges the final addition. Extend to blocked multiplication.
   Prove equivalence over exact scalars and give separate rounding bounds for each accumulation order.
   For structured, parallel and cache-aware variants, specify the layout and cost model before bounding work, communication or memory transfers.
