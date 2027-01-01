@@ -265,7 +265,7 @@ theorem IsSufficientStatistic.of_countable [StandardBorelSpace X]
   obtain ⟨R, hR, hr⟩ := h s hs
   refine ⟨R, hR, fun θ => ?_⟩
   obtain ⟨L, hL, hl⟩ := h (insert θ s) (hs.insert θ)
-  refine (Measure.compProd_congr (hd θ |>.ae_le ?_)).trans (hl ⟨θ, Set.mem_insert _ _⟩)
+  refine (Measure.compProd_congr (hd θ |>.ae_le ?_)).trans (hl ⟨θ, by simp⟩)
   apply Measure.ae_sum_iff.mpr
   intro i
   have he := (hr i).trans (hl ⟨i, Set.mem_insert_of_mem θ i.property⟩).symm
