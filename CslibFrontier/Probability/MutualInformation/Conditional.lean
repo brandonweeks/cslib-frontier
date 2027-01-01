@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Kernel.Composition.Prod
 public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Probability.Independence.Conditional
+import CslibFrontier.Foundations.Analysis.ENNRealAdd
 import CslibFrontier.Foundations.MeasureTheory.MeasurableSpace.Embedding
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
@@ -216,9 +217,7 @@ theorem measureMutualInfo_dataProcessing
   change b = a + _ at he
   rw [he, ← measureCondMutualInfo_eq_zero_iff_condIndepFun hf hg hh]
   refine ⟨le_self_add, ?_⟩
-  by_cases ha : a = ⊤
-  · simp [ha]
-  rw [or_iff_right ha, ← ENNReal.add_right_inj ha (c := 0), add_zero, eq_comm]
+  rw [eq_comm, ForMathlib.ENNReal.add_eq_self_iff]
 
 /-- Information between the endpoints of a Markov chain of four variables is bounded
 by information across its middle edge. Only the two indicated conditional
