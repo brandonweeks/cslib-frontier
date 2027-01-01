@@ -18,15 +18,27 @@ import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 
 For finite vertices and indexed arcs, signed integer lower and upper bounds admit an integral
 circulation exactly when every vertex subset has entering lower sum at most leaving upper sum.
-This is the integral specialization of Schrijver, *Combinatorial Optimization*, Vol. A,
-Theorem 11.2, condition (11.4), printed p. 171.
 
 Subtracting the lower bounds gives nonnegative capacities. Two fresh terminals supply and absorb
 the resulting vertex imbalances. The cut inequalities force a maximum flow to saturate these
 terminal arcs. Original arc IDs retain parallel arcs and loops.
 
-As in Corollary 11.2a (printed pp. 171–172), a real circulation can therefore be rounded to an
-integral circulation between the floor and ceiling on each arc.
+## Main definitions
+
+* `IndexedNetwork.IsCirculation` requires equal incoming and outgoing sums at every vertex.
+
+## Main results
+
+* `IndexedNetwork.exists_bounded_circulation_iff` characterizes feasibility for compatible signed
+  integer bounds by the cut inequalities.
+* `IndexedNetwork.exists_circulation_floor_ceil` rounds a real circulation to an integral
+  circulation between the floor and ceiling on each arc.
+
+## References
+
+* [A. Schrijver, *Combinatorial Optimization*][Schrijver2003], Vol. A, Theorem 11.2,
+  condition (11.4), printed p. 171 (integral specialization), and Corollary 11.2a,
+  printed pp. 171–172 (rounding).
 -/
 
 public section

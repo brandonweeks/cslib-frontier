@@ -9,14 +9,27 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.Lean.MaxFlow.BoundedCirculationCut
 
+/-!
+# Bounded circulation feasibility and rounding
+
+`Schrijver2003` is the bibliographic key for the print volume. The locators identify the
+electronic edition used for the independent source check.
+-/
+
 register_result "schrijver-integral-bounded-circulation-cut" where
   title := "Hoffman's cut criterion for signed integral circulation bounds"
   topic := "graph algorithms"
   sources := [
     { paper := Schrijver2003, theorem := "Theorem 11.2 (Hoffman's circulation theorem)",
-      locator := "Vol. A, Section 11.2, printed p. 171, condition (11.4)" }
+      locator := "Springer-Verlag electronic edition (© 2004, ISBN 3-540-20456-3), \
+        Vol. A, §11.2, printed p. 171, condition (11.4)" }
   ]
   theorems := [Cslib.Algorithms.Lean.MaxFlow.IndexedNetwork.exists_bounded_circulation_iff]
+  review := .agentReviewed
+  reviewNote := "Independent agent va-scout-a6e51b checked commit \
+    148c569daaf9c47b2532e2455811675a1fbe37a7 against extracted text from the electronic \
+    edition in the locator. The six-point check and its definition locators are in \
+    results/schrijver-bounded-circulation-cut.md."
   scope := "This is the integral specialization of (11.4). It assumes compatible signed integer \
     bounds on a finite arc index type over finite ambient vertices and concludes existence of an \
     integer circulation. Entering and leaving sums use the corresponding ordered endpoint \
@@ -30,9 +43,15 @@ register_result "schrijver-circulation-floor-ceil" where
   topic := "graph algorithms"
   sources := [
     { paper := Schrijver2003, theorem := "Corollary 11.2a",
-      locator := "Vol. A, Section 11.2, printed pp. 171–172" }
+      locator := "Springer-Verlag electronic edition (© 2004, ISBN 3-540-20456-3), \
+        Vol. A, §11.2, printed p. 172" }
   ]
   theorems := [Cslib.Algorithms.Lean.MaxFlow.IndexedNetwork.exists_circulation_floor_ceil]
+  review := .agentReviewed
+  reviewNote := "Independent agent va-scout-a6e51b checked commit \
+    148c569daaf9c47b2532e2455811675a1fbe37a7 against extracted text from the electronic \
+    edition in the locator. The six-point check and its definition locators are in \
+    results/schrijver-bounded-circulation-cut.md."
   scope := "For a real circulation on a finite indexed digraph, the integer circulation lies \
     between the input's floor and ceiling on every original arc. The proof instantiates the \
     integral specialization of (11.4) with those bounds and derives its cut inequalities from \
