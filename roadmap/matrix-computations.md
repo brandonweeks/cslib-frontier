@@ -10,8 +10,8 @@ The proposed milestones select representative results and do not cover every exe
 - **Exact result completed.** [Row-oriented forward substitution](../CslibFrontier/Algorithms/LinearAlgebra/ForwardSubstitution.lean) implements Algorithm 3.1.1 over fields with decidable equality.
   For lower triangular matrices, `forwardSubstituteRows_spec` proves that the overwritten prefix solves the leading system and the suffix retains the original right-hand side.
   `forwardSubstitute_spec` gives uniqueness on success and singularity on failure. Examples cover dimensions zero through two and rejection of a zero pivot before division.
-- **Work and storage.** For left-to-right dot products initialized with their first product, `forwardSubstituteCounted_flops` proves `n(n−1)/2` multiplications, as many additions and subtractions combined, and `n` divisions.
-  `forwardSubstituteArray_eq` proves the row-major array loop agrees on every prefix, including the counts. Fixed lengths and bounded indices certify accesses. Physical buffer reuse remains open.
+- **Work and storage.** The functional and row-major loops issue arithmetic queries. With first-product initialization, `forwardSubstituteCounted_cost` and `forwardSubstituteArray_cost` give `n(n−1)/2` multiplications, as many additions and subtractions combined, and `n` divisions.
+  `forwardSubstituteArray_eq` proves the row-major array loop agrees with the exact solver on every prefix. Fixed lengths and bounded indices certify accesses. Physical buffer reuse remains open.
 - **Rounding.** Fix the evaluation order, unit roundoff `u`, representable inputs and range assumptions for every intermediate.
   Derive a finite componentwise bound on `F` such that the computed solution satisfies `(L + F)x̂ = b`, preserving structural zeros.
   Recover the leading term `nu |L|` in (3.1.1) with an explicit remainder and smallness condition.

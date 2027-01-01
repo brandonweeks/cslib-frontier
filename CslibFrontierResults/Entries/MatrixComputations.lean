@@ -25,14 +25,13 @@ register_result "gvl-row-oriented-forward-substitution" where
     Cslib.LinearAlgebra.forwardSubstitute_spec,
     Cslib.LinearAlgebra.forwardSubstituteArray_eq,
     Cslib.LinearAlgebra.forwardSubstituteCounted_eq,
+    Cslib.LinearAlgebra.forwardSubstituteCounted_cost,
+    Cslib.LinearAlgebra.forwardSubstituteArray_cost,
     Cslib.LinearAlgebra.forwardSubstituteCounted_flops]
-  review := .agentReviewed
-  reviewNote := "Independent non-author Codex source check at 7ea17f385b, issue #25278, \
-    issuecomment-8269784075. Fourth edition §3.1.1 p. 106 and §1.1.15 p. 12. Verified \
-    prefix and full counts with first-product initialization and bounded vector refinement."
+  review := .recorded
   scope := "For lower triangular matrices over an exact field with decidable equality, \
     each successful prefix solves its rows and preserves the remaining right-hand side. \
     The full loop returns the unique solution on nonsingular inputs and rejects singular \
-    inputs at a zero pivot. The left-associated implementation takes n² scalar operations \
+    inputs at a zero pivot. The left-associated FreeM program issues n² arithmetic queries \
     on success. The array loop preserves the result and counts. Physical buffer reuse and \
     the rounding bound in equation (3.1.1) remain open."
