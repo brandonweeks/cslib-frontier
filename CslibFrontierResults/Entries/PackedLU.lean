@@ -155,7 +155,7 @@ register_result "gvl-packed-lu-backward" where
   scope := "For a successful packed run with active relative errors bounded by u, the \
     residual is bounded entrywise by ((1+u)^(2(n−1))−1) times the sum of absolute input \
     and the product of absolute factors. For t = 2(n−1)u ≤ 0.01 the coefficient is at \
-    most t + t². Concrete range checks and initial input rounding remain separate."
+    most t + t². P3.3.1 treats initial input rounding separately."
 
 register_result "gvl-rounded-lu-solve" where
   title := "Backward error of an LU solve with rounded elimination and substitutions"
@@ -169,3 +169,17 @@ register_result "gvl-rounded-lu-solve" where
     by u, with nu and 2(n−1)u at most 0.01, the coefficients on absolute input and \
     absolute factor product have leading terms 2(n−1)u and (4n−2)u for positive order. \
     The finite bound retains the cross term. No format or range guarantee."
+
+register_result "gvl-lu-input-rounding" where
+  title := "Packed LU backward error including input rounding"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.3.1",
+      locator := "Fourth edition, §3.3, p. 125, extending (3.3.2) on p. 122" }]
+  theorems := [Cslib.LinearAlgebra.roundedLU_input_backward,
+    Cslib.LinearAlgebra.roundedLU_input_three, Cslib.LinearAlgebra.roundedLU_input_quadratic]
+  review := .recorded
+  scope := "For a successful run with componentwise input and active local errors \
+    bounded relatively by u, the coefficient against the original input is at most \
+    (1+u)^(2(n−1)+1)−1. For n ≥ 2 and t = 3(n−1)u ≤ 0.01 it is at most t + t². \
+    The singleton residual can equal u. Concrete format and range checks remain open."
