@@ -536,9 +536,10 @@ register_result "relative-entropy-extended-potentials" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    304942d03dabe9e8ea3fa60d58eb6e93f72b58d1 \
     (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
-  scope := "Measurable potentials with defined expectation and positive finite exponential moment."
+  scope := "Tests below positive infinity with defined expectation and positive finite \
+    exponential moment. The positive-part bound allows positive infinity on a null set."
 
 register_result "relative-entropy-continuous-potentials" where
   title := "Continuous tests for relative entropy and limits of normality"
@@ -548,6 +549,7 @@ register_result "relative-entropy-continuous-potentials" where
       locator := "CUP prepublication 2024-08-16, pp. 72–73 (PDF pp. 97–98)" }
   ]
   theorems := [
+    Cslib.Probability.boundedContinuousTest_le_klDiv,
     Cslib.Probability.exists_tendsto_indicator_integral_exp,
     Cslib.Probability.klDiv_eq_iSup_boundedContinuous
   ]
@@ -557,9 +559,10 @@ register_result "relative-entropy-continuous-potentials" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    304942d03dabe9e8ea3fa60d58eb6e93f72b58d1 \
     (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
-  scope := "Normal Borel space and weakly regular sum. Normality alone fails without T₁."
+  scope := "Normal Borel space with weakly regular sum. Indicator limits allow finite measures. \
+    Normality alone fails without T₁. The Hausdorff ordinal example is outside standard Borel."
 
 register_result "relative-entropy-lower-semicontinuity" where
   title := "Lower semicontinuity of relative entropy"
@@ -574,9 +577,10 @@ register_result "relative-entropy-lower-semicontinuity" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    304942d03dabe9e8ea3fa60d58eb6e93f72b58d1 \
     (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
-  scope := "Weak convergence on metric Borel spaces. Setwise convergence on measurable spaces."
+  scope := "Arbitrary filters. Weak convergence on normal Borel spaces when the sum of the \
+    limiting laws is weakly regular. Setwise convergence on any measurable space."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
