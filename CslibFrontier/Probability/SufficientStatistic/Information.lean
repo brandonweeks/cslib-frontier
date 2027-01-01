@@ -36,6 +36,41 @@ variable {Θ X T : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSp
     [StandardBorelSpace Θ] [Nonempty Θ] [StandardBorelSpace X] [Nonempty X]
     [StandardBorelSpace T] [Nonempty T]
 
+omit [StandardBorelSpace Θ] [Nonempty Θ] in
+/-- A correction of the information test in [PolyanskiyWu2025, Theorem 3.9(d)] for
+a fixed prior, without any domination assumption. Given a Markov chain from the
+parameter through the sample to the statistic, the reverse conditional independence
+holds exactly when the statistic preserves information about every binary question
+on the parameter. The parameter itself may have infinite information. -/
+theorem condIndepFun_iff_information_binary {Ω : Type*} [MeasurableSpace Ω]
+    [StandardBorelSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {θ : Ω → Θ} {x : Ω → X} {t : Ω → T} (hθ : Measurable θ) (hx : Measurable x)
+    (ht : Measurable t) (h : t ⟂ᵢ[x, hx; μ] θ) :
+    x ⟂ᵢ[t, ht; μ] θ ↔ ∀ u : Θ → Bool, Measurable u →
+      measureMutualInfo (μ.map fun ω => (t ω, u (θ ω))) =
+        measureMutualInfo (μ.map fun ω => (x ω, u (θ ω))) := by
+  classical
+  constructor
+  · intro hi u hu
+    exact (measureMutualInfo_dataProcessing ht hx (hu.comp hθ)
+      (h.comp measurable_id hu)).2.mpr (.inr (hi.comp measurable_id hu))
+  intro he
+  apply (condIndepFun_iff_condIndepSet_preimage hx hθ).mpr
+  intro s r hs hr
+  let u : Θ → Bool := fun a => decide (a ∈ r)
+  have hur : u ⁻¹' {true} = r := by ext; simp [u]
+  have hu : Measurable u := measurable_to_bool (hur.symm ▸ hr)
+  have hi := (measureMutualInfo_dataProcessing ht hx (hu.comp hθ)
+    (h.comp measurable_id hu)).2.mp (he u hu)
+  have hp : IsProbabilityMeasure (μ.map fun ω => (t ω, u (θ ω))) :=
+    (Measure.isProbabilityMeasure_map_iff (ht.prodMk (hu.comp hθ)).aemeasurable).mpr inferInstance
+  have hn := (measureMutualInfo_le_entropy (μ.map fun ω => (t ω, u (θ ω)))).1
+  rw [PMF.extendedEntropy_eq_ofReal] at hn
+  have hind := hi.resolve_left (ne_top_of_le_ne_top (by finiteness) hn)
+  have hd := (condIndepFun_iff_condIndepSet_preimage hx (hu.comp hθ)).mp hind
+    s {true} hs (measurableSet_singleton true)
+  simpa only [Set.preimage_comp, hur] using hd
+
 omit [StandardBorelSpace Θ] [Nonempty Θ] [Nonempty T] [Nonempty X] in
 private lemma reverse_joint (μ : Measure Θ) [IsProbabilityMeasure μ]
     (J : Kernel Θ (T × X)) [IsMarkovKernel J] (R : Kernel T X) [IsMarkovKernel R] :
