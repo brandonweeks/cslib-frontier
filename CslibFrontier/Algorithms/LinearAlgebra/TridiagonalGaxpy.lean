@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
+public import Cslib.Algorithms.Lean.Query.Arith.Defs
+public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Tridiagonal
 
 /-!
@@ -24,43 +25,54 @@ public section
 
 namespace Cslib.LinearAlgebra
 
+open Cslib.Query ArithQuery
+
 open Cslib.ForMathlib.Matrix
 
-variable {F : Type*} [Semiring F] {n : ℕ}
+variable {F : Type} {n : ℕ}
 
 /-- One multiplication and one addition per lane, with aligned input views. -/
-private def updateLanes (a : Vector F n) (x y : Fin n → F) : FlopCount (Vector F n) :=
-  ⟨Vector.ofFn fun i => y i + a.get i * x i, n, n, 0⟩
+private def updateLanes (a : Vector F n) (x y : Fin n → F) :
+    FreeM (ArithQuery F) (Vector F n) := do
+  let z ← FreeM.tabulate n fun i => do
+    let t ← doMul (a.get i) (x i)
+    doAdd (y i) t
+  return Vector.ofFn z
 
 variable (e : Vector F (n - 1)) (d : Vector F n) (f : Vector F (n - 1)) (x y : Vector F n)
 
 /-- Compute y + Ax without padding either off-diagonal. Passes over the
 superdiagonal and subdiagonal leave the last and first entries unchanged, respectively. -/
-def tridiagonalGaxpy : FlopCount (Vector F n) :=
-  let main := updateLanes d x.get y.get
-  let upper := updateLanes f (fun i => x[i.val + 1]'(by omega))
-    (fun i => main.value[i.val]'(by omega))
+def tridiagonalGaxpy : FreeM (ArithQuery F) (Vector F n) := do
+  let main ← updateLanes d x.get y.get
+  let upper ← updateLanes f (fun i => x[i.val + 1]'(by omega))
+    (fun i => main[i.val]'(by omega))
   let partialSum := fun i : Fin n =>
-    if h : i.val + 1 < n then upper.value[i.val]'(by omega) else main.value[i.val]
-  let lower := updateLanes e (fun i => x[i.val]'(by omega))
+    if h : i.val + 1 < n then upper[i.val]'(by omega) else main[i.val]
+  let lower ← updateLanes e (fun i => x[i.val]'(by omega))
     (fun i => partialSum ⟨i.val + 1, by omega⟩)
-  ⟨Vector.ofFn fun i =>
-      if h : 0 < i.val then lower.value[i.val - 1]'(by omega) else partialSum i,
-    main.muls + upper.muls + lower.muls, main.adds + upper.adds + lower.adds,
-    main.divs + upper.divs + lower.divs⟩
+  return Vector.ofFn fun i =>
+    if h : 0 < i.val then lower[i.val - 1]'(by omega) else partialSum i
 
-/-- The compact update agrees with the dense matrix action. Each stored
-entry contributes one product and one addition, including in dimensions zero and one. -/
-theorem tridiagonalGaxpy_eq :
-    tridiagonalGaxpy e d f x y =
-      ⟨Vector.ofFn (y.get + (tridiagonal (fun i => f[i]?.getD 0) (fun i => d[i]?.getD 0)
-        (fun i => e[i]?.getD 0) n).mulVec x.get),
-        n + (n - 1) + (n - 1), n + (n - 1) + (n - 1), 0⟩ := by
+/-- Each stored entry contributes one product and one addition. -/
+theorem tridiagonalGaxpy_cost (o : {ι : Type} → ArithQuery F ι → ι) (a b : ℕ) :
+    (tridiagonalGaxpy e d f x y).cost o (weight a b) =
+      (n + (n - 1) + (n - 1)) * (a + b) := by
+  simp only [tridiagonalGaxpy, updateLanes, FreeM.cost_bind, FreeM.cost_tabulate,
+    doMul, doAdd, FreeM.cost_lift, weight, FreeM.cost_pure, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul, Nat.add_zero, Nat.add_mul,
+    Nat.add_comm b a, Nat.add_assoc]
+
+/-- The compact update agrees with the dense matrix action. -/
+theorem tridiagonalGaxpy_eq [Semiring F] [Sub F] :
+    (tridiagonalGaxpy e d f x y).eval honest =
+      Vector.ofFn (y.get + (tridiagonal (fun i => f[i]?.getD 0) (fun i => d[i]?.getD 0)
+        (fun i => e[i]?.getD 0) n).mulVec x.get) := by
   have hx : x.get = fun i : Fin n => x[i.val]?.getD 0 := by
     funext i
     simp [Vector.get]
-  dsimp only [tridiagonalGaxpy, updateLanes]
-  congr 1
+  simp only [tridiagonalGaxpy, updateLanes, FreeM.eval_bind, FreeM.eval_tabulate,
+    doMul, doAdd, FreeM.eval_lift, honest, FreeM.eval_pure]
   apply congrArg Vector.ofFn
   funext i
   conv_rhs => rw [Pi.add_apply, hx, tridiagonal_mulVec _ _ _ (fun j => x[j]?.getD 0)]

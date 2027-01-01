@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
+public import Cslib.Algorithms.Lean.Query.Arith.Defs
+public import Cslib.Algorithms.Lean.Query.FreeM
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -24,7 +25,9 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-variable {F : Type*} {m n : ℕ} (p q : ℕ)
+open Cslib.Query ArithQuery
+
+variable {F : Type} {m n : ℕ} (p q : ℕ)
   (B : Vector (Vector F (p + q + 1)) n)
 
 /-- Length of the active segment of column j, clipped at both boundaries. -/
@@ -39,36 +42,33 @@ def bandMatrix [Zero F] (m : ℕ) : Matrix (Fin m) (Fin n) F :=
     else 0
 
 section
-variable [Semiring F]
-
-section
 
 variable (A : Matrix (Fin m) (Fin n) F)
 
 private def updateSegment (j : Fin n) (x : F) (y : Vector F m) :
-    (r : ℕ) → r ≤ bandLength p q m j → FlopCount (Vector F m)
-  | 0, _ => ⟨y, 0, 0, 0⟩
-  | r + 1, h =>
-    let s := updateSegment j x y r (Nat.le_of_succ_le h)
+    (r : ℕ) → r ≤ bandLength p q m j → FreeM (ArithQuery F) (Vector F m)
+  | 0, _ => pure y
+  | r + 1, h => do
+    let s ← updateSegment j x y r (Nat.le_of_succ_le h)
     let i := j.val - q + r
     have hi : i < m := by unfold bandLength at h; omega
-    ⟨s.value.set i (s.value[i] + A ⟨i, hi⟩ j * x), s.muls + 1, s.adds + 1, s.divs⟩
+    let t ← doMul (A ⟨i, hi⟩ j) x
+    let z ← doAdd s[i] t
+    return s.set i z
 
-private theorem updateSegment_eq (j : Fin n) (x : F) (y : Vector F m)
+private theorem updateSegment_eq [Semiring F] [Sub F] (j : Fin n) (x : F) (y : Vector F m)
     (r : ℕ) (h : r ≤ bandLength p q m j) :
-    updateSegment p q A j x y r h =
-      ⟨Vector.ofFn fun i => if j.val - q ≤ i.val ∧ i.val < j.val - q + r then
-        y.get i + A i j * x else y.get i, r, r, 0⟩ := by
+    (updateSegment p q A j x y r h).eval honest =
+      Vector.ofFn fun i => if j.val - q ≤ i.val ∧ i.val < j.val - q + r then
+        y.get i + A i j * x else y.get i := by
   induction r with
   | zero =>
-    rw [updateSegment]
-    congr 1
+    rw [updateSegment, FreeM.eval_pure]
     ext i hi
     simp [Vector.get]
   | succ r ih =>
-    rw [updateSegment, ih]
-    dsimp only
-    congr 1
+    simp only [updateSegment, FreeM.eval_bind, ih, doMul, doAdd, FreeM.eval_lift,
+      honest, FreeM.eval_pure]
     ext i hi
     unfold bandLength at h
     by_cases he : j.val - q + r = i
@@ -78,30 +78,47 @@ private theorem updateSegment_eq (j : Fin n) (x : F) (y : Vector F m)
       simp [he, hh]
 
 /-- Perform the first k clipped column updates directly from compact storage. -/
-private def bandLoop (x : Vector F n) (y : Vector F m) : (k : ℕ) → k ≤ n → FlopCount (Vector F m)
-  | 0, _ => ⟨y, 0, 0, 0⟩
-  | k + 1, h =>
-    let s := bandLoop x y k (Nat.le_of_succ_le h)
+private def bandLoop (x : Vector F n) (y : Vector F m) :
+    (k : ℕ) → k ≤ n → FreeM (ArithQuery F) (Vector F m)
+  | 0, _ => pure y
+  | k + 1, h => do
+    let s ← bandLoop x y k (Nat.le_of_succ_le h)
     let j : Fin n := ⟨k, h⟩
-    let t := updateSegment p q A j (x.get j) s.value (bandLength p q m j) le_rfl
-    ⟨t.value, s.muls + t.muls, s.adds + t.adds, s.divs + t.divs⟩
+    updateSegment p q A j (x.get j) s (bandLength p q m j) le_rfl
 
-/-- One multiply and one add for every active position in the processed prefix. -/
-private theorem bandLoop_eq (hzA : ∀ i : Fin m, ∀ j : Fin n,
+private theorem bandLoop_cost (o : {ι : Type} → ArithQuery F ι → ι) (a b : ℕ)
+    (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
+    (bandLoop p q A x y k h).cost o (weight a b) =
+      (∑ j : Fin k, bandLength p q m (j.castLE h)) * (a + b) := by
+  have step (j : Fin n) (z : Vector F m) (r : ℕ) (hr : r ≤ bandLength p q m j) :
+      (updateSegment p q A j (x.get j) z r hr).cost o (weight a b) = r * (a + b) := by
+    induction r with
+    | zero => simp [updateSegment]
+    | succ r ih =>
+      simp only [updateSegment, FreeM.cost_bind, ih, doMul, doAdd, FreeM.cost_lift,
+        weight, FreeM.cost_pure, Nat.succ_mul]
+      omega
+  induction k with
+  | zero => simp [bandLoop]
+  | succ k ih =>
+    rw [bandLoop, FreeM.cost_bind, ih, step, Fin.sum_univ_castSucc, Nat.add_mul]
+    rfl
+
+/-- The prefix adds exactly the contribution of the first k columns. -/
+private theorem bandLoop_eq [Semiring F] [Sub F]
+    (hzA : ∀ i : Fin m, ∀ j : Fin n,
     ¬(j.val ≤ i.val + q ∧ i.val ≤ j.val + p) → A i j = 0)
     (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
-    bandLoop p q A x y k h =
-      let c := ∑ j : Fin k, bandLength p q m (j.castLE h)
-      ⟨Vector.ofFn fun i => y.get i +
-        ∑ j : Fin k, A i (j.castLE h) * x.get (j.castLE h), c, c, 0⟩ := by
+    (bandLoop p q A x y k h).eval honest =
+      Vector.ofFn fun i => y.get i +
+        ∑ j : Fin k, A i (j.castLE h) * x.get (j.castLE h) := by
   induction k with
   | zero => simp [bandLoop, Vector.get]
   | succ k ih =>
-    rw [bandLoop, ih]
+    rw [bandLoop, FreeM.eval_bind, ih]
     dsimp only
     rw [updateSegment_eq]
-    simp only [Fin.sum_univ_castSucc, Nat.add_zero]
-    congr 1
+    simp only [Fin.sum_univ_castSucc]
     apply congrArg Vector.ofFn
     funext i
     by_cases hb : k ≤ i.val + q ∧ i.val ≤ k + p
@@ -123,42 +140,44 @@ private theorem bandLoop_eq (hzA : ∀ i : Fin m, ∀ j : Fin n,
 end
 
 /-- Perform the first k clipped column updates directly from compact storage. -/
-def bandGaxpy (x : Vector F n) (y : Vector F m) : (k : ℕ) → k ≤ n → FlopCount (Vector F m) :=
+def bandGaxpy [Zero F] (x : Vector F n) (y : Vector F m) :
+    (k : ℕ) → k ≤ n → FreeM (ArithQuery F) (Vector F m) :=
   bandLoop p q (bandMatrix p q B m) x y
 
 /-- One multiply and one add for every active position in the processed prefix. -/
-theorem bandGaxpy_eq (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
-    bandGaxpy p q B x y k h =
-      let c := ∑ j : Fin k, bandLength p q m (j.castLE h)
-      ⟨Vector.ofFn fun i => y.get i +
-        ∑ j : Fin k, bandMatrix p q B m i (j.castLE h) * x.get (j.castLE h), c, c, 0⟩ := by
+theorem bandGaxpy_cost [Zero F] (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n)
+    (o : {ι : Type} → ArithQuery F ι → ι) (a b : ℕ) :
+    (bandGaxpy p q B x y k h).cost o (weight a b) =
+      (∑ j : Fin k, bandLength p q m (j.castLE h)) * (a + b) :=
+  bandLoop_cost p q _ o a b x y k h
+
+/-- Exact action of a prefix of the stored columns. -/
+theorem bandGaxpy_eq [Semiring F] [Sub F] (x : Vector F n) (y : Vector F m) (k : ℕ) (h : k ≤ n) :
+    (bandGaxpy p q B x y k h).eval honest =
+      Vector.ofFn fun i => y.get i +
+        ∑ j : Fin k, bandMatrix p q B m i (j.castLE h) * x.get (j.castLE h) := by
   exact bandLoop_eq p q (bandMatrix p q B m) (fun i j h => by simp [bandMatrix, h]) x y k h
 
 /-- At the final column the compact algorithm computes the dense matrix action. -/
-theorem bandGaxpy_value (x : Vector F n) (y : Vector F m) :
-    (bandGaxpy p q B x y n le_rfl).value =
+theorem bandGaxpy_value [Semiring F] [Sub F] (x : Vector F n) (y : Vector F m) :
+    (bandGaxpy p q B x y n le_rfl).eval honest =
       Vector.ofFn (y.get + (bandMatrix p q B m).mulVec x.get) := by
   rw [bandGaxpy_eq]
   rfl
 
 /-- The estimate on p. 18 is an upper bound because the boundary columns omit padding. -/
-theorem bandGaxpy_work_le (x : Vector F n) (y : Vector F m) :
-    let t := bandGaxpy p q B x y n le_rfl
-    t.muls + t.adds ≤ 2 * (n * (p + q + 1)) := by
-  rw [bandGaxpy_eq]
-  dsimp only
-  rw [two_mul]
-  have h : (∑ j : Fin n, bandLength p q m (j.castLE (le_refl n))) ≤ n * (p + q + 1) := by
-    calc
-      _ ≤ ∑ _ : Fin n, (p + q + 1) := by
-        apply Finset.sum_le_sum
-        intro i _
-        unfold bandLength
-        omega
-      _ = _ := by simp
-  exact Nat.add_le_add h h
-
-end
+theorem bandGaxpy_work_le [Zero F] (x : Vector F n) (y : Vector F m)
+    (o : {ι : Type} → ArithQuery F ι → ι) :
+    (bandGaxpy p q B x y n le_rfl).cost o (weight 1 1) ≤ 2 * (n * (p + q + 1)) := by
+  rw [bandGaxpy_cost, Nat.mul_comm _ (1 + 1)]
+  apply Nat.mul_le_mul_left
+  calc
+    _ ≤ ∑ _ : Fin n, (p + q + 1) := by
+      apply Finset.sum_le_sum
+      intro i _
+      unfold bandLength
+      omega
+    _ = _ := by simp
 
 /-! ## Symmetric band storage (P1.2.9, p. 21) -/
 
@@ -196,25 +215,25 @@ theorem symmetricBandView_pack (A : Matrix (Fin n) (Fin n) F) (hs : A.IsSymm)
 
 end
 
-section
-
-variable [Semiring F]
-
 /-- Apply the clipped column algorithm to the compact symmetric storage directly. -/
-def symmetricBandGaxpy (V : Vector (Vector F (p + 1)) n) (x y : Vector F n) :
-    FlopCount (Vector F n) :=
+def symmetricBandGaxpy [Zero F] (V : Vector (Vector F (p + 1)) n) (x y : Vector F n) :
+    FreeM (ArithQuery F) (Vector F n) :=
   bandLoop p p (symmetricBandView p V) x y n le_rfl
 
 /-- Count the diagonal once and every active strict lower slot twice. -/
-theorem symmetricBandGaxpy_eq (A : Matrix (Fin n) (Fin n) F) (hs : A.IsSymm)
+theorem symmetricBandGaxpy_cost [Zero F] (V : Vector (Vector F (p + 1)) n)
+    (x y : Vector F n) (o : {ι : Type} → ArithQuery F ι → ι) (a b : ℕ) :
+    (symmetricBandGaxpy p V x y).cost o (weight a b) =
+      (∑ j : Fin n, bandLength p p n j) * (a + b) :=
+  bandLoop_cost p p _ o a b x y n le_rfl
+
+/-- Evaluation recovers the original symmetric matrix action. -/
+theorem symmetricBandGaxpy_eq [Semiring F] [Sub F] (A : Matrix (Fin n) (Fin n) F) (hs : A.IsSymm)
     (hb : ∀ i j : Fin n, j.val + p < i.val → A i j = 0) (x y : Vector F n) :
-    symmetricBandGaxpy p (packSymmetricBand p A) x y =
-      let c := ∑ j : Fin n, bandLength p p n j
-      ⟨Vector.ofFn (y.get + A.mulVec x.get), c, c, 0⟩ := by
+    (symmetricBandGaxpy p (packSymmetricBand p A) x y).eval honest =
+      Vector.ofFn (y.get + A.mulVec x.get) := by
   rw [symmetricBandGaxpy, bandLoop_eq p p _ (fun i j h => by simp [symmetricBandView, h]),
     symmetricBandView_pack p A hs hb]
   rfl
-
-end
 
 end Cslib.LinearAlgebra
