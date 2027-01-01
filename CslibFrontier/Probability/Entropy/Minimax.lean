@@ -11,7 +11,7 @@ public import CslibFrontier.Probability.Entropy.CrossEntropy
 public import Mathlib.Analysis.Convex.Basic
 import CslibFrontier.Probability.MutualInformation.Kemperman
 import CslibFrontier.Probability.MutualInformation.Entropy
-import CslibFrontier.Probability.MutualInformation.MixtureContinuity
+import CslibFrontier.Probability.Entropy.MaxEntropyStability
 import CslibFrontier.Probability.Pinsker
 
 /-!
@@ -77,8 +77,14 @@ theorem existsUnique_minimax_crossEntropy {S : Set (PMF X)} (hne : S.Nonempty)
 omit [MeasurableSpace X] [Countable X] [MeasurableSingletonClass X] in
 /-- Every entropy maximizer equals a model achieving the minimax identity.
 The final sentence of Corollary 5.10 also asserts attainment from membership
-alone. This implication is left open on infinite alphabets, where entropy is
-not upper semicontinuous. -/
+alone. This fails on countably infinite alphabets.
+
+For example, assign mass `2⁻ⁿ` uniformly to each block of `2^(n²)` atoms,
+`n ≥ 1`. This model has entropy 8 bits. Take all laws of cross entropy at most
+9 bits against it. Mix the model with the uniform law on block `n ≥ 3` with
+weight `t = 1/(n²+n-8)` on the latter. The loss is 9 and concavity bounds
+entropy below by `9 - n t`. Entropies approach 9, so the model belongs to
+the family and is minimax but does not maximize entropy. -/
 theorem eq_minimax_of_isMaxOn_extendedEntropy {S : Set (PMF X)} {p q : PMF X}
     (hp : p ∈ S) (hc : (⨆ r ∈ S, extendedEntropy r) ≠ ⊤)
     (he : (⨆ r ∈ S, crossEntropy r q) = ⨆ r ∈ S, extendedEntropy r)
@@ -122,13 +128,7 @@ theorem extendedEntropy_eq_iSup_of_minimax [Finite X] {S : Set (PMF X)} {q : PMF
       (mul_le_mul_of_nonneg_right hle zero_le)
     rw [add_comm] at hi
     exact ENNReal.le_sub_of_add_le_left (ne_top_of_le_ne_top hf (le_self_add.trans hi)) hi
-  let : TopologicalSpace (PMF X) :=
-    TopologicalSpace.induced (fun r : PMF X => (r : X → ℝ≥0∞)) inferInstance
-  have : FirstCountableTopology (PMF X) :=
-    TopologicalSpace.firstCountableTopology_induced _ _ (fun r : PMF X => (r : X → ℝ≥0∞))
-  have hconv : Tendsto p atTop (𝓝 q) := by
-    rw [nhds_induced, tendsto_comap_iff]
-    refine tendsto_pi_nhds.mpr fun x => ?_
+  have hconv (x : X) : Tendsto (fun n => (p n x).toReal) atTop (𝓝 (q x).toReal) := by
     have hh : Tendsto (fun n => (p n).toMeasure.real {x}) atTop (𝓝 (q.toMeasure.real {x})) := by
       rw [tendsto_iff_dist_tendsto_zero]
       have hr : Tendsto (fun n => Real.sqrt ((gap n).toReal / 2)) atTop (𝓝 0) := by
@@ -137,14 +137,14 @@ theorem extendedEntropy_eq_iSup_of_minimax [Finite X] {S : Set (PMF X)} {q : PMF
       exact squeeze_zero (fun _ => dist_nonneg) (fun n => by
         rw [Real.dist_eq]
         exact abs_measureReal_sub_le_sqrt_of_klDiv_le (measurableSet_singleton x) (hk n)) hr
-    simpa only [Function.comp_def, Measure.real, ENNReal.ofReal_toReal (PMF.apply_ne_top _ _),
-      PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)] using ENNReal.tendsto_ofReal hh
-  have hm := continuous_measureMutualInfo_finite_input Kernel.id
-    (fun r : PMF X => r.toMeasure) fun x => by
-      simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
-      exact (continuous_apply x).comp continuous_induced_dom
-  simp only [Measure.compProd_id, measureMutualInfo_diag, PMF.toMeasure_toPMF] at hm
+    simpa only [Measure.real, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
+      using hh
+  have ham : Tendsto (fun n => extendedEntropy (p n)) atTop (𝓝 (extendedEntropy q)) := by
+    simpa only [extendedEntropy_eq_ofReal, PMF.map_id] using
+      ENNReal.tendsto_ofReal (tendsto_entropy_map hconv id)
+  have hmul := ENNReal.continuous_mul_const (ENNReal.ofReal_ne_top (r := Real.log 2))
+  have hlim := hmul.continuousAt.tendsto.comp ham
   exact (ENNReal.mul_left_inj (ENNReal.ofReal_pos.mpr (Real.log_pos one_lt_two)).ne'
-    ENNReal.ofReal_ne_top).mp (tendsto_nhds_unique ((hm.tendsto q).comp hconv) ht)
+    ENNReal.ofReal_ne_top).mp (tendsto_nhds_unique hlim ht)
 
 end Cslib.Probability.PMF
