@@ -194,18 +194,18 @@ theorem gaussianReal_eq_withDensity_div (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
   simp only [Pi.mul_apply, gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
   rw [mul_div_cancel₀ _ (gaussianPDFReal_pos _ _ _ one_ne_zero).ne']
 
+end ProbabilityTheory
+
+namespace Cslib.ForMathlib.ProbabilityTheory
+
+open _root_.ProbabilityTheory
+
 /-- The centered second moment of a real Gaussian is its variance parameter. -/
 theorem integral_sub_mean_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
     ∫ x, (x - m) ^ 2 ∂gaussianReal m v = v := by
   simpa [integral_id_gaussianReal] using
     (variance_eq_integral (μ := gaussianReal m v) aemeasurable_id).symm.trans
       variance_id_gaussianReal
-
-end ProbabilityTheory
-
-namespace Cslib.ForMathlib.ProbabilityTheory
-
-open _root_.ProbabilityTheory
 
 /-- Scaling a standard normal by the standard deviation and translating by the mean
 gives the real Gaussian law, including the point mass at zero variance. -/

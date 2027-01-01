@@ -37,9 +37,12 @@ open scoped ENNReal
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
-/-- Differential entropy of a law relative to a σ-finite reference, in nats.
-A law without a density has entropy `some ⊥`. A density with both entropy parts
-infinite has undefined entropy `none`. -/
+/-- For a probability law and a σ-finite reference, differential entropy in nats.
+Without absolute continuity the value is `some ⊥`. If both entropy parts are
+infinite it is `none`. For general measures the same formula integrates the
+positive and negative parts of `-f log f` for `f = (P.rnDeriv μ).toReal` in the
+absolutely continuous case. It does not normalize the mass or assert that this
+function is a density outside the Radon–Nikodym hypotheses. -/
 noncomputable def extendedDiffEntropy (P μ : Measure α) : Option EReal :=
   open Classical in
   if P ≪ μ then
