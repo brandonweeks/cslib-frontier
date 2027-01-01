@@ -68,7 +68,8 @@ by exchanging the laws. At two zero densities both parts vanish. -/
 noncomputable def logRatioPos (P Q μ : Measure α) (x : α) : ℝ≥0∞ :=
   (extendedLogRatio (P.rnDeriv μ x) (Q.rnDeriv μ x)).toENNReal
 
-private theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
+/-- Positive log likelihood from the quotient, including jointly null points. -/
+theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
     logRatioPos P Q μ x = (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal := by
   unfold logRatioPos extendedLogRatio
   split

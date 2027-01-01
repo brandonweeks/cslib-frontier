@@ -14,7 +14,6 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Probability.Kernel.Disintegration.Integral
 import Mathlib.MeasureTheory.SetAlgebra
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 /-!
 # Differential entropy with infinite and undefined values
@@ -53,7 +52,7 @@ noncomputable def extendedDiffEntropy (P μ : Measure α) [IsProbabilityMeasure 
 
 /-- Differential entropy of the first coordinate given the second. The reference
 measure `μ` applies to the first coordinate only. -/
-noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
+@[expose] noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
     (μ : Measure α) [SigmaFinite μ] : Option EReal :=
   extendedDiffEntropy P (μ.prod P.snd)
 
@@ -136,6 +135,16 @@ theorem condKernel_swap_eq_withDensity [StandardBorelSpace α] [Nonempty α]
   exact ext_of_generate_finite A hA (fun _ hs _ ht _ => ha.inter_mem hs ht)
     hy (hy _ ha.univ_mem)
 
+/-- Adding a common independent coordinate leaves the density unchanged. -/
+theorem rnDeriv_prod_left {P μ : Measure α} [SigmaFinite P] [SigmaFinite μ]
+    (h : P ≪ μ) (Q : Measure β) [SigmaFinite Q] :
+    (P.prod Q).rnDeriv (μ.prod Q) =ᵐ[μ.prod Q] fun z => P.rnDeriv μ z.1 := by
+  have hd : P.prod Q = (μ.prod Q).withDensity (fun z => P.rnDeriv μ z.1) := by
+    rw [← prod_withDensity_left (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ h]
+  rw [hd]
+  exact Measure.rnDeriv_withDensity _ (by fun_prop)
+
 /-- Independent side information preserves differential entropy, even when it is
 infinite or undefined. -/
 theorem conditionalDiffEntropy_prod (P : Measure α) (Q : Measure β)
@@ -144,12 +153,7 @@ theorem conditionalDiffEntropy_prod (P : Measure α) (Q : Measure β)
   simp only [conditionalDiffEntropy, Measure.snd_prod]
   by_cases h : P ≪ μ
   · have hac := h.prod (Measure.AbsolutelyContinuous.rfl (μ := Q))
-    have he : (P.prod Q).rnDeriv (μ.prod Q) =ᵐ[μ.prod Q] fun z => P.rnDeriv μ z.1 := by
-      have hd : P.prod Q = (μ.prod Q).withDensity (fun z => P.rnDeriv μ z.1) := by
-        rw [← prod_withDensity_left (Measure.measurable_rnDeriv _ _),
-          Measure.withDensity_rnDeriv_eq _ _ h]
-      rw [hd]
-      exact Measure.rnDeriv_withDensity _ (by fun_prop)
+    have he := rnDeriv_prod_left h Q
     have aux (g : ℝ≥0∞ → ℝ≥0∞) (hg : Measurable g) :
         ∫⁻ z, g ((P.prod Q).rnDeriv (μ.prod Q) z) ∂μ.prod Q =
           ∫⁻ x, g (P.rnDeriv μ x) ∂μ := by
