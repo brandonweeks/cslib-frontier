@@ -81,8 +81,8 @@ register_result "roth-grs-threshold" where
   title := "Lengths above which MDS codes are extended Reed–Solomon codes"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Lemmas 11.17–11.23, Propositions 11.24–11.26 and Problems \
-        11.14–11.16",
+    { paper := Roth2006, theorem := "Example 11.2, Lemmas 11.17–11.23, Propositions \
+        11.24–11.26, the method on p. 345 and Problems 11.14–11.16",
       locator := "Ch. 11, §§11.4–11.5, pp. 342–350, and Problems, pp. 359–360" }
   ]
   theorems := [
@@ -112,4 +112,5 @@ register_result "roth-grs-threshold" where
     code of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre), \
     and the greatest length is q + 1 for dimensions 4 and q − 2. The threshold is the least N ≥ \
     k with the stated property, capped at q + 2. The conjecture is a corollary for at most five \
-    and for seven elements. Proposition 11.27 and Corollary 11.28 are not included."
+    and for seven elements, a case that the source does not state. Proposition 11.27 and \
+    Corollary 11.28 are not included."

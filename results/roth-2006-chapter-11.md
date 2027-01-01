@@ -7,8 +7,8 @@ The chapter PDF used for this audit has SHA-256
 `dc23ce8a5ef00b978659a6bbd29f8bdd2613d651e61bea1ed1e2ea8961d12e6e`.
 
 Results 11.1–11.15 and 11.17–11.26 have Lean routes below, some of them with a corrected
-hypothesis. Conjecture 11.16 is open and is only stated. Proposition 11.27 is cited by the book
-without a proof, and it and Corollary 11.28 remain.
+hypothesis. Conjecture 11.16 is open. It is stated, and proved only for
+at most five and for seven elements. Proposition 11.27 is cited by the book without a proof, and it and Corollary 11.28 remain.
 
 The [Lean registry](../CslibFrontierResults/Entries/RothChapterEleven.lean) records the main theorems.
 Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions, not quotations.
@@ -17,8 +17,9 @@ The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
 do not mention the corrections listed here: 11.5 fails for a single row or column when the length
-exceeds `q + 1` and is proved for at least two rows and two columns, 11.19 needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. Lean has counterexamples to the
-printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Lean.
+exceeds `q + 1`, and its criterion by minors is proved for at least two rows and two columns. 11.19
+needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. Lean has counterexamples to the printed forms of 11.19
+and 11.20. The remark on 11.5 has no counterexample in Lean.
 
 ## Numbered results
 
@@ -28,7 +29,7 @@ printed forms of 11.19 and 11.20. The remark on 11.5 has no counterexample in Le
 | Corollary 11.2 · 334 | Singleton bound | `card_le_pow_of_le_minDist`. |
 | Proposition 11.3 · 334 | MDS codes as orthogonal arrays | `le_minDist_iff_bijective_restrict`, for codes with `q ^ k` words. The book includes this size in the equivalence. |
 | Proposition 11.4 · 335 | Criteria for linear MDS codes | `Cslib.Code.MacWilliamsGleason.isMDSCode_tfae`. |
-| Proposition 11.5 · 336 | Extended Cauchy matrices | `Cslib.ForMathlib.Matrix.isExtendedCauchy_iff_minors` and `isExtendedGRS_range_fromCols_one_iff`, for at least two rows and two columns. |
+| Proposition 11.5 · 336 | Extended Cauchy matrices | `Cslib.ForMathlib.Matrix.isExtendedCauchy_iff_minors`, for at least two rows and two columns, and `isExtendedGRS_range_fromCols_one_iff`. |
 | Proposition 11.6 · 338 | Lower bounds for the length | `mdsMaxLength_one`, `add_one_le_mdsMaxLength`, `card_add_one_le_mdsMaxLength` and `card_add_two_le_mdsMaxLength`. |
 | Lemma 11.7 · 339 | Dimension two | `mdsMaxLength_two_le`. |
 | Lemma 11.8 · 339 | One more dimension | `mdsMaxLength_succ_le`. |
