@@ -359,7 +359,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 21,§4.2,Theorem,4.2.3,160,184,Checked,Formalized on fork,toQuadraticForm'_posDef_iff_symmPart_eigenvalues_pos with shared Gaussian probe identity.,25408
 21,§4.2,Corollary,4.2.4,161,185,Checked,Formalized on fork,packedLU_of_posDef guarantees successful unpivoted elimination with every pivot positive.,25410
 21,§4.2,Unnumbered,4.2.1,161,185,Checked,Formalized on fork,packedLU_skew_pair corrects printed final pivot. packedLU_unbounded_of_quadratic_pos gives arbitrarily large multiplier and pivot under unit input entry bound.,25409
-21,§4.2,Theorem,4.2.5,161,185,Checked,Missing,One-step elimination preserves positive symmetric part and gives explicit skew and symmetric updates through (4.2.4) on p. 162.,
+21,§4.2,Theorem,4.2.5,161,185,Checked,Formalized on fork,positive_skew_schur gives factorization and both updated parts through (4.2.4).,25412
 21,§4.2,Theorem,4.2.6,162,186,Checked,Missing,Frobenius bound on the product of absolute LU factors in terms of T and S T⁻¹ S in (4.2.5).,
 21,§4.2,Equation,4.2.7,163,187,Checked,Missing,Backward error of nonsymmetric positive solves under (4.2.6). Track c and the remainder.,
 21,§4.2,Theorem,4.2.7,163,187,Checked,Formalized on fork,existsUnique_cholesky via positive LDL and triangular rescaling.,25413

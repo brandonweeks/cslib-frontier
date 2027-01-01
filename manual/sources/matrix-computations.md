@@ -367,3 +367,8 @@ The principal restrictions ensure the packed algorithm succeeds even without sym
 Theorem 4.2.7, §4.2.3, printed p. 163 (PDF page 187), requires a symmetric positive definite real matrix.
 The proof scales each column of the unit lower LDLᵀ factor by the square root of its corresponding pivot.
 Our uniqueness proof reverses that scaling and invokes uniqueness of unit lower and upper factors.
+
+Theorem 4.2.5 in §4.2.2, printed pp. 161–162 (PDF pages 185–186), gives the one-step block factorization (4.2.1).
+Equations (4.2.2) and (4.2.3) specify the updated symmetric and skew-symmetric parts.
+In (4.2.4) the symmetric correction subtracts the square from v and adds the square from w, each divided by the pivot.
+The leading block uses a singleton index, allowing the trailing index type to be empty.

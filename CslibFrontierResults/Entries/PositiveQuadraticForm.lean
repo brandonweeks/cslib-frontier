@@ -11,6 +11,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
 import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SymmetricPart
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.SkewSchur
 import CslibFrontierResults.Registry
 
 /-!
@@ -66,3 +67,15 @@ register_result "gvl-cholesky" where
   review := .recorded
   scope := "A real symmetric positive definite matrix has a unique lower triangular G \
     with positive diagonal satisfying A = GGᵀ. Gaxpy execution and rounding remain open."
+
+register_result "gvl-skew-schur" where
+  title := "Symmetric and skew parts of a positive Schur complement"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.2.5, equations (4.2.1)–(4.2.4)",
+      locator := "Fourth edition, §4.2.2, pp. 161–162" }]
+  theorems := [Cslib.ForMathlib.Matrix.positive_skew_schur]
+  review := .recorded
+  scope := "A single elimination step on a positive real quadratic form gives a positive \
+    pivot and explicit trailing symmetric positive definite and skew-symmetric blocks. \
+    The quadratic identity holds for all nonzero trailing vectors."

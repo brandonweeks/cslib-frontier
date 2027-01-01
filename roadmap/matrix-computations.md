@@ -68,6 +68,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.
 - **Positive quadratic forms (§4.2.1).** [The two-dimensional example](../CslibFrontier/Algorithms/LinearAlgebra/SkewGrowth.lean) corrects the printed last pivot and proves unbounded unpivoted growth on bounded inputs.
   [Full-rank congruence](../CslibFrontier/Foundations/LinearAlgebra/Matrix/PositiveQuadraticForm.lean) and [the spectral criterion](../CslibFrontier/Foundations/LinearAlgebra/Matrix/SymmetricPart.lean) cover nonsymmetric inputs in Theorems 4.2.1–3.
+  [The Schur update](../CslibFrontier/Foundations/LinearAlgebra/Matrix/SkewSchur.lean) preserves positivity and gives both updated parts in Theorem 4.2.5.
 - **Structured systems (§§4.1–4.8).** [Strictly positive LU pivots](../CslibFrontier/Algorithms/LinearAlgebra/PositiveLU.lean) follow from quadratic positivity. [Cholesky existence and uniqueness](../CslibFrontier/Algorithms/LinearAlgebra/Cholesky.lean) use symmetry as well. The gaxpy implementation remains open.
   Extend to indefinite and banded systems, block tridiagonal elimination and specialized Vandermonde, Toeplitz, circulant and Poisson solvers with structure-dependent costs.
 - **Orthogonal transformations (§§5.1–5.4).** Prove that Householder reflectors and Givens rotations eliminate the requested entries while preserving norms, including the zero-vector case.
