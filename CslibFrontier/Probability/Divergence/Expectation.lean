@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.ChangeOfMeasure
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Convergence of expectations under vanishing relative entropy
