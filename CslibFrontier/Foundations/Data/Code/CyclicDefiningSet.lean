@@ -346,13 +346,16 @@ theorem mem_cyclicCodeOfGen_rootGenerator_iff [DecidableEq E] (S : Finset ℕ) (
 
 variable {F} in
 /-- The words of a cyclic code vanish at each power of `α` with exponent in the closure. -/
-theorem sum_mul_pow_eq_zero_of_mem_cosetClosure [DecidableEq E] (hα : orderOf α = n) {S : Finset ℕ}
+theorem sum_mul_pow_eq_zero_of_mem_cosetClosure [DecidableEq E] (hα : α ^ n = 1) {S : Finset ℕ}
     {c : Fin n → F} (hc : c ∈ cyclicCodeOfGen n (rootGenerator F (S.image (α ^ ·)))) {s : ℕ}
     (hs : s ∈ cosetClosure (Fintype.card F) n S) :
     ∑ i, algebraMap F E (c i) * (α ^ s) ^ i.val = 0 := by
-  have h := aeval_eq_zero_of_dvd_aeval_eq_zero ((mem_cyclicCodeOfGen_iff _ _).mp hc)
-    ((aeval_rootGenerator_image_pow_eq_zero_iff F hα S (lt_of_mem_cosetClosure hs)).mpr hs)
-  simpa [wordToPolyF, aeval_def, eval₂_finsetSum, eval₂_monomial] using h
+  obtain ⟨s₀, hs₀, i, -, rfl⟩ := mem_cosetClosure.mp hs
+  have h0 := (mem_cyclicCodeOfGen_rootGenerator_iff F S c).mp hc s₀ hs₀
+  have h := Cslib.eval₂_pow_card_pow_eq_zero (algebraMap F E) (g := wordToPolyF c) (β := α ^ s₀)
+    (by simpa [wordToPolyF, eval₂_finsetSum, eval₂_monomial] using h0) i
+  rw [← pow_eq_pow_mod _ hα, pow_mul]
+  simpa [wordToPolyF, eval₂_finsetSum, eval₂_monomial] using h
 
 omit [Fintype F] in
 /-- The intersection of two cyclic codes has both sets of roots. -/

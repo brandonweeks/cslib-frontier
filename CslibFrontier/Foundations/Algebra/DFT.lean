@@ -113,7 +113,7 @@ theorem dft_cyclicConv {n : ℕ} {ω : R} (hω : ω ^ n = 1) (a b : Fin n → R)
   ring
 
 /-- The transform of a vector with negated indices is the transform at the negated index. -/
-theorem dft_comp_neg {n : ℕ} [NeZero n] {ω : R} (hω : ω ^ n = 1) (a : Fin n → R) (j : Fin n) :
+theorem dft_comp_neg {n : ℕ} {ω : R} (hω : ω ^ n = 1) (a : Fin n → R) (j : Fin n) :
     dft ω (fun i => a (-i)) j = dft ω a (-j) := by
   rw [dft, dft, ← Fintype.sum_equiv (Equiv.neg (Fin n)) _ _ fun i => ?_]
   simp only [Equiv.neg_apply, neg_neg]

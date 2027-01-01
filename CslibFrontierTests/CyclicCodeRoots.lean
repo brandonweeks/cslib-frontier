@@ -89,7 +89,7 @@ example (hF : Fintype.card F = 2) (hα : orderOf α = 9) :
 
 /-- Example 8.12: the roots of the binary Golay code. The run `1, 2, 3, 4` gives the BCH bound 5,
 and the minimum distance is 7. The code with the root `α ^ 22`, the inverse of `α`, has the same
-one. -/
+minimum distance. -/
 example (hF : Fintype.card F = 2) (hα : orderOf α = 23) :
     cosetClosure 2 23 {1} = {1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18} ∧
       minDist (code F 23 α {1} : Set (Fin 23 → F)) = 7 ∧
@@ -100,7 +100,7 @@ example (hF : Fintype.card F = 2) (hα : orderOf α = 23) :
 
 /-- Example 8.13: the roots of the ternary Golay code. The run `3, 4, 5` gives the BCH bound 4,
 and the minimum distance is 5. The code with the root `α ^ 10`, the inverse of `α`, has the same
-one. -/
+minimum distance. -/
 example (hF : Fintype.card F = 3) (hα : orderOf α = 11) :
     cosetClosure 3 11 {1} = {1, 3, 4, 5, 9} ∧
       minDist (code F 11 α {1} : Set (Fin 11 → F)) = 5 ∧

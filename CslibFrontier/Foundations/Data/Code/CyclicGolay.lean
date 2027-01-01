@@ -179,8 +179,9 @@ private theorem vanish_or_vanish (hα : orderOf α = n)
     {c : Fin n → F} (hc : c ∈ cyclicCodeOfGen n (rootGenerator F (({1} : Finset ℕ).image (α ^ ·))))
     (s : ℕ) (h0 : 0 < s) (hs : s < n) : ∑ i, algebraMap F E (c i) * (α ^ s) ^ i.val = 0 ∨
       ∑ i, algebraMap F E (c i) * (α ^ (n - s)) ^ i.val = 0 :=
-  (hcl s hs h0).imp (sum_mul_pow_eq_zero_of_mem_cosetClosure hα hc)
-    (sum_mul_pow_eq_zero_of_mem_cosetClosure hα hc)
+  have h1 : α ^ n = 1 := hα ▸ pow_orderOf_eq_one α
+  (hcl s hs h0).imp (sum_mul_pow_eq_zero_of_mem_cosetClosure h1 hc)
+    (sum_mul_pow_eq_zero_of_mem_cosetClosure h1 hc)
 
 private theorem seven_le_hammingNorm (hF : Fintype.card F = 2) (hα : orderOf α = 23)
     {c : Fin 23 → F}
@@ -211,6 +212,28 @@ private theorem five_le_hammingNorm (hF : Fintype.card F = 3) (hα : orderOf α 
   rw [this] at hm
   exact absurd hm (by decide)
 
+/-- A linear code whose nonzero words have weight at least `2 * t + 1`, and whose size attains the
+Hamming bound, is perfect with minimum distance `2 * t + 1`. -/
+private theorem minDist_eq_and_isPerfectCode {k t : ℕ} (C : Submodule F (Fin n → F))
+    (hk : finrank F C = k) (hk0 : 0 < k) (hw : ∀ c ∈ C, c ≠ 0 → 2 * t + 1 ≤ hammingNorm c)
+    (hv : Fintype.card F ^ k *
+      ∑ j ∈ range (t + 1), n.choose j * (Fintype.card F - 1) ^ j = Fintype.card F ^ n) :
+    minDist (C : Set (Fin n → F)) = (2 * t + 1 : ℕ) ∧
+      ∀ D : Finset (Fin n → F), (∀ x, x ∈ D ↔ x ∈ C) → TietavainenGolay.IsPerfectCode t D := by
+  classical
+  have hp (D : Finset (Fin n → F)) (hD : ∀ x, x ∈ D ↔ x ∈ C) :
+      minDist (D : Set (Fin n → F)) = (2 * t + 1 : ℕ) ∧ TietavainenGolay.IsPerfectCode t D := by
+    have hDC : (D : Set (Fin n → F)) = C := Set.ext hD
+    have hc : D.card = Fintype.card F ^ k := by
+      rw [← hk, ← TietavainenGolay.card_finset_of_submodule]
+      exact congrArg card (by ext; simp [hD])
+    refine minDist_eq_and_isPerfectCode_of_card_mul_eq ?_ ?_ (by rw [hc, hv])
+    · rw [hc]
+      exact Nat.one_lt_pow hk0.ne' Fintype.one_lt_card
+    · rw [hDC]
+      exact (le_minDist_iff_hammingNorm C).mpr fun c hc h0 => Nat.cast_le.mpr (hw c hc h0)
+  exact ⟨by simpa using (hp {x | x ∈ C} (by simp)).1, fun D hD => (hp D hD).2⟩
+
 /-- **The cyclic binary Golay code** ([Roth2006], Example 8.12, pp. 255–256): for `α` of order
 23, the binary cyclic code of length 23 with the root `α` has dimension 12 and minimum distance 7,
 and it is perfect. -/
@@ -222,7 +245,7 @@ theorem finrank_and_minDist_binaryGolay_cyclic (hF : Fintype.card F = 2) (hα : 
   have hk : finrank F C = 12 := by
     rw [finrank_cyclicCodeOfGen_rootGenerator F hα, hF]
     decide +kernel
-  exact ⟨hk, minDist_eq_and_isPerfectCode_of_le_hammingNorm (t := 3) C hk (by decide)
+  exact ⟨hk, minDist_eq_and_isPerfectCode (t := 3) C hk (by decide)
     (fun _ => seven_le_hammingNorm hF hα) (by rw [hF]; decide +kernel)⟩
 
 /-- **The cyclic ternary Golay code** ([Roth2006], Example 8.13, p. 256): for `α` of order 11,
@@ -236,7 +259,7 @@ theorem finrank_and_minDist_ternaryGolay_cyclic (hF : Fintype.card F = 3) (hα :
   have hk : finrank F C = 6 := by
     rw [finrank_cyclicCodeOfGen_rootGenerator F hα, hF]
     decide +kernel
-  exact ⟨hk, minDist_eq_and_isPerfectCode_of_le_hammingNorm (t := 2) C hk (by decide)
+  exact ⟨hk, minDist_eq_and_isPerfectCode (t := 2) C hk (by decide)
     (fun _ => five_le_hammingNorm hF hα) (by rw [hF]; decide +kernel)⟩
 
 end Golay
