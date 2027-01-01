@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
+import CslibFrontier.Probability.Divergence
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Probability.Kernel.RadonNikodym
 
@@ -84,35 +85,42 @@ private theorem density_factorization (hp : P ≪ μ) (hq : Q ≪ μ) (h : P ≪
     Measure.withDensity_rnDeriv_eq _ _ hp, Measure.withDensity_rnDeriv_eq _ _ hq,
     Measure.withDensity_rnDeriv_eq _ _ h]
 
-/-- Support inclusion for densities relative to a common dominating measure. -/
-theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) (hq : Q ≪ μ) :
+omit [IsProbabilityMeasure P] [IsProbabilityMeasure Q] in
+/-- Support inclusion for densities when the data law is dominated. Any singular
+part of the reference is irrelevant to the comparison. -/
+theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) :
     P ≪ Q ↔ ∀ᵐ x ∂μ, Q.rnDeriv μ x = 0 → P.rnDeriv μ x = 0 := by
   constructor
   · intro h
-    filter_upwards [density_factorization hp hq h] with x hx hz
-    simpa [hz] using hx
+    have hs : ∀ᵐ x ∂P, Q.rnDeriv μ x ≠ 0 := (h.withDensity_rnDeriv hp).ae_le
+      ((ae_withDensity_iff (Measure.measurable_rnDeriv _ _)).mpr
+        (Filter.Eventually.of_forall fun _ hn => hn))
+    rw [← Measure.withDensity_rnDeriv_eq P μ hp,
+      ae_withDensity_iff (Measure.measurable_rnDeriv _ _)] at hs
+    exact hs.mono fun _ hx hz => Classical.byContradiction fun hn => hx hn hz
   · intro h
     rw [← Measure.ae_le_iff_absolutelyContinuous]
     intro s hs
     change ∀ᵐ x ∂Q, x ∈ s at hs
     change ∀ᵐ x ∂P, x ∈ s
-    rw [← Measure.withDensity_rnDeriv_eq Q μ hq,
-      ae_withDensity_iff (Measure.measurable_rnDeriv _ _)] at hs
+    have hs' := (ae_withDensity_iff (Measure.measurable_rnDeriv Q μ)).mp
+      (ae_mono (Measure.withDensity_rnDeriv_le Q μ) hs)
     rw [← Measure.withDensity_rnDeriv_eq P μ hp,
       ae_withDensity_iff (Measure.measurable_rnDeriv _ _)]
-    filter_upwards [hs, h] with x hx hz hn
+    filter_upwards [hs', h] with x hx hz hn
     exact hx (mt hz hn)
 
 /-- The negative part of the density log-likelihood integral has mass at most `1/e` nat. -/
 theorem lintegral_neg_logRatio_le_exp_neg_one (P : Measure α)
-    (hq : Q ≪ μ) :
+    (Q μ : Measure α) [IsProbabilityMeasure Q] :
     (∫⁻ x, ENNReal.ofReal (-((P.rnDeriv μ x).toReal *
       Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ) ≤
       ENNReal.ofReal (Real.exp (-1)) := by
   refine le_trans (lintegral_mono_ae ((Measure.rnDeriv_ne_top Q μ).mono fun x hv =>
     neg_logRatio_le (P.rnDeriv μ x) hv)) ?_
-  rw [lintegral_mul_const _ (Measure.measurable_rnDeriv _ _), Measure.lintegral_rnDeriv hq,
-    measure_univ, one_mul]
+  rw [lintegral_mul_const _ (Measure.measurable_rnDeriv _ _)]
+  exact mul_le_of_le_one_left'
+    (Measure.lintegral_rnDeriv_le.trans_eq (measure_univ : Q Set.univ = 1))
 
 /-- Density formula in nats for probability laws with a common dominating measure.
 If the reference vanishes on a set of positive data mass the divergence is infinite.
@@ -127,7 +135,7 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
   split
   case isFalse h => exact klDiv_of_not_ac h
   case isTrue h =>
-    have hzero := (absolutelyContinuous_iff_rnDeriv_zero hp hq).mp h
+    have hzero := (absolutelyContinuous_iff_rnDeriv_zero (Q := Q) hp).mp h
     have he := lintegral_congr_ae ((Measure.rnDeriv_ne_top P μ).and
       ((Measure.rnDeriv_ne_top Q μ).and hzero) |>.mono fun x ⟨hu, hv, hz⟩ =>
         klTerm_add_neg hu hv hz)
@@ -143,7 +151,7 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
       lintegral_congr_ae (hratio.mono fun x hx => by
         rw [hx, ENNReal.toReal_div]), ← (ENNReal.add_left_inj ENNReal.one_ne_top).mp he,
       ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-        (lintegral_neg_logRatio_le_exp_neg_one P hq))]
+        (lintegral_neg_logRatio_le_exp_neg_one P Q μ))]
 
 /-- Counting measure dominates every measure. -/
 theorem absolutelyContinuous_count (μ : Measure α) : μ ≪ Measure.count := by
