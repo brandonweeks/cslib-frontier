@@ -35,6 +35,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal NNReal
 
 private lemma mean_gaussian_kl {μ : Measure ℝ} [IsProbabilityMeasure μ]

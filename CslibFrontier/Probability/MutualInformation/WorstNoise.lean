@@ -29,6 +29,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped NNReal ENNReal
 
 variable {s v : ℝ≥0} (hs : s ≠ 0) (hv : v ≠ 0)
