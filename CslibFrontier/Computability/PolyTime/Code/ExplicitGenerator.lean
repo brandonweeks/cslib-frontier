@@ -13,6 +13,7 @@ public import CslibFrontier.Foundations.Data.Code.ReedSolomon
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Captured
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List.Range
 import CslibFrontier.Foundations.Data.List.Lookup
+import CslibFrontier.Tactic.PolyTime
 public import Mathlib.Algebra.Field.ZMod
 
 /-!
@@ -53,18 +54,14 @@ theorem IsStronglyExplicitGenerator.explicit {G : ∀ n, Fin (k n) → Fin n →
     funext n
     simp only [List.map_range_eq_ofFn, h]
   rw [IsExplicitGenerator, he]
-  refine mapWithInput (range_binary' hk) ?_
-  refine mapWithInput (range_binary' (fst encUnary encNat)) ?_
-  have hrow := fst (encProd encUnary encNat) encNat
-  exact hf.comp ((unary_to_binary.comp hrow.fst').prod (hrow.snd'.prod (snd _ _)))
+  polytime
 
 /-- One machine supplies all Vandermonde entries. Composite lengths use the same total
 modular calculation, without claiming a field or distance guarantee. -/
 theorem stronglyExplicitGenerator_powMod (k : ℕ → ℕ) :
     IsStronglyExplicitGenerator (k := k) (fun n i j => powMod n j i) := by
   refine ⟨fun p => powMod p.1 p.2.2 p.2.1, ?_, fun _ _ _ => rfl⟩
-  have h := snd encNat (encProd encNat encNat)
-  exact computableInPolyTime_powMod (fst _ _) h.snd' h.fst'
+  apply computableInPolyTime_powMod <;> polytime
 
 /-- Exercise 6.9 for full prime lengths. The machine output is the generator entry of
 the chapter's polynomial encoder, obtained by encoding the corresponding basis vector. -/

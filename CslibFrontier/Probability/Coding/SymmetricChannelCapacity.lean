@@ -15,7 +15,8 @@ import CslibFrontier.Foundations.Data.Nat.Choose.Entropy
 /-!
 # Symmetric channel postprocessing and information capacity
 
-Exercises 6.2 and 6.6 of [GuruswamiRudraSudan2025]. At high crossover, replace the observed
+Exercises 6.2 and 6.6 of [GuruswamiRudraSudan2025]. We correct the printed threshold
+`p′ > 1 − 1/2` on p. 129 to `p′ > 1 − 1/q` following §6.2 (p. 117). Replace the observed
 symbol by a uniformly chosen different symbol. This reduces the crossover to the usual
 range. The information capacity calculation itself works throughout the unit interval.
 -/
@@ -80,9 +81,10 @@ private theorem bind_change_symbol (hp : p ∈ Set.Icc 0 1)
   simp only [qarySymmetric_apply_toReal, ↓reduceIte, sub_self, mul_zero, add_zero]
   split <;> ring
 
-/-- Exercise 6.2. The block crossover falls strictly below uniform exactly when the input
-crossover is strictly above uniform. Each coordinate undergoes independent
-uniform replacement by a different symbol. This is a distributional reduction. -/
+/-- Exercise 6.2 with the corrected threshold `1 − 1/q`. The block crossover falls strictly
+below uniform exactly when the input crossover is strictly above uniform. Each coordinate
+undergoes independent uniform replacement by a different symbol. This is a
+distributional reduction. -/
 theorem exists_qarySymmetric_postprocess (hp : p ∈ Set.Icc 0 1) :
     let q : ℝ := Fintype.card F
     let r := 1 - p / (q - 1)

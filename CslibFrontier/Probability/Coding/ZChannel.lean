@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.AdditiveChannel
 public import CslibFrontier.Probability.BinaryKL
-import CslibFrontier.Probability.PMF.Coin
 import CslibFrontier.Probability.Entropy.Fano
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.ToReal

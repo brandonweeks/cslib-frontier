@@ -81,7 +81,8 @@ register_result "grs-symmetric-postprocessing" where
   review := .agentReviewed
   reviewNote := "Independent Codex reviewer sixsource checked the August 26, 2025 draft. \
     See https://github.com/cslib-community/cslib-frontier/pull/25489#issuecomment-8273719261."
-  scope := "Replacement yields 1 − p/(q − 1), below uniform iff p is above uniform. \
+  scope := "Following §6.2, we correct Exercise 6.2’s printed p′ > 1 − 1/2 to p′ > 1 − 1/q. \
+    Replacement yields 1 − p/(q − 1), below uniform iff p is above uniform. \
     Single-use information capacity in bits for finite nontrivial additive groups. No \
     sampler runtime or general operational coding theorem."
 

@@ -11,6 +11,8 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Product
 public import Mathlib.Analysis.SpecificLimits.Basic
 import CslibFrontier.Probability.Product.Event
+import CslibFrontier.Tactic.LinarithCast
+import CslibFrontier.Tactic.ENNRealToReal
 import CslibFrontier.Probability.PMF.Event
 
 /-!
@@ -34,7 +36,7 @@ theorem hamming_rate_product_lower (n : ℕ) :
   have aux (m : ℕ) : 8 * (m : ℝ) + 44 ≤ 3 * 2 ^ (m + 4 : ℕ) := by
     induction m with
     | zero => norm_num
-    | succ m ih => rw [pow_succ]; push_cast; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+    | succ m ih => rw [pow_succ]; cast_linarith
   have hb (m : ℕ) : (1 + 4 * ((m : ℝ) + 5) / 2 ^ (m + 3)) / 8 ≤
       ∏ i ∈ range (m + 1), (1 - ((i : ℝ) + 3) / (2 ^ (i + 3) - 1)) := by
     induction m with
@@ -89,9 +91,8 @@ theorem two_bad_rows_le {A : Type*} [Finite A] {N : ℕ} (μ : Fin N → PMF A)
       (show x ∈ E i ∩ E j from ⟨hi, hj⟩)⟩
   have hle : P fail ≤ ∑ ij, P (F ij) :=
     (MeasureTheory.measure_mono hsub).trans (MeasureTheory.measure_iUnion_fintype_le _ _)
-  have ht (s) : P s ≠ ⊤ := PMF.toOuterMeasure_ne_top _ _
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr fun i _ => ht _) hle).trans ?_
-  rw [ENNReal.toReal_sum (fun i _ => ht _)]
+  ennreal_to_real at hle
+  refine hle.trans ?_
   have he (i) : (P (E i)).toReal ≤ δ := by
     unfold P E
     rw [← PMF.toOuterMeasure_map_apply, PMF.pi_map_eval]
