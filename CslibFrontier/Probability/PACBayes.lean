@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence.Gibbs
+public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.Divergence.Chain
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -112,5 +114,23 @@ theorem pacBayes (hf : Measurable f) {δ : ℝ≥0∞} (hδ : δ ≠ 0) (hδt : 
   intro x hx ρ hρ
   exact expectation_le_klDiv_add_log π ρ (hm.comp (measurable_id.prodMk measurable_const))
     (fun θ => pacBayesScore_ne_top μ hf (θ, x)) h0 ht (le_of_not_ge hx)
+
+/-- Joint-law PAC-Bayes bound (4.34). The final divergence compares the joint
+law to the prior times the data marginal. Disintegration over the data gives
+the printed mean posterior divergence. This joint formulation works even in
+the absence of regular conditional probabilities. -/
+theorem pacBayes_joint (P : Measure (Θ × X)) [IsProbabilityMeasure P] (hf : Measurable f) :
+    (↑(∫⁻ z, (pacBayesScore P.snd f z).toENNReal ∂P) : EReal) -
+      ↑(∫⁻ z, (-pacBayesScore P.snd f z).toENNReal ∂P) ≤ ↑(measureMutualInfo P) ∧
+    measureMutualInfo P ≤ klDiv P (π.prod P.snd) := by
+  constructor
+  · have hb : ∫⁻ z, (pacBayesScore P.snd f z).exp ∂P.fst.prod P.snd ≤ 1 := by
+      rw [lintegral_prod _ (measurable_pacBayesScore P.snd hf).ereal_exp.aemeasurable]
+      exact lintegral_exp_pacBayesScore_le_one P.snd P.fst hf
+    simpa only [ENNReal.log_one, add_zero, measureMutualInfo] using
+      expectation_le_klDiv_add_log (P.fst.prod P.snd) P (measurable_pacBayesScore P.snd hf)
+        (pacBayesScore_ne_top P.snd hf) one_ne_zero ENNReal.one_ne_top hb
+  rw [klDiv_prod_eq_add_fst]
+  exact le_add_self
 
 end Cslib.Probability
