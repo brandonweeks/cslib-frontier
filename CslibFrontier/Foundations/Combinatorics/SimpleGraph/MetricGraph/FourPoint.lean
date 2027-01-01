@@ -16,7 +16,8 @@ import Mathlib.Tactic.Linarith
 
 The converse (constructing a tree from a finite metric) remains open here. We prove
 the necessary direction of [MaclaganSturmfels2014], Lemma 4.3.6, p. 173, for points
-anywhere in a finite metric tree. For every ordering, one pairing is bounded by
+anywhere in a finite tree with strictly positive edge lengths.
+For every ordering, one pairing is bounded by
 the larger of the other two. Thus no pairing can be the unique maximum.
 
 The attachment of `c` to the path from `a` to `b` is their median. The difference
@@ -47,7 +48,7 @@ theorem dist_eq_max_sub_of_mem_interval (hT : W.graph.IsTree) {a b p : MetricGra
   · linarith [dist_triangle c p b]
 
 /-- The four-point inequality for tree distances, including repeated labels.
-Necessity in [MaclaganSturmfels2014], Lemma 4.3.6. -/
+Positive-edge case of necessity in [MaclaganSturmfels2014], Lemma 4.3.6. -/
 theorem fourPoint_of_isTree (hT : W.graph.IsTree) (a b c d : MetricGraph W) :
     dist a b + dist c d ≤ max (dist a c + dist b d) (dist a d + dist b c) := by
   let p := treeMedian hT a b d
