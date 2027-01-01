@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
 import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
@@ -205,3 +206,16 @@ register_result "gvl-triple-product" where
   scope := "Exact semiring products agree. Both weighted query costs and accumulator \
     costs cover zero dimensions. The interval recurrence counts scalar products \
     of entries. No rounded associativity or timing guarantee."
+
+register_result "gvl-rank-one-power" where
+  title := "Powers of an outer product by one scalar exponentiation"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.1.3",
+      locator := "Fourth edition, §1.1, p. 13" }]
+  theorems := [Cslib.Query.eval_rankOnePower, Cslib.Query.cost_rankOnePower,
+    Cslib.Query.cost_rankOnePower_le]
+  review := .recorded
+  scope := "For exact commutative rings and exponent k, the query program computes \
+    the matrix power. The unit arithmetic cost is at most 7n² when k−1 fits in n² \
+    bits, with natural subtraction. No runtime or bit complexity claim."

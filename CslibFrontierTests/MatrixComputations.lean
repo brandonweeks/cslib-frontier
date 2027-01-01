@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
@@ -122,3 +124,17 @@ open Cslib.LinearAlgebra
   let a : Matrix (Fin 2) (Fin 0) ℕ := 0
   let b : Matrix (Fin 0) (Fin 2) ℕ := 0
   (ijkUpdate a b 0 2 le_rfl).adds == 0
+
+open Cslib.Query in
+#guard
+  let x := ![(1 : ℤ), 2]
+  let y := ![(3 : ℤ), 4]
+  let p := rankOnePower x y 3
+  let z := p.eval ArithQuery.honest
+  z 0 1 == 484 && z 1 0 == 726 && p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 15
+
+open Cslib.Query in
+#guard ((rankOnePower ![(0 : ℤ)] ![0] 0).eval ArithQuery.honest) 0 0 == 1
+
+open Cslib.Query in
+#guard (rankOnePower (0 : Fin 0 → ℤ) 0 3).cost ArithQuery.honest (ArithQuery.weight 1 1) == 6

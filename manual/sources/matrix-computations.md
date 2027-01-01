@@ -150,3 +150,11 @@ Using Algorithm 1.1.5 with zero accumulators as in Table 1.1.2 (p. 12), the cost
 The product comparison remains valid when dimensions vanish.
 The interval recurrence minimizes multiplication count, hence also the doubled accumulator cost.
 The schoolbook query implementation saves one addition per nonempty dot, so the same recurrence need not minimize its total query count.
+
+P1.1.3, §1.1, printed p. 13, asks for quadratic work to raise an outer product to a power.
+At exponent zero the program returns the identity without arithmetic queries.
+For k ≥ 1, the identity (xyᵀ)ᵏ = x((yᵀx)ᵏ⁻¹y)ᵀ reduces the problem to one scalar power.
+Our binary schedule charges three multiplications per bit of k−1, with zero bits for zero.
+It also charges n² + 2n multiplications and max(n−1, 0) additions for the dot product, scaling and output.
+Thus n² bits suffice as a condition for a 7n² arithmetic bound, including fixed k for sufficiently large n.
+This query model excludes digit extraction, storage and finite-precision effects.
