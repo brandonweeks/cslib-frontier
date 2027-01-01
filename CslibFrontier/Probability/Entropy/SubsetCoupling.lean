@@ -76,12 +76,6 @@ private theorem isSubmodular_finiteCoupling (P : PMF (∀ i, α i)) :
   simp only [he, Finset.compl_union, Finset.compl_inter]
   linarith [hf s t, hf sᶜ tᶜ]
 
-/-- The coupling vanishes at the top level because the other side has no coordinates. -/
-@[simp] private theorem finiteCoupling_univ (P : PMF (∀ i, α i)) : finiteCoupling P univ = 0 := by
-  rw [finiteCoupling_eq, Finset.compl_univ, entropy_map_restrict_univ,
-    add_sub_cancel_left]
-  exact (entropy_eq_zero_iff _).mpr fun _ _ _ _ => Subsingleton.elim _ _
-
 end Finite
 
 section Approximation
@@ -130,10 +124,12 @@ theorem isSubmodular_subsetCoupling [∀ i, Countable (α i)] (P : PMF (∀ i, �
   exact ENNReal.ofReal_le_ofReal (isSubmodular_finiteCoupling _ s t)
 
 /-- The coupling vanishes when the complement has no coordinates. -/
-@[simp] theorem subsetCoupling_univ [∀ i, Countable (α i)] (P : PMF (∀ i, α i)) :
+@[simp] theorem subsetCoupling_univ (P : PMF (∀ i, α i)) :
     subsetCoupling P univ = 0 := by
-  let : ∀ i, Encodable (α i) := fun _ => Encodable.ofCountable _
-  exact tendsto_nhds_unique (approx P univ) (by simp)
+  unfold subsetCoupling extendedMutualInfo
+  rw [Finset.compl_univ, MutualInformation.klDivBits_eq_zero_iff]
+  apply map_injective Prod.fst_injective
+  exact (isCoupling_indepCoupling _ _).1.symm
 
 /-- Han's per-coordinate comparison for average subset coupling on discrete alphabets.
 For positive sizes the denominators are cleared in the adjacent inequalities. -/
