@@ -225,8 +225,8 @@ theorem exists_factorization_not_sufficient :
     ∃ (P : B → Measure (B × Bool)) (μ : Measure (B × Bool))
       (_ : ∀ t, IsProbabilityMeasure (P t)),
       (∀ t, P t = μ.withDensity (({t} : Set B).indicator (fun _ => (1 : ℝ≥0∞)) ∘ Prod.fst)) ∧
-      (∀ π : Measure B, ∀ [IsProbabilityMeasure π], ∃ Q : Kernel B (B × Bool),
-        IsMarkovKernel Q ∧ (∀ᵐ t ∂π, Q t = P t) ∧ IsSufficientStatistic Q K) ∧
+      (∀ π : Measure B, ∀ [IsProbabilityMeasure π], ∃ (Q : Kernel B (B × Bool))
+        (_ : IsMarkovKernel Q), (∀ᵐ t ∂π, Q t = P t) ∧ IsSufficientStatistic Q K) ∧
       ¬ IsSufficientStatistic P K := by
   classical
   intro B K
