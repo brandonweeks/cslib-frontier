@@ -24,7 +24,7 @@ possibly infinite entropies.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 24, Corollary 2.4 and p. 100, Example 5.2.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 24, Corollary 2.4.
 -/
 
 public section
@@ -147,65 +147,5 @@ theorem crossEntropy_eq_iff (p q : PMF α) :
   rintro (ht | rfl)
   · exact le_antisymm (ht ▸ le_top) (extendedEntropy_le_crossEntropy p q)
   exact crossEntropy_self p
-
-private lemma crossEntropy_gibbs (p q : PMF α) (f : α → ℝ) {t m Z : ℝ}
-    (hm : HasSum (fun x => (p x).toReal * f x) m) (hZ : 0 < Z)
-    (hq : ∀ y, (q y).toReal = Real.exp (-t * f y) / Z) :
-    crossEntropy p q * ENNReal.ofReal (Real.log 2) = ENNReal.ofReal (t * m + Real.log Z) := by
-  have hs : p.support ⊆ q.support := by
-    intro y _ hy
-    have h : 0 < (q y).toReal := (hq y).symm ▸ div_pos (Real.exp_pos _) hZ
-    simp [hy] at h
-  have hl := Real.log_pos one_lt_two
-  have hsum : HasSum (fun y => (p y).toReal * surprisal q y)
-      ((t * m + Real.log Z) / Real.log 2) := by
-    have h := ((hm.mul_left t).add
-      ((summable_toReal p).hasSum.mul_right (Real.log Z))).div_const (Real.log 2)
-    rw [tsum_toReal, one_mul] at h
-    refine h.congr_fun fun y => ?_
-    rw [surprisal, Real.logb, hq, Real.log_div (Real.exp_pos _).ne' hZ.ne']
-    rw [Real.log_exp]
-    ring
-  rw [crossEntropy_eq_of_hasSum hs hsum, ← ENNReal.ofReal_mul' hl.le, div_mul_cancel₀ _ hl.ne']
-
-/-- The Gibbs bound for discrete entropy (Example 5.2). The mean energy is
-at most `a` and the partition sum converges at every positive inverse
-temperature. Entropy on the left is converted from bits to nats. -/
-theorem extendedEntropy_le_iInf_log_partition (p : PMF α) (f : α → ℝ) {m a : ℝ}
-    (hm : HasSum (fun x => (p x).toReal * f x) m) (ha : m ≤ a)
-    (hz : ∀ t : ℝ, 0 < t → Summable fun x => Real.exp (-t * f x)) :
-    extendedEntropy p * ENNReal.ofReal (Real.log 2) ≤
-      ⨅ t : ℝ, ⨅ _ : 0 < t, ENNReal.ofReal (t * a + Real.log (∑' x, Real.exp (-t * f x))) := by
-  refine le_iInf fun t => le_iInf fun ht => ?_
-  let w := fun x => Real.exp (-t * f x)
-  let Z := ∑' x, w x
-  obtain ⟨x, _⟩ := p.support_nonempty
-  have hZ : 0 < Z := (hz t ht).tsum_pos (fun _ => (Real.exp_pos _).le) x (Real.exp_pos _)
-  have he : (∑' x, ENNReal.ofReal (w x)) = ENNReal.ofReal Z :=
-    (ENNReal.ofReal_tsum_of_nonneg (fun _ => (Real.exp_pos _).le) (hz t ht)).symm
-  let q := PMF.normalize (fun x => ENNReal.ofReal (w x))
-    (he.trans_ne (ENNReal.ofReal_pos.mpr hZ).ne') (he.trans_ne ENNReal.ofReal_ne_top)
-  have hq (y : α) : (q y).toReal = w y / Z := by
-    rw [PMF.normalize_apply, he, ENNReal.toReal_mul,
-      ENNReal.toReal_inv, ENNReal.toReal_ofReal (Real.exp_pos _).le,
-      ENNReal.toReal_ofReal hZ.le, div_eq_mul_inv]
-  apply le_trans (mul_le_mul_of_nonneg_right (extendedEntropy_le_crossEntropy p q) zero_le)
-  rw [crossEntropy_gibbs p q f hm hZ hq]
-  exact ENNReal.ofReal_le_ofReal (add_le_add (mul_le_mul_of_nonneg_left ha ht.le) le_rfl)
-
-/-- The Gibbs bound in Example 5.2 is attained when a positive inverse temperature
-gives a Gibbs law whose mean energy saturates the constraint. This proves optimality
-of that temperature without requiring a minimizer of the dual objective as input. -/
-theorem extendedEntropy_eq_iInf_log_partition_of_gibbs (p : PMF α) (f : α → ℝ) {a t : ℝ}
-    (ha : HasSum (fun x => (p x).toReal * f x) a)
-    (hz : ∀ s : ℝ, 0 < s → Summable fun x => Real.exp (-s * f x)) (ht : 0 < t)
-    (hp : ∀ x, (p x).toReal = Real.exp (-t * f x) / ∑' y, Real.exp (-t * f y)) :
-    extendedEntropy p * ENNReal.ofReal (Real.log 2) =
-      ⨅ s : ℝ, ⨅ _ : 0 < s, ENNReal.ofReal (s * a + Real.log (∑' x, Real.exp (-s * f x))) := by
-  refine le_antisymm (extendedEntropy_le_iInf_log_partition p f ha le_rfl hz) ?_
-  obtain ⟨x, _⟩ := p.support_nonempty
-  have hZ := (hz t ht).tsum_pos (fun _ => (Real.exp_pos _).le) x (Real.exp_pos _)
-  rw [← crossEntropy_self p, crossEntropy_gibbs p p f ha hZ hp]
-  exact iInf_le_of_le t (iInf_le _ ht)
 
 end Cslib.Probability.PMF
