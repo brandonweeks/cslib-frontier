@@ -8,13 +8,14 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FinCases
 
 /-!
-# Rectangular lower triangular systems
+# Triangular systems with rectangular coefficient matrices
 
 [GolubVanLoan2013], §3.1.6, pp. 109–110. The leading square block must be
 nonsingular. A tall system adds consistency constraints and a wide system
@@ -104,5 +105,63 @@ private example : solveWide (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 ![7] =
     some (Sum.elim (0 : Fin 0 → ℚ) ![7]) := by
   rw [solveWide_eq_some_iff _ _ (by intro i; exact Fin.elim0 i) (by simp)]
   exact ⟨Subsingleton.elim _ _, rfl⟩
+
+/-! ## Upper triangular systems -/
+
+variable (U : Matrix (Fin n) (Fin n) F) (rhs : Fin n → F)
+
+private theorem solveUpperLeading (hU : U.IsUpperTriangular) (hd : U.det ≠ 0) :
+    ∃ s, checkedBackSubstitute U rhs = some s ∧ ∀ y, U *ᵥ y = rhs ↔ y = s.value := by
+  have h := checkedBackSubstitute_spec U rhs hU
+  cases hs : checkedBackSubstitute U rhs with
+  | none => rw [hs] at h; exact (hd h).elim
+  | some s =>
+    rw [hs] at h
+    have he : U *ᵥ s.value = rhs := by
+      rw [h.2.1, mulVec_backSubstitute U rhs hU (hU.det_ne_zero_iff.mp hd)]
+    have hu := U.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hd)
+    exact ⟨s, rfl, fun _ => ⟨fun hy => mulVec_injective_of_isUnit hu (hy.trans he.symm),
+      fun hy => hy.symm ▸ he⟩⟩
+
+/-- The extra rows are zero, so their right-hand sides must vanish. -/
+def solveTallUpper (c : Fin m → F) : Option (Fin n → F) :=
+  if c = 0 then (checkedBackSubstitute U rhs).map FlopCount.value else none
+
+/-- With invertible leading block the tall solver returns exactly the solutions. -/
+theorem solveTallUpper_eq_some_iff (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
+    (c : Fin m → F) (y : Fin n → F) :
+    solveTallUpper U rhs c = some y ↔
+      fromRows U (0 : Matrix (Fin m) (Fin n) F) *ᵥ y = Sum.elim rhs c := by
+  obtain ⟨s, hs, he⟩ := solveUpperLeading U rhs hU hd
+  rw [fromRows_mulVec, Sum.elim_eq_iff, zero_mulVec, he]
+  by_cases hc : c = 0 <;> simp [solveTallUpper, hs, hc, eq_comm]
+
+/-- Subtract the effect of the prescribed free coordinates before solving. -/
+def solveWideUpper (A : Matrix (Fin n) (Fin m) F) (tail : Fin m → F) :
+    Option (Fin n ⊕ Fin m → F) :=
+  (checkedBackSubstitute U (rhs - A *ᵥ tail)).map fun s => Sum.elim s.value tail
+
+/-- Every solution is obtained by giving the solver its own tail. -/
+theorem solveWideUpper_eq_some_iff (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
+    (A : Matrix (Fin n) (Fin m) F) (tail : Fin m → F) (y : Fin n ⊕ Fin m → F) :
+    solveWideUpper U rhs A tail = some y ↔
+      fromCols U A *ᵥ y = rhs ∧ y ∘ Sum.inr = tail := by
+  obtain ⟨s, hs, he⟩ := solveUpperLeading U (rhs - A *ᵥ tail) hU hd
+  rw [solveWideUpper, hs, Option.map_some, Option.some.injEq, fromCols_mulVec]
+  constructor
+  · rintro rfl
+    exact ⟨(eq_sub_iff_add_eq.mp ((he _).mpr rfl)), rfl⟩
+  · rintro ⟨hy, ht⟩
+    rw [ht, ← eq_sub_iff_add_eq, he] at hy
+    rw [← hy, ← ht]
+    funext i
+    cases i <;> rfl
+
+/-- Every prescribed tail is admissible, including when the leading block is empty. -/
+theorem solveWideUpper_isSome (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
+    (A : Matrix (Fin n) (Fin m) F) (tail : Fin m → F) :
+    (solveWideUpper U rhs A tail).isSome := by
+  obtain ⟨s, hs, _⟩ := solveUpperLeading U (rhs - A *ᵥ tail) hU hd
+  simp [solveWideUpper, hs]
 
 end Cslib.LinearAlgebra

@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
@@ -304,3 +306,19 @@ example :
 
 #guard (blockForward [1, 1] (0 : Matrix (Fin 2) (Fin 2) ℚ) (0 : Matrix (Fin 2) (Fin 1) ℚ)).isNone
 #guard (blockForward [1] !![(0 : ℚ)] (0 : Matrix (Fin 1) (Fin 0) ℚ)).isSome
+
+#guard match solveTallUpper !![(2 : ℚ), 1; 0, 3] ![7, 9] ![0] with
+  | some x => x 0 == 2 && x 1 == 3
+  | none => false
+
+#guard (solveTallUpper !![(2 : ℚ)] ![6] ![1]).isNone
+#guard (solveTallUpper (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 ![0]).isSome
+#guard (solveTallUpper !![(1 : ℚ)] ![3] (0 : Fin 0 → ℚ)).isSome
+
+#guard match solveWideUpper !![(2 : ℚ)] ![13] !![3] ![3] with
+  | some x => x (.inl 0) == 2 && x (.inr 0) == 3
+  | none => false
+
+#guard match solveWideUpper (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0 ![7] with
+  | some x => x (.inr 0) == 7
+  | none => false
