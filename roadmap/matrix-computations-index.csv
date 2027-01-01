@@ -29,7 +29,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 2,§2.7,Exercise,2.7.8,103,127,Checked,Missing,Derive the largest exact decimal power and largest finite integer using Float.Model.Format.binary64. Distinguish maximal integer from consecutive integer coverage.,
 2,§2.7,Exercise,2.7.9,103,127,Checked,Missing,Analyze decimal powers for each mantissa allocation. Specify the implicit bit and exponent convention. At k = 62 a single exponent bit falls outside Float.Model.Format.he.,
 2,§2.7,Exercise,2.7.10,103,127,Checked,Missing,"Compute the eigenvalue nearest z of the symmetric two-by-two matrix with diagonal w,z and off-diagonal x. Specify the accuracy criterion, ties and zero roots.",
-3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact solver merged #25277. Counts and arrays in #25387. Relative error on fork. Machine and format open.",25274 25278 25286
+3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,Exact solver merged #25277. Counts and arrays in #25387. Relative error on fork. Machine and format open.,25274 25278 25286
 3,§3.1,Equation,3.1.1,106,130,Checked,Formalized on fork,roundedForward_backward in bounded local relative-error model,25286
 3,§3.1,Algorithm,3.1.2,107,131,Checked,Partial,checkedBackSubstitute_spec agrees with Cslib.LinearAlgebra.backSubstitute and proves n² work. Format and runtime open.,25312
 3,§3.1,Algorithm,3.1.3,107,131,Checked,Partial,forwardSubstituteColumns_eq residual and arithmetic count. Rounding open.,25359
@@ -345,15 +345,16 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 19,§3.6,Exercise,3.6.2,151,175,Checked,Missing,Compare collecting panel permutations before propagation with immediate communication under an explicit message model.,
 19,§3.6,Exercise,3.6.3,151,175,Checked,Missing,"Shared memory LU with multiplier owner, balanced rank-one updates and barrier. Extend to partial pivoting.",
 20,§4.1,Equation,4.1.1,155,179,Checked,Prerequisite,Row and column dominance. Reuse GershgorinAndMMatrix row inequalities.,
-20,§4.1,Theorem,4.1.1,155,179,Checked,Partial,Nonsingular column dominance gives LU and multipliers bounded by one. packedLU covers the proper-minor case.,
-20,§4.1,Theorem,4.1.2,156,180,Checked,Missing,Bound the induced inverse one-norm by the reciprocal strict column margin.,
+20,§4.1,Theorem,4.1.1,155,179,Checked,Formalized on fork,packedLU_of_columnDominant gives successful elimination and multipliers bounded by one.,25437
+20,§4.1,Theorem,4.1.2,156,180,Checked,Formalized on fork,norm_transpose_inv_le_of_min_col_margin gives the induced one-norm bound.,25434
+20,§4.1,Equation,4.1.3,156,180,Checked,Formalized on fork,norm_transpose_inv_le_of_col_margin uses a supplied positive lower bound on the margin.,25434
 20,§4.1,Theorem,4.1.3,157,181,Checked,Formalized on fork,packedLU_ldlt supplies unique factors even when the last pivot vanishes.,25425
-20,§4.1,Unnumbered,4.1.2,157,181,Checked,Partial,Three-stage LDLᵀ solve. Reuse forward and back substitution with a nonsingular diagonal.,
-20,§4.1,Algorithm,4.1.1,158,182,Checked,Partial,Packed gaxpy LDLᵀ and leading n³/3 work. LDL certificates do not justify the division schedule. Require nonzero proper pivots.,
+20,§4.1,Unnumbered,4.1.2,157,181,Checked,Formalized on fork,solveLDLT_spec and solveLDLT_isSome_iff give the three-stage solve and its exact domain.,25431
+20,§4.1,Algorithm,4.1.1,158,182,Checked,Partial,gaxpyLDL_isSome_iff corrects the LU premise. Exact cached arithmetic count in #25436. In-place storage and rounding remain open.,25435
 20,§4.1,Equation,4.1.4,158,182,Checked,Missing,Componentwise backward error for the LDLᵀ solve with computed absolute factors and finite remainder.,
 20,§4.1,Exercise,4.1.1,158,182,Checked,Already formalized,Strict row dominance implies nonsingularity by GershgorinAndMMatrix.levy_desplanques_isUnit.,
-20,§4.1,Exercise,4.1.2,158,182,Checked,Missing,Row-margin inverse infinity-norm bound by transposing Theorem 4.1.2.,
-20,§4.1,Exercise,4.1.3,158,182,Checked,Missing,Symmetric column dominance. Bound entries of L and D and optimize the one-norm bound on L. Continues p. 159.,
+20,§4.1,Exercise,4.1.2,158,182,Checked,Formalized on fork,norm_inv_le_of_min_row_margin gives the infinity-norm bound.,25434
+20,§4.1,Exercise,4.1.3,158,182,Checked,Formalized on fork,ldlt_columnDominant_bounds and packedLU_columnDominant_sharp give both bounds and attainment on p. 159.,25437
 21,§4.2,Theorem,4.2.1,160,184,Checked,Formalized on fork,toQuadraticForm'_posDef_congr preserves positivity for full column rank.,25407
 21,§4.2,Corollary,4.2.2,160,184,Checked,Formalized on fork,PositiveQuadraticForm proves positivity of principal restrictions and diagonal entries and nonsingularity.,25407
 21,§4.2,Theorem,4.2.3,160,184,Checked,Formalized on fork,toQuadraticForm'_posDef_iff_symmPart_eigenvalues_pos with shared Gaussian probe identity.,25408
