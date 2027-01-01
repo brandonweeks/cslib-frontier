@@ -11,12 +11,12 @@ I inspected the coordinator-provided `pdftotext -layout` extraction.
 Its front matter identifies Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Volumes A–C, Springer-Verlag, ©2004, ISBN 3-540-20456-3 (also lists print-edition ISBN 3-540-44389-4).
 The extraction contains §25.1, printed p. 438, and §37.1, printed pp. 609–610.
 
-- §25.1, p. 438, defines the perfect matching polytope as the convex hull of incidence vectors of perfect matchings, in \(\mathbb R^E\).
-- §37.1, p. 609, defines \(E_0\) as edges covered by some perfect matching and calls the resulting graph matching-covered when every edge belongs to at least one perfect matching.
-  It defines an odd cut as \(\delta(U)\) with \(|U|\) odd, and a tight cut as an odd cut intersected exactly once by every perfect matching.
-  It defines \(G/U\) by contracting \(U\), with contracted edges treated as a subset of original edges.
+- §25.1, p. 438, defines the perfect matching polytope as the convex hull of incidence vectors of perfect matchings in the real vector space indexed by the edges.
+- §37.1, p. 609, defines the edge set E₀ as the edges covered by some perfect matching and calls the resulting graph matching-covered when every edge belongs to at least one perfect matching.
+  It defines an odd cut as the cut of a vertex set with odd cardinality, and a tight cut as an odd cut intersected exactly once by every perfect matching.
+  It defines the quotient graph G/U by contracting the vertex set U, with contracted edges treated as a subset of original edges.
 - §37.1, p. 610, Theorem 37.1 (equation 37.2) gives the two-contraction dimension formula.
-  Its proof states that a vector belongs to the original polytope iff its projections belong to both contracted polytopes, and that the projection onto the cut has dimension \(|\delta(U)|-1\).
+  Its proof states that a vector belongs to the original polytope iff its projections belong to both contracted polytopes, and that the projection onto the cut has dimension one less than the number of cut edges.
 
 **Independent definition supplement.**
 Luna (`va-scout-65290a`), run `20261231-213049-237886-scout`, checked commit `61aee66f50fc8dd2b3bf5e18333d036d75340dbb` against the same electronic edition’s extracted text.
