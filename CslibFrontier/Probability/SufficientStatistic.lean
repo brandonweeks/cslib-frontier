@@ -34,9 +34,14 @@ open scoped ENNReal
 
 variable {Θ X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
-/-- A statistic is sufficient when the same conditional law of the input given
-the statistic works for every parameter, including for randomized statistics. -/
-@[expose] def IsSufficientStatistic (P : Θ → Measure X) (K : Kernel X T) : Prop :=
+-- Both instances restrict the domain. Without them a zero forward kernel makes
+-- both joints vanish, so the equation alone would allow a vacuous statistic.
+/-- For a family of probability laws, a Markov kernel is a sufficient statistic
+if one conditional law of the input given the statistic works for every
+parameter [PolyanskiyWu2025, Definition 3.8]. -/
+@[expose, nolint unusedArguments]
+def IsSufficientStatistic (P : Θ → Measure X) [∀ θ, IsProbabilityMeasure (P θ)]
+    (K : Kernel X T) [IsMarkovKernel K] : Prop :=
   ∃ R : Kernel T X, IsMarkovKernel R ∧
     ∀ θ, (K ∘ₘ P θ) ⊗ₘ R = (P θ ⊗ₘ K).map Prod.swap
 
@@ -207,6 +212,7 @@ theorem isSufficientStatistic_iff_factorization [StandardBorelSpace X] [Nonempty
     rw [Measure.fst_compProd, Measure.fst_map_prodMk hf measurable_id'] at hh
     rwa [hh] at ht
 
+open MeasurableSpace Cardinal in
 /-- Counting measure on the graph of a non-Borel indicator gives a counterexample to
 unrestricted domination in [PolyanskiyWu2025, Theorem 3.10]. The densities
 factor through the first coordinate. Even though every prior admits a
@@ -216,8 +222,8 @@ which is not itself a Borel kernel in the parameter. -/
 theorem exists_factorization_not_sufficient :
     let B := ℕ → ℕ
     let K : Kernel (B × Bool) B := Kernel.deterministic Prod.fst measurable_fst
-    ∃ (P : B → Measure (B × Bool)) (μ : Measure (B × Bool)),
-      (∀ t, IsProbabilityMeasure (P t)) ∧
+    ∃ (P : B → Measure (B × Bool)) (μ : Measure (B × Bool))
+      (_ : ∀ t, IsProbabilityMeasure (P t)),
       (∀ t, P t = μ.withDensity (({t} : Set B).indicator (fun _ => (1 : ℝ≥0∞)) ∘ Prod.fst)) ∧
       (∀ π : Measure B, ∀ [IsProbabilityMeasure π], ∃ Q : Kernel B (B × Bool),
         IsMarkovKernel Q ∧ (∀ᵐ t ∂π, Q t = P t) ∧ IsSufficientStatistic Q K) ∧
@@ -263,7 +269,8 @@ theorem exists_factorization_not_sufficient :
 /-- If the output laws are dominated, a common reverse channel on each
 countable subfamily suffices. One countable subfamily determines the channel
 up to null sets for *all* the output laws. -/
-theorem IsSufficientStatistic.of_countable [StandardBorelSpace X]
+theorem IsSufficientStatistic.of_countable
+    [MeasurableSpace.CountableOrCountablyGenerated T X]
     {P : Θ → Measure X} [∀ θ, IsProbabilityMeasure (P θ)]
     {K : Kernel X T} [IsMarkovKernel K] {ν : Measure T} [SigmaFinite ν]
     (hν : ∀ θ, K ∘ₘ P θ ≪ ν)
