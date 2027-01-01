@@ -83,7 +83,7 @@ theorem expectation_le_klDiv_add_log {g : Θ → EReal} (ρ : Measure Θ) [IsPro
   by_cases hk : klDiv ρ π = ⊤
   · rw [hk, EReal.coe_ennreal_top, EReal.top_add_of_ne_bot hl]
     exact le_top
-  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top hk hg ht (ne_top_of_le_ne_top hct hb)
+  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top hk hg (ne_top_of_le_ne_top hct hb)
   rw [add_comm, ← EReal.sub_le_iff_le_add (Or.inr (mt ENNReal.log_eq_top_iff.mp hct)) (Or.inr hl)]
   refine le_trans ?_ (ENNReal.log_le_log hb)
   rw [log_lintegral_exp_eq_iSup_ereal π hg ht]
