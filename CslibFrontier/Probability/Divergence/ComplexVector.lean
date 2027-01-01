@@ -95,7 +95,8 @@ theorem klDiv_multivariateGaussianComplex (m b : ι → ℂ) {S T : Matrix ι ι
     apply ((posSemidef_realifyMatrix hT.posSemidef).smul (by norm_num)).posDef_iff_isUnit.mpr
     rw [Matrix.isUnit_iff_isUnit_det, det_smul]
     exact IsUnit.mul (isUnit_iff_ne_zero.mpr (by positivity)) (real_det_unit ht)
-  rw [multivariateGaussianComplex, multivariateGaussianComplex, klDiv_map_measurableEquiv,
+  rw [multivariateGaussianComplex, multivariateGaussianComplex,
+    klDiv_map_measurableEmbedding stackComplex.symm.measurableEmbedding,
     klDiv_multivariateGaussian _ _ ((posSemidef_realifyMatrix hS).smul (by norm_num)) hr]
   have hz : ((2 : ℝ)⁻¹ • realifyMatrix S).det = 0 ↔ S.det = 0 := by
     rw [det_smul, mul_eq_zero, or_iff_right (by positivity), det_realifyMatrix,
