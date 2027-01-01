@@ -12,7 +12,6 @@ public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import CslibFrontier.Probability.Entropy.Infinite
-import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
