@@ -66,8 +66,8 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 4,§1.2,Exercise,1.2.2,21,45,Checked,Missing,Shifted Hessenberg first column via growing support and flop count. Related #25353.,25353
 4,§1.2,Exercise,1.2.3,21,45,Checked,Missing,Column saxpy update with upper and lower triangular operands.,
 4,§1.2,Exercise,1.2.4,21,45,Checked,Formalized on fork,bandGaxpy_value handles m rows and n storage columns.,25357
-4,§1.2,Exercise,1.2.5,21,45,Checked,Missing,Packed Hermitian multiplication using real and imaginary components.,
-4,§1.2,Exercise,1.2.6,21,45,Checked,Missing,Symmetric storage for congruence transformation.,
+4,§1.2,Exercise,1.2.5,21,45,Checked,Formalized on fork,eval_hermitianAction and cost_hermitianAction.,25381
+4,§1.2,Exercise,1.2.6,21,45,Checked,Formalized on fork,packedCongruence_eq with lower-only output dots.,25382
 4,§1.2,Exercise,1.2.7,21,45,Checked,Partial,Symmetric Toeplitz gaxpy. Compare Query.Arith.FFT.Toeplitz with requested representation.,
 4,§1.2,Exercise,1.2.8,21,45,Checked,Missing,Modular index gaxpy using sum of indices.,
 4,§1.2,Exercise,1.2.9,21,45,Checked,Missing,Compact symmetric band gaxpy.,
