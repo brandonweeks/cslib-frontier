@@ -1,7 +1,7 @@
 # Matrix Computations progress
 
 This worker is preserving the integration snapshot on the brandonweeks fork.
-As of 2027-01-01 03:41 UTC, #25465 is the final authorized PR. No further PRs will be opened.
+As of 2027-01-01 04:34 UTC, #25465 is the final authorized PR. No further PRs will be opened.
 The textbook project is incomplete.
 
 ## Upstream
@@ -13,7 +13,7 @@ The textbook project is incomplete.
 | [#25320](https://github.com/cslib-community/cslib-frontier/pull/25320) | Left-to-right dot product under bounded relative errors | Merged at `5f613e8aa8` |
 | [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | CI passed at `cce9976289`. Awaiting #25465 |
 | [#25387](https://github.com/cslib-community/cslib-frontier/pull/25387) | Counted substitution and row-major implementation | Merged at `0086c333e4` |
-| [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Open at `84e473dfc7`. Released for independent review, hosted checks pending |
+| [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Open at `84e473dfc7`. Independently approved and hosted CI passed; awaiting an authorized non-author queue action |
 
 For a successful solve, #25387 proves n(n−1)/2 multiplications, n(n−1)/2 additions and subtractions combined, and n divisions.
 Both implementations agree with the exact solve at each prefix, including zero-pivot failure.
@@ -45,7 +45,7 @@ A partial row may already have an exact proof upstream while lacking a machine o
 
 ## Validation and limitations
 
-The independently reviewed prerequisite branch for #25465 passed the focused checks and the PerronFrobenius target build.
+The independently reviewed prerequisite branch for #25465 passed focused checks, the PerronFrobenius target build and exact-head hosted CI.
 The latest inverse and conditioning changes passed targeted Lean builds, focused checks, an independent non-author agent review and a separate source check.
 The focused run at `71dee35f3a` followed removal of an unused import.
 The subsequent inventory update passed the ten-column CSV and whitespace checks.
