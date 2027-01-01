@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 public import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 public meta import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 public import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
@@ -390,3 +392,15 @@ open Cslib.Query in
   let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
   (columnGaxpy A 0 a 0 le_rfl).muls == 0 &&
     (columnGaxpy (symmetricToeplitz a) 0 a 0 le_rfl).value == a
+
+open Cslib.Query in
+#guard
+  let p := powerUpdate !![(1 : ℤ), 2; 3, 4] ![1, 0] ![0, 1] 2
+  let (X, Y) := p.eval ArithQuery.honest
+  X 0 0 == 1 && X 1 1 == 3 && Y 0 0 == 3 && Y 1 0 == 4 && Y 1 1 == 1 &&
+    p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 19
+
+open Cslib.Query in
+#guard
+  let p := powerUpdate !![(1 : ℤ)] ![1] ![1] 0
+  p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0

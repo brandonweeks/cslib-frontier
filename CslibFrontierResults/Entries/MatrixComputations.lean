@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
@@ -497,3 +498,15 @@ register_result "gvl-structured-gaxpy" where
   scope := "Over commutative semirings, the column updates from n coefficients use \
     n² additions and n² products each. Index arithmetic, physical storage reuse and \
     machine time are outside the count."
+
+register_result "gvl-power-update" where
+  title := "Low-rank factors for the correction to a matrix power"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.10",
+      locator := "Fourth edition, §1.2, p. 21" }]
+  theorems := [Cslib.Query.eval_powerUpdate, Cslib.Query.cost_powerUpdate]
+  review := .recorded
+  scope := "Over a commutative ring, two n-by-k factors correct the kth power after \
+    a rank-one change. Each of the k−1 transitions uses 2n+1 length-n dots, n extra \
+    multiplications and n extra additions. Exponents zero and one require no queries."
