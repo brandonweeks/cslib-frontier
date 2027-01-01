@@ -270,4 +270,52 @@ public theorem deriv_measureCondMutualInfo_eq_posteriorError
       (show Measurable (fun p : E × E => (p.1, √t • p.1 + p.2)) by fun_prop)]
   rfl
 
+omit [Nontrivial E] in
+/-- Realize a side observation and a Gaussian channel by adding fresh Gaussian noise
+to a statistic of the original input. -/
+public theorem gaussianSideJoint_eq_map {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+    [Nonempty X] (ρ : Measure (S × X))
+    [IsProbabilityMeasure ρ] {g : X → E} (hg : Measurable g) (t : ℝ) :
+    gaussianSideJoint ρ.fst ρ.condKernel g t =
+      (ρ.prod (stdGaussian E)).map
+        (fun ((y, x), z) => ((y, √t • g x + z), x)) := by
+  let F := fun p : X × E => (√t • g p.1 + p.2, p.1)
+  have hm : Measurable F := by unfold F; fun_prop
+  unfold gaussianSideJoint
+  rw [Measure.compProd_map hm, Measure.map_map (by fun_prop) (by fun_prop)]
+  refine Measure.ext_of_lintegral _ fun f hf => ?_
+  rw [lintegral_map hf (by fun_prop), Measure.lintegral_compProd (by fun_prop),
+    lintegral_map hf (by fun_prop), lintegral_prod _ (by fun_prop)]
+  conv_rhs =>
+    enter [1]
+    rw [← ρ.disintegrate ρ.condKernel]
+  rw [Measure.lintegral_compProd (by fun_prop)]
+  apply lintegral_congr
+  intro s
+  rw [Kernel.prod_apply, Kernel.const_apply, lintegral_prod _ (by fun_prop)]
+  rfl
+
+omit [Nontrivial E] in
+/-- Keeping only the input statistic gives the conditional channel law. -/
+public theorem gaussianSideJoint_map_statistic {X : Type*} [MeasurableSpace X]
+    (μ : Measure S) [IsProbabilityMeasure μ] (J : Kernel S X) [IsMarkovKernel J]
+    {g : X → E} (hg : Measurable g) (t : ℝ) :
+    (gaussianSideJoint μ J g t).map (Prod.map id g) =
+      (μ ⊗ₘ (gaussianChannelJoint (J.map g) t).swapRight).map MeasurableEquiv.prodAssoc.symm := by
+  have : IsMarkovKernel (J.map g) := Kernel.IsMarkovKernel.map _ hg
+  unfold gaussianSideJoint
+  rw [Measure.map_map (measurable_id.prodMap hg) (by fun_prop)]
+  refine Measure.ext_of_lintegral _ fun f hf => ?_
+  rw [lintegral_map hf (by fun_prop), Measure.lintegral_compProd (by fun_prop),
+    lintegral_map hf (by fun_prop), Measure.lintegral_compProd (by fun_prop)]
+  apply lintegral_congr
+  intro s
+  have h := Measure.map_prod_map (J s) (stdGaussian E) hg measurable_id
+  rw [Measure.map_id] at h
+  rw [Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.const_apply,
+    Kernel.swapRight_apply, gaussianChannelJoint_apply, Kernel.map_apply _ hg, h,
+    lintegral_map (by fun_prop) (by fun_prop), lintegral_map (by fun_prop) (by fun_prop),
+    lintegral_map (by fun_prop) (by fun_prop), lintegral_map (by fun_prop) (by fun_prop)]
+  rfl
+
 end Cslib.Probability
