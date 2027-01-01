@@ -13,7 +13,8 @@ I read §3.2, printed pp. 29–30; §11.1, p. 170; and §11.2, pp. 171–172.
 §3.2 permits parallel arcs and loops and defines arcs entering/leaving a vertex set by endpoint membership.
 §11.1 defines excess as entering flow minus leaving flow.
 §11.2 defines circulation by equality of entering and leaving flow at each vertex.
-For arc bounds \(d \le c\) pointwise, Theorem 11.2 states that a circulation between the bounds exists if and only if \(d(\delta^{in}(U)) \le c(\delta^{out}(U))\) for every vertex subset, as in (11.4).
+Suppose that on each arc the lower bound is at most the upper bound.
+Theorem 11.2 states that a circulation between the bounds exists if and only if, for every vertex subset, the sum of the lower bounds over arcs entering the subset is at most the sum of the upper bounds over arcs leaving it, as in (11.4).
 With integer bounds, the circulation can be chosen integral.
 Corollary 11.2a rounds a real circulation between its arcwise floor and ceiling.
 
