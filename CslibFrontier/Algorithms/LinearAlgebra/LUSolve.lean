@@ -30,12 +30,54 @@ open Query FlopQuery Matrix GershgorinAndMMatrix
 variable {F : Type} [Field F] [DecidableEq F] {n : ℕ}
   (A : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
 
+/-- Solve with already packed factors, reusable for several right-hand sides. -/
+def solveLUFactors (P : Matrix (Fin n) (Fin n) F) (rhs : Fin n → F) :
+    Option (Fin n → F) := do
+  let y ← forwardSubstitute (packedLower P) rhs
+  (checkedBackSubstitute (packedUpper P) y).eval honest
+
+/-- A given packed decomposition solves the system exactly when it is nonsingular. -/
+theorem solveLUFactors_spec (P : Matrix (Fin n) (Fin n) F)
+    (he : packedLower P * packedUpper P = A) :
+    match solveLUFactors P b with
+    | none => A.det = 0
+    | some x => A.det ≠ 0 ∧ ∀ z, A *ᵥ z = b ↔ z = x := by
+  have hl := packedLower_isLowerTriangular P
+  have hu := packedUpper_isUpperTriangular P
+  have hd (i : Fin n) : packedLower P i i = 1 := by simp [packedLower]
+  have hl' := hl.det_ne_zero_iff.mpr (fun i => by rw [diag_apply, hd]; exact one_ne_zero)
+  have hiff : A.det ≠ 0 ↔ (packedUpper P).det ≠ 0 := by
+    rw [← he, det_mul, mul_ne_zero_iff, and_iff_right hl']
+  have hs := forwardSubstitute_spec (packedLower P) b hl
+  unfold solveLUFactors
+  simp only [Option.bind_eq_bind]
+  cases hy : forwardSubstitute (packedLower P) b with
+  | none => rw [hy] at hs; exact (hl' hs).elim
+  | some y =>
+    rw [hy] at hs
+    have ht := checkedBackSubstitute_spec (packedUpper P) y hu
+    rw [Option.bind_some]
+    cases hz : (checkedBackSubstitute (packedUpper P) y).eval honest with
+    | none =>
+      rw [hz] at ht
+      exact Classical.byContradiction fun h => (hiff.mp h) ht
+    | some s =>
+      rw [hz] at ht
+      have hdet := hiff.mpr ht.1
+      have hx : A *ᵥ s = b := by
+        rw [← he, ← mulVec_mulVec, ht.2.1,
+          mulVec_backSubstitute _ _ hu (hu.det_ne_zero_iff.mp ht.1)]
+        exact (hs.2 y).mpr rfl
+      have hunit := A.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hdet)
+      exact ⟨hdet, fun z =>
+        ⟨fun hz => mulVec_injective_of_isUnit hunit (hz.trans hx.symm),
+          fun hz => hz.symm ▸ hx⟩⟩
+
 /-- Factor once, solve the unit lower system, then the upper system.
 The guards use pivots only, without computing any determinants. -/
 def solvePackedLU : Option (Fin n → F) := do
   let P ← packedLU A
-  let y ← forwardSubstitute (packedLower P) b
-  (checkedBackSubstitute (packedUpper P) y).eval honest
+  solveLUFactors P b
 
 /-- The solve succeeds exactly under the proper leading-minor conditions and
 nonsingularity of the whole matrix. On success its output uniquely solves the
@@ -53,33 +95,15 @@ theorem solvePackedLU_spec :
     exact fun h => Bool.false_ne_true (hc.mpr h.1)
   | some P =>
     rw [hp] at hc
-    obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P hp
-    have hl' := hl.det_ne_zero_iff.mpr (fun i => by rw [diag_apply, hd]; exact one_ne_zero)
-    have hiff : A.det ≠ 0 ↔ (packedUpper P).det ≠ 0 := by
-      rw [← he, det_mul, mul_ne_zero_iff, and_iff_right hl']
-    have hs := forwardSubstitute_spec (packedLower P) b hl
+    have hs := solveLUFactors_spec A b P (packedLU_spec A P hp).2.2.2
     simp only [Option.bind_eq_bind, Option.bind_some]
-    cases hy : forwardSubstitute (packedLower P) b with
-    | none => rw [hy] at hs; exact (hl' hs).elim
-    | some y =>
-      rw [hy] at hs
-      have ht := checkedBackSubstitute_spec (packedUpper P) y hu
-      rw [Option.bind_some]
-      cases hz : (checkedBackSubstitute (packedUpper P) y).eval honest with
-      | none =>
-        rw [hz] at ht
-        exact fun h => (hiff.mp h.2) ht
-      | some s =>
-        rw [hz] at ht
-        have hdet := hiff.mpr ht.1
-        have hx : A *ᵥ s = b := by
-          rw [← he, ← mulVec_mulVec, ht.2.1,
-            mulVec_backSubstitute _ _ hu (hu.det_ne_zero_iff.mp ht.1)]
-          exact (hs.2 y).mpr rfl
-        have hunit := A.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hdet)
-        exact ⟨⟨hc.mp rfl, hdet⟩, fun z =>
-          ⟨fun hz => mulVec_injective_of_isUnit hunit (hz.trans hx.symm),
-            fun hz => hz.symm ▸ hx⟩⟩
+    cases hx : solveLUFactors P b with
+    | none =>
+      rw [hx] at hs
+      exact fun h => h.2 hs
+    | some x =>
+      rw [hx] at hs
+      exact ⟨⟨hc.mp rfl, hs.1⟩, hs.2⟩
 
 private example (b : Fin 2 → ℚ) : solvePackedLU !![1, 2; 3, 6] b = none := by
   have h := solvePackedLU_spec !![(1 : ℚ), 2; 3, 6] b
