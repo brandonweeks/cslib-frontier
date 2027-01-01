@@ -11,6 +11,8 @@ import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
 import CslibFrontier.Algorithms.LinearAlgebra.CholeskyNorm
 import CslibFrontier.Algorithms.LinearAlgebra.CholeskySuccess
 import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholesky
+import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholeskyCost
+import CslibFrontier.Algorithms.LinearAlgebra.ReverseCholesky
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
@@ -134,3 +136,29 @@ register_result "gvl-cholesky-success" where
   review := .recorded
   scope := "On symmetric real matrices the checked process completes precisely for \
     positive definite input. A nonpositive active radicand forces failure."
+
+register_result "gvl-cholesky-arithmetic" where
+  title := "Exact weighted query counts for gaxpy Cholesky"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 4.2.1",
+      locator := "Fourth edition, §4.2.5, p. 164" }]
+  theorems := [Cslib.LinearAlgebra.gaxpyCholeskyCounted_eq,
+    Cslib.LinearAlgebra.gaxpyCholeskyCounted_cost,
+    Cslib.LinearAlgebra.gaxpyCholeskyCounted_total,
+    Cslib.LinearAlgebra.gaxpyCholeskyCounted_flops]
+  review := .recorded
+  scope := "The exact query refinement agrees even on failure. A successful run uses \
+    (n³−n)/6 multiplications and as many subtractions, n(n+1)/2 divisions and n roots. \
+    Comparisons, indexing, memory traffic and machine time are outside the count."
+
+register_result "gvl-reverse-cholesky" where
+  title := "Compute the upper triangular factor in A = RRᵀ"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P4.2.2",
+      locator := "Fourth edition, §4.2, p. 173" }]
+  theorems := [Cslib.LinearAlgebra.reverseCholesky_spec]
+  review := .recorded
+  scope := "Reversing both axes before and after exact Cholesky gives the unique upper \
+    triangular factor with positive diagonal for real symmetric positive definite input."

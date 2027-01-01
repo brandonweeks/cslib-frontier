@@ -389,3 +389,9 @@ The subsequent rounding-error and completion estimates remain open.
 The converse at the start of §4.2.6, printed pp. 164–165, assumes a symmetric input.
 Successful exact updates determine the lower triangle of the product, and symmetry gives the remaining entries.
 Changing only the strict upper triangle can destroy symmetry without affecting the checks.
+
+The leading n³/3 count after Algorithm 4.2.1 on printed p. 164 follows from an exact weighted count.
+Each active row subtracts one product per previous column, followed by one division per row and a single shared square root per column.
+This uses the incremental updates above the algorithm and counts scalar queries on successful runs.
+P4.2.2 on printed p. 173 (PDF page 197) asks for an upper factor with the transpose on the right.
+Reversing both axes changes lower to upper triangularity and preserves the order of multiplication.

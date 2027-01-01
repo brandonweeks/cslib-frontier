@@ -13,6 +13,7 @@ public import CslibFrontier.Algorithms.LinearAlgebra.FieldElimination
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitutionError
 public import Mathlib.Data.Fin.Rev
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.ReverseTriangular
 
 /-!
 # Reverse row traversal for upper triangular systems
@@ -29,11 +30,6 @@ namespace Cslib.LinearAlgebra
 open Matrix Query FlopQuery
 
 variable {n : ℕ} {F : Type} [Field F] (U : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
-
-private theorem reverse_lower (h : U.IsUpperTriangular) :
-    (U.submatrix Fin.revPerm Fin.revPerm).IsLowerTriangular := by
-  intro i j hij
-  exact h (i := i.rev) (j := j.rev) (Fin.rev_lt_rev.mpr hij)
 
 private theorem reverse_solution (x : Fin n → F)
     (h : U.submatrix Fin.revPerm Fin.revPerm *ᵥ x = b ∘ Fin.rev) :
@@ -58,7 +54,7 @@ theorem checkedBackSubstitute_spec (hU : U.IsUpperTriangular) :
     | none => U.det = 0
     | some s => U.det ≠ 0 ∧ s = backSubstitute U b ∧
         (checkedBackSubstitute U b).cost honest (weight 1 1 1) = n ^ 2 := by
-  have hl := reverse_lower U hU
+  have hl := (Cslib.ForMathlib.Matrix.submatrix_rev_lower_iff U).mpr hU
   have hd := det_submatrix_equiv_self Fin.revPerm U
   simp only [checkedBackSubstitute, FreeM.eval_map, FreeM.cost_map]
   by_cases hu : U.det = 0
@@ -94,7 +90,8 @@ theorem roundedBack_backward (hA : A.IsUpperTriangular) (hd : A.det ≠ 0)
     (hs : ∀ i : Fin n, i.val ≠ 0 → |e.subtraction i| ≤ u) (hv : ∀ i, |e.division i| ≤ u) :
     ∃ E : Matrix (Fin n) (Fin n) ℝ, (A + E) *ᵥ roundedBack A c e = c ∧
       ∀ i j, |E i j| ≤ (n * u + 8 * (n * u) ^ 2) * |A i j| := by
-  obtain ⟨E, he, hb⟩ := roundedForward_backward _ (c ∘ Fin.rev) e (reverse_lower A hA)
+  obtain ⟨E, he, hb⟩ := roundedForward_backward _ (c ∘ Fin.rev) e
+    ((Cslib.ForMathlib.Matrix.submatrix_rev_lower_iff A).mpr hA)
     (by rwa [det_submatrix_equiv_self]) hu hn hp ha hs hv
   refine ⟨E.submatrix Fin.rev Fin.rev, ?_, ?_⟩
   · apply reverse_solution

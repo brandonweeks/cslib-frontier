@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import Mathlib.Data.Fin.Rev
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.ReverseTriangular
 
 /-!
 # Two-sided triangular systems
@@ -75,7 +76,7 @@ theorem solveTwoSided_spec (hl : L.IsLowerTriangular) (hk : K.IsLowerTriangular)
   | some Y =>
     rw [ey] at hy
     have hr : (reflect K).IsLowerTriangular :=
-      fun i j hij => hk (i := j.rev) (j := i.rev) (Fin.rev_lt_rev.mpr hij)
+      (Cslib.ForMathlib.Matrix.submatrix_rev_lower_iff Kᵀ).mpr (fun _ _ h => hk h)
     have hz := square_spec (reflect K) (reflect Y) hr
     have hd : (reflect K).det = K.det :=
       (det_submatrix_equiv_self Fin.revPerm Kᵀ).trans (det_transpose K)
