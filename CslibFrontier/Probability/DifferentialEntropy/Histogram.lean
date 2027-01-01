@@ -48,7 +48,7 @@ theorem exists_lintegral_log_rnDeriv_eq_tsum (p h : ℕ → ℝ) (hp : ∀ n, 0 
   have hd (n : ℕ) : Measurable (d n) := measurable_const.indicator measurableSet_Ico
   let D := ∑' n, d n
   have hm : Measurable D := by
-    show Measurable (fun x => D x)
+    change Measurable (fun x => D x)
     simp only [D, ENNReal.tsum_apply]
     exact Measurable.tsum hd
   have hD (n : ℕ) (x : ℝ) (hx : x ∈ I n) : D x = ENNReal.ofReal (exp (h n)) := by
@@ -97,12 +97,12 @@ private lemma infinite_part {c : ℝ} (hc : 0 < c) (v : ℕ → ℝ)
   field_simp
   linarith
 
-/-- A probability density with undefined differential entropy, as in footnote 1 on
-p. 27 of [PolyanskiyWu2025]. The mass of interval `n ≥ 1` is proportional to `1/n²`,
-while the log density there is `(-1)^n n`. Both entropy parts diverge. -/
-theorem exists_extendedDiffEntropy_eq_none :
+/-- Every extended value, including undefined entropy, occurs for a probability
+density. For the undefined case we use footnote 1 on p. 27 of [PolyanskiyWu2025].
+Interval `n ≥ 1` has mass proportional to `1/n²` and log density `(-1)^n n`. -/
+theorem exists_extendedDiffEntropy_eq (v : Option EReal) :
     ∃ P : Measure ℝ, IsProbabilityMeasure P ∧ P ≪ volume ∧
-      extendedDiffEntropy P volume = none := by
+      extendedDiffEntropy P volume = v := by
   let w (n : ℕ) := 1 / (n : ℝ) ^ 2
   have hw : Summable w := Real.summable_one_div_nat_pow.mpr (by decide)
   have ht : 0 < ∑' n, w n := hw.tsum_pos (fun n => by unfold w; positivity) 1 (by norm_num [w])
@@ -110,15 +110,36 @@ theorem exists_extendedDiffEntropy_eq_none :
   have hc : 0 < c := inv_pos.mpr ht
   have hs : HasSum (fun n : ℕ => c / (n : ℝ) ^ 2) 1 := by
     simpa only [w, mul_one_div, c, inv_mul_cancel₀ ht.ne'] using hw.hasSum.mul_left c
-  let h (n : ℕ) := (-1 : ℝ) ^ n * n
-  obtain ⟨P, hP, ha, he⟩ := exists_lintegral_log_rnDeriv_eq_tsum _ h
-    (fun n => by positivity) hs
-  refine ⟨P, hP, ha, ?_⟩
-  have h₀ := infinite_part hc h 0 (by decide) fun n => by simp [h, pow_mul]
-  have h₁ := infinite_part hc (fun n => -h n) 1 (by decide) fun n => by
-    simp [h, pow_succ, pow_mul]
-  rw [extendedDiffEntropy_eq_expectation ha, he (fun x => ENNReal.ofReal (-x)),
-    he ENNReal.ofReal, h₀, h₁]
-  simp
+  let part (f : ℕ → ℝ) :=
+    ∑' n : ℕ, ENNReal.ofReal (c / (n : ℝ) ^ 2) * ENNReal.ofReal (f n)
+  suffices ∃ h : ℕ → ℝ,
+      (if part (-h) = ⊤ ∧ part h = ⊤ then none else some ((part (-h) : EReal) - part h)) = v by
+    obtain ⟨h, hh⟩ := this
+    obtain ⟨P, hP, ha, he⟩ := exists_lintegral_log_rnDeriv_eq_tsum _ h
+      (fun n => by positivity) hs
+    refine ⟨P, hP, ha, ?_⟩
+    rw [extendedDiffEntropy_eq_expectation ha, he (fun x => ENNReal.ofReal (-x)), he ENNReal.ofReal]
+    exact hh
+  have ht' : part Nat.cast = ⊤ := infinite_part hc _ 0 (by decide) fun _ => rfl
+  have hz : part (-Nat.cast) = 0 := by simp [part]
+  cases v with
+  | none =>
+    let h (n : ℕ) := (-1 : ℝ) ^ n * n
+    have h₀ : part h = ⊤ := infinite_part hc h 0 (by decide) fun n => by simp [h, pow_mul]
+    have h₁ : part (-h) = ⊤ := infinite_part hc _ 1 (by decide) fun n => by
+      simp [h, pow_succ, pow_mul]
+    exact ⟨h, ite_eq_left ⟨h₁, h₀⟩⟩
+  | some y =>
+    cases y using EReal.rec with
+    | bot => exact ⟨Nat.cast, by simp [ht', hz]⟩
+    | top => exact ⟨-Nat.cast, by simp [ht', hz]⟩
+    | coe r =>
+      have he (x : ℝ) : part (fun _ => x) = ENNReal.ofReal x := by
+        unfold part
+        rw [ENNReal.tsum_mul_right, ← ENNReal.ofReal_tsum_of_nonneg
+          (fun n => by positivity) hs.summable, hs.tsum_eq, ENNReal.ofReal_one, one_mul]
+      refine ⟨fun _ => -r, ?_⟩
+      simp only [Pi.neg_def, neg_neg, he, ENNReal.ofReal_ne_top, false_and, ↓reduceIte]
+      exact congrArg some (EReal.coe_real_ereal_eq_coe_toNNReal_sub_coe_toNNReal r).symm
 
 end Cslib.Probability
