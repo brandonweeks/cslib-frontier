@@ -107,3 +107,19 @@ register_result "gvl-block-lu-assembly" where
   scope := "Given a solved panel with invertible leading block and triangular factors \
     for the Schur complement, assembly yields unit lower and upper factors of the input. \
     The recursive algorithm, admissible block sizes and costs remain open."
+
+register_result "gvl-tall-lu" where
+  title := "Elimination for a tall panel with checked divisors"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equation (3.2.8) and assembly in Algorithm 3.2.3",
+      locator := "Fourth edition, §§3.2.10–11, pp. 118–119" }]
+  theorems := [
+    Cslib.LinearAlgebra.panelLU_isSome_iff,
+    Cslib.LinearAlgebra.panelLU_spec,
+    Cslib.LinearAlgebra.blockLU_of_panelLU]
+  review := .recorded
+  scope := "The square top is computed before propagating its upper rows through the \
+    lower rectangle. Proper leading minors must be nonzero, and the leading square \
+    block must also be invertible if extra rows remain. The upper-right solve and \
+    recursive trailing factorization are inputs to the assembly corollary."

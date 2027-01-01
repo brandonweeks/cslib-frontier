@@ -96,3 +96,8 @@ Section 3.2.11, printed pp. 118–119, obtains (3.2.9) by solving the leading pa
 The assembly step of Algorithm 3.2.3 assumes these equations and factors of the trailing Schur complement.
 The leading block must be invertible for the inverse formula, even when the whole input has LU factors.
 The Lean statements do not assume that the trailing matrix is invertible.
+
+Section 3.2.10, printed p. 118, gives the rectangular elimination loop (3.2.8) for a tall input.
+The square top block is independent of the extra rows, so the Lean algorithm finishes it first.
+The extra rows then use each stored pivot row to scale a column and update the trailing rectangle.
+This preserves exact arithmetic but changes the schedule and makes no claim about storage or costs.

@@ -8,9 +8,12 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Logic.Equiv.Fin.Basic
+import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
 
 /-!
 # Block LU assembly
@@ -102,6 +105,149 @@ example : (!![(6 : ℚ)] - !![2] * !![3] : Matrix (Fin 1) (Fin 1) ℚ) =
 example (D : Matrix (Fin s) (Fin s) F) (X : Matrix (Fin s) (Fin 0) F)
     (Y : Matrix (Fin 0) (Fin s) F) : D - X * Y = D := by
   ext i j
+  simp
+
+/-! ## Tall panels -/
+
+variable [DecidableEq F]
+
+private def panelRows : {n : ℕ} → Matrix (Fin n) (Fin n) F →
+    Matrix (Fin s) (Fin n) F → Option (Matrix (Fin s) (Fin n) F)
+  | 0, _, C => some C
+  | _ + 1, U, C => do
+    if s ≠ 0 ∧ U 0 0 = 0 then none
+    else
+      let x := fun i => C i 0 / U 0 0
+      let Z ← panelRows (U.submatrix Fin.succ Fin.succ)
+        (Matrix.of fun i j => C i j.succ - x i * U 0 j.succ)
+      return Matrix.of fun i => Fin.cons (x i) (Z i)
+
+private theorem panelRows_spec (U : Matrix (Fin r) (Fin r) F)
+    (C : Matrix (Fin s) (Fin r) F) (hu : U.IsUpperTriangular) :
+    match panelRows U C with
+    | none => s ≠ 0 ∧ ∃ i, U i i = 0
+    | some X => (s ≠ 0 → ∀ i, U i i ≠ 0) ∧ X * U = C := by
+  induction r with
+  | zero =>
+    rw [panelRows]
+    exact ⟨fun _ i => i.elim0, Subsingleton.elim _ _⟩
+  | succ n ih =>
+    rw [panelRows]
+    by_cases hp : s ≠ 0 ∧ U 0 0 = 0
+    · rw [ite_eq_left hp]
+      exact ⟨hp.1, 0, hp.2⟩
+    · rw [ite_eq_right hp]
+      let T := U.submatrix Fin.succ Fin.succ
+      let R := Matrix.of fun i (j : Fin n) => C i j.succ - C i 0 / U 0 0 * U 0 j.succ
+      have ht : T.IsUpperTriangular := fun _ _ hij => hu (Fin.succ_lt_succ_iff.mpr hij)
+      have h := ih T R ht
+      simp only [show panelRows (U.submatrix Fin.succ Fin.succ) (Matrix.of fun i j =>
+        C i j.succ - C i 0 / U 0 0 * U 0 j.succ) = panelRows T R from rfl]
+      cases hz : panelRows T R with
+      | none =>
+        rw [hz] at h
+        obtain ⟨hs, j, hj⟩ := h
+        exact ⟨hs, j.succ, hj⟩
+      | some Z =>
+        rw [hz] at h
+        refine ⟨fun hs i => ?_, ?_⟩
+        · cases i using Fin.cases with
+          | zero => exact fun e => hp ⟨hs, e⟩
+          | succ j => exact h.1 hs j
+        · ext i j
+          have hn : U 0 0 ≠ 0 := fun e => hp ⟨(Fin.pos i).ne', e⟩
+          cases j using Fin.cases with
+          | zero =>
+            simp [Matrix.mul_apply, Fin.sum_univ_succ, div_mul_cancel₀ _ hn,
+              show ∀ j : Fin n, U j.succ 0 = 0 from fun j => hu (Fin.succ_pos j)]
+          | succ j =>
+            have he := congrArg (fun M : Matrix (Fin s) (Fin n) F => M i j) h.2
+            simp only [R, T, Matrix.mul_apply, submatrix_apply, of_apply] at he
+            simp [Matrix.mul_apply, Fin.sum_univ_succ, he]
+
+/-- Rectangular elimination (3.2.8) with a square top block A and extra rows C.
+Schedule the top block first and use its stored upper rows to update C. -/
+def panelLU (A : Matrix (Fin r) (Fin r) F) (C : Matrix (Fin s) (Fin r) F) :
+    Option (Matrix (Fin r ⊕ Fin s) (Fin r) F) := do
+  let P ← packedLU A
+  let X ← panelRows (packedUpper P) C
+  return fromRows P X
+
+open GershgorinAndMMatrix
+
+/-- For a nonempty lower rectangle the last pivot is also a divisor. An empty
+lower rectangle recovers ordinary square LU, including a possible zero last pivot. -/
+theorem panelLU_isSome_iff (A : Matrix (Fin r) (Fin r) F) (C : Matrix (Fin s) (Fin r) F) :
+    (panelLU A C).isSome ↔
+      (∀ k : Fin r, k.val + 1 < r → sylvesterLeadingMinor A k ≠ 0) ∧
+      (s ≠ 0 → A.det ≠ 0) := by
+  rw [← packedLU_isSome_iff]
+  unfold panelLU
+  cases h : packedLU A with
+  | none => simp
+  | some P =>
+    obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P h
+    have hd' : A.det = ∏ i, packedUpper P i i := by
+      rw [← he, det_mul_of_unitLower_upper hl hd hu]
+    have hs := panelRows_spec (packedUpper P) C hu
+    cases hx : panelRows (packedUpper P) C with
+    | none =>
+      rw [hx] at hs
+      obtain ⟨hn, i, hi⟩ := hs
+      have hz : A.det = 0 := hd'.trans (Finset.prod_eq_zero (Finset.mem_univ i) hi)
+      simp [hn, hz, hx]
+    | some X =>
+      rw [hx] at hs
+      suffices s ≠ 0 → A.det ≠ 0 by simpa [hx] using this
+      intro hn
+      rw [hd']
+      exact Finset.prod_ne_zero_iff.mpr (fun i _ => hs.1 hn i)
+
+/-- The packed square part and the bottom rows reconstruct the full panel.
+Only the strict lower triangle of the square part holds multipliers. -/
+theorem panelLU_spec (A : Matrix (Fin r) (Fin r) F) (C : Matrix (Fin s) (Fin r) F)
+    (Q : Matrix (Fin r ⊕ Fin s) (Fin r) F) (h : panelLU A C = some Q) :
+    let P := Q.submatrix Sum.inl id
+    let X := Q.submatrix Sum.inr id
+    packedLU A = some P ∧ X * packedUpper P = C ∧
+      fromRows (packedLower P) X * packedUpper P = fromRows A C := by
+  simp only [panelLU, bind, Option.bind_eq_some_iff] at h
+  obtain ⟨P, hp, X, hx, hq⟩ := h
+  cases hq
+  obtain ⟨_, _, hu, he⟩ := packedLU_spec A P hp
+  have hs := panelRows_spec (packedUpper P) C hu
+  rw [hx] at hs
+  refine ⟨hp, hs.2, ?_⟩
+  change fromRows (packedLower P) X * packedUpper P = _
+  rw [fromRows_mul, he, hs.2]
+
+/-- Use the computed tall panel in the assembly step of Algorithm 3.2.3.
+A triangular solve and the recursive trailing factorization remain as inputs. -/
+theorem blockLU_of_panelLU (Q : Matrix (Fin r ⊕ Fin s) (Fin r) F)
+    (h : panelLU A C = some Q) (hs : s ≠ 0)
+    (hy : packedLower (Q.submatrix Sum.inl id) * Y = B)
+    (ht : M * V = D - Q.submatrix Sum.inr id * Y)
+    (hm : M.IsLowerTriangular) (he : ∀ i, M i i = 1) (hv : V.IsUpperTriangular) :
+    let P := Q.submatrix Sum.inl id
+    let X := Q.submatrix Sum.inr id
+    let lower := (fromBlocks (packedLower P) 0 X M).submatrix
+      finSumFinEquiv.symm finSumFinEquiv.symm
+    let upper := (fromBlocks (packedUpper P) Y 0 V).submatrix
+      finSumFinEquiv.symm finSumFinEquiv.symm
+    lower.IsLowerTriangular ∧ (∀ i, lower i i = 1) ∧ upper.IsUpperTriangular ∧
+      lower * upper = (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
+  obtain ⟨hp, hx, _⟩ := panelLU_spec A C Q h
+  obtain ⟨hl, hd, hu, hlu⟩ := packedLU_spec A _ hp
+  have ha := ((panelLU_isSome_iff A C).mp (by simp [h])).2 hs
+  rw [schur_update_of_panel D ha hlu hx hy] at ht
+  exact blockLU_of_panel ha hlu hx hy ht hl hd hu hm he hv
+
+example : (panelLU (0 : Matrix (Fin 0) (Fin 0) ℚ) (0 : Matrix (Fin 3) (Fin 0) ℚ)).isSome := by
+  rw [panelLU_isSome_iff]
+  simp
+
+example : (panelLU !![(0 : ℚ)] !![1]).isNone := by
+  rw [Option.isNone_iff_eq_none, ← Option.not_isSome_iff_eq_none, panelLU_isSome_iff]
   simp
 
 end Cslib.LinearAlgebra
