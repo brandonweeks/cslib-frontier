@@ -32,6 +32,8 @@ probability. In general it can be larger than one.
 ## Main results
 
 * `Cslib.Probability.isBayesEstimator_of_mul_le`: the most likely message is the best guess.
+* `Cslib.Probability.exists_posterior_mode_isBayesEstimator`: measurable optimal decoding
+  without a supplied density.
 
 ## Implementation notes
 
@@ -134,5 +136,48 @@ theorem isBayesEstimator_of_mul_le [Finite M] {P : Kernel M 𝓧} {π : Measure 
   by_cases hm : g y = m
   · simp [hm]
   · rw [ite_eq_right hm, indicator_of_mem (by simpa using hm)]
+
+/-- For finite messages one can measurably choose a posterior mode, even
+with an arbitrary observation space. This deterministic decoder minimizes
+error among all stochastic decoders [PolyanskiyWu2025, CUP prepublication
+2024-08-16, p. 57, following Remark 3.6]. -/
+theorem exists_posterior_mode_isBayesEstimator [Finite M] [Nonempty M]
+    (P : Kernel M 𝓧) [IsMarkovKernel P] (π : Measure M) [IsProbabilityMeasure π] :
+    ∃ g : 𝓧 → M, ∃ hg : Measurable g,
+      (∀ y m, (P†π) y {m} ≤ (P†π) y {g y}) ∧
+      IsBayesEstimator errorLoss P (Kernel.deterministic g hg) π := by
+  classical
+  let := Fintype.ofFinite M
+  obtain ⟨u, hu⟩ := exists_surjective_nat M
+  let R := P†π
+  let good := fun y n => ∀ m, R y {m} ≤ R y {u n}
+  have h (y) : ∃ n, good y n := by
+    obtain ⟨m, _, hm⟩ := Finset.univ.exists_max_image (fun m => R y {m}) Finset.univ_nonempty
+    obtain ⟨n, rfl⟩ := hu m
+    exact ⟨n, fun k => hm k (Finset.mem_univ _)⟩
+  let g := fun y => u (Nat.find (h y))
+  have hg : Measurable g := by
+    apply (measurable_of_countable u).comp
+    apply measurable_find h
+    intro n
+    simp only [good, ofPred_forall]
+    exact MeasurableSet.iInter fun m => measurableSet_le
+      (R.measurable_coe (measurableSet_singleton m))
+      (R.measurable_coe (measurableSet_singleton (u n)))
+  have hmax (y) (m) : R y {m} ≤ R y {g y} := Nat.find_spec (h y) m
+  refine ⟨g, hg, hmax, ?_⟩
+  have hl : Measurable (Function.uncurry (errorLoss : M → M → ℝ≥0∞)) :=
+    measurable_of_countable _
+  suffices IsArgminEstimator errorLoss P π g from this.isBayesEstimator hl
+  refine ⟨hg, Filter.Eventually.of_forall fun y => ?_⟩
+  have he (m : M) : ∫⁻ t, errorLoss t m ∂R y = 1 - R y {m} := by
+    have heq : (fun t => errorLoss t m) = ({m}ᶜ : Set M).indicator 1 := by
+      ext t
+      simp [errorLoss, Set.indicator, eq_comm]
+    rw [heq, lintegral_indicator_one (measurableSet_singleton m).compl,
+      prob_compl_eq_one_sub (measurableSet_singleton _)]
+  exact le_antisymm (le_iInf fun m => by
+    rw [he, he]
+    exact tsub_le_tsub_left (hmax y m) _) (iInf_le _ (g y))
 
 end Cslib.Probability
