@@ -175,7 +175,9 @@ theorem klDiv_pi_eq_sum_iff (P : Measure (∀ i, α i)) [IsProbabilityMeasure P]
     simpa only [zero_add] using ENNReal.add_left_inj h
       (b := klDiv P (Measure.pi fun i => P.map (Function.eval i))) (c := 0)
 
-private def splitLast (α : Fin (n + 1) → Type*) [∀ i, MeasurableSpace (α i)] :
+/-- Split a dependent tuple into its prefix and final entry, preserving measurability
+in both directions. -/
+@[expose] def splitLast (α : Fin (n + 1) → Type*) [∀ i, MeasurableSpace (α i)] :
     (∀ i, α i) ≃ᵐ (∀ j : Fin n, α j.castSucc) × α (Fin.last n) where
   toEquiv := (Fin.snocEquiv α).symm.trans (Equiv.prodComm _ _)
   measurable_toFun := (Measurable.of_eval fun j => measurable_pi_apply j.castSucc).prodMk
