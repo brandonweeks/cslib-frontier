@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
@@ -122,3 +123,18 @@ register_result "gvl-query-matrix-update" where
   scope := "The arithmetic query program computes C + AB for exact addition and \
     multiplication. Each dot uses right-associated addition. Even at inner dimension \
     zero, adding the dot product to C costs one addition per entry."
+
+register_result "gvl-vector-register-traffic" where
+  title := "Register traffic for gaxpy and a rank-one update"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Gaxpy versus outer product",
+      locator := "Fourth edition, §1.5.2, p. 45" }]
+  theorems := [
+    Cslib.LinearAlgebra.registerGaxpy_eq,
+    Cslib.LinearAlgebra.registerRankOne_eq,
+    Cslib.LinearAlgebra.registerTraffic_gap,
+    Cslib.LinearAlgebra.registerTraffic_ratio]
+  review := .recorded
+  scope := "When a register holds n entries, the schedules use n+3 and 2n+2 \
+    full-vector transfers. The ratio tends to two. No cache or runtime claim."

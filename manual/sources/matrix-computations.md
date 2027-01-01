@@ -124,3 +124,8 @@ The ijk loop starts at the original entry and adds products from left to right.
 For the dot-product variant, the existing schoolbook query program uses right-associated sums and a separate final addition.
 The saxpy loop updates a column at a time and the outer-product loop updates the whole output per inner index.
 These schedules have different intermediate states and may round differently.
+
+Section 1.5.2, printed p. 45, assumes one register can hold an entire vector.
+The gaxpy loads both vectors and each matrix column, then stores one vector.
+The rank-one update loads both vectors and loads and stores each matrix column.
+The ratio tends to two and the exact difference at positive dimension is n−1 transfers.

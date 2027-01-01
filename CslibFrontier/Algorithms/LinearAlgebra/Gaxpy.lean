@@ -102,6 +102,13 @@ def columnGaxpy (A : Matrix (Fin m) (Fin n) F) (x : Fin n → F) (y : Vector F m
     let t := saxpyPrefix (x ⟨k, h⟩) (A.col ⟨k, h⟩) s.value m le_rfl
     ⟨t.value, s.muls + t.muls, s.adds + t.adds, s.divs + t.divs⟩
 
+/-- Each new column performs one whole-vector saxpy on the previous accumulator. -/
+theorem columnGaxpy_step (A : Matrix (Fin m) (Fin n) F) (x : Fin n → F) (y : Vector F m)
+    (k : ℕ) (h : k + 1 ≤ n) :
+    (columnGaxpy A x y (k + 1) h).value = (saxpyPrefix (x ⟨k, h⟩) (A.col ⟨k, h⟩)
+      (columnGaxpy A x y k (Nat.le_of_succ_le h)).value m le_rfl).value := by
+  rw [columnGaxpy]
+
 /-- The output after k columns is the sum of precisely their contributions. -/
 theorem columnGaxpy_eq (A : Matrix (Fin m) (Fin n) F) (x : Fin n → F) (y : Vector F m)
     (k : ℕ) (h : k ≤ n) :
