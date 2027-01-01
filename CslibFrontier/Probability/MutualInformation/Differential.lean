@@ -55,7 +55,7 @@ private lemma llr_parts {P Q : Measure α} [IsProbabilityMeasure P] [IsProbabili
     rfl
   rw [← lintegral_congr_ae h₁, ← lintegral_congr_ae h₂]
   exact ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    (lintegral_logRatioPos_reverse_le_exp_neg_one h .rfl), lintegral_logRatioPos_eq h .rfl⟩
+    (lintegral_logRatioPos_reverse_le_exp_neg_one h Q), lintegral_logRatioPos_eq h .rfl⟩
 
 private lemma balance (P : Measure α) {i x y j : α → ℝ}
     (hx : Measurable x) (hy : Measurable y) (hj : Measurable j)
