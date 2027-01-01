@@ -269,14 +269,12 @@ information derivative relative to the weighted average of the two derivatives.
 This is the I-MMSE comparison used in the proof of [PolyanskiyWu2025, Theorem 3.16]. -/
 public theorem le_deriv_measureMutualInfo_gaussian_mix (hp : MemLp id 2 P) (hq : MemLp id 2 Q)
     (hab : a ^ 2 + b ^ 2 = 1) {t : ℝ} (ht : 0 < t) :
-    let I := fun (μ : Measure E) (r : ℝ) => (measureMutualInfo ((μ.prod (stdGaussian E)).map
-      (fun p => (p.1, √r • p.1 + p.2)))).toReal
-    a ^ 2 * deriv (I P) t + b ^ 2 * deriv (I Q) t ≤
-      deriv (I ((P.prod Q).map (fun p => a • p.1 + b • p.2))) t := by
+    a ^ 2 * deriv (gaussianChannelInfo P) t + b ^ 2 * deriv (gaussianChannelInfo Q) t ≤
+      deriv (gaussianChannelInfo ((P.prod Q).map (fun p => a • p.1 + b • p.2))) t := by
   let R := (P.prod Q).map (fun p => a • p.1 + b • p.2)
   have hR : IsProbabilityMeasure R :=
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
-  dsimp only
+  unfold gaussianChannelInfo
   rw [info_deriv hp ht, info_deriv hq ht, info_deriv (P := R) (mix_memLp hp hq a b) ht]
   have hs : 0 < √(2 * π) / √t := by positivity
   linarith [show a ^ 2 * mmse P _ + b ^ 2 * mmse Q _ ≤ mmse R _ from mmse_mix hp hq hs hab]

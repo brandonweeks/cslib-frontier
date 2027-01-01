@@ -65,12 +65,9 @@ private theorem sq_integral_le_integral_bound {α : Type*} [MeasurableSpace α]
   rw [integral_undef hf, zero_pow (by decide : 2 ≠ 0)]
   exact integral_nonneg fun y => (sq_nonneg _).trans (h y)
 
-private noncomputable def info (μ : Measure E) (t : ℝ) :=
-  (measureMutualInfo ((μ.prod (stdGaussian E)).map
-    (fun p => (p.1, √t • p.1 + p.2)))).toReal
-
 private theorem curvature (hi : MemLp id 2 μ) {t : ℝ} (ht : 0 < t) :
-    2 * deriv (info μ) t ^ 2 + finrank ℝ E * deriv (deriv (info μ)) t ≤ 0 := by
+    2 * deriv (gaussianChannelInfo μ) t ^ 2 +
+      finrank ℝ E * deriv (deriv (gaussianChannelInfo μ)) t ≤ 0 := by
   let b := stdOrthonormalBasis ℝ E
   let W := √(2 * π)
   have hw : 0 < W := by unfold W; positivity
@@ -80,25 +77,25 @@ private theorem curvature (hi : MemLp id 2 μ) {t : ℝ} (ht : 0 < t) :
   have h := sq_integral_le_integral_bound (hint.const_mul (finrank ℝ E : ℝ))
     (fun y => by simpa using error_sq_le (memLp_gaussianPosterior μ hi (W / √t) y) b)
   rw [integral_const_mul] at h
-  unfold info
+  unfold gaussianChannelInfo
   rw [(hasDerivAt_measureMutualInfo_sqrt_smul_add hi ht).deriv,
     (hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi ht b).deriv]
   unfold W at h
   linarith
 
 private theorem exp_concave (hi : MemLp id 2 μ) [Nontrivial E] :
-    ConcaveOn ℝ (Set.Ioi 0) (fun t => exp (2 / (finrank ℝ E : ℝ) * info μ t)) := by
+    ConcaveOn ℝ (Set.Ioi 0) (fun t => exp (2 / (finrank ℝ E : ℝ) * gaussianChannelInfo μ t)) := by
   let d : ℝ := finrank ℝ E
   have hd : 0 < d := Nat.cast_pos.mpr finrank_pos
-  let F (t : ℝ) := exp (2 / d * info μ t)
-  have h₁ (t : ℝ) (ht : 0 < t) : HasDerivAt F (F t * (2 / d * deriv (info μ) t)) t :=
-    ((show DifferentiableAt ℝ (info μ) t from
+  let F (t : ℝ) := exp (2 / d * gaussianChannelInfo μ t)
+  have h₁ (t : ℝ) (ht : 0 < t) : HasDerivAt F (F t * (2 / d * deriv (gaussianChannelInfo μ) t)) t :=
+    ((show DifferentiableAt ℝ (gaussianChannelInfo μ) t from
       (hasDerivAt_measureMutualInfo_sqrt_smul_add hi ht).differentiableAt).hasDerivAt.const_mul
         (2 / d)).exp
   have h₂ (t : ℝ) (ht : 0 < t) : HasDerivAt (deriv F)
-      (F t * (2 / d * deriv (info μ) t) * (2 / d * deriv (info μ) t) +
-        F t * (2 / d * deriv (deriv (info μ)) t)) t := by
-    have hh : DifferentiableAt ℝ (deriv (info μ)) t :=
+      (F t * (2 / d * deriv (gaussianChannelInfo μ) t) * (2 / d * deriv (gaussianChannelInfo μ) t) +
+        F t * (2 / d * deriv (deriv (gaussianChannelInfo μ)) t)) t := by
+    have hh : DifferentiableAt ℝ (deriv (gaussianChannelInfo μ)) t :=
       (hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi ht
         (stdOrthonormalBasis ℝ E)).differentiableAt
     apply ((h₁ t ht).mul (hh.hasDerivAt.const_mul (2 / d))).congr_of_eventuallyEq
@@ -115,7 +112,8 @@ private theorem exp_concave (hi : MemLp id 2 μ) [Nontrivial E] :
   rw [(h₂ t ht').deriv]
   have hk := curvature hi ht'
   have hp : 0 < F t := exp_pos _
-  change 2 * deriv (info μ) t ^ 2 + d * deriv (deriv (info μ)) t ≤ 0 at hk
+  change 2 * deriv (gaussianChannelInfo μ) t ^ 2 +
+    d * deriv (deriv (gaussianChannelInfo μ)) t ≤ 0 at hk
   field_simp
   nlinarith [mul_nonpos_of_nonneg_of_nonpos hp.le hk]
 
@@ -146,18 +144,18 @@ public theorem concaveOn_gaussian_information_perspective (hi : MemLp id 2 μ) [
       (measureMutualInfo ((μ.prod (stdGaussian E)).map
         (fun p => (p.1, √(a⁻¹) • p.1 + p.2)))).toReal)
     ConcaveOn ℝ (Set.Ioi 0) F ∧ ∀ a : ℝ, 0 < a → 1 ≤ deriv F a := by
-  let F (a : ℝ) := a * exp (2 / (finrank ℝ E : ℝ) * info μ a⁻¹)
+  let F (a : ℝ) := a * exp (2 / (finrank ℝ E : ℝ) * gaussianChannelInfo μ a⁻¹)
   have hc : ConcaveOn ℝ (Set.Ioi 0) F := perspective (exp_concave hi)
   refine ⟨hc, ?_⟩
   intro x hx
-  have hd : DifferentiableAt ℝ (info μ) x⁻¹ :=
+  have hd : DifferentiableAt ℝ (gaussianChannelInfo μ) x⁻¹ :=
     (hasDerivAt_measureMutualInfo_sqrt_smul_add hi (inv_pos.mpr hx)).differentiableAt
   have hF : DifferentiableAt ℝ F x :=
     differentiableAt_id.mul ((hd.comp x (differentiableAt_id.inv hx.ne')).const_mul _).exp
   have hge (y : ℝ) (hy : 0 < y) : y ≤ F y := by
     apply le_mul_of_one_le_right hy.le
     apply one_le_exp_iff.mpr
-    unfold info
+    unfold gaussianChannelInfo
     positivity
   change 1 ≤ deriv F x
   by_contra! hlt

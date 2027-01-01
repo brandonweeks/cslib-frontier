@@ -117,6 +117,15 @@ theorem hasDerivAt_gaussianWidth_comp {f : ℝ → ℝ} {d γ : ℝ} (hγ : 0 < 
   field_simp
   ring
 
+/-- Mutual information in nats between an input of law `μ` and its observation at
+signal-to-noise parameter `t` in independent standard Gaussian noise. As with
+`ENNReal.toReal`, infinite information maps to zero. Finite second moments ensure
+finiteness at positive parameters by `measureMutualInfo_gaussianShift` and
+`measureMutualInfo_smul_add_eq_gaussianShift`. -/
+@[expose] noncomputable def gaussianChannelInfo (μ : Measure E) (t : ℝ) :=
+  (measureMutualInfo ((μ.prod (stdGaussian E)).map
+    (fun p => (p.1, Real.sqrt t • p.1 + p.2)))).toReal
+
 /-- The I-MMSE first derivative, [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 3.14, equation (3.22), p. 59. The product realizes
 independent input and standard Gaussian noise. Information is in nats.

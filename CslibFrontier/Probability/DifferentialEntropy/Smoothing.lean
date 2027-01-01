@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Power
 import CslibFrontier.Probability.DifferentialEntropy.Maximum
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
+import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.ChangeOfMeasure
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
@@ -60,6 +61,8 @@ private theorem shift_kl_eq (hP : MemLp id 2 P) (hk : klDiv P (stdGaussian E) �
 
 private theorem add_kl_le (hP : MemLp id 2 P) (hQ : MemLp id 2 Q)
     (hk : klDiv P (stdGaussian E) ≠ ⊤) :
+    0 ≤ (klDiv P (stdGaussian E)).toReal +
+      (∫ p, ‖p.1 + p.2‖ ^ 2 ∂P.prod Q) / 2 - (∫ x, ‖x‖ ^ 2 ∂P) / 2 ∧
     klDiv ((P.prod Q).map (fun p => p.1 + p.2)) (stdGaussian E) ≤
       ENNReal.ofReal ((klDiv P (stdGaussian E)).toReal +
         (∫ p, ‖p.1 + p.2‖ ^ 2 ∂P.prod Q) / 2 - (∫ x, ‖x‖ ^ 2 ∂P) / 2) := by
@@ -73,6 +76,16 @@ private theorem add_kl_le (hP : MemLp id 2 P) (hQ : MemLp id 2 Q)
   have hx : MemLp Prod.fst 2 (P.prod Q) := hP.comp_measurePreserving measurePreserving_fst
   have hy : MemLp Prod.snd 2 (P.prod Q) := hQ.comp_measurePreserving measurePreserving_snd
   have hs : Integrable (fun p => ‖F p‖ ^ 2) (P.prod Q) := (hx.add hy).norm.integrable_sq
+  constructor
+  · have h (y : E) : 0 ≤ c + (∫ x, ‖x + y‖ ^ 2 ∂P) / 2 - m := by
+      rw [← show _ = c + _ / 2 - m from (shift_kl_eq hP hk y).2]
+      exact ENNReal.toReal_nonneg
+    have hi := integral_nonneg (μ := Q) (f := fun y => c + (∫ x, ‖x + y‖ ^ 2 ∂P) / 2 - m) h
+    erw [integral_sub ((integrable_const c).add (hs.integral_prod_right.div_const 2))
+      (integrable_const m), integral_add (integrable_const c) (hs.integral_prod_right.div_const 2),
+      integral_const, integral_const, probReal_univ, one_smul, one_smul, integral_div,
+      ← integral_prod_symm _ hs] at hi
+    exact hi
   rw [klDiv_eq_iSup_boundedContinuous]
   refine iSup_le fun f => ENNReal.ofReal_le_ofReal ?_
   let L := log (∫ x, exp (f x) ∂Z)
@@ -109,7 +122,8 @@ private theorem add_kl_le (hP : MemLp id 2 P) (hQ : MemLp id 2 Q)
   all_goals first | exact (integrable_const _).add (hs.integral_prod_right.div_const _) |
     exact ((integrable_const _).add (hs.integral_prod_right.div_const _)).sub (integrable_const _)
 
-private theorem shift_moment (hP : MemLp id 2 P) (s : ℝ) :
+/-- The second moment increases by the trace of the Gaussian noise covariance. -/
+public theorem gaussianShift_second_moment (hP : MemLp id 2 P) (s : ℝ) :
     MemLp id 2 (gaussianShift s ∘ₘ P) ∧
       (∫ x, ‖x‖ ^ 2 ∂(gaussianShift s ∘ₘ P)) =
         (∫ x, ‖x‖ ^ 2 ∂P) + s ^ 2 * finrank ℝ E := by
@@ -189,8 +203,8 @@ private theorem shift_kl_tendsto (hP : MemLp id 2 P) :
     rw [Measure.map_id] at h
     rw [h, Measure.map_map (by fun_prop) (by fun_prop), gaussianShift_comp_eq_map]
     rfl
-  have h := add_kl_le hP hz hk
-  have hm := (shift_moment hP s).2
+  have h := (add_kl_le hP hz hk).2
+  have hm := (gaussianShift_second_moment hP s).2
   rw [← he, integral_map (by fun_prop) (by fun_prop)] at hm
   rw [he, hm] at h
   exact h
@@ -230,8 +244,8 @@ public theorem tendsto_entropyPower_gaussianShift (hP : MemLp id 2 P) :
       exact bot_ne_top
     rw [← EReal.coe_ennreal_toReal h, ← EReal.coe_sub, ← EReal.coe_mul]
     exact EReal.coe_ne_top _
-  simp_rw [power_formula hP, fun s => power_formula (shift_moment hP s).1,
-    fun s => (shift_moment hP s).2]
+  simp_rw [power_formula hP, fun s => power_formula (gaussianShift_second_moment hP s).1,
+    fun s => (gaussianShift_second_moment hP s).2]
   simpa only [Function.comp_def, F, n, m, zero_pow (by decide : 2 ≠ 0), zero_mul,
     add_zero, sub_eq_add_neg] using
     ((ENNReal.tendsto_toReal hne).comp he).div_const (2 * π * exp 1)
@@ -300,5 +314,70 @@ public theorem concaveOn_entropyPower_gaussianShift_Ici (hP : MemLp id 2 P) :
     exact h
   exact (gaussian_increment_iff_le_deriv
     (fun z hz => (hcont z hz).continuousWithinAt) hdiff).mpr hd
+
+omit [Nontrivial E] in
+/-- Convolution preserves finite second moments. -/
+public theorem memLp_id_conv (hp : MemLp id 2 P) (hq : MemLp id 2 Q) :
+    MemLp id 2 (P ∗ Q) := by
+  have hx : MemLp Prod.fst 2 (P.prod Q) := hp.comp_measurePreserving measurePreserving_fst
+  have hy : MemLp Prod.snd 2 (P.prod Q) := hq.comp_measurePreserving measurePreserving_snd
+  exact (memLp_map_measure_iff (by fun_prop) (by fun_prop)).mpr (hx.add hy)
+
+/-- Adding independent noise cannot decrease entropy power under finite second moments. -/
+public theorem entropyPower_le_conv (hp : MemLp id 2 P) (hq : MemLp id 2 Q) :
+    entropyPower P ≤ entropyPower (P ∗ Q) := by
+  have hr := memLp_id_conv hp hq
+  rw [power_formula hp, power_formula hr]
+  have hd : 0 < (finrank ℝ E : ℝ) := Nat.cast_pos.mpr finrank_pos
+  have ha : 0 < ((2 / (finrank ℝ E : ℝ) : ℝ) : EReal) := EReal.coe_pos.mpr (by positivity)
+  by_cases hk : klDiv P (stdGaussian E) = ⊤
+  · rw [hk, EReal.coe_ennreal_top, EReal.sub_top, EReal.mul_bot_of_pos ha, EReal.exp_bot]
+    simp only [ENNReal.toReal_zero, zero_div]
+    positivity
+  obtain ⟨h0, h⟩ := add_kl_le hp hq hk
+  have ht : klDiv (P ∗ Q) (stdGaussian E) ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
+  have hi := ENNReal.toReal_mono ENNReal.ofReal_ne_top h
+  rw [ENNReal.toReal_ofReal h0] at hi
+  rw [← EReal.coe_ennreal_toReal hk, ← EReal.coe_ennreal_toReal ht,
+    ← EReal.coe_sub, ← EReal.coe_sub, ← EReal.coe_mul, ← EReal.coe_mul,
+    EReal.exp_coe, EReal.exp_coe, ENNReal.toReal_ofReal (exp_pos _).le,
+    ENNReal.toReal_ofReal (exp_pos _).le]
+  refine div_le_div_of_nonneg_right (exp_le_exp.mpr
+    (mul_le_mul_of_nonneg_left ?_ (by positivity))) (by positivity)
+  unfold Measure.conv
+  rw [integral_map (by fun_prop) (by fun_prop)]
+  linarith
+
+/-- Entropy power scales quadratically under positive dilations, also for singular laws. -/
+public theorem entropyPower_map_smul (hp : MemLp id 2 P) {a : ℝ} (ha : 0 < a) :
+    let R := P.map (fun x => a • x)
+    ∀ [IsProbabilityMeasure R], entropyPower R = a ^ 2 * entropyPower P := by
+  intro R hR
+  let A : E ≃ₗ[ℝ] E := LinearEquiv.smulOfUnit (Units.mk0 a ha.ne')
+  have hm : MeasurableEmbedding A :=
+    (MeasurableEquiv.smul (α := E) (Units.mk0 a ha.ne')).measurableEmbedding
+  have hd : 0 < (finrank ℝ E : ℝ) := Nat.cast_pos.mpr finrank_pos
+  have hdet : A.toLinearMap = a • (LinearMap.id : E →ₗ[ℝ] E) := by ext; rfl
+  have hi : Integrable (fun x => ‖A.symm (x - 0)‖ ^ 2) R := by
+    apply hm.integrable_map_iff.mpr
+    simpa [Function.comp_def] using hp.norm.integrable_sq
+  have h := extendedDiffEntropy_eq_gaussian_loss_sub_klDiv A 0 hi
+  change extendedDiffEntropy (P.map A) volume = _ at h
+  rw [show R = P.map A from rfl, hm.integral_map, hdet, LinearMap.det_smul, LinearMap.det_id,
+    mul_one, abs_of_pos (pow_pos ha _), log_pow] at h
+  simp only [add_zero, sub_zero, LinearEquiv.symm_apply_apply,
+    klDiv_map_measurableEmbedding hm] at h
+  rw [power_formula hp, entropyPower]
+  erw [h, Option.getD_some]
+  by_cases hk : klDiv P (stdGaussian E) = ⊤
+  · have ht : 0 < ((2 / (finrank ℝ E : ℝ) : ℝ) : EReal) := EReal.coe_pos.mpr (by positivity)
+    simp [hk, EReal.mul_bot_of_pos ht]
+  rw [← EReal.coe_ennreal_toReal hk, ← EReal.coe_sub, ← EReal.coe_sub,
+    ← EReal.coe_mul, ← EReal.coe_mul, EReal.exp_coe, EReal.exp_coe,
+    ENNReal.toReal_ofReal (exp_pos _).le, ENNReal.toReal_ofReal (exp_pos _).le,
+    ← mul_div_assoc (a ^ 2), ← exp_log (pow_pos ha 2), ← exp_add, log_pow]
+  congr 2
+  field_simp
+  ring
 
 end Cslib.Probability
