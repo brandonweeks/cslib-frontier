@@ -17,6 +17,7 @@ import CslibFrontier.Algorithms.Lean.Query.Arith.MatrixChain
 import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
 import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
+import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -258,3 +259,16 @@ register_result "gvl-rank-one-power" where
   scope := "For exact commutative rings and exponent k, the query program computes \
     the matrix power. The unit arithmetic cost is at most 7n² when k−1 fits in n² \
     bits, with natural subtraction. No runtime or bit complexity claim."
+
+register_result "gvl-triangular-product" where
+  title := "Upper triangular multiplication by restricted row updates"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.1",
+      locator := "Fourth edition, §1.2, pp. 16–17" }]
+  theorems := [Cslib.Query.eval_indexedDotUpdate,
+    Cslib.Query.eval_triangularProductUpdate, Cslib.Query.cost_triangularProductUpdate]
+  review := .recorded
+  scope := "Upper triangular ring factors and arbitrary accumulator. The program queries \
+    n(n+1)(n+2)/6 multiplications and as many additions. No charge for arranging indices \
+    or copying the lower triangle in this arithmetic model."

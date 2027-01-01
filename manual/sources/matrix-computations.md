@@ -172,3 +172,9 @@ Our binary schedule charges three multiplications per bit of k−1, with zero bi
 It also charges n² + 2n multiplications and max(n−1, 0) additions for the dot product, scaling and output.
 Thus n² bits suffice as a condition for a 7n² arithmetic bound, which holds eventually for any fixed exponent.
 This query model excludes digit extraction, storage and finite-precision effects.
+
+Algorithm 1.2.1, §1.2, printed p. 16, updates the upper triangle of C by the product AB.
+For each entry the ordered dot visits i through j, inclusive, and below the diagonal this interval is empty.
+Only A and B need to be upper triangular for equality to C + AB.
+The arithmetic count in §1.2.4 includes each addition to the accumulator.
+The query implementation tabulates the full matrix and makes no physical in-place update claim.

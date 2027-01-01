@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
 public import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
 public import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
@@ -180,3 +182,16 @@ open Cslib.Query in
 
 open Cslib.Query in
 #guard (rankOnePower (0 : Fin 0 → ℤ) 0 3).cost ArithQuery.honest (ArithQuery.weight 1 1) == 6
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j => if i ≤ j then j.val + 1 else 0
+  let c : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun _ _ => 3
+  let t := triangularProductUpdate a a c
+  t.eval ArithQuery.honest 0 1 == 9 && t.eval ArithQuery.honest 1 0 == 3 &&
+    t.cost ArithQuery.honest (ArithQuery.weight 1 1) == 8
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 0) (Fin 0) ℤ := 0
+  (triangularProductUpdate a a a).cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
