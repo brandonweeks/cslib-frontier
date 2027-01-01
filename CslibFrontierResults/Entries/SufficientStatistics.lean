@@ -102,6 +102,7 @@ register_result "sufficiency-all-priors" where
 register_result "prior-dependent-reversals" where
   title := "Reverse conditional independence for every prior without sufficiency"
   topic := "probability"
+  original := true
   sources := [
     { paper := PolyanskiyWu2025, theorem := "Theorem 3.9(b) to (a), counterexample",
       locator := "CUP prepublication 2024-08-16, pp. 53–54 (PDF pp. 78–79)" },
