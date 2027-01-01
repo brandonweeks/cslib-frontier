@@ -67,6 +67,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
 - **Dense systems (§§3.1–3.6).** [The exact unpivoted solve](../CslibFrontier/Algorithms/LinearAlgebra/LUSolve.lean) verifies (3.2.1) using both triangular solvers. Extend it to pivoted LU.
   Prove the permutation and factorization invariant, characterize pivot failure, and carry growth factors into roundoff bounds before analyzing iterative refinement and parallel LU.
 - **Symmetric elimination (§4.1.2).** [Unique LDLᵀ factors](../CslibFrontier/Algorithms/LinearAlgebra/SymmetricLDL.lean) follow from packed LU when all proper leading blocks are nonsingular.
+  [Gaxpy LDLᵀ](../CslibFrontier/Algorithms/LinearAlgebra/GaxpyLDL.lean) checks divisors only for nonempty tails. [Three-stage solves](../CslibFrontier/Algorithms/LinearAlgebra/LDLTSolve.lean) also check the final pivot.
 - **Positive quadratic forms (§4.2.1).** [The two-dimensional example](../CslibFrontier/Algorithms/LinearAlgebra/SkewGrowth.lean) corrects the printed last pivot and proves unbounded unpivoted growth on bounded inputs.
   [Full-rank congruence](../CslibFrontier/Foundations/LinearAlgebra/Matrix/PositiveQuadraticForm.lean) and [the spectral criterion](../CslibFrontier/Foundations/LinearAlgebra/Matrix/SymmetricPart.lean) cover nonsymmetric inputs in Theorems 4.2.1–3.
   [The Schur update](../CslibFrontier/Foundations/LinearAlgebra/Matrix/SkewSchur.lean) preserves positivity and gives both updated parts in Theorem 4.2.5.

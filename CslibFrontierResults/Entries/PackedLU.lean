@@ -17,6 +17,8 @@ import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 import CslibFrontier.Algorithms.LinearAlgebra.SkewGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.SymmetricLDL
+import CslibFrontier.Algorithms.LinearAlgebra.GaxpyLDL
+import CslibFrontier.Algorithms.LinearAlgebra.LDLTSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -296,3 +298,28 @@ register_result "gvl-symmetric-ldlt" where
   scope := "Over fields a symmetric matrix with nonsingular proper leading blocks has \
     unique unit lower and diagonal factors recovered from packed LU. The final diagonal \
     may vanish. This uses the full LU loop."
+
+register_result "gvl-gaxpy-ldlt" where
+  title := "Gaxpy LDLᵀ with checked pivot divisions"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 4.1.1",
+      locator := "Fourth edition, §4.1.2, pp. 157–158" }]
+  theorems := [Cslib.LinearAlgebra.gaxpyLDL_prefix, Cslib.LinearAlgebra.gaxpyLDL_spec]
+  review := .recorded
+  scope := "Existence of LU alone permits zero divisors. For symmetric inputs with \
+    nonzero proper leading minors the lower-triangle loop completes, reconstructs A \
+    and preserves strict upper entries. A zero final pivot requires no division."
+
+register_result "gvl-ldlt-solve" where
+  title := "Checked three-stage solve with symmetric LDLᵀ factors"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Solve after Theorem 4.1.3",
+      locator := "Fourth edition, §4.1.2, p. 157" }]
+  theorems := [Cslib.LinearAlgebra.solveLDLTFactors_spec, Cslib.LinearAlgebra.solveLDLT_spec,
+    Cslib.LinearAlgebra.solveLDLT_isSome_iff]
+  review := .recorded
+  scope := "For symmetric input the exact factor-and-solve succeeds precisely when all \
+    leading principal blocks including the full matrix are nonsingular. It returns the \
+    unique solution. A zero last pivot prevents the diagonal solve."

@@ -404,3 +404,10 @@ P4.2.7, printed p. 174 (PDF page 198), requests a unit direction of negative cur
 The exact recurrence retains the rejected column index and buffer.
 A transposed solve against the corresponding basis vector gives a direction which is normalized in Euclidean norm.
 The zero-radicand branch makes no strict negativity claim.
+
+Section 4.1.2, printed p. 157, follows Theorem 4.1.3 with a unit lower solve, diagonal division and a transposed solve.
+The diagonal check includes the last pivot even though factorization can finish with that pivot zero.
+Algorithm 4.1.1, printed p. 158 (PDF page 182), writes the diagonal and strict lower entries one column at a time.
+The printed assumption of LU existence alone permits the order-two zero matrix, which factors as identity times zero but would divide zero by zero in column one.
+The checked schedule uses the proper leading minor condition from Theorem 4.1.3 and guards every required divisor.
+It preserves the original upper triangle.
