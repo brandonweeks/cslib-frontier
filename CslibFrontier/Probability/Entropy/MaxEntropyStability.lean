@@ -210,28 +210,28 @@ theorem exists_entropy_le_of_marginals_close {Ω Ω₁ Ω₂ Ω₃ : Type*} [Fin
 
 section Limits
 
-variable {Ω Ω' : Type*} {Q : ℕ → PMF Ω} {P : PMF Ω}
+variable {Ω Ω' : Type*} {ι : Type*} {l : Filter ι} {Q : ι → PMF Ω} {P : PMF Ω}
 
 private theorem tendsto_vecMarg_toVec [Fintype Ω] [DecidableEq Ω']
-    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) atTop (nhds (P ω).toReal)) (f : Ω → Ω') :
-    Tendsto (fun k => vecMarg f (toVec (Q k))) atTop (nhds (vecMarg f (toVec P))) :=
+    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) l (nhds (P ω).toReal)) (f : Ω → Ω') :
+    Tendsto (fun k => vecMarg f (toVec (Q k))) l (nhds (vecMarg f (toVec P))) :=
   ((continuous_vecMarg f).tendsto _).comp (tendsto_pi_nhds.mpr hQ)
 
-/-- The marginals of a pointwise convergent sequence of distributions converge pointwise. -/
+/-- The marginals of a pointwise convergent family of distributions converge pointwise. -/
 theorem tendsto_map_apply_toReal [Finite Ω]
-    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) atTop (nhds (P ω).toReal)) (f : Ω → Ω')
+    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) l (nhds (P ω).toReal)) (f : Ω → Ω')
     (a : Ω') :
-    Tendsto (fun k => (((Q k).map f) a).toReal) atTop (nhds (((P.map f) a).toReal)) := by
+    Tendsto (fun k => (((Q k).map f) a).toReal) l (nhds (((P.map f) a).toReal)) := by
   classical
   have := Fintype.ofFinite Ω
   simp only [← vecMarg_toVec]
   exact tendsto_pi_nhds.mp (tendsto_vecMarg_toVec hQ f) a
 
-/-- The entropies of the marginals of a pointwise convergent sequence of distributions
+/-- The entropies of the marginals of a pointwise convergent family of distributions
 converge. -/
 theorem tendsto_entropy_map [Finite Ω] [Finite Ω']
-    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) atTop (nhds (P ω).toReal)) (f : Ω → Ω') :
-    Tendsto (fun k => entropy ((Q k).map f)) atTop (nhds (entropy (P.map f))) := by
+    (hQ : ∀ ω, Tendsto (fun k => (Q k ω).toReal) l (nhds (P ω).toReal)) (f : Ω → Ω') :
+    Tendsto (fun k => entropy ((Q k).map f)) l (nhds (entropy (P.map f))) := by
   classical
   have := Fintype.ofFinite Ω
   have := Fintype.ofFinite Ω'
