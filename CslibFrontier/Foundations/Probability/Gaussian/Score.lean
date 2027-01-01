@@ -96,11 +96,12 @@ variable [IsProbabilityMeasure μ]
 
 /-- The Gaussian likelihood averaged under the prior, omitting the common
 normalization constant. The variance is the squared width divided by 2π. -/
-noncomputable def gaussianEvidence (μ : Measure E) (s : ℝ) (y : E) : ℝ :=
+@[expose] noncomputable def gaussianEvidence (μ : Measure E) (s : ℝ) (y : E) : ℝ :=
   ∫ x, gaussianWeight s (y - x) ∂μ
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private lemma integrable_weight_sub (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ) (y : E) :
+/-- The likelihood is integrable under every prior. -/
+theorem integrable_gaussianWeight_sub (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ) (y : E) :
     Integrable (fun x => gaussianWeight s (y - x)) μ :=
   (integrable_const (1 : ℝ)).mono' (continuous_weight_sub s y).aestronglyMeasurable
     (Filter.Eventually.of_forall fun _ => norm_weight_le _ _)
@@ -110,12 +111,12 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 theorem gaussianEvidence_pos (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ) (y : E) :
     0 < gaussianEvidence μ s y := by
   rw [gaussianEvidence, integral_pos_iff_support_of_nonneg
-    (fun x => (gaussianWeight_pos _ _).le) (integrable_weight_sub μ s y)]
+    (fun x => (gaussianWeight_pos _ _).le) (integrable_gaussianWeight_sub μ s y)]
   simp [Function.support, (gaussianWeight_pos s _).ne']
 
 /-- Mean of the input under Gaussian likelihood weighting, with the same
 width convention as `gaussianEvidence`. -/
-noncomputable def gaussianWeightedMean (μ : Measure E) (s : ℝ) (y : E) : E :=
+@[expose] noncomputable def gaussianWeightedMean (μ : Measure E) (s : ℝ) (y : E) : E :=
   (gaussianEvidence μ s y)⁻¹ • ∫ x, gaussianWeight s (y - x) • x ∂μ
 
 private lemma gaussianWeightedMean_sub (s : ℝ) (hi : Integrable (fun x => x) μ) (y : E) :
@@ -124,7 +125,7 @@ private lemma gaussianWeightedMean_sub (s : ℝ) (hi : Integrable (fun x => x) �
   have hx : Integrable (fun x => gaussianWeight s (y - x) • x) μ :=
     hi.bdd_smul 1 (continuous_weight_sub s y).aestronglyMeasurable
       (Filter.Eventually.of_forall fun x => norm_weight_le _ _)
-  have hy := (integrable_weight_sub μ s y).smul_const y
+  have hy := (integrable_gaussianWeight_sub μ s y).smul_const y
   simp only [smul_sub, integral_sub hx hy, integral_smul_const, gaussianWeightedMean]
   rw [← show gaussianEvidence μ s y = (∫ x, gaussianWeight s (y - x) ∂μ) from rfl,
     inv_smul_smul₀ (gaussianEvidence_pos μ s y).ne']
@@ -153,7 +154,7 @@ theorem norm_gaussianWeightedMean_sub_le (s : ℝ) (hi : Integrable (fun x => x)
   let r := fun x : E => ‖x - y‖
   let a := ∫ x, r x ∂μ
   let w := fun x => gaussianWeight s (y - x)
-  have hw : Integrable w μ := integrable_weight_sub μ s y
+  have hw : Integrable w μ := integrable_gaussianWeight_sub μ s y
   have hm := (continuous_weight_sub s y).aestronglyMeasurable (μ := μ)
   have hb : ∀ᵐ x ∂μ, ‖w x‖ ≤ 1 := Filter.Eventually.of_forall fun x => norm_weight_le _ _
   have hr : Integrable r μ := (hi.sub (integrable_const y)).norm
