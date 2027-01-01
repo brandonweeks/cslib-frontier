@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 import CslibFrontier.Probability.Divergence
-import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Probability.Kernel.RadonNikodym
 
 /-!
@@ -61,13 +60,11 @@ private theorem neg_logRatio_le (u : ℝ≥0∞) {v : ℝ≥0∞} (hv : v ≠ �
   · simp
   have hp := ENNReal.toReal_pos h hv
   let x := u.toReal / v.toReal
-  have hx : 0 ≤ x := div_nonneg ENNReal.toReal_nonneg hp.le
-  have he : Real.exp (-1) * Real.log (Real.exp (-1)) ≤ x * Real.log x := by
-    rcases le_total x (Real.exp (-1)) with hl | hl
-    · exact Real.mul_log_strictAntiOn.antitoneOn ⟨hx, hl⟩ ⟨(Real.exp_pos _).le, le_rfl⟩ hl
-    · exact Real.mul_log_strictMonoOn.monotoneOn le_rfl hl hl
-  rw [Real.log_exp, mul_neg_one] at he
-  have hb := mul_le_mul_of_nonneg_left (neg_le.mp he) hp.le
+  rcases (div_nonneg ENNReal.toReal_nonneg hp.le : 0 ≤ x).eq_or_lt with hx | hx
+  · simp [show u.toReal / v.toReal = 0 from hx.symm]
+  have he := Real.mul_exp_neg_le_exp_neg_one (-Real.log x)
+  rw [neg_neg, Real.exp_log hx, neg_mul, mul_comm] at he
+  have hb := mul_le_mul_of_nonneg_left he hp.le
   rw [mul_neg, ← mul_assoc, show v.toReal * x = u.toReal from mul_div_cancel₀ _ hp.ne'] at hb
   simpa only [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_toReal hv] using ENNReal.ofReal_le_ofReal hb
 
@@ -153,6 +150,11 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (
       ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (lintegral_neg_logRatio_le_exp_neg_one P Q μ))]
 
+/-- Counting measure dominates every measure. -/
+theorem absolutelyContinuous_count (μ : Measure α) : μ ≪ Measure.count := by
+  intro s hs
+  rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
+
 namespace PMF
 
 omit [MeasurableSpace α] in
@@ -183,11 +185,9 @@ theorem klDiv_toMeasure_eq_tsum
         ∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))
       else ⊤ := by
   classical
-  have hac (r : PMF α) : r.toMeasure ≪ Measure.count := by
-    intro s hs
-    rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
   simpa only [toMeasure_absolutelyContinuous_iff, rnDeriv_toMeasure_count, lintegral_count]
-    using klDiv_eq_lintegral_logRatio (hac p) (hac q)
+    using klDiv_eq_lintegral_logRatio (absolutelyContinuous_count p.toMeasure)
+      (absolutelyContinuous_count q.toMeasure)
 
 end PMF
 
