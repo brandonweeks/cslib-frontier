@@ -81,16 +81,17 @@ private lemma score_shift {a b d : ℝ≥0∞} {c : ℝ} (ha : a ≠ ⊤)
   grind
 
 /-- Expected log ratio of the unnormalized joint slice to a recognition law, in nats.
-Use a common σ-finite reference `μ` and a slice `M` of positive finite mass. -/
+Use a σ-finite reference `μ` dominating the recognition law
+and a slice `M` of positive finite mass. -/
 public noncomputable def evidenceLowerBound (M R μ : Measure X) : EReal :=
   ((∫⁻ x, logRatioPos M R μ x ∂R) : EReal) - (∫⁻ x, logRatioPos R M μ x ∂R)
 
 /-- The second objective in [PolyanskiyWu2025, (4.16)], evaluated without separating
 the log likelihood and the entropy penalty. The unnormalized joint slice `M` has
 positive finite mass, the evidence. Its normalization is the posterior. Any recognition
-law `R` is allowed by taking `μ = M + R`. Only the negative part can have infinite integral. -/
+law `R` is allowed by taking `μ = R`. Only the negative part can have infinite integral. -/
 public theorem evidenceLowerBound_eq {M R μ : Measure X} [IsFiniteMeasure M]
-    [IsProbabilityMeasure R] [SigmaFinite μ] (hm : M ≪ μ) (hr : R ≪ μ)
+    [IsProbabilityMeasure R] [SigmaFinite μ] (hr : R ≪ μ)
     (hz : M Set.univ ≠ 0) :
     (∫⁻ x, logRatioPos M R μ x ∂R) ≠ ⊤ ∧
       evidenceLowerBound M R μ =
@@ -99,7 +100,6 @@ public theorem evidenceLowerBound_eq {M R μ : Measure X} [IsFiniteMeasure M]
   let c := Real.log z.toReal
   have ht : z ≠ ⊤ := measure_ne_top _ _
   let P := z⁻¹ • M
-  have hp : P ≪ μ := hm.smul_left _
   have : IsProbabilityMeasure P := ⟨by
     rw [show P = z⁻¹ • M from rfl, smul_apply, smul_eq_mul]
     exact ENNReal.inv_mul_cancel hz ht⟩
@@ -138,7 +138,7 @@ public theorem evidenceLowerBound_eq {M R μ : Measure X} [IsFiniteMeasure M]
   have h := lintegral_congr_ae he
   simp only [lintegral_add_right _ measurable_const, lintegral_add_left
     (measurable_logRatioPos _ _ _), lintegral_const, measure_univ, mul_one,
-    lintegral_logRatioPos_eq hr hp] at h
+    lintegral_logRatioPos_eq (Q := P) hr] at h
   apply (ENNReal.add_left_inj hf).mp
   convert h using 1 <;> ac_rfl
 
@@ -155,18 +155,16 @@ private theorem integral_sub_llr_eq {α : Type*} [MeasurableSpace α]
 /-- For a fixed decoder, the maximum in [PolyanskiyWu2025, Example 4.2, (4.17)] over
 all recognition laws equals the sample log likelihood. The measures `M i` are the
 unnormalized joint slices at the observations. Only their masses must be positive
-and finite. Choosing the sum of the slice and the candidate as dominating measure
-allows singular recognition laws. The pointwise maximum leaves any outer optimization
+and finite. Each candidate serves as its own base measure, including
+singular recognition laws. The pointwise maximum leaves any outer optimization
 over decoders unchanged. -/
 public theorem isGreatest_sum_evidenceLowerBound {ι : Type*} [Fintype ι]
     (M : ι → Measure X) [∀ i, IsFiniteMeasure (M i)] (hz : ∀ i, M i Set.univ ≠ 0) :
     IsGreatest {v : EReal | ∃ R : ι → Measure X, (∀ i, IsProbabilityMeasure (R i)) ∧
-      v = ∑ i, evidenceLowerBound (M i) (R i) (M i + R i)}
+      v = ∑ i, evidenceLowerBound (M i) (R i) (R i)}
       (∑ i, ENNReal.log (M i Set.univ)) := by
   have h (i : ι) (R : Measure X) [IsProbabilityMeasure R] :=
-    (evidenceLowerBound_eq (M := M i) (R := R) (μ := M i + R)
-      ((Measure.le_add_right le_rfl).absolutelyContinuous)
-      ((Measure.le_add_left le_rfl).absolutelyContinuous) (hz i)).2
+    (evidenceLowerBound_eq (M := M i) (R := R) (μ := R) .rfl (hz i)).2
   constructor
   · let P := fun i => (M i Set.univ)⁻¹ • M i
     have hp : ∀ i, IsProbabilityMeasure (P i) := fun i => ⟨by
