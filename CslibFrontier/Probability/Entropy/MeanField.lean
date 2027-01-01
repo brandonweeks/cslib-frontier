@@ -71,7 +71,7 @@ variable {ι : Type*} [Fintype ι]
 /-- Binary Ising energy in the zero-one convention, extended to real
 coordinates for evaluating the mean-field objective. Both orientations
 of each interaction are included. -/
-noncomputable def binaryEnergy (A : ι → ι → ℝ) (b x : ι → ℝ) : ℝ :=
+@[expose] noncomputable def binaryEnergy (A : ι → ι → ℝ) (b x : ι → ℝ) : ℝ :=
   (∑ i, ∑ j, A i j * (x i * x j)) + ∑ i, b i * x i
 
 variable [DecidableEq ι]
