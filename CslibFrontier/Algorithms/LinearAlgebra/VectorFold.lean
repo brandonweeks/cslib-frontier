@@ -52,16 +52,6 @@ end Cslib.Query
 
 namespace Cslib.LinearAlgebra
 
-/-- A computed value and the scalar arithmetic used to obtain it. -/
-structure FlopCount (α : Type*) where
-  /-- Output of the computation. -/
-  value : α
-  /-- Scalar multiplications. -/
-  muls : ℕ
-  /-- Scalar additions and subtractions together. -/
-  adds : ℕ
-  /-- Scalar divisions. -/
-  divs : ℕ
 
 open Query FlopQuery
 

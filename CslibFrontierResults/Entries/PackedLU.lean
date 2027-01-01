@@ -32,6 +32,7 @@ register_result "gvl-packed-outer-product-lu" where
     Cslib.LinearAlgebra.packedLU_spec,
     Cslib.LinearAlgebra.packedLU_pivot_ne_zero,
     Cslib.LinearAlgebra.packedLU_factorization,
+    Cslib.LinearAlgebra.packedLUCounted_cost,
     Cslib.LinearAlgebra.packedLUCounted_eq,
     Cslib.LinearAlgebra.packedLUCounted_flops]
   review := .recorded

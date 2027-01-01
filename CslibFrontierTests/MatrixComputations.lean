@@ -70,6 +70,7 @@ set_option linter.hashCommand false
 set_option linter.privateModule false
 
 open Cslib.LinearAlgebra
+open Cslib.Query
 
 -- The top block has upper rows [2, 1] and [0, 3]. The bottom row
 -- [6, 15] gives multipliers 3 and (15 - 3)/3 = 4.
@@ -105,10 +106,14 @@ open Cslib.LinearAlgebra
   let y := #v[1, 2, 3]
   let rows := rowGaxpy A x y 3 le_rfl
   let cols := columnGaxpy A x y 2 le_rfl
-  rows.value == #v[24, 55, 86] && cols.value == rows.value && rows.muls == 6 && cols.adds == 6
+  rows.eval FlopQuery.honest == #v[24, 55, 86] &&
+    cols.eval FlopQuery.honest == rows.eval FlopQuery.honest &&
+    rows.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 6 &&
+    cols.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 6
 
-#guard (rowGaxpy (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 #v[7] 1 le_rfl).value == #v[7]
-#guard (columnGaxpy (0 : Matrix (Fin 0) (Fin 2) ℕ) 0 #v[] 2 le_rfl).adds == 0
+#guard (rowGaxpy (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 #v[7] 1 le_rfl).eval FlopQuery.honest == #v[7]
+#guard (columnGaxpy (0 : Matrix (Fin 0) (Fin 2) ℕ) 0 #v[] 2 le_rfl).cost
+  FlopQuery.honest (FlopQuery.weight 1 0 0) == 0
 
 #guard
   let A := !![1, 2; 3, 4]
@@ -117,13 +122,17 @@ open Cslib.LinearAlgebra
   let rows := ijkUpdate A B C 2 le_rfl
   let cols := saxpyUpdate A B C 3 le_rfl
   let outer := outerUpdate A B C 2 le_rfl
-  rows.value == #v[#v[22, 25, 28], #v[49, 56, 63]] && outer.value == rows.value &&
-    cols.value == #v[#v[22, 49], #v[25, 56], #v[28, 63]] && cols.muls == 12 &&
-    rows.adds == 12 && outer.muls == 12
+  rows.eval FlopQuery.honest == #v[#v[22, 25, 28], #v[49, 56, 63]] &&
+    outer.eval FlopQuery.honest == rows.eval FlopQuery.honest &&
+    cols.eval FlopQuery.honest == #v[#v[22, 49], #v[25, 56], #v[28, 63]] &&
+    cols.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 12 &&
+    rows.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 12 &&
+    outer.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 12
 
 #guard
   let s := outerUpdate (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 !![9] 0 le_rfl
-  s.value == #v[#v[9]] && s.muls == 0 && s.adds == 0
+  s.eval FlopQuery.honest == #v[#v[9]] && s.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 0 &&
+    s.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 0
 
 #guard
   let A := !![(1 : ℕ), 2; 3, 4]
@@ -143,10 +152,13 @@ open Cslib.LinearAlgebra
 
 #guard
   let t := tridiagonalGaxpy #v[2, 3] #v[1, 4, 6] #v[7, 8] #v[1, 2, 3] #v[10, 11, 12]
-  t.value == #v[25, 45, 36] && t.muls == 7 && t.adds == 7
+  t.eval ArithQuery.honest == #v[25, 45, 36] &&
+    t.cost ArithQuery.honest (ArithQuery.weight 0 1) == 7 &&
+    t.cost ArithQuery.honest (ArithQuery.weight 1 0) == 7
 
-#guard (tridiagonalGaxpy #v[] #v[3] #v[] #v[4] #v[5]).value == #v[17]
-#guard (tridiagonalGaxpy #v[] (#v[] : Vector ℕ 0) #v[] #v[] #v[]).muls == 0
+#guard (tridiagonalGaxpy #v[] #v[3] #v[] #v[4] #v[5]).eval ArithQuery.honest == #v[17]
+#guard (tridiagonalGaxpy #v[] (#v[] : Vector ℕ 0) #v[] #v[] #v[]).cost
+  ArithQuery.honest (ArithQuery.weight 0 1) == 0
 
 #guard
   let a : Matrix (Fin 1) (Fin 3) ℕ := 0
@@ -156,13 +168,15 @@ open Cslib.LinearAlgebra
   let bc := ijkUpdate b c 0 3 le_rfl
   let abc := ijkUpdate (a * b) c 0 1 le_rfl
   let ac := ijkUpdate a (b * c) 0 1 le_rfl
-  ab.muls + ab.adds + abc.muls + abc.adds == 12 &&
-    bc.muls + bc.adds + ac.muls + ac.adds == 36
+  ab.cost FlopQuery.honest (FlopQuery.weight 1 1 0) +
+      abc.cost FlopQuery.honest (FlopQuery.weight 1 1 0) == 12 &&
+    bc.cost FlopQuery.honest (FlopQuery.weight 1 1 0) +
+      ac.cost FlopQuery.honest (FlopQuery.weight 1 1 0) == 36
 
 #guard
   let a : Matrix (Fin 2) (Fin 0) ℕ := 0
   let b : Matrix (Fin 0) (Fin 2) ℕ := 0
-  (ijkUpdate a b 0 2 le_rfl).adds == 0
+  (ijkUpdate a b 0 2 le_rfl).cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 0
 
 open Cslib.Query in
 example (n : ℕ) (A B C D : Matrix (Fin n) (Fin n) ℝ) :
@@ -230,49 +244,60 @@ open Cslib.Query in
 #guard
   let b := #v[#v[99, 1, 4], #v[2, 5, 8], #v[6, 9, 99]]
   let t := bandGaxpy 1 1 b #v[1, 2, 3] #v[10, 11, 12] 3 le_rfl
-  t.value == #v[15, 43, 55] && t.muls == 7 && t.adds == 7
+  t.eval ArithQuery.honest == #v[15, 43, 55] &&
+    t.cost ArithQuery.honest (ArithQuery.weight 0 1) == 7 &&
+    t.cost ArithQuery.honest (ArithQuery.weight 1 0) == 7
 
-#guard (bandGaxpy 0 0 #v[#v[2]] #v[4] #v[5] 1 le_rfl).value == #v[13]
-#guard (bandGaxpy 2 3 #v[] (#v[] : Vector ℕ 0) #v[] 0 le_rfl).muls == 0
+#guard (bandGaxpy 0 0 #v[#v[2]] #v[4] #v[5] 1 le_rfl).eval ArithQuery.honest == #v[13]
+#guard (bandGaxpy 2 3 #v[] (#v[] : Vector ℕ 0) #v[] 0 le_rfl).cost
+  ArithQuery.honest (ArithQuery.weight 0 1) == 0
 
 #guard
   let t := bandGaxpy 0 0 #v[#v[4], #v[99], #v[99]] #v[2, 3, 4] #v[1] 3 le_rfl
-  t.value == #v[9] && t.muls == 1
+  t.eval ArithQuery.honest == #v[9] && t.cost ArithQuery.honest (ArithQuery.weight 0 1) == 1
 
 #guard
   let t := bandGaxpy 1 0 #v[#v[2, 3]] #v[4] #v[1, 2, 3] 1 le_rfl
-  t.value == #v[9, 14, 3] && t.adds == 2
+  t.eval ArithQuery.honest == #v[9, 14, 3] && t.cost ArithQuery.honest (ArithQuery.weight 1 0) == 2
 
-#guard (bandGaxpy 0 0 #v[#v[99]] #v[2] #v[] 1 le_rfl).muls == 0
+#guard (bandGaxpy 0 0 #v[#v[99]] #v[2] #v[] 1 le_rfl).cost
+  ArithQuery.honest (ArithQuery.weight 0 1) == 0
 
 #guard
   let u : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j => if i = 0 then 2 + (j.val : ℚ) else 0
-  match upperKernelCandidate u with
-  | some s => s.value 0 == 3/2 && s.value 1 == -1 && s.divs == 1
+  let p := upperKernelCandidate u
+  match p.eval FlopQuery.honest with
+  | some s => s 0 == 3/2 && s 1 == -1 && p.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 1
   | none => false
 
 #guard
-  match upperKernelCandidate (0 : Matrix (Fin 1) (Fin 1) ℚ) with
-  | some s => s.value 0 == -1 && s.divs == 0
+  let p := upperKernelCandidate (0 : Matrix (Fin 1) (Fin 1) ℚ)
+  match p.eval FlopQuery.honest with
+  | some s => s 0 == -1 && p.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 0
   | none => false
 
-#guard (upperKernelCandidate (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone
+#guard ((upperKernelCandidate (0 : Matrix (Fin 2) (Fin 2) ℚ)).eval FlopQuery.honest).isNone
 
 #guard
   let l : Matrix (Fin 3) (Fin 3) ℚ := Matrix.of ![![2,0,0], ![1,5,0], ![7,9,8]]
-  match forwardSubstituteColumns l ![6,2,5] 1 (by decide) with
-  | some s => s.value 0 == 3 && s.value 1 == -1 && s.value 2 == -16 &&
-    s.adds == 2 && s.muls == 2 && s.divs == 1
+  let p := forwardSubstituteColumns l ![6,2,5] 1 (by decide)
+  match p.eval FlopQuery.honest with
+  | some s => s 0 == 3 && s 1 == -1 && s 2 == -16 &&
+    p.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 2 &&
+    p.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 2 &&
+    p.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 1
   | none => false
 
 #guard
   let u : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of ![![2,3], ![0,4]]
-  match backSubstituteColumns u ![8,8] with
-  | some s => s.value 0 == 1 && s.value 1 == 2 && s.muls + s.adds + s.divs == 4
+  let p := backSubstituteColumns u ![8,8]
+  match p.eval FlopQuery.honest with
+  | some s => s 0 == 1 && s 1 == 2 && p.cost FlopQuery.honest (FlopQuery.weight 1 1 1) == 4
   | none => false
 
-#guard (forwardSubstituteColumns (0 : Matrix (Fin 1) (Fin 1) ℚ) 0 1 le_rfl).isNone
-#guard (backSubstituteColumns (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).isSome
+#guard ((forwardSubstituteColumns (0 : Matrix (Fin 1) (Fin 1) ℚ) 0 1 le_rfl).eval
+  FlopQuery.honest).isNone
+#guard ((backSubstituteColumns (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).eval FlopQuery.honest).isSome
 
 #guard match solveTwoSided !![(1 : ℚ), 0; 2, 1] !![2, 0; 3, 1] !![8, 2; 34, 8] with
   | none => false
@@ -290,26 +315,28 @@ example :
   simp
 
 #guard
-  match solveShiftedPair 1 !![(2 : ℚ), 3; 0, 4] !![1, 2; 0, 1] ![15, 6] with
-  | some s => s.value.solution 0 == 1 && s.value.solution 1 == 2 &&
-    s.value.image 0 == 5 && s.muls + s.adds + s.divs == 20
+  let p := solveShiftedPair 1 !![(2 : ℚ), 3; 0, 4] !![1, 2; 0, 1] ![15, 6]
+  match p.eval FlopQuery.honest with
+  | some s => s.solution 0 == 1 && s.solution 1 == 2 &&
+    s.image 0 == 5 && p.cost FlopQuery.honest (FlopQuery.weight 1 1 1) == 20
   | none => false
 
-#guard (solveShiftedPair 2 !![(1 : ℚ)] !![2] ![1]).isNone
-#guard (solveShiftedPair 1 !![(0 : ℚ)] !![0] ![1]).isSome
-#guard (solveShiftedPair 0 (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0).isSome
+#guard ((solveShiftedPair 2 !![(1 : ℚ)] !![2] ![1]).eval FlopQuery.honest).isNone
+#guard ((solveShiftedPair 1 !![(0 : ℚ)] !![0] ![1]).eval FlopQuery.honest).isSome
+#guard ((solveShiftedPair 0 (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0).eval FlopQuery.honest).isSome
 
 #guard
   let a := !![(2 : ℚ), 3; 0, 4]
   let b := !![(1 : ℚ), 2; 0, 1]
   let c := !![(2 : ℚ), 0; 0, 1]
-  match solveShiftedChain 1 [a, b, c] ![17, 6] with
-  | some s => s.value 0 == 1 && s.value 1 == 2 && s.muls + s.adds + s.divs == 42
+  let p := solveShiftedChain 1 [a, b, c] ![17, 6]
+  match p.eval FlopQuery.honest with
+  | some s => s 0 == 1 && s 1 == 2 && p.cost FlopQuery.honest (FlopQuery.weight 1 1 1) == 42
   | none => false
 
-#guard (solveShiftedChain (1 : ℚ) [] ![3]).isNone
-#guard (solveShiftedChain (1 : ℚ) [!![0], !![0]] ![2]).isSome
-#guard (solveShiftedChain 1 [0] (0 : Fin 0 → ℚ)).isSome
+#guard ((solveShiftedChain (1 : ℚ) [] ![3]).eval FlopQuery.honest).isNone
+#guard ((solveShiftedChain (1 : ℚ) [!![0], !![0]] ![2]).eval FlopQuery.honest).isSome
+#guard ((solveShiftedChain 1 [0] (0 : Fin 0 → ℚ)).eval FlopQuery.honest).isSome
 
 #guard
   let a := !![(2 : ℚ), 0, 0; 1, 1, 0; 2, 3, 1]
@@ -350,7 +377,8 @@ example :
   let a := !![(1 : ℕ), 2, 3; 2, 4, 5; 3, 5, 6]
   let v := packLower a
   let t := columnGaxpy (symmetricView (n := 3) v) ![1, 2, 3] #v[1, 1, 1] 3 le_rfl
-  v == #v[1, 2, 3, 4, 5, 6] && t.value == #v[15, 26, 32] && t.muls + t.adds == 18
+  v == #v[1, 2, 3, 4, 5, 6] && t.eval FlopQuery.honest == #v[15, 26, 32] &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 1 0) == 18
 
 #guard (packLower (0 : Matrix (Fin 0) (Fin 0) ℕ)).size == 0
 
@@ -370,32 +398,39 @@ open Cslib.Query in
 
 #guard
   let t := packedCongruence #v[2, 3, 5] !![(1 : ℕ), 0, 1; 0, 1, 2]
-  t.value == #v[2, 3, 8, 5, 13, 34] && t.muls == 24 && t.adds == 24 && t.divs == 0
+  t.eval FlopQuery.honest == #v[2, 3, 8, 5, 13, 34] &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 24 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 24 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 0
 
 #guard
   let t := packedCongruence #v[] (0 : Matrix (Fin 0) (Fin 2) ℕ)
-  t.value == #v[0, 0, 0] && t.muls + t.adds == 0
+  t.eval FlopQuery.honest == #v[0, 0, 0] && t.cost FlopQuery.honest (FlopQuery.weight 1 1 0) == 0
 
 #guard
   let t := packedCongruence #v[2, 3, 5] (0 : Matrix (Fin 2) (Fin 0) ℕ)
-  t.value.size == 0 && t.muls + t.adds == 0
+  (t.eval FlopQuery.honest).size == 0 && t.cost FlopQuery.honest (FlopQuery.weight 1 1 0) == 0
 
 -- In one-based notation the first column in P1.2.8 reads a(2), a(3), a(1).
 #guard
   let a := #v[(2 : ℕ), 5, 7]
   let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
   let t := columnGaxpy A ![1, 0, 0] #v[0, 0, 0] 3 le_rfl
-  t.value == #v[5, 7, 2] && t.muls == 9 && t.adds == 9
+  t.eval FlopQuery.honest == #v[5, 7, 2] &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 9 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 9
 
 #guard
   let t := columnGaxpy (symmetricToeplitz #v[(2 : ℕ), 5, 7]) ![1, 2, 3] #v[1, 2, 3] 3 le_rfl
-  t.value == #v[34, 26, 26] && t.muls == 9 && t.adds == 9
+  t.eval FlopQuery.honest == #v[34, 26, 26] &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 9 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 9
 
 #guard
   let a : Vector ℕ 0 := #v[]
   let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
-  (columnGaxpy A 0 a 0 le_rfl).muls == 0 &&
-    (columnGaxpy (symmetricToeplitz a) 0 a 0 le_rfl).value == a
+  (columnGaxpy A 0 a 0 le_rfl).cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 0 &&
+    (columnGaxpy (symmetricToeplitz a) 0 a 0 le_rfl).eval FlopQuery.honest == a
 
 open Cslib.Query in
 #guard
@@ -413,16 +448,18 @@ open Cslib.Query in
   let A := !![(1 : ℕ), 2, 0; 2, 3, 4; 0, 4, 5]
   let v := packSymmetricBand 1 A
   let t := symmetricBandGaxpy 1 v #v[1, 2, 3] #v[1, 1, 1]
-  v == #v[#v[1, 2], #v[3, 4], #v[5, 0]] && t.value == #v[6, 21, 24] &&
-    t.muls == 7 && t.adds == 7
+  v == #v[#v[1, 2], #v[3, 4], #v[5, 0]] && t.eval ArithQuery.honest == #v[6, 21, 24] &&
+    t.cost ArithQuery.honest (ArithQuery.weight 0 1) == 7 &&
+    t.cost ArithQuery.honest (ArithQuery.weight 1 0) == 7
 
 #guard
   let t := symmetricBandGaxpy 2 #v[#v[(3 : ℕ), 99, 99]] #v[2] #v[1]
-  t.value == #v[7] && t.muls == 1 && t.adds == 1
+  t.eval ArithQuery.honest == #v[7] && t.cost ArithQuery.honest (ArithQuery.weight 0 1) == 1 &&
+    t.cost ArithQuery.honest (ArithQuery.weight 1 0) == 1
 
 #guard
   let t := symmetricBandGaxpy 1 #v[] (#v[] : Vector ℕ 0) #v[]
-  t.value.size == 0 && t.muls + t.adds == 0
+  (t.eval ArithQuery.honest).size == 0 && t.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
 
 open Cslib.Query in
 #guard
@@ -438,16 +475,22 @@ open Cslib.Query in
 -- The second pivot swaps the two stored multipliers in the first column.
 #guard
   let t := partialPivotLU !![(4 : ℚ), 0, 0; 1, 1, 0; 2, 3, 1]
-  let P := t.value
+  let P := t.eval FlopQuery.honest
   P.rows 0 == 0 && P.rows 1 == 2 && P.rows 2 == 1 &&
     P.packed 1 0 == 1 / 2 && P.packed 2 0 == 1 / 4 && P.packed 2 2 == -1 / 3 &&
-    P.comparisons == 3 && t.muls == 5 && t.adds == 5 && t.divs == 3
+    P.comparisons == 3 && t.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 5 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 5 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 3
 
 #guard
   let t := partialPivotLU !![(0 : ℚ), 3; 0, 4]
-  t.value.rows 0 == 0 && t.value.packed 1 1 == 4 && t.value.comparisons == 1 &&
-    t.muls == 0 && t.adds == 0 && t.divs == 0
+  (t.eval FlopQuery.honest).rows 0 == 0 && (t.eval FlopQuery.honest).packed 1 1 == 4 &&
+    (t.eval FlopQuery.honest).comparisons == 1 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 1 0) == 0 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 1 0 0) == 0 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 0
 
 #guard
   let t := partialPivotLU (0 : Matrix (Fin 0) (Fin 0) ℚ)
-  t.value.comparisons == 0 && t.divs == 0
+  (t.eval FlopQuery.honest).comparisons == 0 &&
+    t.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 0

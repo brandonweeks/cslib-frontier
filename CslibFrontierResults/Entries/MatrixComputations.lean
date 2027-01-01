@@ -52,7 +52,9 @@ register_result "gvl-row-oriented-forward-substitution" where
   theorems := [
     Cslib.LinearAlgebra.forwardSubstituteRows_spec,
     Cslib.LinearAlgebra.forwardSubstitute_spec,
+    Cslib.LinearAlgebra.forwardSubstituteArray_cost,
     Cslib.LinearAlgebra.forwardSubstituteArray_eq,
+    Cslib.LinearAlgebra.forwardSubstituteCounted_cost,
     Cslib.LinearAlgebra.forwardSubstituteCounted_eq,
     Cslib.LinearAlgebra.forwardSubstituteCounted_flops]
   review := .recorded
@@ -96,7 +98,9 @@ register_result "gvl-counted-dot" where
     { paper := GolubVanLoan2013, theorem := "Algorithm 1.1.1",
       locator := "Fourth edition, §1.1.5, p. 4" }]
   theorems := [
+    Cslib.LinearAlgebra.dotPrefix_cost,
     Cslib.LinearAlgebra.dotPrefix_eq,
+    Cslib.LinearAlgebra.dotProductCounted_cost,
     Cslib.LinearAlgebra.dotProductCounted_eq]
   review := .recorded
   scope := "Over semirings the zero-initialized dot product takes n products and n sums. \
@@ -109,8 +113,11 @@ register_result "gvl-gaxpy" where
     { paper := GolubVanLoan2013, theorem := "Algorithms 1.1.2–1.1.4",
       locator := "Fourth edition, §§1.1.5–6, pp. 4–5" }]
   theorems := [
+    Cslib.LinearAlgebra.saxpyPrefix_cost,
     Cslib.LinearAlgebra.saxpyPrefix_eq,
+    Cslib.LinearAlgebra.rowGaxpy_cost,
     Cslib.LinearAlgebra.rowGaxpy_eq,
+    Cslib.LinearAlgebra.columnGaxpy_cost,
     Cslib.LinearAlgebra.columnGaxpy_eq,
     Cslib.LinearAlgebra.gaxpy_eq]
   review := .recorded
@@ -125,8 +132,11 @@ register_result "gvl-matrix-updates" where
     { paper := GolubVanLoan2013, theorem := "Algorithms 1.1.5, 1.1.7 and 1.1.8",
       locator := "Fourth edition, §§1.1.11, 1.1.13–14, pp. 8 and 11" }]
   theorems := [
+    Cslib.LinearAlgebra.ijkUpdate_cost,
     Cslib.LinearAlgebra.ijkUpdate_eq,
+    Cslib.LinearAlgebra.saxpyUpdate_cost,
     Cslib.LinearAlgebra.saxpyUpdate_eq,
+    Cslib.LinearAlgebra.outerUpdate_cost,
     Cslib.LinearAlgebra.outerUpdate_eq,
     Cslib.LinearAlgebra.outerUpdate_eq_ijkUpdate,
     Cslib.LinearAlgebra.saxpyUpdate_entry]
@@ -207,7 +217,8 @@ register_result "gvl-tridiagonal-gaxpy" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "P1.5.1",
       locator := "Fourth edition, §1.5, p. 48" }]
-  theorems := [Cslib.LinearAlgebra.tridiagonalGaxpy_eq]
+  theorems := [Cslib.LinearAlgebra.tridiagonalGaxpy_cost,
+    Cslib.LinearAlgebra.tridiagonalGaxpy_eq]
   review := .recorded
   scope := "The compact three-pass update agrees with the dense tridiagonal action. \
     Each stored coefficient costs one multiplication and one addition, including \
@@ -295,7 +306,8 @@ register_result "gvl-band-gaxpy" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.2 and P1.2.4",
       locator := "Fourth edition, §1.2, pp. 17–18 and 21, (1.2.1)" }]
-  theorems := [Cslib.LinearAlgebra.bandGaxpy_eq, Cslib.LinearAlgebra.bandGaxpy_value,
+  theorems := [Cslib.LinearAlgebra.bandGaxpy_cost,
+    Cslib.LinearAlgebra.bandGaxpy_eq, Cslib.LinearAlgebra.bandGaxpy_value,
     Cslib.LinearAlgebra.bandGaxpy_work_le]
   review := .recorded
   scope := "Each active slot of a rectangular band matrix costs one multiply and one add. \
@@ -319,8 +331,10 @@ register_result "gvl-column-substitution" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithms 3.1.3 and 3.1.4",
       locator := "Fourth edition, §3.1, pp. 107–108" }]
-  theorems := [Cslib.LinearAlgebra.forwardSubstituteColumns_eq,
+  theorems := [Cslib.LinearAlgebra.forwardSubstituteColumns_cost,
+    Cslib.LinearAlgebra.forwardSubstituteColumns_eq,
     Cslib.LinearAlgebra.forwardSubstituteColumns_full,
+    Cslib.LinearAlgebra.backSubstituteColumns_cost,
     Cslib.LinearAlgebra.backSubstituteColumns_eq]
   review := .recorded
   scope := "Over a field with decidable equality the column schedules agree with checked \
@@ -361,6 +375,8 @@ register_result "gvl-shifted-triangular-pair" where
     { paper := GolubVanLoan2013, theorem := "P3.1.5",
       locator := "Fourth edition, §3.1, p. 110" }]
   theorems := [Cslib.LinearAlgebra.solveShiftedPair_success,
+    Cslib.LinearAlgebra.solveShiftedPair_cost,
+    Cslib.LinearAlgebra.solveShiftedPair_flops,
     Cslib.LinearAlgebra.solveShiftedPair_spec]
   review := .recorded
   scope := "For upper triangular S,T the solve succeeds exactly when ST − zI is nonsingular. \
@@ -373,7 +389,9 @@ register_result "gvl-shifted-chain" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "P3.1.6",
       locator := "Fourth edition, §3.1, p. 110" }]
-  theorems := [Cslib.LinearAlgebra.solveShiftedChain_spec,
+  theorems := [Cslib.LinearAlgebra.solveShiftedChain_cost,
+    Cslib.LinearAlgebra.solveShiftedChain_flops,
+    Cslib.LinearAlgebra.solveShiftedChain_spec,
     Cslib.LinearAlgebra.solveShiftedChain_work_le]
   review := .recorded
   scope := "For p upper triangular factors, success is equivalent to nonsingularity of \
@@ -477,7 +495,8 @@ register_result "gvl-packed-congruence" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "P1.2.6",
       locator := "Fourth edition, §1.2, p. 21, using (1.2.2) on p. 18" }]
-  theorems := [Cslib.LinearAlgebra.packedCongruence_eq,
+  theorems := [Cslib.LinearAlgebra.packedCongruence_cost,
+    Cslib.LinearAlgebra.packedCongruence_eq,
     Cslib.LinearAlgebra.symmetricView_packedCongruence]
   review := .recorded
   scope := "For symmetric A and n by p X over a commutative semiring, the packed \
@@ -518,6 +537,7 @@ register_result "gvl-symmetric-band-gaxpy" where
     { paper := GolubVanLoan2013, theorem := "P1.2.9",
       locator := "Fourth edition, §1.2, p. 21" }]
   theorems := [Cslib.LinearAlgebra.symmetricBandView_pack,
+    Cslib.LinearAlgebra.symmetricBandGaxpy_cost,
     Cslib.LinearAlgebra.symmetricBandGaxpy_eq]
   review := .recorded
   scope := "A symmetric matrix of lower bandwidth p uses n columns of p+1 slots. \
