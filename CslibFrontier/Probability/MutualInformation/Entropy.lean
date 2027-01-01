@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.MutualInformation.Projection
