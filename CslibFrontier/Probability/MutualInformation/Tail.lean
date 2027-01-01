@@ -11,12 +11,12 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.BitString.CoinFlips
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Probability.Divergence.Decreasing
+import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Quantization
 import CslibFrontier.Probability.MutualInformation.Projection
-import CslibFrontier.Probability.Divergence.Mixture
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.MeasureTheory.Function.FactorsThrough
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Probability.Kernel.Composition.Lemmas
+import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Probability.Independence.ZeroOne
 
 /-!
@@ -114,6 +114,36 @@ public theorem tendsto_measureMutualInfo_of_antitone
   apply (tendsto_add_atTop_iff_nat (f := fun n => F n y) N).mpr
   simp only [F, klDiv_map_eq_trim _ _ (hf _), klDiv_map_eq_trim _ _ hg] at hy ⊢
   exact tendsto_trim_tail (κ y) (κ ∘ₘ μ) h (fun n => (hf n).comap_le) hy.ne hg.comap_le he
+
+-- The process formulation of (4.32). Disintegrate the given joint law, so
+-- neither a conditional kernel nor a monotonicity certificate is an input.
+private example [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace T]
+    (P : Measure (Y × (ℕ → X))) [IsProbabilityMeasure P]
+    {g : (ℕ → X) → T} (hg : Measurable g) :
+    let f := fun (n : ℕ) (x : ℕ → X) (i : ℕ) => x (i + n)
+    mt.comap g = (⨅ n, MeasurableSpace.pi.comap (f n)) →
+    (∃ N, measureMutualInfo (P.map (Prod.map id (f N))) ≠ ⊤) →
+    Tendsto (fun n => measureMutualInfo (P.map (Prod.map id (f n)))) atTop
+      (𝓝 (measureMutualInfo (P.map (Prod.map id g)))) := by
+  intro f he hfin
+  obtain ⟨N, hN⟩ := hfin
+  have hf (n) : Measurable (f n) := by unfold f; fun_prop
+  have ha : Antitone fun n => MeasurableSpace.pi.comap (f n) := by
+    intro i j hij
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hij
+    dsimp only
+    rw [show f (i + k) = f k ∘ f i by
+      ext x a
+      exact congrArg x (by omega : a + (i + k) = a + k + i),
+      ← MeasurableSpace.comap_comp]
+    exact MeasurableSpace.comap_mono (hf k).comap_le
+  have hmap (n) : P.fst ⊗ₘ P.condKernel.map (f n) = P.map (Prod.map id (f n)) := by
+    rw [Measure.compProd_map (hf n), Measure.disintegrate]
+  have hn : measureMutualInfo (P.fst ⊗ₘ P.condKernel.map (f N)) ≠ ⊤ := by
+    rwa [hmap]
+  have ht := tendsto_measureMutualInfo_of_antitone P.fst P.condKernel hf hg ha he hn
+  simpa only [Measure.compProd_map hg, hmap,
+    Measure.disintegrate] using ht
 
 open Cslib.BitString
 
