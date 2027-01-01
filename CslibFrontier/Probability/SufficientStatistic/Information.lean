@@ -36,7 +36,7 @@ variable {Θ X T : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSp
     [StandardBorelSpace Θ] [Nonempty Θ] [StandardBorelSpace X] [Nonempty X]
     [StandardBorelSpace T] [Nonempty T]
 
-omit [StandardBorelSpace Θ] [Nonempty Θ] in
+omit [StandardBorelSpace Θ] [Nonempty Θ] [Nonempty X] [Nonempty T] in
 /-- A correction of the information test in [PolyanskiyWu2025, Theorem 3.9(d)] for
 a fixed prior, without any domination assumption. Given a Markov chain from the
 parameter through the sample to the statistic, the reverse conditional independence
