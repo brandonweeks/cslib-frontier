@@ -28,6 +28,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {s t : ℝ}
