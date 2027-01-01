@@ -44,11 +44,29 @@ theorem gaussianNoise_apply (v : ℝ≥0) (x : ℝ) :
     Kernel.const_apply, Measure.dirac_prod, Measure.map_map measurable_add (by fun_prop)]
   exact (gaussianReal_map_const_add x).trans (by rw [zero_add])
 
+/-- The output is the convolution of the input with the independent noise. -/
+theorem gaussianNoise_comp (v : ℝ≥0) (μ : Measure ℝ) [IsFiniteMeasure μ] :
+    gaussianNoise v ∘ₘ μ = μ ∗ gaussianReal 0 v := by
+  rw [gaussianNoise, ← Measure.map_comp _ _ measurable_add, ← Measure.compProd_eq_comp_prod,
+    Measure.compProd_const]
+  rfl
+
+/-- Independent Gaussian noise preserves identifiability of the input law,
+since its characteristic function never vanishes. -/
+theorem gaussianNoise_comp_injective {μ ν : Measure ℝ} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (v : ℝ≥0) (h : gaussianNoise v ∘ₘ μ = gaussianNoise v ∘ₘ ν) :
+    μ = ν := by
+  rw [gaussianNoise_comp, gaussianNoise_comp] at h
+  refine Measure.ext_of_charFun ?_
+  ext t
+  have ht := congrArg (fun P => charFun P t) h
+  simp only [charFun_conv, charFun_gaussianReal] at ht
+  exact mul_right_cancel₀ (Complex.exp_ne_zero _) ht
+
 /-- Adding independent Gaussian noise preserves a Gaussian input's mean and adds variances. -/
 theorem gaussianNoise_comp_gaussianReal (v : ℝ≥0) (m : ℝ) (s : ℝ≥0) :
     gaussianNoise v ∘ₘ gaussianReal m s = gaussianReal m (s + v) := by
-  rw [gaussianNoise, ← Measure.map_comp _ _ measurable_add, ← Measure.compProd_eq_comp_prod,
-    Measure.compProd_const]
+  rw [gaussianNoise_comp]
   exact gaussianReal_conv_gaussianReal.trans (by rw [add_zero])
 
 end Cslib.Probability
