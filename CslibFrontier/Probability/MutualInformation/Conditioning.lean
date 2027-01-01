@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Probability.MutualInformation
+public import CslibFrontier.Probability.PMF.Uniform
+import CslibFrontier.Probability.PMF.Marginal
+import CslibFrontier.Probability.Uniform
+import Mathlib.Algebra.Ring.BooleanRing
+
+/-!
+# How conditioning can change mutual information
+
+Adding a uniform mask hides a group-valued variable. Conditioning on the mask
+restores all its information. Conditioning instead on the observed variable itself
+reduces mutual information to zero, a strict decrease only for positive initial
+information. The two differences give opposite signs in the inclusion-exclusion
+formula for interaction information.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Remarks 3.1 and 3.2,
+  pp. 46 and 52–53, equation (3.5).
+-/
+
+public section
+
+namespace Cslib.Probability.PMF
+
+/-- For independent input and uniform mask, the sum reveals nothing about the input
+until one conditions on the mask. Information is measured in bits. -/
+theorem mutualInfo_add_uniform_mask {G : Type*} [Fintype G] [AddGroup G] (p : PMF G) :
+    let q := uniformOfFintype G
+    let μ := p.bind fun x => q.map (x, ·)
+    mutualInfo (μ.map fun w => (w.1, w.1 + w.2)) = 0 ∧
+      condMutualInfo (μ.map fun w => (w.2, w.1, w.1 + w.2)) = entropy p := by
+  intro q μ
+  constructor
+  · suffices h : μ.map (fun w => (w.1, w.1 + w.2)) = μ by
+      rw [h, mutualInfo_bind_map_prodMk]
+    rw [PMF.map_bind]
+    refine congrArg p.bind (funext fun x => ?_)
+    rw [PMF.map_comp]
+    exact (PMF.map_comp (x + ·) q (x, ·)).symm.trans
+      (congrArg (PMF.map (x, ·)) (uniformOfFintype_map_add_left x))
+  · have hi : Function.Injective (fun w : G × G => (w.2, w.1 + w.2)) := by
+      rintro ⟨x, z⟩ ⟨y, t⟩ h
+      obtain ⟨rfl, he⟩ := Prod.mk.inj h
+      exact Prod.ext (add_right_cancel he) rfl
+    have ht : Function.Injective (fun w : G × G => (w.2, w.1, w.1 + w.2)) := by
+      intro v w h
+      obtain ⟨hz, he⟩ := Prod.mk.inj h
+      exact Prod.ext (Prod.mk.inj he).1 hz
+    rw [condMutualInfo_map,
+      entropy_map_of_injective μ (f := fun w => (w.2, w.1)) Prod.swap_injective,
+      entropy_map_of_injective μ hi, entropy_map_of_injective μ ht,
+      map_snd_bind_pair_const, entropy_prod]
+    ring
+
+/-- Conditioning changes the information by one bit in opposite directions for
+independent fair bits with XOR and for three copies of one fair bit. In the second
+example the identical observations ensure positive initial information. -/
+theorem mutualInfo_conditioning_fairBits :
+    let p := uniformOfFintype Bool
+    let μ := p.bind fun x => p.map (x, ·)
+    mutualInfo (μ.map fun w => (w.1, w.1 ^^ w.2)) = 0 ∧
+      condMutualInfo (μ.map fun w => (w.2, w.1, w.1 ^^ w.2)) = 1 ∧
+      mutualInfo (p.map fun x => (x, x)) = 1 ∧
+      condMutualInfo (p.map fun x => (x, x, x)) = 0 := by
+  intro p μ
+  have hp : entropy p = 1 := by
+    rw [entropy_uniform, Fintype.card_bool, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+  obtain ⟨hm, hc⟩ := mutualInfo_add_uniform_mask p
+  refine ⟨hm, hc.trans hp, ?_,
+    condMutualInfo_map_eq_zero_of_determined p id id id id fun _ _ => rfl⟩
+  rw [mutualInfo_map, entropy_map_of_injective p (f := fun x => (x, x))
+    (fun _ _ h => (Prod.mk.inj h).1)]
+  rw [show p.map (fun x => x) = p from PMF.map_id p, hp, add_sub_cancel_right]
+
+end Cslib.Probability.PMF
