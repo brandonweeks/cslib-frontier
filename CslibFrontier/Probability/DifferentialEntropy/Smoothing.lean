@@ -390,7 +390,7 @@ private theorem power_upper (hp : MemLp id 2 P) (ha : 0 < a)
   have hd : 0 < d := Nat.cast_pos.mpr finrank_pos
   let c := 2 * π * exp 1
   have hc : 0 < c := by unfold c; positivity
-  obtain ⟨h, he, hu⟩ := (gaussian_max_entropy_second_moment E finrank_pos ha).2.2
+  obtain ⟨h, he, hu⟩ := (gaussian_max_entropy_second_moment E finrank_pos ha).2.2.2
     P hp.norm.integrable_sq hm
   have h' := mul_le_mul_of_nonneg_left hu
     (show 0 ≤ ((2 / d : ℝ) : EReal) from EReal.coe_nonneg.mpr (by positivity))
