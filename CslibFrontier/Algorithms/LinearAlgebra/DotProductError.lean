@@ -126,18 +126,13 @@ theorem roundedDot_error_le (x y δ ε : Fin n → ℝ)
     (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, i.val ≠ 0 → |ε i| ≤ u) (hn : n * u ≤ 0.01) :
     |roundedDot x y δ ε - ∑ i, x i * y i| ≤
       1.01 * (n * u) * ∑ i, |x i| * |y i| := by
-  rw [expandDot, ← sum_sub_distrib, Finset.mul_sum]
+  obtain ⟨w, hw, hb⟩ := roundedDot_backward x y δ ε hδ hε hn
+  rw [hw, ← sum_sub_distrib, Finset.mul_sum]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-  have hb : ∀ j, |err δ ε i j| ≤ u := by
-    intro j
-    unfold err
-    split_ifs
-    · exact hδ i
-    · exact hε j (by assumption)
-    · rw [abs_zero]
-      exact (abs_nonneg _).trans (hδ i)
-  rw [← mul_sub_one, abs_mul, abs_mul, mul_comm (|x i| * |y i|)]
-  exact mul_le_mul_of_nonneg_right (relativeError_prod_le _ hb hn) (by positivity)
+  rw [mul_right_comm (x i) (w i), ← mul_sub_one, abs_mul, abs_mul, mul_comm (|x i| * |y i|)]
+  have hu := (abs_nonneg _).trans (hδ i)
+  exact mul_le_mul_of_nonneg_right ((hb i).trans (by
+    linarith [mul_le_mul_of_nonneg_right hn (show 0 ≤ n * u by positivity)])) (by positivity)
 
 private example : roundedDot ![1, 1] ![1, -1] ![1/1000, 0] ![42, 0] = 1/1000 := by
   norm_num [roundedDot, Fin.last, Fin.castSucc, Matrix.cons_val]

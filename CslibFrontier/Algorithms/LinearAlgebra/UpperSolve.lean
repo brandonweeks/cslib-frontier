@@ -94,8 +94,9 @@ noncomputable def roundedBack : Fin n → ℝ :=
 /-- Equation (3.1.2) with the same finite remainder as the lower solve. -/
 theorem roundedBack_backward (hA : A.IsUpperTriangular) (hd : A.det ≠ 0)
     {u : ℝ} (hu : 0 ≤ u) (hn : n * u ≤ 0.01)
-    (hp : ∀ i j, |e.product i j| ≤ u) (ha : ∀ i j, |e.addition i j| ≤ u)
-    (hs : ∀ i, |e.subtraction i| ≤ u) (hv : ∀ i, |e.division i| ≤ u) :
+    (hp : ∀ i j, |e.product i j| ≤ u)
+    (ha : ∀ (i : Fin n) (j : Fin i.val), j.val ≠ 0 → |e.addition i j| ≤ u)
+    (hs : ∀ i : Fin n, i.val ≠ 0 → |e.subtraction i| ≤ u) (hv : ∀ i, |e.division i| ≤ u) :
     ∃ E : Matrix (Fin n) (Fin n) ℝ, (A + E) *ᵥ roundedBack A c e = c ∧
       ∀ i j, |E i j| ≤ (n * u + 8 * (n * u) ^ 2) * |A i j| := by
   obtain ⟨E, he, hb⟩ := roundedForward_backward _ (c ∘ Fin.rev) e (reverse_lower A hA)
