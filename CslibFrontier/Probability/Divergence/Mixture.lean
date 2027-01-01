@@ -16,6 +16,7 @@ import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
+import Mathlib.Probability.Kernel.Composition.WithDensity
 
 /-!
 # The Kullback–Leibler divergence of mixtures with a common mixing law
@@ -150,6 +151,51 @@ theorem klDiv_smul_add_smul_le {a b : ℝ≥0∞} (P Q R S : Measure α)
   have h := klDiv_comp_le_lintegral π (Kernel.boolKernel Q P) (Kernel.boolKernel S R)
   rw [boolKernel_comp_measure, boolKernel_comp_measure] at h
   simpa [π, lintegral_fintype, mul_comm, add_comm] using h
+
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+/-- Conditional divergence in joint-law form is affine in the input measure.
+The same joint density works for both mixture components because changing
+the input law weights both joint laws by the same function of the input.
+This requires no countability assumption on either measurable space. -/
+theorem klDiv_compProd_add_left (P Q : Measure α)
+    [IsFiniteMeasure P] [IsFiniteMeasure Q] (κ η : Kernel α β)
+    [IsFiniteKernel κ] [IsFiniteKernel η] :
+    klDiv ((P + Q) ⊗ₘ κ) ((P + Q) ⊗ₘ η) =
+      klDiv (P ⊗ₘ κ) (P ⊗ₘ η) + klDiv (Q ⊗ₘ κ) (Q ⊗ₘ η) := by
+  let μ := P + Q
+  by_cases h : μ ⊗ₘ κ ≪ μ ⊗ₘ η
+  · let f := (μ ⊗ₘ κ).rnDeriv (μ ⊗ₘ η)
+    have hf : Measurable f := Measure.measurable_rnDeriv _ _
+    have he (R : Measure α) [IsFiniteMeasure R] (hr : R ≪ μ) :
+        klDiv (R ⊗ₘ κ) (R ⊗ₘ η) = ∫⁻ z, ENNReal.ofReal (klFun (f z).toReal) ∂(R ⊗ₘ η) := by
+      have hd : (R ⊗ₘ η).withDensity f = R ⊗ₘ κ := by
+        have hg := Measure.measurable_rnDeriv R μ
+        have hm : Measurable (fun z : α × β => R.rnDeriv μ z.1) := hg.comp measurable_fst
+        rw [← Measure.withDensity_rnDeriv_eq _ _ hr, Measure.withDensity_compProd hg,
+          Measure.withDensity_compProd hg, ← withDensity_mul _ hm hf,
+          mul_comm, withDensity_mul _ hf hm]
+        rw [show (μ ⊗ₘ η).withDensity f = μ ⊗ₘ κ from Measure.withDensity_rnDeriv_eq _ _ h]
+      have hac : R ⊗ₘ κ ≪ R ⊗ₘ η := hd ▸ withDensity_absolutelyContinuous _ _
+      rw [klDiv_eq_lintegral_klFun_of_ac hac]
+      have hrn := Measure.rnDeriv_withDensity (R ⊗ₘ η) hf
+      rw [hd] at hrn
+      exact lintegral_congr_ae (hrn.mono fun _ hz => by simp only [hz])
+    rw [he μ .rfl, he P (.add_right .rfl _), he Q (.add_right' .rfl _)]
+    simp only [μ, Measure.compProd_add_left, lintegral_add_measure]
+  · rw [klDiv_of_not_ac h]
+    simp only [μ, Measure.compProd_add_left] at h
+    by_cases hp : P ⊗ₘ κ ≪ P ⊗ₘ η
+    · rw [klDiv_of_not_ac (show ¬ Q ⊗ₘ κ ≪ Q ⊗ₘ η from fun hq => h (hp.add hq)),
+        add_top]
+    rw [klDiv_of_not_ac hp, top_add]
+
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+/-- Scaling the common input law scales the conditional divergence by the same factor. -/
+theorem klDiv_compProd_smul_left {a : ℝ≥0∞} (ha : a ≠ ⊤) (P : Measure α)
+    [IsFiniteMeasure P] (κ η : Kernel α β) [IsFiniteKernel κ] [IsFiniteKernel η] :
+    klDiv ((a • P) ⊗ₘ κ) ((a • P) ⊗ₘ η) = a * klDiv (P ⊗ₘ κ) (P ⊗ₘ η) := by
+  rw [Measure.compProd_smul_left, Measure.compProd_smul_left, ← ENNReal.coe_toNNReal ha]
+  exact klDiv_smul_same a.toNNReal
 
 omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
