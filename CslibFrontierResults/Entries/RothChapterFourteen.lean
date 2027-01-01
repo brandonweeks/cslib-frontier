@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2027 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Data.Code.ConvolutionalGenerator
+import CslibFrontier.Foundations.Data.Code.ConvolutionalGeneratorChange
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineMap
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineObservability
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineReachability
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineRealization
+import CslibFrontier.Foundations.Data.Code.TrellisAnticipation
+import CslibFrontier.Foundations.Data.Code.TrellisLinearDistance
+import CslibFrontier.Foundations.Data.Code.WynerAsh
+import CslibFrontier.Probability.Coding.Bhattacharyya
+import CslibFrontier.Probability.Coding.TrellisErrorBound
+
+/-!
+# Convolutional codes in Roth’s Chapter 14
+
+Reachability, observability and realizations of linear finite-state machines, changes of generator
+matrix, free distance, and the error probability of maximum-likelihood decoding.
+-/
+
+register_result "roth-linear-machine-structure" where
+  title := "Reachability and observability of linear finite-state machines"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problems 14.8–14.11 and 14.13",
+      locator := "Ch. 14, Problems, pp. 504–507" }
+  ]
+  theorems := [
+    Cslib.Code.LinearStateMachine.irreducible_iff_rank,
+    Cslib.Code.LinearStateMachine.exists_irreducible_isHom]
+  corollaries := [
+    Cslib.Code.LinearStateMachine.distinguishable_tfae,
+    Cslib.Code.LinearStateMachine.exists_observable_isHom,
+    Cslib.Code.LinearStateMachine.isHom_conj,
+    Cslib.Code.LinearStateMachine.Irreducible.exists_state_eq]
+  scope := "The machines have k inputs, n outputs and m state coordinates over a field. A machine \
+    is irreducible exactly when its reachability matrix has rank m. Every machine has an \
+    irreducible submachine on its reachable states and an observable quotient with the same \
+    outputs."
+
+register_result "roth-rational-realization" where
+  title := "Realization of rational generator matrices"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problems 14.17–14.19",
+      locator := "Ch. 14, Problems, pp. 509–511" }
+  ]
+  theorems := [
+    Cslib.Code.LinearStateMachine.exists_response_eq]
+  corollaries := [
+    Cslib.Code.LinearStateMachine.coe_mul_response_realization]
+  scope := "Every matrix of rational power series over a finite field with independent rows is \
+    the response of a lossless, irreducible and observable machine. The corollary is the \
+    realization with one shift register for each row."
+
+register_result "roth-generator-change" where
+  title := "Generator matrices of the same convolutional code"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Theorem 14.7 and Problems 14.20, 14.21, 14.33 and 14.34",
+      locator := "Ch. 14, §14.8, p. 500, and Problems, pp. 511 and 517–518" }
+  ]
+  theorems := [
+    Cslib.Code.span_row_eq_iff,
+    Cslib.Code.systematic_tfae]
+  corollaries := [
+    Cslib.Code.nonCatastrophic_iff_fullRank_eval,
+    Cslib.Code.exists_systematic_supercode,
+    Cslib.Code.LinearStateMachine.range_output_constant]
+  scope := "Two rational matrices, the first with independent rows, have the same row span over \
+    the power series exactly when they differ by a rational matrix whose constant term is \
+    invertible. A code has a systematic generator matrix exactly when the constant term of a \
+    generator matrix has full rank. A polynomial matrix is noncatastrophic exactly when it has \
+    full rank at every nonzero point of every finite extension."
+
+register_result "roth-trellis-distance" where
+  title := "Anticipation and free distance of convolutional codes"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problems 14.5, 14.12, 14.16, 14.22 and 14.23",
+      locator := "Ch. 14, Problems, pp. 503, 506, 509 and 512" }
+  ]
+  theorems := [
+    Cslib.Code.LinearStateMachine.lossless_iff_anticipation_lt_top]
+  corollaries := [
+    Cslib.Code.LinearStateMachine.exists_freeDist_le_minDist,
+    Cslib.Code.freeDist_wynerAsh,
+    Cslib.Code.Trellis.Encoder.anticipation_eq_zero_iff,
+    Cslib.Code.LinearStateMachine.determinesFirstTag_of_not_dvd_det,
+    Cslib.Code.LinearStateMachine.freeDist_eq_iInf_streamWeight,
+    Cslib.Code.LinearStateMachine.coe_pathCode,
+    Cslib.Code.LinearStateMachine.le_finrank_pathCode]
+  scope := "Over a finite field a linear machine is lossless exactly when its anticipation is \
+    finite. For a lossless machine with k inputs and m state coordinates and for each length l \
+    there is a linear block code of dimension (l − m)k whose distance is at least the free \
+    distance. The Wyner–Ash codes, given by distinct nonzero polynomials that include 1, have \
+    free distance 3."
+
+register_result "roth-trellis-tag-error" where
+  title := "Input error probability of maximum-likelihood trellis decoding"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Problems 14.27 and 14.30(3)",
+      locator := "Ch. 14, Problems, pp. 514–516" }
+  ]
+  theorems := [
+    Cslib.Code.LinearStateMachine.off_tag_le]
+  corollaries := [
+    Cslib.Code.bhattacharyya_erasureChannel]
+  scope := "The bound is for one input of a path of fixed length, for any decoder that returns an \
+    input sequence with the same end state and the greatest likelihood. It is a sum over \
+    fundamental cycles of the input weight times a power of a bound on the Bhattacharyya \
+    coefficient. Parts 1, 2 and 4 of Problem 14.30 are not included."

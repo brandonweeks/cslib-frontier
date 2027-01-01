@@ -198,6 +198,14 @@ private theorem coeff_vecMul_map_C (u : ℕ → Fin k → F) (A : Matrix (Fin k)
     coeff t ((series u ᵥ* A.map C) i) = (u t ᵥ* A) i := by
   simp [vecMul, dotProduct, map_sum, coeff_mul_C]
 
+/-- A matrix over the base ring acts on a stream symbol by symbol. -/
+theorem series_vecMul (u : ℕ → Fin k → F) (A : Matrix (Fin k) (Fin n) F) :
+    series (fun t => u t ᵥ* A) = series u ᵥ* A.map C := by
+  funext i
+  apply PowerSeries.ext
+  intro t
+  rw [coeff_vecMul_map_C, coeff_series]
+
 /-- The state sequence as a function of the initial state and the input,
 [Roth2006], (14.20). -/
 theorem series_state (s₀ : Fin m → F) (u : ℕ → Fin k → F) :

@@ -17,7 +17,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdjoinRoot
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.MaximalMinor
 
 /-!
 # Non-catastrophic polynomial convolutional encoders
@@ -75,7 +75,8 @@ in [Roth2006, §14.8, p. 497]. -/
 
 variable [Field F]
 
-private theorem polynomial_of_X_pow_mul (u : PowerSeries F) (n : ℕ) (p : F[X])
+/-- If a power of the indeterminate times a series is a polynomial, the series is a polynomial. -/
+theorem polynomial_of_X_pow_mul (u : PowerSeries F) (n : ℕ) (p : F[X])
     (hp : (p : PowerSeries F) = PowerSeries.X ^ n * u) :
     ∃ q : F[X], (q : PowerSeries F) = u := by
   have hd : (X : F[X]) ^ n ∣ p := by
@@ -131,21 +132,6 @@ section
 
 variable [Finite ι]
 
-private theorem fullRank_iff_exists_minor (G : Matrix κ ι F) :
-    G.rank = Fintype.card κ ↔ ∃ f : κ → ι, (G.submatrix id f).det ≠ 0 := by
-  let := Fintype.ofFinite ι
-  constructor
-  · intro hG
-    obtain ⟨r, c, hr, _, hdet⟩ := G.exists_submatrix_det_ne_zero
-    let e := Equiv.ofBijective r ⟨hr, hr.surjective_of_finite
-      (Fintype.equivOfCardEq (by rw [Fintype.card_fin, hG]))⟩
-    refine ⟨c ∘ e.symm, ?_⟩
-    rw [← det_submatrix_equiv_self e.symm, submatrix_submatrix] at hdet
-    rwa [show r ∘ e.symm = id from e.self_comp_symm] at hdet
-  · rintro ⟨f, hf⟩
-    exact le_antisymm G.rank_le_card_height
-      ((rank_of_det_ne_zero hf).symm.trans_le (G.rank_submatrix_le_of_finite_width id f))
-
 /-- If every square minor using all the rows is singular, there is a nontrivial linear
 relation among the rows. -/
 private theorem exists_vecMul_eq_zero_of_minors (G : Matrix κ ι F)
@@ -153,7 +139,7 @@ private theorem exists_vecMul_eq_zero_of_minors (G : Matrix κ ι F)
     ∃ u : κ → F, u ≠ 0 ∧ u ᵥ* G = 0 := by
   apply G.exists_vecMul_eq_zero_of_rank_lt
   refine lt_of_le_of_ne G.rank_le_card_height fun he => ?_
-  obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor G).mp he
+  obtain ⟨f, hf⟩ := (rank_eq_card_iff_exists_det_ne_zero G).mp he
   exact hf (h f)
 
 open UniqueFactorizationMonoid in
@@ -248,13 +234,13 @@ theorem nonCatastrophic_iff_fullRank_eval (G : Matrix κ ι F[X]) :
     let : FiniteDimensional F (AdjoinRoot a) := (AdjoinRoot.powerBasis ha.ne_zero).finite
     have hx : AdjoinRoot.root a ≠ 0 := by
       rwa [← AdjoinRoot.mk_X, Ne, AdjoinRoot.mk_eq_zero]
-    obtain ⟨f, hf⟩ := (fullRank_iff_exists_minor _).mp (h _ _ hx)
+    obtain ⟨f, hf⟩ := (rank_eq_card_iff_exists_det_ne_zero _).mp (h _ _ hx)
     apply hf
     change ((aeval (AdjoinRoot.root a)).mapMatrix (G.submatrix id f)).det = 0
     rw [← AlgHom.map_det, AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
     exact hd f
   · rintro ⟨t, ht⟩ K _ _ _ x hx
-    rw [fullRank_iff_exists_minor]
+    rw [rank_eq_card_iff_exists_det_ne_zero]
     by_contra! h
     have hd : minpoly F x ∣ X ^ t := by
       apply ht
