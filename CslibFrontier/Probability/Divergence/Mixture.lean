@@ -139,17 +139,43 @@ theorem klDiv_comp_le_lintegral (π : Measure α) [IsFiniteMeasure π] (κ η : 
   exact klDiv_map_le _ _ measurable_snd
 
 omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+/-- Remark 5.1 of [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 91.
+For any similarity functional, joint convexity on pairs of rows is equivalent to
+conditioning increasing its value for a binary mixing variable. The conditional
+quantity means the expected row value, without assuming a chain rule for `D`.
+Take `A` to be `IsProbabilityMeasure` for probability laws. -/
+theorem jointConvexity_iff_boolKernel (D : Measure α → Measure α → ℝ≥0∞)
+    (A : Measure α → Prop) :
+    (∀ P Q R S, A P → A Q → A R → A S → ∀ a b : ℝ≥0∞, a + b = 1 →
+      D (a • P + b • Q) (a • R + b • S) ≤ a * D P R + b * D Q S) ↔
+    (∀ P Q R S, A P → A Q → A R → A S → ∀ π : Measure Bool, IsProbabilityMeasure π →
+      D (Kernel.boolKernel Q P ∘ₘ π) (Kernel.boolKernel S R ∘ₘ π) ≤
+        ∫⁻ i, D (Kernel.boolKernel Q P i) (Kernel.boolKernel S R i) ∂π) := by
+  constructor
+  · intro h P Q R S hP hQ hR hS π hπ
+    have hw : π {true} + π {false} = 1 := by
+      simpa [lintegral_fintype, add_comm] using
+        (show (∫⁻ _ : Bool, (1 : ℝ≥0∞) ∂π) = 1 by rw [lintegral_const, measure_univ, mul_one])
+    rw [boolKernel_comp_measure, boolKernel_comp_measure]
+    simpa [lintegral_fintype, mul_comm, add_comm] using h P Q R S hP hQ hR hS _ _ hw
+  · intro h P Q R S hP hQ hR hS a b hab
+    let π := a • Measure.dirac true + b • Measure.dirac false
+    have hπ : IsProbabilityMeasure π := ⟨by simp [π, hab]⟩
+    have hi := h P Q R S hP hQ hR hS π hπ
+    rw [boolKernel_comp_measure, boolKernel_comp_measure] at hi
+    simpa [π, lintegral_fintype, mul_comm, add_comm] using hi
+
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 /-- Binary joint convexity in [PolyanskiyWu2025], CUP prepublication 2024-08-16,
 Theorem 5.1, p. 91. The mixture kernel inequality also allows general mixing laws. -/
 theorem klDiv_smul_add_smul_le {a b : ℝ≥0∞} (P Q R S : Measure α)
     [IsFiniteMeasure P] [IsFiniteMeasure Q] [IsFiniteMeasure R] [IsFiniteMeasure S]
     (hab : a + b = 1) :
     klDiv (a • P + b • Q) (a • R + b • S) ≤ a * klDiv P R + b * klDiv Q S := by
-  let π := a • Measure.dirac true + b • Measure.dirac false
-  have : IsProbabilityMeasure π := ⟨by simp [π, hab]⟩
-  have h := klDiv_comp_le_lintegral π (Kernel.boolKernel Q P) (Kernel.boolKernel S R)
-  rw [boolKernel_comp_measure, boolKernel_comp_measure] at h
-  simpa [π, lintegral_fintype, mul_comm, add_comm] using h
+  refine (jointConvexity_iff_boolKernel klDiv IsFiniteMeasure).mpr ?_
+    P Q R S inferInstance inferInstance inferInstance inferInstance a b hab
+  intro μ ν ρ σ hμ hν hρ hσ π hπ
+  exact klDiv_comp_le_lintegral π (Kernel.boolKernel ν μ) (Kernel.boolKernel σ ρ)
 
 omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
