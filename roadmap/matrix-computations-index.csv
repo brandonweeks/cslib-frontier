@@ -251,16 +251,16 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Equation,2.6.7,88,112,Checked,Partial,Normalized inverse derivative characterization. Check norm compatibility for the claimed equality beyond subordinate norms.,
 14,§2.6,Equation,2.6.8,88,112,Checked,Partial,"Compare one, two and infinity condition numbers with factors n and n². Include orthogonal spectral condition one.",
 14,§2.6,Equation,2.6.9,89,113,Checked,Missing,Unit determinant triangular example of infinity condition n times 2^(n−1) versus small determinant scalar matrices with condition one.,
-14,§2.6,Lemma,2.6.1,89,113,Checked,Partial,Perturbed system invertibility and solution norm ratio at most (1+r)/(1−r) under r = ε κ(A) < 1 with nonzero b.,
-14,§2.6,Theorem,2.6.2,90,114,Checked,Partial,Finite relative solution error at most 2r/(1−r) under Lemma 2.6.1 via (2.6.10) and (2.6.11).,
+14,§2.6,Lemma,2.6.1,89,113,Checked,Formalized on fork,isUnit_add_of_relative_error plus solvePerturbation. Compatible norms and homogeneous systems included.,25439
+14,§2.6,Theorem,2.6.2,90,114,Checked,Formalized on fork,solvePerturbation proves the finite bound (2.6.10) multiplied by the original solution norm.,25439
 14,§2.6,Unnumbered,2.6.4,90,114,Checked,Missing,Compare loose and near-attained normwise bounds for two perturbation directions on the same diagonal system.,
 14,§2.6,Unnumbered,2.6.5,91,115,Checked,Partial,Entrywise absolute product domination by product of absolute values via finite sum triangle inequality.,
-14,§2.6,Theorem,2.6.3,91,115,Checked,Missing,Componentwise input errors and nonzero b imply nonsingularity and relative infinity error at most 2ε times the Skeel condition divided by 1−ε κ∞(A).,
-14,§2.6,Equation,2.6.13,92,116,Checked,Missing,Structured componentwise backward error via maximum scaled residual. Handle vanishing denominators and infeasible rows explicitly.,
-14,§2.6,Exercise,2.6.1,92,116,Checked,Prerequisite,Unit lower bound for condition from submultiplicativity and identity norm at least one.,
-14,§2.6,Exercise,2.6.2,92,116,Checked,Partial,Product inequality and nonzero scalar invariance for condition numbers.,
+14,§2.6,Theorem,2.6.3,91,115,Checked,Formalized on fork,solvePerturbation_skeel uses ε for the undefined δ in the smallness test as in the proof.,25439
+14,§2.6,Equation,2.6.13,92,116,Checked,Formalized on fork,isLeast_componentwisePerturbation attains the minimum. no_componentwisePerturbation_iff characterizes infeasibility.,25440
+14,§2.6,Exercise,2.6.1,92,116,Checked,Formalized on fork,one_le_norm_mul_norm_inv assumes the identity norm is at least one.,25442
+14,§2.6,Exercise,2.6.2,92,116,Checked,Formalized on fork,norm_mul_mul_norm_inv_le and norm_smul_mul_norm_inv for algebra norms.,25442
 14,§2.6,Exercise,2.6.3,92,116,Checked,Missing,Compare rectangular spectral conditioning with block upper unit triangular and vertically identity-augmented matrices.,
-14,§2.6,Exercise,2.6.4,92,116,Checked,Partial,Characterize immunity to a single-entry singular perturbation by the transposed inverse entry via Sherman–Morrison.,
+14,§2.6,Exercise,2.6.4,92,116,Checked,Formalized on fork,forall_det_add_single_ne_zero_iff and explicit singularizing increment.,25441
 14,§2.6,Exercise,2.6.5,92,116,Checked,Partial,Derivative of solution component k with respect to entry ij equals minus xⱼ times inverse entry ki.,
 15,§3.2,Equation,3.2.1,111,135,Checked,Formalized on fork,solvePackedLU_spec on the original system with checked pivots.,25309
 15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization proves uniqueness even at a zero final pivot.,25307
