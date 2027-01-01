@@ -8,9 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Quantization
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.ChangeOfMeasure
+import CslibFrontier.Probability.Divergence.Quantization
 
 /-!
 # Extended tests for relative entropy

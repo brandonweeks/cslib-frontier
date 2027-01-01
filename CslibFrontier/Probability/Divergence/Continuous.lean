@@ -7,9 +7,14 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.Divergence.Quantization
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
+public import CslibFrontier.Init
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.MeasureTheory.Measure.Regular
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import CslibFrontier.Probability.ChangeOfMeasure
+import CslibFrontier.Probability.Divergence.Quantization
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -134,9 +139,7 @@ theorem klDiv_eq_iSup_boundedContinuous (P Q : Measure X) [IsProbabilityMeasure 
       (Eventually.of_forall fun x => by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
         exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x)))
-  have hf : Integrable f P := (integrable_const ‖f‖).mono' f.continuous.aestronglyMeasurable
-    (Eventually.of_forall f.norm_coe_le_norm)
-  have hl := integral_le_toReal_klDiv_add_log_integral_exp h hf hi
+  have hl := integral_le_toReal_klDiv_add_log_integral_exp h (f.integrable P) hi
   exact (ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.mpr hl)).trans_eq (ENNReal.ofReal_toReal h)
 
 end Cslib.Probability

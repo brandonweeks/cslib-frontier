@@ -8,8 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Continuous
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import CslibFrontier.Probability.Divergence.Continuous
+import CslibFrontier.Probability.Divergence.Quantization
 
 /-!
 # Lower semicontinuity of relative entropy
