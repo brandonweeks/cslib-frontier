@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Analysis.ENNRealAdd
+import CslibFrontier.Foundations.MeasureTheory.Measure.Count
 import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
@@ -80,11 +81,13 @@ theorem klDiv_add_extendedEntropy (p q : PMF X) :
     klDiv p.toMeasure q.toMeasure + extendedEntropy p * ENNReal.ofReal (Real.log 2) =
       crossEntropy p q * ENNReal.ofReal (Real.log 2) := by
   have hn := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    (lintegral_logRatioPos_reverse_le_exp_neg_one (absolutelyContinuous_count p.toMeasure)
+    (lintegral_logRatioPos_reverse_le_exp_neg_one
+      (ForMathlib.Measure.absolutelyContinuous_count p.toMeasure)
       q.toMeasure)
   apply (ENNReal.add_right_inj hn).mp
   rw [← add_assoc, add_comm _ (klDiv _ _),
-    ← lintegral_logRatioPos_eq (Q := q.toMeasure) (absolutelyContinuous_count p.toMeasure),
+    ← lintegral_logRatioPos_eq (Q := q.toMeasure)
+      (ForMathlib.Measure.absolutelyContinuous_count p.toMeasure),
     extendedEntropy_eq_tsum, crossEntropy, lintegral_countable', lintegral_countable']
   simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
     ← ENNReal.tsum_mul_right, ← tsum_add]
