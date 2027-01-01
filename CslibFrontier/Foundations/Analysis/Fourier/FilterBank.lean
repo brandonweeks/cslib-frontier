@@ -11,8 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Analysis.Fourier.Multirate
 import CslibFrontier.Foundations.Analysis.Fourier.FiniteFilter
 import CslibFrontier.Foundations.Analysis.Fourier.Polyphase
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Alias cancellation in uniform filter banks
