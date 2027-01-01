@@ -14,6 +14,8 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Probability.Independence.Conditional
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
 import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
