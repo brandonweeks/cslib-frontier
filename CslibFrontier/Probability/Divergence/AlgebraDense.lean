@@ -92,8 +92,10 @@ private lemma tendsto_cells (μ : Measure X) [IsProbabilityMeasure μ]
   exact hx.mono fun k hk => by simp [hk]
 
 /-- Dense subalgebra clause of [PolyanskiyWu2025], CUP prepublication
-2024-08-16, Theorem 4.11, p. 80, (4.23). Only the approximating family
-needs closure under algebra operations. -/
+2024-08-16, Theorem 4.11, p. 80, (4.23). Inclusion is explicit because the approximation
+condition in footnote 4 alone only gives the reverse inequality. For opposite
+point masses on Bool the full algebra approximates every trivial event
+exactly, yet its divergence is infinite and the trivial algebra gives zero. -/
 theorem algebraKL_eq_of_dense (hA : IsSetAlgebra A) (hab : A ⊆ B)
     (hB : ∀ s ∈ B, MeasurableSet s)
     (hd : ∀ s ∈ B, ∀ ε : ℝ≥0∞, ε ≠ 0 → ∃ t ∈ A, (P + Q) (s ∆ t) ≤ ε) :
