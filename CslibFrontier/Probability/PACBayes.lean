@@ -11,6 +11,8 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence.Gibbs
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -132,5 +134,21 @@ theorem pacBayes_joint (P : Measure (Θ × X)) [IsProbabilityMeasure P] (hf : Me
         (pacBayesScore_ne_top P.snd hf) one_ne_zero ENNReal.one_ne_top hb
   rw [klDiv_prod_eq_add_fst]
   exact le_add_self
+
+-- Recover the mean posterior divergence in (4.34) when a conditional law exists.
+open ProbabilityTheory in
+private example [StandardBorelSpace Θ]
+    [Nonempty Θ] (P : Measure (Θ × X)) [IsProbabilityMeasure P]
+    (π : Measure Θ) [IsProbabilityMeasure π] :
+    klDiv P (π.prod P.snd) =
+      ∫⁻ x, klDiv ((P.map Prod.swap).condKernel x) π ∂P.snd := by
+  let R := P.map Prod.swap
+  have h := klDiv_compProd_right_eq_lintegral R.fst R.condKernel (Kernel.const X π)
+  rw [Measure.disintegrate, Measure.compProd_const] at h
+  simp only [R, Measure.fst_map_swap, Kernel.const_apply] at h
+  rw [← h]
+  conv_rhs => rw [← Measure.prod_swap]
+  exact (klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding
+    P (π.prod P.snd)).symm
 
 end Cslib.Probability
