@@ -21,8 +21,8 @@ at most `1/e`, so splitting the sum gives a well-defined extended value in nats.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 21, (2.1) and (2.2), and
-  p. 31, Theorem 2.12.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 21, (2.1), (2.2) and (2.4),
+  p. 22, (2.5) and its support condition, p. 26, (2.15), and p. 31, Theorem 2.12.
 -/
 
 public section
