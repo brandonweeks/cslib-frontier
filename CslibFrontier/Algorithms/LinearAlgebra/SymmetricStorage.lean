@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -24,6 +25,7 @@ public section
 
 namespace Cslib.LinearAlgebra
 
+section
 variable {F : Type*} {n : ℕ}
 
 private theorem slots (n : ℕ) :
@@ -123,65 +125,67 @@ theorem packLower_symmetricView (v : Vector F (n * (n + 1) / 2)) :
   subst k
   rw [packLower_get, symmetricView, Matrix.of_apply, dite_eq_right (not_lt.mpr h)]
 
+end
+
+open Query FlopQuery Matrix
+
+variable {F : Type} {n p : ℕ}
+
 /-- Algorithm 1.2.3 delegates the column loops to the dense kernel on a lookup view.
 The two ranges in each column are separated by the strict comparison in the view. -/
-theorem columnGaxpy_packLower [CommSemiring F] (A : Matrix (Fin n) (Fin n) F)
+theorem columnGaxpy_packLower [CommSemiring F] [Sub F] [Div F]
+    (A : Matrix (Fin n) (Fin n) F)
     (h : A.IsSymm) (x : Fin n → F) (y : Vector F n) :
-    columnGaxpy (symmetricView (n := n) (packLower A)) x y n le_rfl =
-      ⟨Vector.ofFn (y.get + A.mulVec x), n * n, n * n, 0⟩ := by
+    (columnGaxpy (symmetricView (n := n) (packLower A)) x y n le_rfl).eval honest =
+      Vector.ofFn (y.get + A.mulVec x) := by
   rw [symmetricView_packLower A h, columnGaxpy_eq]
   rfl
 
 /-! ## Packed congruence (P1.2.6, p. 21) -/
 
-variable {p : ℕ} [CommSemiring F]
-
 /-- Compute XᵀAX from the packed lower triangle. Materialize AX once and
 evaluate one dot per lower slot, without forming the upper output triangle. -/
-def packedCongruence (v : Vector F (n * (n + 1) / 2)) (X : Matrix (Fin n) (Fin p) F) :
-    FlopCount (Vector F (p * (p + 1) / 2)) :=
-  let T := ijkUpdate (symmetricView (n := n) v) X 0 n le_rfl
-  let cells := packLower (Matrix.of fun i j : Fin p =>
-    dotProductCounted (X.col i) (fun k : Fin n => T.value[k][j]))
-  ⟨cells.map FlopCount.value, T.muls + ∑ i : Fin (p * (p + 1) / 2), cells[i].muls,
-    T.adds + ∑ i : Fin (p * (p + 1) / 2), cells[i].adds,
-    T.divs + ∑ i : Fin (p * (p + 1) / 2), cells[i].divs⟩
+def packedCongruence [Zero F] (v : Vector F (n * (n + 1) / 2)) (X : Matrix (Fin n) (Fin p) F) :
+    FreeM (FlopQuery F) (Vector F (p * (p + 1) / 2)) := do
+  let T ← ijkUpdate (symmetricView (n := n) v) X 0 n le_rfl
+  let indices := packLower (Matrix.of fun i j : Fin p => (i, j))
+  let cells ← FreeM.tabulate (p * (p + 1) / 2) fun r =>
+    let (i, j) := indices[r.val]
+    dotProductCounted (X.col i) (fun k : Fin n => T[k][j])
+  return Vector.ofFn cells
 
-omit [CommSemiring F] in
-private theorem packLower_map {G : Type*} (A : Matrix (Fin p) (Fin p) F) (f : F → G) :
-    packLower (A.map f) = (packLower A).map f := by
+/-- The first stage computes np dots and the second p(p+1)/2 dots, all of
+length n and accumulated from zero. Packing and indexing are not charged. -/
+theorem packedCongruence_cost [Zero F] (v : Vector F (n * (n + 1) / 2))
+    (X : Matrix (Fin n) (Fin p) F) (o : {ι : Type} → FlopQuery F ι → ι) (a b d : ℕ) :
+    (packedCongruence v X).cost o (weight a b d) =
+      (n * (p * n) + p * (p + 1) / 2 * n) * (a + b) := by
+  simp only [packedCongruence, FreeM.cost_bind, ijkUpdate_cost, FreeM.cost_tabulate,
+    dotProductCounted_cost, FreeM.cost_pure, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, smul_eq_mul, Nat.add_zero, Nat.add_mul, Nat.mul_assoc]
+
+variable [Sub F] [Div F]
+
+/-- Each output slot stores its lower-triangular entry in the congruence. -/
+theorem packedCongruence_eq [Semiring F] (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
+    (X : Matrix (Fin n) (Fin p) F) :
+    (packedCongruence (packLower A) X).eval honest = packLower (Xᵀ * A * X) := by
+  rw [packedCongruence, FreeM.eval_bind, symmetricView_packLower A hA, ijkUpdate_eq,
+    FreeM.eval_bind, FreeM.eval_tabulate, FreeM.eval_pure]
   ext k hk
   obtain ⟨i, j, h, he⟩ := lowerSlot_surjective (n := p) ⟨k, hk⟩
   have hv : (lowerSlot i j h).val = k := congrArg Fin.val he
   subst k
-  rw [Vector.getElem_map, packLower_get, packLower_get]
+  rw [Vector.getElem_ofFn, packLower_get]
+  simp only [packLower_get, Matrix.of_apply, dotProductCounted_eq, Fin.is_lt,
+    ite_true, zero_add, Fin.getElem_fin, Vector.getElem_ofFn, Matrix.mul_assoc]
   rfl
 
-open Matrix
-
-/-- The first stage computes np dots and the second p(p+1)/2 dots, all of
-length n and accumulated from zero. Packing and indexing are not charged. -/
-theorem packedCongruence_eq (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
-    (X : Matrix (Fin n) (Fin p) F) :
-    packedCongruence (packLower A) X =
-      let c := n * (p * n) + p * (p + 1) / 2 * n
-      ⟨packLower (Xᵀ * A * X), c, c, 0⟩ := by
-  unfold packedCongruence
-  rw [symmetricView_packLower A hA, ijkUpdate_eq]
-  simp only [Fin.is_lt, ite_true, zero_add, Fin.getElem_fin, Vector.getElem_ofFn]
-  let f := fun z : F => (⟨z, n, n, 0⟩ : FlopCount F)
-  have he : (Matrix.of fun i j : Fin p =>
-      dotProductCounted (X.col i) (fun k : Fin n => (A * X) k j)) = (Xᵀ * A * X).map f := by
-    ext i j
-    rw [Matrix.of_apply, dotProductCounted_eq, Matrix.mul_assoc]
-    rfl
-  simp only [he, packLower_map]
-  simp [f, Vector.map_map, Function.comp_def]
-
 /-- Reflecting the packed output recovers the entire congruence. -/
-theorem symmetricView_packedCongruence (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
+theorem symmetricView_packedCongruence [CommSemiring F]
+    (A : Matrix (Fin n) (Fin n) F) (hA : A.IsSymm)
     (X : Matrix (Fin n) (Fin p) F) :
-    symmetricView (n := p) (packedCongruence (packLower A) X).value = Xᵀ * A * X := by
+    symmetricView (n := p) ((packedCongruence (packLower A) X).eval honest) = Xᵀ * A * X := by
   rw [packedCongruence_eq A hA]
   apply symmetricView_packLower
   change (Xᵀ * A * X)ᵀ = _
