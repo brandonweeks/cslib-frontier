@@ -54,7 +54,7 @@ def solveShiftedPair (z : F) : {m : ℕ} → Matrix (Fin m) (Fin m) F →
         t.muls + u.muls + v.muls + 3, t.adds + u.adds + v.adds + 4, t.divs + 1⟩
 
 omit [DecidableEq F] in
-private theorem upperCons (T : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
+theorem upperCons (T : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
     (ht : T.IsUpperTriangular) (g : F) (x : Fin n → F) :
     T *ᵥ Fin.cons g x = Fin.cons (T 0 0 * g + Fin.tail (T 0) ⬝ᵥ x)
       (T.submatrix Fin.succ Fin.succ *ᵥ x) := by

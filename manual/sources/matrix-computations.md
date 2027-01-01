@@ -214,3 +214,10 @@ The recursion keeps both the solution tail and its image under the trailing bloc
 It reuses the contraction of the first row of T with the solution tail when computing the new image entry.
 With k solved entries, two zero-initialized dot products cost 4k operations and the scalar combinations cost eight more.
 The resulting 2n² + 6n count is our analysis of the arithmetic schedule.
+
+P3.1.6, §3.1, printed p. 110, generalizes the shifted pair to p upper triangular factors in the specified order.
+Each row expresses the new component of every suffix image as an affine function of the new unknown.
+Passing right to left computes the coefficients, then solving one scalar equation gives the argument for all those functions.
+With k solved entries each factor uses a length-k dot product, two multiplications and one addition for its coefficients, and a multiply and add for evaluation.
+Two subtractions and one division per row give the remaining cost, even for the empty product.
+The specialized pair solver saves operations by leaving out redundant affine evaluations.

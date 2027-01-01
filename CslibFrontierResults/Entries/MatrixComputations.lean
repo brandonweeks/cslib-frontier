@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
 import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitLowerInverse
 import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
@@ -357,3 +358,16 @@ register_result "gvl-shifted-triangular-pair" where
   scope := "For upper triangular S,T the solve succeeds exactly when ST − zI is nonsingular. \
     Retaining the tail image avoids forming ST. The scalar schedule costs 2n² + 6n \
     including both dot products initialized at zero. No elapsed time or rounding claim."
+
+register_result "gvl-shifted-chain" where
+  title := "Shifted product solves with cached triangular suffix images"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.6",
+      locator := "Fourth edition, §3.1, p. 110" }]
+  theorems := [Cslib.LinearAlgebra.solveShiftedChain_spec,
+    Cslib.LinearAlgebra.solveShiftedChain_work_le]
+  review := .recorded
+  scope := "For p upper triangular factors, success is equivalent to nonsingularity of \
+    the shifted product. The exact schedule uses p(n² + 4n) + 3n scalar operations \
+    on success, at most 8pn² for p positive. No machine cost or rounding claim."
