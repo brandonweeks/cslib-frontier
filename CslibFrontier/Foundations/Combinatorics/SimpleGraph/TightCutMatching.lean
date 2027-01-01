@@ -355,15 +355,17 @@ theorem exists_edgePerfectMatching_contractShore_iff_residual
 theorem contractShore_edgeSet_subset : (contractShore G S).edgeSet ⊆ G.edgeSet :=
   fun _ he => (show _ ∈ G.edgeSet ∧ _ from he).1
 
-private theorem exists_perfectMatching_of_edgeSet {F : Set (Sym2 V)}
-    (hF : F ⊆ G.edgeSet) (hpartner : ∀ x, ∃! y, G.Adj x y ∧ s(x, y) ∈ F) :
+/-- A set of graph edges forms a perfect matching if every vertex has exactly one
+partner along an edge of the set. -/
+theorem exists_perfectMatching_of_edgeSet {F : Set (Sym2 V)}
+    (hF : F ⊆ G.edgeSet) (hpartner : ∀ x, ∃! y, s(x, y) ∈ F) :
     ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = F := by
-  have hadj {x y : V} : (fromEdgeSet F).Adj x y ↔ G.Adj x y ∧ s(x, y) ∈ F := by
-    rw [fromEdgeSet_adj]
-    exact ⟨fun h => ⟨(SimpleGraph.mem_edgeSet (G := G)).mp (hF h.1), h.1⟩, fun h => ⟨h.2, h.1.ne⟩⟩
-  have hle : fromEdgeSet F ≤ G := fun _ _ h => (hadj.mp h).1
+  have hle : fromEdgeSet F ≤ G := (fromEdgeSet_le (G := G)).mpr (Set.sdiff_subset.trans hF)
   refine ⟨G.toSubgraph (fromEdgeSet F) hle, Subgraph.isPerfectMatching_iff.mpr fun x => ?_, ?_⟩
-  · exact (existsUnique_congr fun _ => hadj.symm).mp (hpartner x)
+  · refine (existsUnique_congr fun y => ?_).mp (hpartner x)
+    change s(x, y) ∈ F ↔ (fromEdgeSet F).Adj x y
+    rw [fromEdgeSet_adj]
+    exact (and_iff_left_of_imp fun h => ((SimpleGraph.mem_edgeSet (G := G)).mp (hF h)).ne).symm
   · change (fromEdgeSet F).edgeSet = F
     exact (edgeSet_fromEdgeSet F).trans (G.disjoint_edgeSet_diagSet.mono_left hF).sdiff_eq_left
 
@@ -404,9 +406,12 @@ theorem exists_perfectMatching_edgeSet_union_of_contractShore {L R : Set (Sym2 V
     (hL : IsContractedPerfectMatching G Sᶜ L) (hR : IsContractedPerfectMatching G S R)
     {p : Sym2 V} (hpL : p ∈ L) (hpR : p ∈ R) :
     ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = L ∪ R := by
-  apply exists_perfectMatching_of_edgeSet (Set.union_subset
-    (hL.1.trans contractShore_edgeSet_subset) (hR.1.trans contractShore_edgeSet_subset))
+  have hsub : L ∪ R ⊆ G.edgeSet := Set.union_subset
+    (hL.1.trans contractShore_edgeSet_subset) (hR.1.trans contractShore_edgeSet_subset)
+  apply exists_perfectMatching_of_edgeSet hsub
   intro x
+  refine (existsUnique_congr fun y => and_iff_right_of_imp fun he =>
+    (SimpleGraph.mem_edgeSet (G := G)).mp (hsub he)).mp ?_
   have hR' : IsContractedPerfectMatching G Sᶜᶜ R := by rwa [compl_compl]
   by_cases hx : x ∈ S
   · have hinc : (contractShore G S).Inc p none :=
@@ -522,9 +527,13 @@ private theorem card_perfectMatching_adj_of_isTightCut
 
 private theorem exists_perfectMatching_of_empty_shore {F : Set (Sym2 V)}
     (hF : IsContractedPerfectMatching G ∅ F) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = F :=
-  exists_perfectMatching_of_edgeSet (hF.1.trans contractShore_edgeSet_subset)
-    (fun x => existsUnique_partner_of_contractShore hF (Set.notMem_empty x))
+    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = F := by
+  have hsub : F ⊆ G.edgeSet := hF.1.trans contractShore_edgeSet_subset
+  apply exists_perfectMatching_of_edgeSet hsub
+  intro x
+  exact (existsUnique_congr fun y => and_iff_right_of_imp fun he =>
+    (SimpleGraph.mem_edgeSet (G := G)).mp (hsub he)).mp
+    (existsUnique_partner_of_contractShore hF (Set.notMem_empty x))
 
 private theorem exists_perfectMatching_of_surviving_edge {R : Set (Sym2 V)} {e : Sym2 V}
     (hR : IsContractedPerfectMatching G S R) (heR : e ∈ R)
@@ -614,7 +623,8 @@ theorem connected_edge_covered_contractShore_of_isTightCut (hG : G.Connected)
   obtain ⟨hleft, hright⟩ := (edge_coverage_iff_of_isTightCut hS).mp hcover
   exact ⟨⟨connected_contractShore hG, hleft⟩, ⟨connected_contractShore hG, hright⟩⟩
 
-private theorem singleton_isTightCut (G : SimpleGraph V) (x : V) :
+/-- Every perfect matching crosses a singleton shore at the unique edge incident to its vertex. -/
+theorem singleton_isTightCut (G : SimpleGraph V) (x : V) :
     IsTightCut G {x} := by
   intro M hM
   obtain ⟨y, hxy, huniq⟩ := Subgraph.isPerfectMatching_iff.mp hM x
@@ -626,13 +636,10 @@ private theorem singleton_isTightCut (G : SimpleGraph V) (x : V) :
 
 private theorem exists_perfectMatching_of_finset (F : Finset (Sym2 V))
     (hF : ∀ a b, s(a, b) ∈ F → G.Adj a b)
-    (hpartner : ∀ a, ∃ b, (G.Adj a b ∧ s(a, b) ∈ F) ∧
-      ∀ c, G.Adj a c ∧ s(a, c) ∈ F → c = b) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F := by
-  refine exists_perfectMatching_of_edgeSet ?_ hpartner
-  intro e he
-  induction e using Sym2.ind with
-  | _ a b => exact (SimpleGraph.mem_edgeSet (G := G)).mpr (hF a b he)
+    (hpartner : ∀ a, ∃ b, s(a, b) ∈ F ∧ ∀ c, s(a, c) ∈ F → c = b) :
+    ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F :=
+  exists_perfectMatching_of_edgeSet
+    (Sym2.forall.mpr fun a b he => (SimpleGraph.mem_edgeSet (G := G)).mpr (hF a b he)) hpartner
 
 -- The two crossing edges of a singleton shore in a 4-cycle survive as distinct parallel edges.
 private example :
@@ -837,8 +844,7 @@ private example :
   let F₁ : Finset (Sym2 (Fin 6)) := {s(0, 1), s(2, 5), s(3, 4)}
   have build (F : Finset (Sym2 (Fin 6))) (hfixed : s(0, 1) ∈ F)
       (hF : ∀ a b, s(a, b) ∈ F → G.Adj a b)
-      (hpartner : ∀ a, ∃ b, (G.Adj a b ∧ s(a, b) ∈ F) ∧
-        ∀ c, G.Adj a c ∧ s(a, c) ∈ F → c = b) :
+      (hpartner : ∀ a, ∃ b, s(a, b) ∈ F ∧ ∀ c, s(a, c) ∈ F → c = b) :
       ∃ M : {M : G.Subgraph // M.IsPerfectMatching ∧ M.Adj 0 1}, M.val.edgeSet = ↑F := by
     obtain ⟨M, hM, hMe⟩ := exists_perfectMatching_of_finset F hF hpartner
     exact ⟨⟨M, hM, Subgraph.mem_edgeSet.mp (hMe.symm ▸ hfixed)⟩, hMe⟩

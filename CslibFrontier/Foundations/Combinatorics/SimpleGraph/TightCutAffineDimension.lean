@@ -363,12 +363,8 @@ theorem finrank_perfectMatching_of_isTightCut [Finite V] (ht : IsTightCut G S)
   have hinj := (Submodule.equivMapOfInjective (restrictPair G S)
     (restrictPair_injective (G := G) (S := S))
     (affineSpan ℝ (perfectMatchingVectors G)).direction).finrank_eq
-  rw [← show ((affineSpan ℝ (perfectMatchingVectors G)).map
-    (restrictPair G S).toAffineMap).direction =
-      (affineSpan ℝ (perfectMatchingVectors G)).direction.map (restrictPair G S) from
-        map_direction _ _,
-    map_span, show (restrictPair G S).toAffineMap '' perfectMatchingVectors G = _
-      from restrictPair_image ht hcut, affineSpan_compatible hA hB] at hinj
+  rw [map_span_direction (l := restrictPair G S) (restrictPair_image ht hcut),
+    affineSpan_compatible hA hB] at hinj
   rw [Nat.card_eq_fintype_card, hinj]
   exact hd
 
@@ -403,15 +399,7 @@ private example :
       exact ⟨false, rfl, true, Bool.noConfusion, by decide, rfl⟩
   have hc : Nat.card (matchingCutEdges G S) = 1 := by
     rw [he, Nat.card_coe_set_eq, Set.ncard_singleton]
-  have ht : IsTightCut G S := by
-    intro M hM
-    obtain ⟨b, hb, hu⟩ := Subgraph.isPerfectMatching_iff.mp hM false
-    refine ⟨s(false, b), ⟨false, rfl, b, (M.adj_sub hb).ne.symm, hb, rfl⟩, ?_⟩
-    rintro e ⟨x, hx, y, _, hxy, rfl⟩
-    change x = false at hx
-    subst x
-    rw [hu y hxy]
-  have hd := finrank_perfectMatching_of_isTightCut (S := S) ht
+  have hd := finrank_perfectMatching_of_isTightCut (S := S) (singleton_isTightCut G false)
     (fun e h => ⟨⊤, hm, Subgraph.edgeSet_top.symm ▸ h⟩)
     (show (matchingCutEdges G S).Nonempty by rw [he]; exact Set.singleton_nonempty _)
   rw [hc] at hd
@@ -525,33 +513,21 @@ private theorem cycleSix_coverage :
       e ∈ M.edgeSet := by
   let F₀ := cycleSixFirst
   let F₁ := cycleSixSecond
-  have matching (F : Finset (Sym2 (Fin 6)))
-      (hF : ∀ a b, s(a, b) ∈ F → (cycleGraph 6).Adj a b)
-      (hpartner : ∀ a, ∃ b, s(a, b) ∈ F ∧ ∀ c, s(a, c) ∈ F → c = b) :
-      ∃ M : (cycleGraph 6).Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F := by
-    have hle : fromEdgeSet (↑F : Set _) ≤ cycleGraph 6 := fun a b h =>
-      hF a b ((fromEdgeSet_adj (s := (↑F : Set (Sym2 (Fin 6))))).mp h).1
-    refine ⟨(cycleGraph 6).toSubgraph _ hle, Subgraph.isPerfectMatching_iff.mpr fun a => ?_, ?_⟩
-    · refine (existsUnique_congr fun b => ?_).mpr (hpartner a)
-      change (fromEdgeSet (↑F : Set _)).Adj a b ↔ s(a, b) ∈ F
-      rw [fromEdgeSet_adj]
-      exact ⟨And.left, fun h => ⟨h, (hF a b h).ne⟩⟩
-    · change (fromEdgeSet (↑F : Set (Sym2 (Fin 6)))).edgeSet = (↑F : Set (Sym2 (Fin 6)))
-      have hsub : (↑F : Set _) ⊆ (cycleGraph 6).edgeSet := by
-        intro e
-        induction e using Sym2.ind with
-        | _ a b => exact fun he => (SimpleGraph.mem_edgeSet (G := cycleGraph 6)).mpr (hF a b he)
-      exact (edgeSet_fromEdgeSet _).trans
-        ((cycleGraph 6).disjoint_edgeSet_diagSet.mono_left hsub).sdiff_eq_left
-  obtain ⟨M₀, hM₀, hE₀⟩ := matching F₀ (by decide) (by decide)
-  obtain ⟨M₁, hM₁, hE₁⟩ := matching F₁ (by decide) (by decide)
+  have hEdges : (cycleGraph 6).edgeSet = (↑F₀ : Set _) ∪ ↑F₁ := by
+    apply Set.ext
+    refine (Sym2.forall (f := fun e => e ∈ (cycleGraph 6).edgeSet ↔
+      e ∈ (↑F₀ : Set _) ∪ ↑F₁)).mpr ?_
+    simp only [SimpleGraph.mem_edgeSet, Set.mem_union, Finset.mem_coe]
+    decide
+  obtain ⟨M₀, hM₀, hE₀⟩ := exists_perfectMatching_of_edgeSet (G := cycleGraph 6) (F := ↑F₀)
+    (by rw [hEdges]; exact Set.subset_union_left)
+    (by simp only [ExistsUnique, Finset.mem_coe]; decide)
+  obtain ⟨M₁, hM₁, hE₁⟩ := exists_perfectMatching_of_edgeSet (G := cycleGraph 6) (F := ↑F₁)
+    (by rw [hEdges]; exact Set.subset_union_right)
+    (by simp only [ExistsUnique, Finset.mem_coe]; decide)
   intro e he
-  induction e using Sym2.ind with
-  | _ a b =>
-    have h : ∀ a b, (cycleGraph 6).Adj a b → s(a, b) ∈ F₀ ∨ s(a, b) ∈ F₁ := by decide
-    rcases h a b ((SimpleGraph.mem_edgeSet (G := cycleGraph 6)).mp he) with h₀ | h₁
-    · exact ⟨M₀, hM₀, hE₀.symm ▸ h₀⟩
-    · exact ⟨M₁, hM₁, hE₁.symm ▸ h₁⟩
+  rw [hEdges] at he
+  exact he.elim (fun h => ⟨M₀, hM₀, hE₀.symm ▸ h⟩) (fun h => ⟨M₁, hM₁, hE₁.symm ▸ h⟩)
 
 -- Each shore induces a three-vertex path. The two crossing edges have different IDs,
 -- and each of the three polytopes is one-dimensional.
