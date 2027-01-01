@@ -241,9 +241,13 @@ private theorem exists_sum_ballBound_le [Nonempty M] (p : I) (r : ℕ) :
 message errors with average at most `β`, at least half the messages have error at
 most `2 * β`. The same counting argument also applies to upper bounds on the errors. -/
 theorem half_le_card_filter_error_le_twice {K : ℕ} (err : Fin (2 * K) → ℝ)
-    (h0 : ∀ m, 0 ≤ err m) {β : ℝ} (hβ0 : 0 ≤ β)
+    (h0 : ∀ m, 0 ≤ err m) {β : ℝ}
     (hE : ∑ m, err m ≤ ((2 * K : ℕ) : ℝ) * β) :
     K ≤ #{m | err m ≤ 2 * β} := by
+  rcases Nat.eq_zero_or_pos K with rfl | hK
+  · exact Nat.zero_le _
+  have hβ0 := nonneg_of_mul_nonneg_right
+    ((sum_nonneg fun m _ => h0 m).trans hE) (by positivity)
   set B : Finset (Fin (2 * K)) := {m | 2 * β < err m}
   have hBK : #B ≤ K := by
     by_contra! hlt
@@ -280,11 +284,8 @@ theorem exists_code_decodingError_le (p : I) (r K : ℕ) :
       ((Fintype.card ι).choose j : ℝ) * p ^ j * (1 - p) ^ (Fintype.card ι - j) +
     (2 * K - 1 : ℕ) * (∑ j ∈ range (r + 1), ((Fintype.card ι).choose j : ℝ)) /
       2 ^ Fintype.card ι with hβ
-  have hp0 : (0 : ℝ) ≤ p := p.property.1
-  have hp1 : (0 : ℝ) ≤ 1 - p := sub_nonneg.mpr p.property.2
-  have hβ0 : 0 ≤ β := add_nonneg (sum_nonneg fun j _ => by positivity) (by positivity)
   have hGK := half_le_card_filter_error_le_twice (ballBound p r E)
-    (ballBound_nonneg p r E) hβ0 hE
+    (ballBound_nonneg p r E) hE
   obtain ⟨S, hSG, hS⟩ := exists_subset_card_eq hGK
   let f : Fin K ↪ Fin (2 * K) := (S.orderEmbOfFin hS).toEmbedding
   refine ⟨E ∘ f, fun D hD k => ?_⟩

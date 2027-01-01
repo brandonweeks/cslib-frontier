@@ -31,7 +31,7 @@ private noncomputable def fair : I := ⟨1 / 2, by constructor <;> norm_num⟩
 
 /-- Law of the next `n` labels, indexed by the current label and whether the vertex
 is in the middle of its monochromatic run. -/
-noncomputable def outputs : (n : ℕ) → Bool → Bool → PMF (Fin n → Bool)
+private noncomputable def outputs : (n : ℕ) → Bool → Bool → PMF (Fin n → Bool)
   | 0, _, _ => PMF.pure (fun _ => false)
   | n + 1, b, true => (outputs n b false).map (Fin.cons b)
   | n + 1, b, false =>
