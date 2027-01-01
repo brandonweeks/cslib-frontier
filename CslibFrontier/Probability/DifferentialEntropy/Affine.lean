@@ -8,9 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.DifferentialEntropy.Extended
+public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import CslibFrontier.Probability.DifferentialEntropy.Extended
 
 /-!
 # Differential entropy under affine transformations
@@ -32,11 +33,10 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [FiniteDimensional ℝ E] {μ P : Measure E} [μ.IsAddHaarMeasure]
-  [IsProbabilityMeasure P]
 
 /-- The density of the affine image exists and its log loss shifts by the log
 Jacobian, almost surely under the original law. -/
-theorem logDensity_map_affine (h : P ≪ μ) (A : E ≃ₗ[ℝ] E) (b : E) :
+theorem logDensity_map_affine [SigmaFinite P] (h : P ≪ μ) (A : E ≃ₗ[ℝ] E) (b : E) :
     P.map (fun x => A x + b) ≪ μ ∧
     ∀ᵐ x ∂P, -log ((P.map (fun x => A x + b)).rnDeriv μ (A x + b)).toReal =
       -log (P.rnDeriv μ x).toReal + log |LinearMap.det A.toLinearMap| := by
@@ -60,7 +60,8 @@ theorem logDensity_map_affine (h : P ≪ μ) (A : E ≃ₗ[ℝ] E) (b : E) :
   refine ⟨hh, ?_⟩
   have he := hf.rnDeriv_map P μ
   rw [hm] at he
-  have hs := Measure.rnDeriv_smul_right_of_ne_top (P.map f) μ hc ENNReal.ofReal_ne_top
+  have : SigmaFinite (P.map f) := hf.sigmaFinite_map
+  have hs := Measure.rnDeriv_smul_right_of_ne_top' (P.map f) μ hc ENNReal.ofReal_ne_top
   filter_upwards [h.ae_le he, ae_of_ae_map hf.measurable.aemeasurable (hh.ae_le hs),
     ae_of_ae_map hf.measurable.aemeasurable (Measure.rnDeriv_pos hh),
     ae_of_ae_map hf.measurable.aemeasurable (hh.ae_le (Measure.rnDeriv_ne_top (P.map f) μ))]
@@ -73,7 +74,7 @@ theorem logDensity_map_affine (h : P ≪ μ) (A : E ≃ₗ[ℝ] E) (b : E) :
 
 /-- Differential entropy in nats under an invertible affine change of variables.
 Setting the linear part to the identity gives translation invariance. -/
-theorem diffEntropy_map_affine (h : P ≪ μ) (hi : Integrable (fun x =>
+theorem diffEntropy_map_affine [IsProbabilityMeasure P] (h : P ≪ μ) (hi : Integrable (fun x =>
     log (P.rnDeriv μ x).toReal) P) (A : E ≃ₗ[ℝ] E) (b : E) :
     diffEntropy μ (fun y => ((P.map (fun x => A x + b)).rnDeriv μ y).toReal) =
       diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) + log |LinearMap.det A.toLinearMap| := by
