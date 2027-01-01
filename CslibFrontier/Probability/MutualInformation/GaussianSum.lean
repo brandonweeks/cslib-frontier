@@ -279,4 +279,24 @@ public theorem le_deriv_measureMutualInfo_gaussian_mix (hp : MemLp id 2 P) (hq :
   have hs : 0 < √(2 * π) / √t := by positivity
   linarith [show a ^ 2 * mmse P _ + b ^ 2 * mmse Q _ ≤ mmse R _ from mmse_mix hp hq hs hab]
 
+/-- The I-MMSE derivative is dominated by half the second moment, uniformly in
+the positive signal-to-noise parameter. The comparison estimator is zero. -/
+public theorem norm_deriv_gaussianChannelInfo_le (hp : MemLp id 2 P) {t : ℝ} (ht : 0 < t) :
+    ‖deriv (gaussianChannelInfo P) t‖ ≤ (∫ x, ‖x‖ ^ 2 ∂P) / 2 := by
+  let s := √(2 * π) / √t
+  have hs : 0 < s := by unfold s; positivity
+  have hf : MemLp Prod.fst 2 (P.prod (stdGaussian E)) :=
+    hp.comp_measurePreserving measurePreserving_fst
+  have h := (obs_split hp hs 1 (v := fun _ => 0) (by fun_prop)
+    (by simpa using hf.norm.integrable_sq)).2
+  simp only [one_smul, add_zero, one_pow, one_mul] at h
+  erw [integral_prod _ hf.norm.integrable_sq] at h
+  simp only [integral_const, probReal_univ, one_smul] at h
+  have hn : 0 ≤ mmse P s := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
+  unfold gaussianChannelInfo
+  rw [info_deriv hp ht, Real.norm_of_nonneg (mul_nonneg (by norm_num) hn)]
+  have hb : mmse P s ≤ ∫ x, ‖x‖ ^ 2 ∂P :=
+    h.symm ▸ le_add_of_nonneg_right (integral_nonneg fun _ => sq_nonneg _)
+  linarith
+
 end Cslib.Probability

@@ -380,4 +380,47 @@ public theorem entropyPower_map_smul (hp : MemLp id 2 P) {a : ℝ} (ha : 0 < a) 
   field_simp
   ring
 
+variable {a t : ℝ}
+
+private theorem power_upper (hp : MemLp id 2 P) (ha : 0 < a)
+    (hm : (∫ x, ‖x‖ ^ 2 ∂P) ≤ a) : entropyPower P ≤ a / finrank ℝ E := by
+  let d := (finrank ℝ E : ℝ)
+  have hd : 0 < d := Nat.cast_pos.mpr finrank_pos
+  let c := 2 * π * exp 1
+  have hc : 0 < c := by unfold c; positivity
+  obtain ⟨h, he, hu⟩ := (gaussian_max_entropy_second_moment E finrank_pos ha).2.2
+    P hp.norm.integrable_sq hm
+  have h' := mul_le_mul_of_nonneg_left hu
+    (show 0 ≤ ((2 / d : ℝ) : EReal) from EReal.coe_nonneg.mpr (by positivity))
+  have heq : 2 / d * (d / 2 * log (c * a / d)) = log (c * a / d) := by field_simp
+  rw [← EReal.coe_mul, heq] at h'
+  have hx := EReal.exp_le_exp_iff.mpr h'
+  rw [EReal.exp_coe, exp_log (by positivity)] at hx
+  rw [entropyPower, he, Option.getD_some]
+  have hi := ENNReal.toReal_mono ENNReal.ofReal_ne_top hx
+  rw [ENNReal.toReal_ofReal (by positivity)] at hi
+  refine (div_le_div_of_nonneg_right hi hc.le).trans_eq ?_
+  change c * a / d / c = a / d
+  field_simp
+
+/-- Gaussian channel information in nats is bounded by half the signal energy
+relative to unit noise variance. -/
+public theorem gaussianChannelInfo_le (hp : MemLp id 2 P) (ht : 0 < t) :
+    gaussianChannelInfo P t ≤ t * (∫ x, ‖x‖ ^ 2 ∂P) / 2 := by
+  let m := ∫ x, ‖x‖ ^ 2 ∂P
+  let d := (finrank ℝ E : ℝ)
+  have hd : 0 < d := Nat.cast_pos.mpr finrank_pos
+  have hm : 0 ≤ m := integral_nonneg fun _ => sq_nonneg _
+  obtain ⟨hi, he⟩ := gaussianShift_second_moment hp (√(t⁻¹))
+  rw [sq_sqrt (by positivity)] at he
+  have hu := power_upper hi (show 0 < m + t⁻¹ * d by positivity) he.le
+  rw [entropyPower_gaussianShift hp (by positivity), inv_inv] at hu
+  change t⁻¹ * exp (2 / d * gaussianChannelInfo P t) ≤ _ at hu
+  have hh := (mul_le_mul_of_nonneg_left
+    (add_one_le_exp (2 / d * gaussianChannelInfo P t)) (inv_nonneg.mpr ht.le)).trans hu
+  change t⁻¹ * _ ≤ (m + t⁻¹ * d) / d at hh
+  field_simp at hh
+  change _ ≤ t * m / 2
+  linarith
+
 end Cslib.Probability

@@ -14,6 +14,8 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Probability.Independence.Conditional
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
 import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
@@ -67,7 +69,7 @@ theorem measureCondMutualInfo_eq_zero_iff :
   rw [measureCondMutualInfo, lintegral_eq_zero_iff hm]
   simp only [Filter.EventuallyEq, Pi.zero_apply, measureMutualInfo_eq_zero_iff]
 
-omit [StandardBorelSpace Z] in
+omit [StandardBorelSpace Y] [StandardBorelSpace Z] in
 private lemma klDiv_prod_snd (P : Measure (Y × Z)) [IsProbabilityMeasure P]
     (ν : Measure Z) [IsProbabilityMeasure ν] :
     klDiv P (P.fst.prod ν) = klDiv P.snd ν + measureMutualInfo P := by
