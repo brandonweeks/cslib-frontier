@@ -351,7 +351,7 @@ register_result "extended-log-ratio" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    3e8713aec68b37a4f6c989d76052cd572ec1ea15 \
+    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
     (https://github.com/cslib-community/cslib-frontier/pull/25511#independent-source-check)."
   scope := "Swap excludes two infinite inputs. Splitting and scaling exclude a common zero."
 
