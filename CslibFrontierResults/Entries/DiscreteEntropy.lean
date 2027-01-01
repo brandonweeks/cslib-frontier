@@ -334,7 +334,7 @@ register_result "expected-log-density-ratio" where
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     eac9321ce5971f87c159b0d1ff7749d552a9d009 \
-    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
+    (https://github.com/cslib-community/cslib-frontier/pull/25511#independent-source-check)."
   scope := "Common reference admitting densities. The 1/e bound in nats applies only to the \
     negative part of log(fP/fQ) under P, not the three-law comparison."
 
