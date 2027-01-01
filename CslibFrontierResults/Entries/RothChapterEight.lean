@@ -202,10 +202,10 @@ register_result "roth-shortened-reed-muller-cyclic" where
     session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
     10.1017/CBO9780511808968.009; PDF SHA-256 \
     c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 250–251 \
-    and 260–262, at commit 7901f9367d0a. Compared every part of Problem 8.13 with the \
-    statements and checked them by brute force for fields with 2, 3, 4, 5 and 8 elements and \
-    small m, including the larger designed distance. Six-point record: \
-    https://github.com/cslib-community/cslib-frontier/pull/25477#issuecomment-8273007549"
+    and 260–262, at commit 2d4d218540c8. Compared every part of Problem 8.13 with the \
+    statements and checked them by brute force for fields with 2, 3 and 4 elements and small \
+    m, also inside larger extension fields, and the closure for q up to 7. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25477#issuecomment-8274167086"
   scope := "The book takes the binary field and the basis of powers of one element. Here \
     the field has q elements, the binary weight of an exponent becomes the sum of its base-q \
     digits, and any family b of m elements of any extension field takes the place of the \
