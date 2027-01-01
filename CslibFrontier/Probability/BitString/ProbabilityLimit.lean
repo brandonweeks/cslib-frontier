@@ -8,9 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Analysis.SpecificLimits.Basic
 public import CslibFrontier.Probability.BitString.CoinFlips
 public import Mathlib.Topology.ContinuousMap.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Baire.BaireMeasurable
 
 /-!
@@ -24,6 +24,10 @@ Inside any nonempty open set we construct a random tape meeting countably many
 dense open conditions. To meet the next condition, partition the random seed by
 its first `n` bits. Give each cell its own block of output positions, filling the
 other cells with the target bit. Each output position then has error at most `2⁻ⁿ`.
+
+## Main results
+
+* `Cslib.BitString.exists_probabilityLimit_ne`
 -/
 
 namespace Cslib.BitString
@@ -77,15 +81,13 @@ private lemma extend_stage (a : Stage) (b : Bool) {U : Set Tape} (ho : IsOpen U)
       (continuous_apply i.val).comp c.cont
     let f := fun t i => if i < c.len then c.tape t i else
       if t ∈ prefixCylinder y then x (w t) i else b
-    have hf : Continuous f := by
-      refine continuous_pi fun i => ?_
-      by_cases hi : i < c.len
-      · simp only [f, ite_eq_left hi]
-        exact (continuous_apply i).comp c.cont
-      simp only [f, ite_eq_right hi]
+    have hf : Continuous f := continuous_pi fun i => by
       let q := fun t : Tape => fun j : Fin n => t j
       have hq : Continuous q := continuous_pi fun j => continuous_apply j.val
       have hmem (t) : t ∈ prefixCylinder y ↔ q t = y := mem_prefixCylinder.trans funext_iff.symm
+      unfold f
+      split
+      · exact (continuous_apply i).comp c.cont
       simp only [hmem]
       exact (continuous_of_discreteTopology (f := fun z : (Fin n → Bool) × (Fin c.len → Bool) =>
         if z.1 = y then x z.2 i else b)).comp (hq.prodMk hw)
@@ -144,16 +146,13 @@ private lemma random_tape {U : ℕ → Set Tape} (ho : ∀ n, IsOpen (U n)) (hd 
       t (mem_prefixCylinder.mpr fun _ => rfl) (hc t (n + 1))⟩, ?_⟩
   have ht := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
     (show (2 : ℝ≥0∞)⁻¹ < 1 by norm_num)
-  refine tendsto_order.2 ⟨fun r hr => (not_lt_of_ge bot_le hr).elim, fun r hr => ?_⟩
-  obtain ⟨k, hk⟩ := (ht.eventually (gt_mem_nhds hr)).exists
-  filter_upwards [eventually_ge_atTop (a k).len] with i hi
+  refine ENNReal.tendsto_atTop_zero.mpr fun r hr => ?_
+  obtain ⟨k, hk⟩ := ENNReal.tendsto_atTop_zero.mp ht r hr
+  refine ⟨(a k).len, fun i hi => ?_⟩
   obtain ⟨j, hkj, hj, hj'⟩ := hlen.tendsto_atTop.exists_le_lt_succ hi
-  have hfi : (fun t => f t i) = fun t => (a (j + 1)).tape t i :=
-    funext fun t => PiNat.mem_cylinder_iff.mp (hc t (j + 1)) i hj'
-  simp only [show ∀ t, f t i = (a (j + 1)).tape t i from congrFun hfi]
-  apply lt_of_le_of_lt (he j (a j) i hj hj')
-  rw [ENNReal.inv_pow]
-  exact lt_of_le_of_lt (pow_le_pow_of_le_one bot_le (by norm_num) hkj) hk
+  simp only [show ∀ t, f t i = (a (j + 1)).tape t i from fun t =>
+    PiNat.mem_cylinder_iff.mp (hc t (j + 1)) i hj']
+  exact (he j (a j) i hj hj').trans (by simpa only [ENNReal.inv_pow] using hk j hkj)
 
 /-- For every measurable bit decoder there is a continuous simulation whose bits
 converge in probability to a constant, yet the decoder is wrong for every seed. -/
@@ -188,7 +187,6 @@ public theorem exists_probabilityLimit_ne {g : Tape → Bool} (hg : Measurable g
     exact (hc t).2 n
   have hh : g (f t) = true ↔ b = false :=
     (show g (f t) = true ↔ f t ∈ V from hS ht').trans (hb _ (hc t).1)
-  change g (f t) ≠ b
-  cases b <;> simp at hh <;> simp [hh]
+  cases b <;> simp_all
 
 end Cslib.BitString

@@ -21,6 +21,10 @@ A tape together with the probability limit of its bits is observed. Projecting t
 the tape forgets nothing under any fixed prior, since some subsequence recovers
 the limit almost surely. A reverse valid for all parameters would give a Borel
 indicator for the limit in probability.
+
+## Main results
+
+* `Cslib.Probability.exists_condIndepFun_not_sufficient`
 -/
 
 namespace Cslib.Probability
@@ -80,9 +84,9 @@ private lemma simulation :
       (∀ θ, Tendsto (fun i => coinFlips {t | F θ t i ≠ b θ}) atTop (𝓝 0)) ∧
       ∀ g : Tape → Bool, Measurable g → ∃ θ, ∀ t, g (F θ t) ≠ b θ := by
   have : PolishSpace C(Tape, Tape) := by
-    have : (uniformity Bool).IsCountablyGenerated :=
-      ⟨_, Set.to_countable _, le_antisymm (le_generate_iff.mpr (Set.Subset.refl _))
-        (fun _ h => mem_generate_of_mem h)⟩
+    have : (uniformity Bool).IsCountablyGenerated := by
+      rw [DiscreteUniformity.eq_principal_setRelId]
+      infer_instance
     have : (uniformity C(Tape, Tape)).IsCountablyGenerated := inferInstance
     have : IsCompletelyMetrizableSpace C(Tape, Tape) :=
       IsCompletelyMetrizableSpace.of_completeSpace_metrizable (X := C(Tape, Tape))
@@ -120,8 +124,6 @@ private lemma no_reverse {Θ : Type} {F : Θ → Tape → Tape} {b : Θ → Bool
       measurable_const
   obtain ⟨θ, hθ⟩ := hn g hg
   have hh := congrArg (fun P : Measure (Tape × Bool) => P E) (hr θ)
-  change (R ∘ₘ coinFlips.map (F θ)) E =
-    (coinFlips.map fun t => (F θ t, b θ)) E at hh
   rw [Measure.bind_apply hE R.aemeasurable, lintegral_map (R.measurable_coe hE) (hf θ),
     Measure.map_apply ((hf θ).prodMk measurable_const) hE] at hh
   cases he : b θ with
