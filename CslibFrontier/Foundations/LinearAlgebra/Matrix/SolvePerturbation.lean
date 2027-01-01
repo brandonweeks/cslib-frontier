@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# Perturbing a square linear system
+
+[GolubVanLoan2013], §2.6.4, Lemma 2.6.1 and Theorem 2.6.2, pp. 89–90.
+Compatibility with matrix-vector multiplication suffices. The bounds avoid
+division by the original solution norm and include the homogeneous system.
+-/
+
+public section
+
+namespace Cslib.ForMathlib.Matrix
+
+open _root_.Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {A E : Matrix ι ι ℝ} {x y b f : ι → ℝ} {ε : ℝ}
+
+/-- Lemma 2.6.1 and (2.6.10) for any compatible pair of norms.
+The proof only needs their additive norm properties. -/
+theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (ha : IsUnit A) (hx : A *ᵥ x = b) (hy : (A + E) *ᵥ y = b + f)
+    (hε : 0 ≤ ε) (he : m E ≤ ε * m A) (hf : v f ≤ ε * v b)
+    (hr : ε * (m A * m A⁻¹) < 1) :
+    let r := ε * (m A * m A⁻¹)
+    IsUnit (A + E) ∧ v y ≤ (1 + r) / (1 - r) * v x ∧
+      v (y - x) ≤ 2 * r / (1 - r) * v x := by
+  intro r
+  have hi (z : ι → ℝ) : v z ≤ m A⁻¹ * v (A *ᵥ z) := by
+    simpa only [mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp ha),
+      one_mulVec] using hc A⁻¹ (A *ᵥ z)
+  have hE (z : ι → ℝ) : v (E *ᵥ z) ≤ ε * m A * v z :=
+    (hc E z).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v z))
+  have hu : IsUnit (A + E) := by
+    apply mulVec_injective_iff_isUnit.mp
+    intro s t h
+    by_contra hst
+    have hz : A *ᵥ (s - t) = -(E *ᵥ (s - t)) := by
+      rw [eq_neg_iff_add_eq_zero, ← add_mulVec, mulVec_sub, h, sub_self]
+    have hz' := hi (s - t)
+    rw [hz, map_neg_eq_map] at hz'
+    apply (mul_lt_mul_of_pos_right hr (map_pos_of_ne_zero v (sub_ne_zero.mpr hst))).not_ge
+    rw [one_mul]
+    exact hz'.trans ((mul_le_mul_of_nonneg_left (hE _) (apply_nonneg m _)).trans_eq (by ring))
+  have hd : A *ᵥ (y - x) = f - E *ᵥ y := by
+    rw [add_mulVec] at hy
+    rw [mulVec_sub, hx, eq_sub_iff_add_eq, add_comm, ← add_sub_assoc, add_comm (E *ᵥ y), hy]
+    abel
+  have hb := hf.trans (mul_le_mul_of_nonneg_left (hx ▸ hc A x : v b ≤ m A * v x) hε)
+  have hdiff : v (y - x) ≤ r * (v x + v y) := by
+    refine (hi _).trans ?_
+    rw [hd]
+    refine (mul_le_mul_of_nonneg_left
+      ((map_sub_le_add v _ _).trans (add_le_add hb (hE y))) (apply_nonneg m _)).trans_eq ?_
+    unfold r
+    ring
+  have hsum := map_add_le_add v (y - x) x
+  rw [sub_add_cancel] at hsum
+  have hp : 0 < 1 - r := sub_pos.mpr hr
+  refine ⟨hu, ?_, ?_⟩ <;> rw [div_mul_eq_mul_div, le_div_iff₀ hp]
+  · linarith only [hsum, hdiff]
+  · have hn : 0 ≤ r := mul_nonneg hε (mul_nonneg (apply_nonneg m _) (apply_nonneg m _))
+    linarith only [hdiff, mul_le_mul_of_nonneg_left hsum hn]
+
+open scoped Matrix.Norms.Operator
+
+/-- Maximum absolute row sum and vector infinity norm specialization. -/
+theorem solvePerturbation_infty
+    (ha : IsUnit A) (hx : A *ᵥ x = b) (hy : (A + E) *ᵥ y = b + f)
+    (hε : 0 ≤ ε) (he : ‖E‖ ≤ ε * ‖A‖) (hf : ‖f‖ ≤ ε * ‖b‖)
+    (hr : ε * (‖A‖ * ‖A⁻¹‖) < 1) :
+    let r := ε * (‖A‖ * ‖A⁻¹‖)
+    IsUnit (A + E) ∧ ‖y‖ ≤ (1 + r) / (1 - r) * ‖x‖ ∧
+      ‖y - x‖ ≤ 2 * r / (1 - r) * ‖x‖ :=
+  solvePerturbation (normAddGroupNorm _) (normAddGroupNorm _) linfty_opNorm_mulVec
+    ha hx hy hε he hf hr
+
+-- With the identity and zero data, any perturbation below one still forces y = 0.
+private example [Nonempty ι] (he : ‖E‖ < 1) (hy : (1 + E) *ᵥ y = 0) : y = 0 := by
+  have h := solvePerturbation_infty (A := 1) (x := 0) (b := 0) (f := 0) (ε := ‖E‖)
+    isUnit_one (by simp) (by simpa using hy) (norm_nonneg _) (by simp) (by simp)
+    (by simpa using he)
+  simpa using h.2.1
+
+end Cslib.ForMathlib.Matrix
