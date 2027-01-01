@@ -11,6 +11,10 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+import Mathlib.Probability.Kernel.Disintegration.Integral
+import Mathlib.MeasureTheory.SetAlgebra
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 /-!
 # Differential entropy with infinite and undefined values
@@ -83,6 +87,40 @@ theorem extendedDiffEntropy_eq_expectation {P μ : Measure α} [IsProbabilityMea
     rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx]
   simp only [extendedDiffEntropy, hp, ↓reduceIte, aux (fun t => -Real.log t) (by fun_prop),
     aux Real.log (by fun_prop), Real.negMulLog_def, neg_mul, mul_neg, neg_neg]
+
+open MeasurableSpace in
+/-- For a joint law with a density relative to the reference times its second marginal,
+the density used in conditional differential entropy gives the conditional law of the
+first coordinate for almost every observation. -/
+theorem condKernel_swap_eq_withDensity [StandardBorelSpace α] [Nonempty α]
+    {P : Measure (α × β)} [IsProbabilityMeasure P] {μ : Measure α} [SigmaFinite μ]
+    (hp : P ≪ μ.prod P.snd) :
+    ∀ᵐ y ∂P.snd, (P.map Prod.swap).condKernel y =
+      μ.withDensity fun x => P.rnDeriv (μ.prod P.snd) (x, y) := by
+  let f := P.rnDeriv (μ.prod P.snd)
+  have hf : Measurable f := Measure.measurable_rnDeriv _ _
+  let A := generateSetAlgebra (countableGeneratingSet α)
+  have hA : ‹MeasurableSpace α› = generateFrom A := by
+    unfold A
+    rw [generateFrom_generateSetAlgebra_eq, generateFrom_countableGeneratingSet]
+  have hC : A.Countable := countable_generateSetAlgebra countable_countableGeneratingSet
+  have h (s : Set α) (hs : s ∈ A) : ∀ᵐ y ∂P.snd, (P.map Prod.swap).condKernel y s =
+      (μ.withDensity fun x => f (x, y)) s := by
+    have hsm : MeasurableSet s := hA.symm ▸ measurableSet_generateFrom hs
+    simp only [withDensity_apply _ hsm]
+    refine ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite
+      ((P.map Prod.swap).condKernel.measurable_coe hsm) hf.lintegral_prod_left' ?_
+    intro t ht _
+    have he := (P.map Prod.swap).setLIntegral_condKernel_eq_measure_prod ht hsm
+    rw [Measure.fst_map_swap, Measure.map_apply measurable_swap (ht.prod hsm)] at he
+    rw [he, ← setLIntegral_prod_symm f hf.aemeasurable, Measure.setLIntegral_rnDeriv hp]
+    congr 1
+    ext
+    exact and_comm
+  have ha : IsSetAlgebra A := isSetAlgebra_generateSetAlgebra
+  filter_upwards [ae_ball_iff hC |>.mpr h] with y hy
+  exact ext_of_generate_finite A hA (fun _ hs _ ht _ => ha.inter_mem hs ht)
+    hy (hy _ ha.univ_mem)
 
 /-- Independent side information preserves differential entropy, even when it is
 infinite or undefined. -/
