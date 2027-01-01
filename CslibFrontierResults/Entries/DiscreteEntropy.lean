@@ -529,8 +529,9 @@ register_result "measure-mutual-information" where
   title := "Mutual information of a joint law"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Definition 3.1 and Theorem 3.2",
-      locator := "CUP prepublication 2024-08-16, pp. 42–43 (PDF pp. 67–68), (3.1)" }
+    { paper := PolyanskiyWu2025, theorem := "Definition 3.1, Example 3.1 and Theorem 3.2",
+      locator := "CUP prepublication 2024-08-16, (3.1) and Example 3.1 on p. 42 (PDF p. 67), \
+        Theorem 3.2 on pp. 42–43 (PDF pp. 67–68)" }
   ]
   theorems := [
     Cslib.Probability.measureMutualInfo_swap,
