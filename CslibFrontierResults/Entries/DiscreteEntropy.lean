@@ -13,6 +13,7 @@ import CslibFrontier.Probability.AdditiveChannel.Reverse
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
@@ -299,8 +300,9 @@ register_result "density-divergence-integral" where
   title := "Divergence from densities and from countable mass functions"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Definition 2.1 and preceding special cases",
-      locator := "CUP prepublication 2024-08-16, p. 21 (PDF p. 46), (2.1), (2.2), (2.4)" }
+    { paper := PolyanskiyWu2025, theorem := "Definition 2.1 and density formulas",
+      locator := "CUP prepublication 2024-08-16, p. 21 (PDF p. 46), (2.1), (2.2), (2.4), \
+        p. 22 (PDF p. 47), (2.5), and p. 26 (PDF p. 51), (2.15)" }
   ]
   theorems := [
     Cslib.Probability.absolutelyContinuous_iff_rnDeriv_zero,
@@ -311,7 +313,7 @@ register_result "density-divergence-integral" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    5ff327eaf4b5faa7432c33a4104e0cdaf1a0737c \
+    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
     (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
   scope := "Common reference admitting both densities. Units are nats."
 
@@ -332,9 +334,10 @@ register_result "expected-log-density-ratio" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    5ff327eaf4b5faa7432c33a4104e0cdaf1a0737c \
-    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
-  scope := "Common reference admitting densities. Negative part bounded by 1/e nats."
+    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25511#independent-source-check)."
+  scope := "Common reference admitting densities. The 1/e bound in nats applies only to the \
+    negative part of log(fP/fQ) under P, not the three-law comparison."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
