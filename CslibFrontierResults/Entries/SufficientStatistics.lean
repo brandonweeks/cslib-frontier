@@ -31,9 +31,10 @@ register_result "sufficient-statistics-factorization" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe63fe57ceb66db53716f468e07476071ae1afa4 \
+    fbe31d8e770c953856e9e1e1dcd9b40d1badec89 \
     (https://github.com/cslib-community/cslib-frontier/pull/25618#independent-source-check)."
-  scope := "An s-finite dominator with densities. A counterexample refutes unrestricted \
+  scope := "Probability laws and a Markov forward kernel. Factorization uses a deterministic \
+    statistic and s-finite domination with densities. A counterexample refutes unrestricted \
     domination."
 
 register_result "sufficient-sample-statistics" where
@@ -50,7 +51,7 @@ register_result "sufficient-sample-statistics" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe63fe57ceb66db53716f468e07476071ae1afa4 \
+    fbe31d8e770c953856e9e1e1dcd9b40d1badec89 \
     (https://github.com/cslib-community/cslib-frontier/pull/25618#independent-source-check)."
   scope := "Independent samples. Nonempty for means and maxima."
 
@@ -67,7 +68,7 @@ register_result "sufficient-binary-testing" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe63fe57ceb66db53716f468e07476071ae1afa4 \
+    fbe31d8e770c953856e9e1e1dcd9b40d1badec89 \
     (https://github.com/cslib-community/cslib-frontier/pull/25618#independent-source-check)."
   scope := "Posterior comparison assumes absolute continuity of output laws. Infinite \
     output divergence also implies KL equality."
