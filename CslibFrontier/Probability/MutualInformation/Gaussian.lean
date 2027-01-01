@@ -218,7 +218,7 @@ private lemma excess_moments (s : ℝ≥0) (hs : s ≠ 0) {k : ℝ}
 /-- Centered real probability laws with specified second and fourth moments.
 The fourth-moment integrability requirement rules out the default value of
 the Bochner integral on nonintegrable functions. -/
-def centeredMomentLaws (s : ℝ≥0) (k : ℝ) : Set (Measure ℝ) :=
+@[expose] def centeredMomentLaws (s : ℝ≥0) (k : ℝ) : Set (Measure ℝ) :=
   {μ | IsProbabilityMeasure μ ∧ MemLp id 4 μ ∧ (∫ x, x ∂μ) = 0 ∧
     (∫ x, x ^ 2 ∂μ) = (s : ℝ) ∧ (∫ x, x ^ 4 ∂μ) = k}
 
