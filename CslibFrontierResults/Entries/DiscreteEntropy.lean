@@ -26,6 +26,7 @@ import CslibFrontier.Probability.Entropy.Kernel
 import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.Entropy.SubsetCoupling
 import CslibFrontier.Probability.LoomisWhitney
+import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Shearer
 
 /-!
@@ -589,10 +590,10 @@ register_result "submodular-subset-averages" where
   scope := "Real subset averages and nonnegative extended values for weighted covers."
 
 register_result "subset-coupling-ratios" where
-  title := "Mean subset coupling per coordinate decreases to zero for finite alphabets"
+  title := "Mean coupling per coordinate is nonincreasing, with value zero at full size"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Example 1.5, finite alphabets",
+    { paper := PolyanskiyWu2025, theorem := "Example 1.5",
       locator := "CUP prepublication 2024-08-16, p. 19 (PDF p. 44)" }
   ]
   theorems := [
@@ -602,9 +603,86 @@ register_result "subset-coupling-ratios" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe2f73ac3f205ef56557783f50e422681d271bcb \
-    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
-  scope := "Finite vectors with finite alphabets. General laws remain open."
+    89a86b47e9ff930d5e5dee1f9453817b9c54be5e \
+    (https://github.com/cslib-community/cslib-frontier/pull/25506#independent-source-check)."
+  scope := "Finite vectors with countable alphabets. Infinite information is allowed."
+
+register_result "measure-mutual-information" where
+  title := "Mutual information of a joint law"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Definition 3.1, Example 3.1 and Theorem 3.2",
+      locator := "CUP prepublication 2024-08-16, (3.1) and Example 3.1 on p. 42 (PDF p. 67), \
+        Theorem 3.2 on pp. 42–43 (PDF pp. 67–68)" }
+  ]
+  theorems := [
+    Cslib.Probability.measureMutualInfo_swap,
+    Cslib.Probability.measureMutualInfo_eq_zero_iff,
+    Cslib.Probability.measureMutualInfo_map_le,
+    Cslib.Probability.measureMutualInfo_map,
+    Cslib.Probability.absolutelyContinuous_prod_marginals_of_countable
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
+  scope := "Nats. Deterministic processing with equality for measurable embeddings."
+
+register_result "mutual-information-atomless-copy" where
+  title := "Infinite information in a noiseless atomless copy"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 3.1",
+      locator := "CUP prepublication 2024-08-16, p. 42 (PDF p. 67)" }
+  ]
+  theorems := [
+    Cslib.Probability.measureMutualInfo_diagonal
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
+  scope := "Measurable diagonal and atomless law. Includes the standard Gaussian."
+
+register_result "mutual-information-golden-formula" where
+  title := "Golden formula and minimum mean divergence"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorems 3.2(a), 4.1 and Corollary 4.2",
+      locator := "CUP prepublication 2024-08-16, pp. 42, 67–68 (PDF pp. 67, 92–93)" }
+  ]
+  theorems := [
+    Cslib.Probability.measureMutualInfo_eq_lintegral,
+    Cslib.Probability.klDiv_fst_prod_eq_measureMutualInfo_add,
+    Cslib.Probability.lintegral_klDiv_eq_measureMutualInfo_add,
+    Cslib.Probability.measureMutualInfo_eq_lintegral_klDiv_sub,
+    Cslib.Probability.isLeast_lintegral_klDiv,
+    Cslib.Probability.lintegral_klDiv_eq_measureMutualInfo_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
+  scope := "Disintegration uses nonempty standard Borel output. The kernel identity uses \
+    countable input or countably generated output."
+
+register_result "mutual-information-product-minimizers" where
+  title := "Nearest product laws and the infinite-information exception"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.3, corrected uniqueness",
+      locator := "CUP prepublication 2024-08-16, p. 69 (PDF p. 94)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_prod_eq_measureMutualInfo_add,
+    Cslib.Probability.isLeast_klDiv_prod,
+    Cslib.Probability.klDiv_prod_eq_measureMutualInfo_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
+  scope := "Every product minimizes at infinity. Only the marginals minimize otherwise."
 
 register_result "discrete-entropy-random-subset" where
   title := "Shearer's random-subset bound for discrete entropy"
