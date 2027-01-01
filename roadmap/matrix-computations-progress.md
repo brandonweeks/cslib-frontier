@@ -1,7 +1,7 @@
 # Matrix Computations progress
 
 This worker is preserving the integration snapshot on the brandonweeks fork.
-Only the prerequisite split for #25424 remains authorized for PR creation.
+As of 2027-01-01 03:41 UTC, #25465 is the final authorized PR. No further PRs will be opened.
 The textbook project is incomplete.
 
 ## Upstream
@@ -11,8 +11,13 @@ The textbook project is incomplete.
 | [#25276](https://github.com/cslib-community/cslib-frontier/pull/25276) | Roadmap and bibliography | Merged at `908a566593` |
 | [#25277](https://github.com/cslib-community/cslib-frontier/pull/25277) | Algorithm 3.1.1 over a field, including the singularity check | Merged at `0a42b3df1b` |
 | [#25320](https://github.com/cslib-community/cslib-frontier/pull/25320) | Left-to-right dot product under bounded relative errors | Merged at `5f613e8aa8` |
-| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | CI passed at `cce9976289`. Review requires the prerequisite split |
-| [#25387](https://github.com/cslib-community/cslib-frontier/pull/25387) | Counted substitution and row-major implementation | CI passed at `c28ee15c89`. Revised head under review |
+| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | CI passed at `cce9976289`. Awaiting #25465 |
+| [#25387](https://github.com/cslib-community/cslib-frontier/pull/25387) | Counted substitution and row-major implementation | Merged at `0086c333e4` |
+| [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Open at `84e473dfc7`. Released for independent review, hosted checks pending |
+
+For a successful solve, #25387 proves n(n−1)/2 multiplications, n(n−1)/2 additions and subtractions combined, and n divisions.
+Both implementations agree with the exact solve at each prefix, including zero-pivot failure.
+The unit-weight count is n². Physical buffer reuse and machine runtime remain open.
 
 The leading-minor extraction at `84e473dfc7` moves the shared recurrence and migrates the M-matrix proof.
 After it lands, #25373 needs a policy-compliant restack and fresh validation and review.
@@ -40,6 +45,7 @@ A partial row may already have an exact proof upstream while lacking a machine o
 
 ## Validation and limitations
 
+The independently reviewed prerequisite branch for #25465 passed the focused checks and the PerronFrobenius target build.
 The latest inverse and conditioning changes passed targeted Lean builds, focused checks, an independent non-author agent review and a separate source check.
 The focused run at `71dee35f3a` followed removal of an unused import.
 The subsequent inventory update passed the ten-column CSV and whitespace checks.
