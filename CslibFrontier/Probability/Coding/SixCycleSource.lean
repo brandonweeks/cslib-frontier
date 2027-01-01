@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Entropy.Fano
+public import CslibFrontier.Probability.Entropy
 public import CslibFrontier.Probability.PMF.Coin
+import CslibFrontier.Probability.Entropy.Fano
 
 /-!
 # Entropy rate of the six-cycle source

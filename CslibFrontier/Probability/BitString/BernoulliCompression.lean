@@ -18,7 +18,7 @@ import CslibFrontier.Probability.Entropy.Pi
 # Lossless compression of Bernoulli blocks
 
 Exercise 6.10 of [GuruswamiRudraSudan2025]. Huffman coding gives a finite bound within one
-bit of block entropy. At bias zero a separate code preserves even the zero-probability words.
+bit of block entropy. At either deterministic bias the code also recovers zero-mass words.
 -/
 
 public section
@@ -29,21 +29,27 @@ open Algorithms.Lean.Huffman Filter
 open scoped unitInterval
 
 /-- Every block round-trips and the expected length is less than block entropy plus one. -/
-theorem exists_lossless_bernoulli_lt (p : I) (hp : (p : ℝ) < 1) (n : ℕ) :
+theorem exists_lossless_bernoulli_lt (p : I) (n : ℕ) :
     ∃ (E : BitString n → List Bool) (D : List Bool → BitString n),
       Function.LeftInverse D E ∧
       bernoulliAverage p (fun x => ((E x).length : ℝ)) <
         n * (Real.binEntropy p / Real.log 2) + 1 := by
   classical
-  rcases p.property.1.eq_or_lt with hz | hpos
-  · let E := fun x : BitString n => if x = (fun _ => false) then [] else true :: List.ofFn x
+  by_cases hd : (p : ℝ) = 0 ∨ (p : ℝ) = 1
+  · let b := decide ((p : ℝ) = 1)
+    let E := fun x : BitString n => if x = (fun _ => b) then [] else true :: List.ofFn x
     have hi : Function.Injective E := by
       intro x y h
       unfold E at h
       split_ifs at h <;> simp_all
     refine ⟨E, Function.invFun E, Function.leftInverse_invFun hi, ?_⟩
-    rw [← hz, bernoulliAverage_zero]
-    simp [E]
+    rcases hd with hz | ho
+    · simp [hz, bernoulliAverage_zero, E, b]
+    · have hs := bernoulliAverage_one_sub (ι := Fin n) 0
+      simp only [sub_zero, bernoulliAverage_zero] at hs
+      simp [ho, hs, E, b]
+  have hpos := lt_of_le_of_ne p.property.1 (Ne.symm (not_or.mp hd).1)
+  have hp := lt_of_le_of_ne p.property.2 (not_or.mp hd).2
   have hs : ∀ x, x ∈ (bscNoise (ι := Fin n) p).support := by
     intro x
     apply (PMF.mem_support_iff _ _).mpr
@@ -65,14 +71,14 @@ theorem exists_lossless_bernoulli_lt (p : I) (hp : (p : ℝ) < 1) (n : ℕ) :
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, bernoulliAverage] using hlt
 
 /-- Exercise 6.10 with any strictly positive rate slack. -/
-theorem eventually_exists_lossless_bernoulli (p : I) (hp : (p : ℝ) < 1) {R : ℝ}
+theorem eventually_exists_lossless_bernoulli (p : I) {R : ℝ}
     (hR : Real.binEntropy p / Real.log 2 < R) :
     ∀ᶠ n : ℕ in atTop, ∃ (E : BitString n → List Bool) (D : List Bool → BitString n),
       Function.LeftInverse D E ∧
       bernoulliAverage p (fun x => ((E x).length : ℝ)) ≤ R * n := by
   filter_upwards [tendsto_natCast_atTop_atTop.eventually
     (eventually_ge_atTop (1 / (R - Real.binEntropy p / Real.log 2)))] with n hn
-  obtain ⟨E, D, h, hlen⟩ := exists_lossless_bernoulli_lt p hp n
+  obtain ⟨E, D, h, hlen⟩ := exists_lossless_bernoulli_lt p n
   exact ⟨E, D, h, hlen.le.trans (by linarith [(div_le_iff₀ (sub_pos.mpr hR)).mp hn])⟩
 
 end Cslib.BitString

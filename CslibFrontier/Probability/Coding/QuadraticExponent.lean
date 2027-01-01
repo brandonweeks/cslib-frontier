@@ -68,17 +68,19 @@ theorem exists_linear_qarySymmetric_error_le_quadratic (F : Type*) [Field F] [Fi
     [DecidableEq F] {p : ℝ} (hp : p ∈ Icc 0 1) (hp' : p < 1 - 1 / (Fintype.card F : ℝ)) :
     let q := Fintype.card F
     ∃ c > 0, ∀ ε > 0, ∀ n k : ℕ, (k : ℝ) ≤ (1 - qaryEntropy q p / log q - ε) * n →
-      0 < n → ∃ E : (Fin k → F) →ₗ[F] (Fin n → F), Function.Injective E ∧
+      ∃ E : (Fin k → F) →ₗ[F] (Fin n → F), Function.Injective E ∧
         ∀ D, BitString.IsNearestDecoder E D → ∀ m,
           memorylessError (qarySymmetric hp) (E m) D m ≤
             (q : ℝ) ^ (-(n : ℝ) * (c * ε ^ 2)) := by
   intro q
   have hq : 2 ≤ q := Fintype.one_lt_card
   obtain ⟨c, hc, h⟩ := exists_pos_sq_le_qaryInnerExponent hq (p := p) ⟨hp.1, hp'⟩
-  refine ⟨c, hc, fun ε hε n k hk hn => ?_⟩
+  refine ⟨c, hc, fun ε hε n k hk => ?_⟩
   have hr := sub_lt_self (1 - qaryEntropy q p / log q) hε
   obtain ⟨E, hi, he⟩ := exists_linear_qarySymmetric_error_le F hp hp' hr hk
   refine ⟨E, hi, fun D hd m => (he D hd m).trans ?_⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
   have hbound := h _ ⟨nonneg_of_mul_nonneg_left ((Nat.cast_nonneg k).trans hk)
     (by exact_mod_cast hn : (0 : ℝ) < n), hr⟩
   rw [sub_sub_cancel] at hbound

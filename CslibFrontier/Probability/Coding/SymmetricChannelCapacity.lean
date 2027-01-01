@@ -80,26 +80,26 @@ private theorem bind_change_symbol (hp : p ∈ Set.Icc 0 1)
   simp only [qarySymmetric_apply_toReal, ↓reduceIte, sub_self, mul_zero, add_zero]
   split <;> ring
 
-/-- Exercise 6.2. The whole block has exactly the lower-crossover law after independent
+/-- Exercise 6.2. The block crossover falls strictly below uniform exactly when the input
+crossover is strictly above uniform. Each coordinate undergoes independent
 uniform replacement by a different symbol. This is a distributional reduction. -/
-theorem exists_qarySymmetric_postprocess (hp : p ∈ Set.Icc 0 1)
-    (hhigh : 1 - 1 / (Fintype.card F : ℝ) ≤ p) :
-    ∃ r ∈ Set.Icc 0 (1 - 1 / (Fintype.card F : ℝ)), ∃ hr : r ∈ Set.Icc 0 1,
+theorem exists_qarySymmetric_postprocess (hp : p ∈ Set.Icc 0 1) :
+    let q : ℝ := Fintype.card F
+    let r := 1 - p / (q - 1)
+    (r < 1 - 1 / q ↔ 1 - 1 / q < p) ∧ ∃ hr : r ∈ Set.Icc 0 1,
       ∀ (n : ℕ) (x : Fin n → F),
         (PMF.pi (qarySymmetric hp ∘ x)).bind
           (fun y => PMF.pi (qarySymmetric (p := 1) (by simp) ∘ y)) =
             PMF.pi (qarySymmetric hr ∘ x) := by
-  let q : ℝ := Fintype.card F
+  intro q r
   have hq : 2 ≤ q := by unfold q; exact_mod_cast (show 2 ≤ Fintype.card F from Fintype.one_lt_card)
   have hq' : 0 < q - 1 := by linarith
   have hq0 : 0 < q := by linarith
   have h0 : 0 ≤ 1 - p / (q - 1) := sub_nonneg.mpr ((div_le_one hq').mpr (by linarith [hp.2]))
-  have h1 : 1 - p / (q - 1) ≤ 1 - 1 / q := by
-    change 1 - 1 / q ≤ p at hhigh
-    apply sub_le_sub_left
-    rw [div_le_div_iff₀ hq0 hq']
-    linarith [(le_div_iff₀ hq0).mp (show 1 - p ≤ 1 / q by linarith)]
-  refine ⟨_, ⟨h0, h1⟩, ⟨h0, h1.trans (sub_le_self _ (by positivity))⟩, fun n x => ?_⟩
+  refine ⟨?_, ⟨h0, sub_le_self _ (div_nonneg hp.1 hq'.le)⟩, fun n x => ?_⟩
+  · unfold r
+    rw [sub_lt_sub_iff_left, div_lt_div_iff₀ hq0 hq', sub_lt_comm, lt_div_iff₀ hq0]
+    constructor <;> intro h <;> linarith
   exact (PMF.pi_bind (qarySymmetric hp ∘ x)
     (fun _ => qarySymmetric (p := 1) (by simp))).symm.trans
       (congrArg PMF.pi (funext fun i => bind_change_symbol hp _ (x i)))

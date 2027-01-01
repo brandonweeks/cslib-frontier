@@ -64,7 +64,7 @@ register_result "grs-stochastic-distance" where
   review := .agentReviewed
   reviewNote := "Independent Codex reviewer sixsource checked the August 26, 2025 draft. \
     See https://github.com/cslib-community/cslib-frontier/pull/25489#issuecomment-8273719261."
-  scope := "Exponential error for correction up to p plus positive slack. The reverse \
+  scope := "Per-message error bound for all lengths and nonnegative slack. The reverse \
     implication requires positive crossover below one half. The exponent uses natural \
     logarithms."
 
@@ -81,7 +81,7 @@ register_result "grs-symmetric-postprocessing" where
   review := .agentReviewed
   reviewNote := "Independent Codex reviewer sixsource checked the August 26, 2025 draft. \
     See https://github.com/cslib-community/cslib-frontier/pull/25489#issuecomment-8273719261."
-  scope := "Exact block law after independent symbol replacement above the uniform crossover. \
+  scope := "Replacement yields 1 − p/(q − 1), below uniform iff p is above uniform. \
     Single-use information capacity in bits for finite nontrivial additive groups. No \
     sampler runtime or general operational coding theorem."
 
@@ -114,8 +114,8 @@ register_result "grs-erasure-reliability" where
   review := .agentReviewed
   reviewNote := "Independent Codex reviewer sixsource checked the August 26, 2025 draft. \
     See https://github.com/cslib-community/cslib-frontier/pull/25489#issuecomment-8273719261."
-  scope := "Uniform exponential error bound for every positive length and rate bounded away \
-    from retention, with retention strictly between zero and one. Uses a fixed- \
+  scope := "Uniform exponential error bound for all lengths and rates bounded away \
+    from retention, including full retention. Uses a fixed- \
     dimension subspace ensemble."
 
 register_result "grs-z-channel" where

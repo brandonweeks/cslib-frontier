@@ -27,13 +27,15 @@ open scoped unitInterval
 
 variable {M : Type*} {n : ℕ}
 
-/-- A decoder correcting every error up to fraction `p + ε` has exponentially small error
+/-- A decoder correcting errors up to fraction `p + ε` for message `m` has a tail bound
 on the binary symmetric channel (Proposition 6.4.1). -/
-theorem decodingError_le_exp_of_corrects (p : I) {ε : ℝ} (hε : 0 < ε) (hn : 0 < n)
+theorem decodingError_le_exp_of_corrects (p : I) {ε : ℝ} (hε : 0 ≤ ε)
     (E : M → BitString n) (D : BitString n → M)
-    (h : ∀ m e, (weight e : ℝ) ≤ (p + ε) * n → D (E m + e) = m) (m : M) :
+    (m : M) (h : ∀ e, (weight e : ℝ) ≤ (p + ε) * n → D (E m + e) = m) :
     decodingError p E D m ≤ Real.exp (-2 * ε ^ 2 * n) := by
   classical
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using decodingError_le_one p E D m
   let r := ⌊((p : ℝ) + ε) * n⌋₊
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hr : ((p : ℝ) + ε) * n < r + 1 := Nat.lt_floor_add_one _
@@ -48,7 +50,7 @@ theorem decodingError_le_exp_of_corrects (p : I) {ε : ℝ} (hε : 0 < ε) (hn :
     by_cases he : r < weight e
     · simp only [he, ↓reduceIte]
       split <;> norm_num
-    · have hd := h m e (Nat.le_floor_iff (by have := p.property.1; positivity) |>.mp
+    · have hd := h e (Nat.le_floor_iff (by have := p.property.1; positivity) |>.mp
         (le_of_not_gt he))
       simp [hd, he]
   · apply Real.exp_le_exp.mpr
@@ -58,7 +60,7 @@ theorem decodingError_le_exp_of_corrects (p : I) {ε : ℝ} (hε : 0 < ε) (hn :
       nlinarith
     linarith
 
-private theorem likelihood_ratio_bound (p : I) (hp : (p : ℝ) < 1 / 2)
+private theorem likelihood_ratio_bound (p : I) (hp : (p : ℝ) ≤ 1 / 2)
     (x z y : BitString n) :
     ((p : ℝ) / (1 - p)) ^ hammingDist z x * (bsc p x y).toReal ≤ (bsc p z y).toReal := by
   have hq : 0 < 1 - (p : ℝ) := by linarith
@@ -75,7 +77,7 @@ private theorem likelihood_ratio_bound (p : I) (hp : (p : ℝ) < 1 / 2)
 
 /-- Two different messages cannot both have error below half the likelihood ratio bound,
 even when the encoder has collisions. -/
-theorem pow_odds_le_add_decodingError (p : I) (hp : (p : ℝ) < 1 / 2)
+theorem pow_odds_le_add_decodingError (p : I) (hp : (p : ℝ) ≤ 1 / 2)
     (E : M → BitString n) (D : BitString n → M) {a b : M} (hab : a ≠ b) :
     ((p : ℝ) / (1 - p)) ^ hammingDist (E b) (E a) ≤
       decodingError p E D a + decodingError p E D b := by
@@ -110,7 +112,7 @@ theorem eventually_hammingDist_lower_of_decodingError (p : I) (hp : 0 < (p : ℝ
   filter_upwards [tendsto_natCast_atTop_atTop.eventually
     (eventually_ge_atTop (2 * Real.log 2 / γ))] with n hn A E D he a b hab
   have hb : t ^ hammingDist (E a) (E b) ≤ 2 * Real.exp (-(γ * n)) :=
-    (pow_odds_le_add_decodingError p hp' E D hab.symm).trans (by linarith [he a, he b])
+    (pow_odds_le_add_decodingError p hp'.le E D hab.symm).trans (by linarith [he a, he b])
   have hg := Real.log_le_log (by positivity) hb
   rw [Real.log_pow, Real.log_mul (by norm_num) (by positivity), Real.log_exp] at hg
   rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith : 0 < -2 * Real.log t)]

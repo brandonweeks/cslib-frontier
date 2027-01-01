@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.AdditiveChannel
 public import CslibFrontier.Probability.BinaryKL
-public import CslibFrontier.Probability.PMF.Coin
+import CslibFrontier.Probability.PMF.Coin
 import CslibFrontier.Probability.Entropy.Fano
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.ToReal
@@ -27,7 +27,6 @@ public section
 namespace Cslib.Probability.PMF
 
 open Real
-open scoped unitInterval
 
 /-- A zero is noiseless and a one becomes a fair bit. -/
 noncomputable def halfZChannel (x : Bool) : PMF Bool :=
