@@ -497,3 +497,16 @@ register_result "gvl-structured-gaxpy" where
   scope := "Over commutative semirings, the column updates from n coefficients use \
     n² additions and n² products each. Index arithmetic, physical storage reuse and \
     machine time are outside the count."
+
+register_result "gvl-symmetric-band-gaxpy" where
+  title := "Matrix-vector updates from a single symmetric band"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.9",
+      locator := "Fourth edition, §1.2, p. 21" }]
+  theorems := [Cslib.LinearAlgebra.symmetricBandView_pack,
+    Cslib.LinearAlgebra.symmetricBandGaxpy_eq]
+  review := .recorded
+  scope := "A symmetric matrix of lower bandwidth p uses n columns of p+1 slots. \
+    Each active matrix position costs one multiplication and one addition. \
+    The count excludes packing, indexing and data movement."

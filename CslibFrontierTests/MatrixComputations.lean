@@ -390,3 +390,18 @@ open Cslib.Query in
   let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
   (columnGaxpy A 0 a 0 le_rfl).muls == 0 &&
     (columnGaxpy (symmetricToeplitz a) 0 a 0 le_rfl).value == a
+
+#guard
+  let A := !![(1 : ℕ), 2, 0; 2, 3, 4; 0, 4, 5]
+  let v := packSymmetricBand 1 A
+  let t := symmetricBandGaxpy 1 v #v[1, 2, 3] #v[1, 1, 1]
+  v == #v[#v[1, 2], #v[3, 4], #v[5, 0]] && t.value == #v[6, 21, 24] &&
+    t.muls == 7 && t.adds == 7
+
+#guard
+  let t := symmetricBandGaxpy 2 #v[#v[(3 : ℕ), 99, 99]] #v[2] #v[1]
+  t.value == #v[7] && t.muls == 1 && t.adds == 1
+
+#guard
+  let t := symmetricBandGaxpy 1 #v[] (#v[] : Vector ℕ 0) #v[]
+  t.value.size == 0 && t.muls + t.adds == 0

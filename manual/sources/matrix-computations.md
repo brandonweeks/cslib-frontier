@@ -268,3 +268,8 @@ In P1.2.7 the zero-based coefficient index is the absolute difference of row and
 In P1.2.8 the zero-based index is (i+j+1) mod n because both input indices shift by one.
 Reversing the columns of Mathlib’s circulant gives exactly that offset.
 The empty case performs no lookups.
+
+P1.2.9, §1.2, printed p. 21, asks for symmetric band storage and its matrix-vector update.
+Our scheme stores the entry at row j+d and column j in slot d of column j for 0 ≤ d ≤ p.
+The clipped column loop reads upper entries by reflection without allocating a second band.
+Each active off-diagonal slot contributes twice and each diagonal slot contributes once.
