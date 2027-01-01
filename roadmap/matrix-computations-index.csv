@@ -55,10 +55,11 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 4,§1.2,Unnumbered,1.2.5,17,41,Checked,Formalized on fork,bandMatrix uses p+q+1 slots in each column.,25356
 4,§1.2,Algorithm,1.2.2,17,41,Checked,Formalized on fork,bandGaxpy_eq and bandGaxpy_work_le with arbitrary padding.,25356
 4,§1.2,Unnumbered,1.2.6,18,42,Checked,Partial,Mathlib Matrix.diagonal_mul and mul_diagonal give scaling. Track storage and work.,
-4,§1.2,Unnumbered,1.2.7,18,42,Checked,Missing,Packed symmetric triangular indexing and retrieval.,
+4,§1.2,Unnumbered,1.2.7,18,42,Checked,Formalized on fork,lowerSlot and symmetricView reflect strictly upper entries.,25379
 4,§1.2,Unnumbered,1.2.8,19,43,Checked,Partial,Mathlib permutation matrices support row and column permutations.,
 4,§1.2,Unnumbered,1.2.9,19,43,Checked,Prerequisite,Integer gather indexing and submatrix extraction via Matrix.submatrix.,
-4,§1.2,Algorithm,1.2.3,19,43,Checked,Missing,Packed symmetric gaxpy without duplicate diagonal contributions.,
+4,§1.2,Equation,1.2.2,18,42,Checked,Formalized on fork,packLower_get and both round trips.,25379
+4,§1.2,Algorithm,1.2.3,19,43,Checked,Formalized on fork,columnGaxpy_packLower counts both ranges.,25379
 4,§1.2,Unnumbered,1.2.10,20,44,Checked,Missing,Permutation composition and inverse rearrangement.,
 4,§1.2,Unnumbered,1.2.11,20,44,Checked,Missing,"Exchange, downshift and perfect shuffle actions.",
 4,§1.2,Exercise,1.2.1,21,45,Checked,Missing,"In-place squaring, general versus triangular storage.",
