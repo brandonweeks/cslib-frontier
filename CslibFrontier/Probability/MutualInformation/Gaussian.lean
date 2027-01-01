@@ -344,7 +344,8 @@ theorem measureMutualInfo_gaussianNoise_zero (m : ℝ) {s : ℝ≥0} (hs : s ≠
     measureMutualInfo (gaussianReal m s ⊗ₘ gaussianNoise 0) = ⊤ := by
   have : NullSingletonClass (gaussianReal m s) := nullSingletonClass_gaussianReal hs
   rw [gaussianNoise_zero, Measure.compProd_id]
-  exact (measureMutualInfo_diagonal _).2
+  exact (measureMutualInfo_diagonal _ fun s hs => by
+    simp [prob_compl_eq_one_sub hs.measurableSet, hs.measure_zero]).2
 
 -- At zero noise, positive input variance need not exhaust the budget for equality.
 private example :
