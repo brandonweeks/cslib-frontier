@@ -8,11 +8,15 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.DifferentialEntropy.CrossEntropy
-public import CslibFrontier.Probability.DifferentialEntropy.MultivariateGaussian
+public import CslibFrontier.Probability.DifferentialEntropy.Extended
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Foundations.Probability.Gaussian.LipschitzConcentration
 import CslibFrontier.Foundations.Probability.Gaussian.Standard
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
+import CslibFrontier.Probability.DifferentialEntropy.Affine
+import CslibFrontier.Probability.DifferentialEntropy.CrossEntropy
+import CslibFrontier.Probability.DifferentialEntropy.MultivariateGaussian
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
