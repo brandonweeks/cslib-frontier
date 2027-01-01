@@ -27,5 +27,5 @@ register_result "gvl-row-oriented-forward-substitution" where
   scope := "For lower triangular matrices over an exact field with decidable equality, \
     each successful prefix solves its rows and preserves the remaining right-hand side. \
     The full loop returns the unique solution on nonsingular inputs and rejects singular \
-    inputs at a zero pivot. Arithmetic costs, in-place storage and the rounding bound in \
-    equation (3.1.1) remain open."
+    inputs at a zero pivot. Arithmetic costs, in-place storage and concrete-format guarantees \
+    remain open."
