@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.AdditiveChannel
 public import CslibFrontier.Probability.PMF.Coin
-public import Mathlib.Algebra.Ring.BooleanRing
+import Mathlib.Algebra.Ring.BooleanRing
 import CslibFrontier.Probability.PMF.Uniform
 import CslibFrontier.Probability.Uniform
 import CslibFrontier.Probability.Entropy.Fano
@@ -20,6 +20,11 @@ import CslibFrontier.Probability.Entropy.Fano
 
 Under a uniform input law the posterior subtracts fresh noise from the output.
 For XOR this recovers the same channel, including deterministic flips.
+
+## Main results
+
+* `Cslib.Probability.PMF.conditionalSnd_xor`
+* `Cslib.Probability.PMF.conditionalEntropy_additiveChannel_swap`
 
 ## References
 

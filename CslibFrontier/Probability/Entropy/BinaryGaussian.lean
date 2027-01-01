@@ -20,6 +20,11 @@ import CslibFrontier.Probability.Entropy.Fano
 For a binary input, adding independent Gaussian noise of larger variance factors through
 the smaller-variance observation. Thus conditional entropy increases with the variance.
 
+## Main results
+
+* `Cslib.Probability.kernelConditionalEntropy_binaryGaussian`
+* `Cslib.Probability.monotone_kernelConditionalEntropy_binaryGaussian`
+
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 10, Example 1.4(2).

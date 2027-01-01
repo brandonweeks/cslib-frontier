@@ -8,9 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Entropy.CrossEntropy
+public import CslibFrontier.Probability.Entropy
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Posterior
+import CslibFrontier.Probability.Entropy.CrossEntropy
 
 /-!
 # Conditional entropy given an arbitrary observation
@@ -19,6 +20,11 @@ A Markov kernel from observations to a countable alphabet specifies the posterio
 Integrating its entropy gives the expected posterior logarithmic loss. Replacing the
 posterior model by the marginal gives the unconditional entropy, so optimal log loss
 bounds conditional entropy even when either side is infinite.
+
+## Main results
+
+* `Cslib.Probability.kernelConditionalEntropy_eq_iff`
+* `Cslib.Probability.kernelConditionalEntropy_le_posterior_comp`
 
 ## References
 
@@ -124,26 +130,47 @@ theorem kernelConditionalEntropy_eq_iff :
     rw [Kernel.const_apply] at hy
     simp [hy]
 
+private lemma lintegral_posterior [StandardBorelSpace X] [Nonempty X]
+    (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
+    (g : Y → X → ℝ≥0∞) (hg : ∀ x, Measurable fun y => g y x) :
+    (∫⁻ y, ∫⁻ x, g y x ∂(K†π) y ∂(K ∘ₘ π)) = ∫⁻ x, ∫⁻ y, g y x ∂K x ∂π := by
+  have hm : Measurable (Function.uncurry g) := measurable_from_prod_countable_left hg
+  erw [← Measure.lintegral_compProd hm, compProd_posterior_eq_map_swap,
+    lintegral_map hm measurable_swap, Measure.lintegral_compProd (hm.comp measurable_swap)]
+  rfl
+
 /-- Processing the observation through another channel can only increase the remaining
 uncertainty about the discrete input. Both posterior kernels are derived from the prior. -/
 theorem kernelConditionalEntropy_le_posterior_comp {Z : Type*} [MeasurableSpace Z]
-    [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace Y] [Nonempty Y]
+    [StandardBorelSpace X] [Nonempty X]
     (π : Measure X) [IsProbabilityMeasure π] (K : Kernel X Y) [IsMarkovKernel K]
     (L : Kernel Y Z) [IsMarkovKernel L] :
     kernelConditionalEntropy (K ∘ₘ π) (K†π) ≤
       kernelConditionalEntropy ((L ∘ₖ K) ∘ₘ π) ((L ∘ₖ K)†π) := by
+  let M := (L ∘ₖ K)†π
+  let loss := fun z x => if M z {x} = 0 then ⊤ else ENNReal.ofReal (PMF.surprisal (M z).toPMF x)
+  have hm (x : X) : Measurable fun z => loss z x :=
+    Measurable.ite (measurableSet_eq_fun (M.measurable_coe (measurableSet_singleton x))
+      measurable_const) measurable_const (measurable_surprisal M x)
+  have hce (ν : Measure X) [IsProbabilityMeasure ν] (z : Z) :
+      PMF.crossEntropy ν.toPMF (M z).toPMF = ∫⁻ x, loss z x ∂ν := by
+    rw [lintegral_countable']
+    simp only [PMF.crossEntropy, Measure.toPMF_apply]
+    exact tsum_congr fun x => mul_comm _ _
   unfold kernelConditionalEntropy
-  rw [← Measure.comp_assoc]
   calc
-    _ = ∫⁻ z, kernelConditionalEntropy ((L†(K ∘ₘ π)) z) (K†π) ∂(L ∘ₘ K ∘ₘ π) := by
-      have h := Measure.lintegral_bind (m := L ∘ₘ K ∘ₘ π) (L†(K ∘ₘ π)).aemeasurable
-        (measurable_entropy (K†π)).aemeasurable
-      rw [posterior_comp_self] at h
-      exact h
-    _ ≤ _ := by
-      refine lintegral_mono_ae ?_
-      filter_upwards [posterior_comp (η := L) (κ := K) (μ := π)] with z hz
-      simp only [hz, Kernel.comp_apply]
-      exact kernelConditionalEntropy_le _ _
+    _ ≤ ∫⁻ y, ∫⁻ x, ∫⁻ z, loss z x ∂L y ∂(K†π) y ∂(K ∘ₘ π) := by
+      refine lintegral_mono fun y => ?_
+      rw [lintegral_lintegral_swap (f := fun x z => loss z x)
+        (measurable_from_prod_countable_right hm).aemeasurable]
+      simpa only [lintegral_const, measure_univ, mul_one] using
+        (lintegral_mono (μ := L y) fun z =>
+          (PMF.extendedEntropy_le_crossEntropy ((K†π) y).toPMF (M z).toPMF).trans_eq
+            (hce _ z))
+    _ = ∫⁻ z, ∫⁻ x, loss z x ∂M z ∂((L ∘ₖ K) ∘ₘ π) := by
+      rw [lintegral_posterior π K (fun y x => ∫⁻ z, loss z x ∂L y)
+        (fun x => (hm x).lintegral_kernel), lintegral_posterior π (L ∘ₖ K) loss hm]
+      exact lintegral_congr fun x => (Kernel.lintegral_comp L K x (hm x)).symm
+    _ = _ := lintegral_congr fun z => (hce (M z) z).symm.trans (PMF.crossEntropy_self _)
 
 end Cslib.Probability
