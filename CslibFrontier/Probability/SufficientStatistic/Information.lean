@@ -10,6 +10,8 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.SufficientStatistic
 public import CslibFrontier.Probability.MutualInformation.Conditional
+import CslibFrontier.Probability.Entropy.Infinite
+import CslibFrontier.Probability.MutualInformation.Entropy
 import Mathlib.Probability.Kernel.CompProdEqIff
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
@@ -64,10 +66,12 @@ private lemma reverse_joint (μ : Measure Θ) [IsProbabilityMeasure μ]
   rfl
 
 omit [Nonempty T] in
-private lemma condIndep_iff_reverse (μ : Measure Θ) [IsProbabilityMeasure μ]
+/-- The parameter and the second component are conditionally independent given
+the first component exactly when a common reverse kernel works almost surely. -/
+theorem condIndepFun_iff_common_reverse (μ : Measure Θ) [IsProbabilityMeasure μ]
     (J : Kernel Θ (T × X)) [IsMarkovKernel J] :
     let P := μ ⊗ₘ J
-    Prod.fst ⟂ᵢ[(fun p : Θ × T × X => p.2.1), measurable_fst.comp measurable_snd; P]
+    Prod.fst ⟂ᵢ[(Prod.fst ∘ Prod.snd : Θ × T × X → T), measurable_fst.comp measurable_snd; P]
       (fun p => p.2.2) ↔
       ∃ R : Kernel T X, IsMarkovKernel R ∧ ∀ᵐ θ ∂μ, J θ = (J θ).fst ⊗ₘ R := by
   intro P
@@ -119,7 +123,8 @@ theorem measureMutualInfo_fst_eq_iff (μ : Measure Θ) [IsProbabilityMeasure μ]
   change measureMutualInfo (P.map Prod.swap) = _ at h
   rw [measureMutualInfo_swap, ← he, measureMutualInfo_swap] at h
   have hz := measureCondMutualInfo_eq_zero_iff_condIndepFun (P := P) hu hv measurable_fst
-  have heq := hz.trans (Iff.trans ⟨fun h => h.symm, fun h => h.symm⟩ (condIndep_iff_reverse μ J))
+  have heq := hz.trans
+    (Iff.trans ⟨fun h => h.symm, fun h => h.symm⟩ (condIndepFun_iff_common_reverse μ J))
   rw [← heq, show measureMutualInfo (μ ⊗ₘ J) = _ from h]
   by_cases ht : measureMutualInfo (μ ⊗ₘ J.fst) = ⊤
   · simp [ht]
@@ -163,5 +168,70 @@ theorem measureMutualInfo_statistic_eq_iff (μ : Measure Θ) [IsProbabilityMeasu
   simp only [hswap, hf, Kernel.map_apply _ measurable_swap, hj, Measure.fst_map_swap,
     Measure.snd_compProd] at hm
   simpa only [eq_comm] using hm
+
+omit [StandardBorelSpace T] [Nonempty T] in
+private lemma prior_on_countable (s : Set Θ) (hs : s.Countable)
+    (L : Kernel Θ T) [IsMarkovKernel L] :
+    ∃ μ : Measure Θ, IsProbabilityMeasure μ ∧ measureMutualInfo (μ ⊗ₘ L) ≠ ⊤ ∧
+      ∀ θ ∈ s, μ {θ} ≠ 0 := by
+  obtain ⟨f, hf⟩ := Set.countable_iff_exists_subset_range.mp hs
+  have hm : Measurable f := measurable_of_countable _
+  let q := PMF.geometric (1 / 2) (by norm_num) (by norm_num)
+  let J := q.toMeasure ⊗ₘ L.comap f hm
+  refine ⟨q.toMeasure.map f, (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr
+    inferInstance, ?_, ?_⟩
+  · have he : (q.toMeasure.map f) ⊗ₘ L = J.map (Prod.map f id) := by
+      refine Measure.ext_of_lintegral _ fun l hl => ?_
+      rw [Measure.lintegral_compProd hl, lintegral_map (by fun_prop) hm,
+        lintegral_map hl (hm.prodMap measurable_id), Measure.lintegral_compProd (by fun_prop)]
+      rfl
+    rw [he]
+    have hb := (measureMutualInfo_le_entropy (J.map Prod.swap)).1
+    unfold J at hb
+    simp only [measureMutualInfo_swap, Measure.snd_map_swap,
+      Measure.fst_compProd, PMF.toMeasure_toPMF] at hb
+    refine ne_top_of_le_ne_top ?_ ((measureMutualInfo_map_le J hm measurable_id).trans hb)
+    unfold q
+    rw [PMF.extendedEntropy_geometric]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  · intro θ hθ
+    obtain ⟨n, rfl⟩ := hf hθ
+    rw [Measure.map_apply hm (measurableSet_singleton _)]
+    apply ne_of_gt
+    refine lt_of_lt_of_le ?_ (measure_mono (Set.singleton_subset_iff.mpr
+      (show n ∈ f ⁻¹' {f n} from rfl)))
+    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
+    unfold q
+    rw [PMF.geometric_apply, ENNReal.ofReal_pos]
+    positivity
+
+/-- Sufficiency implies preservation of information for every prior,
+without a common dominating measure. -/
+theorem IsSufficientStatistic.measureMutualInfo_eq
+    {P : Kernel Θ X} [IsMarkovKernel P] {K : Kernel X T} [IsMarkovKernel K]
+    (h : IsSufficientStatistic P K) (μ : Measure Θ) [IsProbabilityMeasure μ] :
+    measureMutualInfo (μ ⊗ₘ P) = measureMutualInfo (μ ⊗ₘ (K ∘ₖ P)) := by
+  obtain ⟨R, hR, hr⟩ := h
+  exact (measureMutualInfo_statistic_eq_iff μ P K).mpr
+    (.inr ⟨R, hR, Filter.Eventually.of_forall hr⟩)
+
+/-- A sufficient statistic preserves the information for every prior.
+Conversely, for a dominated family of output laws, preservation for every
+prior forces a single reverse kernel. It is enough to test priors of finite
+retained information supported on countable subfamilies. -/
+theorem isSufficientStatistic_iff_forall_measureMutualInfo
+    (P : Kernel Θ X) [IsMarkovKernel P] (K : Kernel X T) [IsMarkovKernel K]
+    {ν : Measure T} [SigmaFinite ν] (hν : ∀ θ, K ∘ₘ P θ ≪ ν) :
+    IsSufficientStatistic P K ↔ ∀ μ : Measure Θ, IsProbabilityMeasure μ →
+      measureMutualInfo (μ ⊗ₘ P) = measureMutualInfo (μ ⊗ₘ (K ∘ₖ P)) := by
+  constructor
+  · exact fun h μ _ => h.measureMutualInfo_eq μ
+  intro h
+  refine IsSufficientStatistic.of_countable hν fun s hs => ?_
+  obtain ⟨μ, hμ, hm, hp⟩ := prior_on_countable s hs (K ∘ₖ P)
+  obtain ⟨R, hR, hr⟩ := ((measureMutualInfo_statistic_eq_iff μ P K).mp (h μ hμ)).resolve_left hm
+  refine ⟨R, hR, fun i => ?_⟩
+  by_contra hn
+  exact hp i i.property (measure_mono_null (Set.singleton_subset_iff.mpr hn) (ae_iff.mp hr))
 
 end Cslib.Probability
