@@ -88,7 +88,7 @@ private theorem mul_pow_linear {d : ℕ} {f : (Fin m → F) → A}
 
 variable [Fintype F]
 
-/-- **The coordinates of a power** ([Roth2006], Problem 8.13(1)–(2), pp. 260–261). Let `b k` be
+/-- **The coordinates of a power** ([Roth2006], Problem 8.13(1)–(3), pp. 260–261). Let `b k` be
 elements of a commutative `F`-algebra. As a function of `x`, each `F`-linear image of
 `(∑ k, x k • b k) ^ s` is given by a polynomial whose degree is at most the sum of the base-`q`
 digits of `s`. -/
@@ -246,7 +246,6 @@ theorem shortenLinear_reedMuller_eq_cyclicCodeOfGen [DecidableEq E] (b : Fin m �
           (α ^ ·))) := by
   have hq : 1 < Fintype.card F := Fintype.one_lt_card
   have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hd)
-  have hpos := Nat.one_lt_pow hm.ne' hq
   have h0 := (isOfFinOrder_of_orderOf_eq_card_pow_sub_one hm hα).isUnit.ne_zero
   have hcl := cosetClosure_filter_sum_digits (Fintype.card F) m d
   set S : Finset ℕ :=
@@ -279,12 +278,9 @@ private theorem exists_basis_enumeration (F : Type*) [Field F] [Fintype F] {m : 
         ∀ j, ∑ k, emb j k • b k = α ^ j.val := by
   have := Fact.mk (CharP.char_is_prime F (ringChar F))
   have : NeZero m := ⟨hm.ne'⟩
-  have hc := FiniteField.natCard_extension F (ringChar F) m
-  rw [Nat.card_eq_fintype_card (α := F)] at hc
-  have : Finite (FiniteField.Extension F (ringChar F) m) :=
-    Nat.finite_of_card_ne_zero (by rw [hc]; positivity)
   obtain ⟨α, hα⟩ := exists_orderOf_eq_of_dvd_natCard_sub_one
-    (E := FiniteField.Extension F (ringChar F) m) (dvd_of_eq (congrArg (· - 1) hc.symm))
+    (E := FiniteField.Extension F (ringChar F) m) dvd_rfl
+  rw [FiniteField.natCard_extension, Nat.card_eq_fintype_card] at hα
   let b := Module.finBasisOfFinrankEq F _ (FiniteField.finrank_extension F (ringChar F) m)
   refine ⟨_, inferInstance, inferInstance, b, α,
     ⟨fun j => b.equivFun (α ^ j.val), fun i j h => Fin.ext ?_⟩, hα,

@@ -87,9 +87,11 @@ universe u
 /-! ### A base-`p` digit-sum identity and elementary divisibility helpers -/
 
 /-- The base-`p` digit sum of `(p ^ f) ^ k * (p ^ f - 1)` equals `f * (p - 1)`. -/
-theorem sum_digits_pow_mul_pow_sub_one {p f k : ℕ} (hp : 2 ≤ p) :
+theorem sum_digits_pow_mul_pow_sub_one {p f k : ℕ} :
     (Nat.digits p ((p ^ f) ^ k * (p ^ f - 1))).sum = f * (p - 1) := by
-  rw [← pow_mul, mul_comm (p ^ (f * k)), Nat.sum_digits_mul_pow (by omega),
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · cases f <;> simp
+  rw [← pow_mul, mul_comm (p ^ (f * k)), Nat.sum_digits_mul_pow hp,
     ForMathlib.Nat.sum_digits_pow_sub_one]
 
 /-- If `d` divides `a i - 1` for every `i ∈ s`, then `d` divides `(∏ i ∈ s, a i) - 1`. -/
@@ -313,7 +315,7 @@ private theorem commonZeros_dvd_of_character_sums {K : Type*} [CommSemiring K] [
         Finset.mul_sum, show I.card * (f * (p - 1)) = ∑ _i ∈ I, (f * (p - 1)) by simp,
         ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i hi => ?_
-      rw [← sum_digits_pow_mul_pow_sub_one (k := s) hp_prime.two_le,
+      rw [← sum_digits_pow_mul_pow_sub_one (k := s),
         ← show ∑ m ∈ (P i).support, k_ext i m = (p ^ f) ^ s * (p ^ f - 1) from hk_sum i hi,
         Nat.factorization_def _ hp_prime, ← Nat.padicValNat_def]
       exact Cslib.NumberTheory.SylvesterSchurAndKummer.kummer_multinomial_padicVal hp_prime

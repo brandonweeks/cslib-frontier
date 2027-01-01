@@ -545,7 +545,7 @@ theorem prime_pow_dvd_ncard_common_zeros_of_pWeightDegree_le (F : Type u) [Field
     card_zero_add_card_pos_eq_n fun v => ∑ i ∈ I, ∑ m ∈ (P i).support, k i m * m v
   let S_i (i : Fin r) : ℕ := ∑ m ∈ (P i).support, (Nat.digits p (k i m)).sum
   have hSi_ge (i : Fin r) (hi : i ∈ I) : f * (p - 1) ≤ S_i i := by
-    rw [← sum_digits_pow_mul_pow_sub_one (k := (f * (n - ∑ i : Fin r, w i) + W - 1) / W) hp2,
+    rw [← sum_digits_pow_mul_pow_sub_one (k := (f * (n - ∑ i : Fin r, w i) + W - 1) / W),
       ← hk_sum i hi]
     exact Nat.sum_digits_sum_le p (P i).support (k i)
   have hv_carry (v : Fin n) (hv : v ∈ V₁) :

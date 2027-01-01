@@ -12,7 +12,6 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Nat.Digits.Defs
 import CslibFrontier.Foundations.Data.Nat.DigitSum
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Frobenius `p`-Weight Degree of Multivariate Polynomials
