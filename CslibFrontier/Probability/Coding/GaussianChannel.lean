@@ -15,7 +15,6 @@ import CslibFrontier.Probability.Coding.GaussianNoise
 import CslibFrontier.Probability.Divergence.Gaussian
 import CslibFrontier.Probability.Divergence.Information
 import CslibFrontier.Probability.Divergence.Mixture
-import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.UniformOn
 
@@ -347,7 +346,7 @@ private theorem klDiv_jointLaw_le (hv : v ≠ 0) : ∀ {n : ℕ} {w : Fin n → 
       lintegral_const, measure_univ, mul_one]
     rw [lintegral_add_right _ hx, jointLaw_succ hXn, prod_pi_succ, ← Measure.compProd_const]
     refine (klDiv_map_le _ _ measurable_append).trans ?_
-    rw [klDiv_compProd_eq_add, klDiv_compProd_right_eq_lintegral]
+    rw [klDiv_compProd_eq_add_lintegral]
     simp only [Kernel.comap_apply, gaussianNoise_apply, Kernel.const_apply,
       klDiv_gaussianReal_zero hv (hw _)]
     rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
