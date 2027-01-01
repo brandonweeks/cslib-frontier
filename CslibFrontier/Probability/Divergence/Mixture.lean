@@ -196,4 +196,40 @@ theorem klDiv_comp_right_eq_iff [MeasurableSpace.CountableOrCountablyGenerated �
       klDiv (κ ∘ₘ π) (κ ∘ₘ ρ) = ⊤ ∨ (∫⁻ b, klDiv (K b) (L b) ∂(κ ∘ₘ π)) = 0 := by
   simpa only [klDiv_compProd_left] using klDiv_comp_eq_joint_iff hK hL
 
+-- Both comparisons have output laws concentrated on opposite bits.
+-- A reverse version can be changed at the other law's output point.
+private example :
+    let π := Measure.dirac true
+    let ρ := Measure.dirac false
+    let K := Kernel.id (α := Bool)
+    let L := Kernel.const Bool ρ
+    let J := Kernel.deterministic (!·) (by fun_prop : Measurable (fun b : Bool => !b))
+    klDiv (K ∘ₘ π) (L ∘ₘ π) = ⊤ ∧
+    klDiv (K ∘ₘ π) (L ∘ₘ π) = (∫⁻ x, klDiv (K x) (L x) ∂π) ∧
+    (∫⁻ y, klDiv (K y) (J y) ∂(K ∘ₘ π)) ≠ 0 ∧
+    klDiv (K ∘ₘ π) (K ∘ₘ ρ) = ⊤ ∧
+    klDiv (K ∘ₘ π) (K ∘ₘ ρ) = klDiv π ρ ∧
+    (∫⁻ y, klDiv (K y) (L y) ∂(K ∘ₘ π)) ≠ 0 := by
+  intro π ρ K L J
+  have hn : ¬ π ≪ ρ := fun h => by
+    have := h (show ρ {true} = 0 by simp [ρ])
+    simp [π] at this
+  have hK : (π ⊗ₘ K).map Prod.swap = (K ∘ₘ π) ⊗ₘ K := by
+    simp [π, K, Measure.dirac_compProd, Kernel.id_apply, Measure.map_dirac]
+  have hL : (ρ ⊗ₘ K).map Prod.swap = (K ∘ₘ ρ) ⊗ₘ L := by
+    simp [ρ, K, L, Measure.dirac_compProd, Kernel.id_apply, Measure.map_dirac,
+      Measure.dirac_prod_dirac]
+  have hJ : (π ⊗ₘ L).map Prod.swap = (L ∘ₘ π) ⊗ₘ J := by
+    simp [π, ρ, J, L, Measure.dirac_compProd, Measure.const_comp,
+      Kernel.deterministic_apply, Measure.map_dirac, Measure.dirac_prod_dirac]
+  have h₁ : klDiv (K ∘ₘ π) (L ∘ₘ π) = ⊤ := by
+    simpa [K, L, π, Measure.const_comp] using klDiv_of_not_ac hn
+  have h₂ : klDiv (K ∘ₘ π) (K ∘ₘ ρ) = ⊤ := by
+    simpa [K] using klDiv_of_not_ac hn
+  have hne : klDiv π ρ ≠ 0 := (klDiv_of_not_ac hn).trans_ne ENNReal.top_ne_zero
+  refine ⟨h₁, (klDiv_comp_eq_lintegral_iff π K L K J hK hJ).mpr (.inl h₁), ?_,
+    h₂, (klDiv_comp_right_eq_iff π ρ K K L hK hL).mpr (.inl h₂), ?_⟩
+  · simpa [K, J, π, ρ, Kernel.id_apply, Kernel.deterministic_apply] using hne
+  simpa [K, L, π, Kernel.id_apply] using hne
+
 end Cslib.Probability
