@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.MutualInformation.Projection
@@ -79,7 +80,7 @@ theorem klDiv_add_extendedEntropy (p q : PMF X) :
       crossEntropy p q * ENNReal.ofReal (Real.log 2) := by
   have hn := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (lintegral_logRatioPos_reverse_le_exp_neg_one (absolutelyContinuous_count p.toMeasure)
-      (absolutelyContinuous_count q.toMeasure))
+      q.toMeasure)
   apply (ENNReal.add_right_inj hn).mp
   rw [← add_assoc, add_comm _ (klDiv _ _),
     ← lintegral_logRatioPos_eq (absolutelyContinuous_count p.toMeasure)
@@ -151,20 +152,8 @@ theorem measureMutualInfo_add_joint_entropy [Countable Y] [MeasurableSingletonCl
       Measure.toPMF_toMeasure]
     rfl
   have : Nonempty X := nonempty_of_isProbabilityMeasure P.snd
-  have he : kernelConditionalEntropy P.fst P.condKernel =
-      PMF.extendedConditionalEntropy P.toPMF := by
-    have ha := kernelConditionalEntropy_eq_extendedConditionalEntropy P.condKernel P.toPMF
-    rw [hf, Measure.toPMF_toMeasure] at ha
-    apply ha
-    rw [ae_iff_of_countable]
-    intro y hy
-    ext x
-    have hm : y ∈ (P.toPMF.map Prod.fst).support := by
-      rw [hf, PMF.mem_support_iff, Measure.toPMF_apply]
-      exact hy
-    rw [Measure.toPMF_apply, Measure.condKernel_apply_of_ne_zero hy,
-      PMF.conditionalSnd_apply _ _ hm, hf, Measure.toPMF_apply, Measure.toPMF_apply,
-      Set.singleton_prod_singleton, div_eq_mul_inv, mul_comm]
+  have he := kernelConditionalEntropy_compProd P.fst P.condKernel
+  simp only [Measure.disintegrate] at he
   have h := measureMutualInfo_add_kernelConditionalEntropy P.fst P.condKernel
   have hs : P.condKernel ∘ₘ P.fst = P.snd := by
     rw [← Measure.snd_compProd, Measure.disintegrate]
