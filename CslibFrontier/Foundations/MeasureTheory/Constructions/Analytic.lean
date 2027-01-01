@@ -111,8 +111,11 @@ theorem exists_analyticSet_not_measurableSet :
     refine ⟨{p | p.1 = f p.2}, isClosed_eq continuous_fst (h.comp continuous_snd), ?_⟩
     rw [← e]
     ext x
-    simp [eq_comm]
-    rfl
+    constructor
+    · rintro ⟨⟨x, y⟩, h, rfl⟩
+      exact ⟨y, Eq.symm h⟩
+    · rintro ⟨y, rfl⟩
+      exact ⟨(f y, y), rfl, rfl⟩
   let c : B := fun n => if U n ⊆ Fᶜ then 1 else 0
   have diag (y : B) : (c, y) ∈ D ↔ (c, y) ∈ F := by
     constructor
