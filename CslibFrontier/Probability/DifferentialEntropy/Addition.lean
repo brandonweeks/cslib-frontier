@@ -183,7 +183,6 @@ private lemma uniform_zero {S : Set ℝ} (hs : MeasurableSet S) (hv : volume S =
 
 private lemma cross_infinite (hp : PMF.extendedEntropy p = ⊤)
     (Q : Measure ℝ) [IsProbabilityMeasure Q] (hQ : Q ≪ volume)
-    [IsProbabilityMeasure (volume.restrict (⋃ n, spike p n))]
     (hr : Measurable r) (hi : (∫⁻ z, r z) ≠ ⊤)
     (hq : ∀ᵐ x ∂Q ∗ volume.restrict (⋃ n, spike p n), 0 < r x ∧ r x ≠ ⊤) :
     (∫⁻ z, ENNReal.ofReal (-log (r z).toReal) ∂Q ∗ volume.restrict (⋃ n, spike p n)) = ⊤ := by
