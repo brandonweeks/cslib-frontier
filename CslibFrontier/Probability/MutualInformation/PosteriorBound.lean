@@ -37,8 +37,11 @@ open MeasureTheory ProbabilityTheory InformationTheory
 open scoped ENNReal
 
 variable {Y X : Type*} [MeasurableSpace Y] [MeasurableSpace X]
-    [MeasurableSpace.CountableOrCountablyGenerated Y X]
     (P : Measure (Y × X)) [IsProbabilityMeasure P] (κ : Kernel Y X) [IsMarkovKernel κ]
+
+section
+
+variable [MeasurableSpace.CountableOrCountablyGenerated Y X]
 
 /-- Expected log density of a proposed posterior relative to the input
 marginal, in nats. At infinite information the positive and negative
@@ -110,11 +113,14 @@ theorem posteriorLogScore_le :
   simpa only [neg_zero] using EReal.neg_le_neg_iff.mpr
     (EReal.coe_ennreal_nonneg (klDiv P (P.fst ⊗ₘ κ)))
 
+end
+
 /-- The supremum in (4.7) is attained by the conditional kernel. -/
-theorem isGreatest_posteriorLogScore [StandardBorelSpace X] [Nonempty X]
+theorem isGreatest_posteriorLogScore [StandardBorelSpace X]
     (h : measureMutualInfo P ≠ ⊤) :
     IsGreatest {r | ∃ η : Kernel Y X, IsMarkovKernel η ∧
       (∀ᵐ y ∂P.fst, η y ≪ P.snd) ∧ r = posteriorLogScore P η} (measureMutualInfo P : EReal) := by
+  have : Nonempty X := nonempty_of_isProbabilityMeasure P.snd
   constructor
   · have hk : ∀ᵐ y ∂P.fst, P.condKernel y ≪ P.snd := by
       have hp : P ≪ P.fst.prod P.snd := (klDiv_ne_top_iff.mp h).1
