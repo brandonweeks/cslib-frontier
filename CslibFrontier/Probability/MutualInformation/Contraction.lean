@@ -89,7 +89,7 @@ theorem chiSquareDiv_contraction_le_klDiv (K : Kernel X Y) [IsMarkovKernel K] :
 laws from their mixture. Take the coefficient one for ordinary data processing. -/
 theorem lintegral_divergence_comp_le
     (D : Measure X → Measure X → ℝ≥0∞) (E : Measure Y → Measure Y → ℝ≥0∞)
-    (K : Kernel X Y) [IsMarkovKernel K] {c : ℝ≥0∞} (hc : c ≠ ⊤)
+    (K : Kernel X Y) {c : ℝ≥0∞} (hc : c ≠ ⊤)
     (h : ∀ P Q : Measure X, IsProbabilityMeasure P → IsProbabilityMeasure Q →
       E (K ∘ₘ P) (K ∘ₘ Q) ≤ c * D P Q)
     (μ : Measure U) [IsProbabilityMeasure μ] (L : Kernel U X) [IsMarkovKernel L] :
@@ -260,10 +260,10 @@ theorem etvDist_contraction_binarySymmetric (K : Kernel Bool Bool) [IsMarkovKern
 
 open Real
 
-/-- Squared Hellinger distance of discrete laws in the full-sum convention
+/-- On discrete probability laws, the squared Hellinger distance in the full-sum convention
 of [PolyanskiyWu2025], twice the library's normalized PMF version. -/
-noncomputable def discreteHellingerSq {α : Type*} [Countable α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (P Q : Measure α) : ℝ≥0∞ :=
+noncomputable def discreteHellingerSq {α : Type*} [MeasurableSpace α]
+    (P Q : Measure α) : ℝ≥0∞ :=
   ENNReal.ofReal (∑' a, (√(P.real {a}) - √(Q.real {a})) ^ 2)
 
 /-- On probability laws the full convention is twice the PMF distance squared. -/
