@@ -158,27 +158,6 @@ theorem minLeeDist_le_leeDist (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
     minLeeDist C ≤ leeDist x y :=
   le_minLeeDist_iff.1 le_rfl x hx y hy hxy
 
-/-- A subcode has at least the minimum Lee distance of the code. -/
-theorem minLeeDist_anti (h : C ⊆ D) : minLeeDist D ≤ minLeeDist C :=
-  le_minLeeDist_iff.2 fun _ hx _ hy hxy => minLeeDist_le_leeDist (h hx) (h hy) hxy
-
-/-- The minimum Hamming distance is at most the minimum Lee distance. -/
-theorem minDist_le_minLeeDist (C : Set (ι → ZMod q)) : minDist C ≤ minLeeDist C :=
-  le_minLeeDist_iff.2 fun x hx y hy hxy =>
-    (minDist_le_hammingDist hx hy hxy).trans (mod_cast hammingDist_le_leeDist x y)
-
-/-- A code with two distinct codewords attains its minimum Lee distance. -/
-theorem exists_leeDist_eq_minLeeDist (h : C.Nontrivial) :
-    ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ (leeDist x y : ℕ∞) = minLeeDist C := by
-  let S : Set ℕ := {n | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ leeDist x y = n}
-  obtain ⟨x, hx, y, hy, hxy⟩ := h
-  have hS : S.Nonempty := ⟨_, x, hx, y, hy, hxy, rfl⟩
-  obtain ⟨x, hx, y, hy, hxy, hmin⟩ := Nat.sInf_mem hS
-  refine ⟨x, hx, y, hy, hxy, le_antisymm ?_ (minLeeDist_le_leeDist hx hy hxy)⟩
-  refine le_minLeeDist_iff.2 fun x' hx' y' hy' hxy' => ?_
-  rw [hmin]
-  exact Nat.cast_le.2 (Nat.sInf_le ⟨x', hx', y', hy', hxy', rfl⟩)
-
 /-- For a group code, the minimum Lee distance is at least `d` iff every nonzero codeword has Lee
 weight at least `d`. -/
 theorem le_minLeeDist_iff_leeNorm {S : Type*} [SetLike S (ι → ZMod q)]

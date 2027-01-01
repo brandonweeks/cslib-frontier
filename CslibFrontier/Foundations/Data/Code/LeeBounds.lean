@@ -101,10 +101,14 @@ private theorem sum_valMinAbs (g : ℕ → ℕ) {t : ℕ} (ht : 2 * t < q) (hg :
     exact ha ⟨a.valMinAbs, mem_coe.2 (mem_Icc.2 (by omega)), ZMod.coe_valMinAbs a⟩
   · simp only [hval k hk]
 
-private theorem sum_range_choose (t i : ℕ) : ∑ s ∈ range t, s.choose i = t.choose (i + 1) := by
-  induction t with
+private theorem sum_range_choose_right (t i : ℕ) :
+    ∑ s ∈ range t, s.choose i = t.choose (i + 1) := by
+  cases t with
   | zero => simp
-  | succ t ih => rw [sum_range_succ, ih, Nat.choose_succ_succ', add_comm]
+  | succ t =>
+    rw [← Nat.sum_Icc_choose]
+    refine (sum_subset (fun s hs => ?_) fun s hs h => Nat.choose_eq_zero_of_lt ?_).symm <;>
+      simp only [mem_Icc, mem_range] at * <;> omega
 
 private theorem card_leeBall_fin (n : ℕ) {t : ℕ} (ht : 2 * t < q) :
     #(leeBall (0 : Fin n → ZMod q) t) =
@@ -148,7 +152,7 @@ private theorem card_leeBall_fin (n : ℕ) {t : ℕ} (ht : 2 * t < q) :
     have h3 : ∑ s ∈ range t, V s =
         ∑ i ∈ range (n + 1), 2 ^ i * n.choose i * t.choose (i + 1) := by
       rw [hV, sum_comm]
-      exact sum_congr rfl fun i _ => by rw [← mul_sum, sum_range_choose]
+      exact sum_congr rfl fun i _ => by rw [← mul_sum, sum_range_choose_right]
     rw [h2, h3, ite_eq_left (Nat.zero_le t), Nat.sub_zero, sum_range_succ' _ (n + 1)]
     have h4 : V t = ∑ i ∈ range (n + 1), 2 ^ (i + 1) * n.choose (i + 1) * t.choose (i + 1) + 1 := by
       have h := sum_range_succ' (fun i => 2 ^ i * n.choose i * t.choose i) (n + 1)

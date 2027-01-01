@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Algebra.Polynomial.Euclid
+public import CslibFrontier.Foundations.Data.Code.DoubleErrorDecoding
 public import CslibFrontier.Foundations.Data.Code.LeeAlternantCode
 public import CslibFrontier.Foundations.Data.Code.MultiplicityLocator
 import Mathlib.Algebra.Polynomial.Splits
@@ -98,30 +99,17 @@ private theorem X_pow_dvd_posLocator_iff {α : ι → E} {m : ι → ℤ} {Ψ : 
 
 variable [Algebra (ZMod p) E]
 
-/-- The syndrome entries `S_ℓ = ∑ y_j α_j ^ ℓ` of a word over `ZMod p`, for all `ℓ`. -/
-@[expose] noncomputable def leeSyndrome (α : ι → E) (y : ι → ZMod p) (ℓ : ℕ) : E :=
-  ∑ j, algebraMap (ZMod p) E (y j) * α j ^ ℓ
-
-private theorem charP_of_algebra (p : ℕ) [Fact p.Prime] [Algebra (ZMod p) E] : CharP E p :=
-  charP_of_injective_algebraMap (algebraMap (ZMod p) E).injective p
-
-private theorem natCast_ne_zero {ϱ : ℕ} (hϱ : ϱ ≤ p) (i : ℕ) (hi0 : 0 < i) (hi : i < ϱ) :
-    (i : E) ≠ 0 := by
-  have := charP_of_algebra (E := E) p
-  rw [Ne, CharP.cast_eq_zero_iff E p]
-  exact Nat.not_dvd_of_pos_of_lt hi0 (hi.trans_le hϱ)
-
-private theorem leeSyndrome_intCast (α : ι → E) (m : ι → ℤ) (ℓ : ℕ) :
-    leeSyndrome (p := p) α (fun j => (m j : ZMod p)) ℓ = ∑ j, (m j : E) * α j ^ ℓ := by
-  simp [leeSyndrome]
+private theorem powerSyndrome_intCast (α : ι → E) (m : ι → ℤ) (ℓ : ℕ) :
+    powerSyndrome (p := p) α (fun j => (m j : ZMod p)) ℓ = ∑ j, (m j : E) * α j ^ ℓ := by
+  simp [powerSyndrome]
 
 /-- Two words have the same first `ϱ` syndrome entries iff they differ by a codeword. -/
-theorem leeSyndrome_eq_iff_sub_mem {α : ι → E} {y z : ι → ZMod p} {ϱ : ℕ} :
-    (∀ ℓ < ϱ, leeSyndrome α y ℓ = leeSyndrome α z ℓ) ↔
+theorem powerSyndrome_eq_iff_sub_mem {α : ι → E} {y z : ι → ZMod p} {ϱ : ℕ} :
+    (∀ ℓ < ϱ, powerSyndrome α y ℓ = powerSyndrome α z ℓ) ↔
       y - z ∈ alternantCode (ZMod p) α 1 (ϱ + 1) := by
   rw [mem_alternantCode_one_iff]
   refine forall₂_congr fun ℓ _ => ?_
-  rw [← sub_eq_zero, leeSyndrome, leeSyndrome, ← sum_sub_distrib]
+  rw [← sub_eq_zero, powerSyndrome, powerSyndrome, ← sum_sub_distrib]
   refine Eq.congr_left (sum_congr rfl fun j _ => ?_)
   rw [Pi.sub_apply, map_sub, sub_mul]
 
@@ -129,14 +117,15 @@ private theorem coeff_locatorRatio_eq_iff {α : ι → E} {m : ι → ℤ} {S : 
     (hϱ : ϱ ≤ p) :
     (∀ i < ϱ, newtonCoeff S i = PowerSeries.coeff i (locatorRatio α m)) ↔
       ∀ ℓ, 0 < ℓ → ℓ < ϱ → S ℓ = ∑ j, (m j : E) * α j ^ ℓ := by
-  have h1 := isNewtonPair_newtonCoeff S (natCast_ne_zero (E := E) hϱ)
+  have h1 := isNewtonPair_newtonCoeff S (fun i hi0 hi =>
+    natCast_ne_zero_of_lt (E := E) (p := p) hi0 (hi.trans_le hϱ))
   have h2 := isNewtonPair_locatorRatio α m ϱ
   constructor
   · intro h ℓ hℓ0 hℓ
     rw [h1.powerSum_eq_of_eq h2 (newtonCoeff_zero S) h ℓ hℓ0 hℓ, ite_eq_right hℓ0.ne']
   · intro h
     refine h1.eq_of_eq h2 ?_ (fun ℓ hℓ0 hℓ => ?_)
-      fun i hi0 hi => mul_right_injective₀ (natCast_ne_zero hϱ i hi0 hi)
+      fun i hi0 hi => mul_right_injective₀ (natCast_ne_zero_of_lt (p := p) hi0 (hi.trans_le hϱ))
     · rw [newtonCoeff_zero, coeff_zero_locatorRatio]
     · rw [h ℓ hℓ0 hℓ, ite_eq_right hℓ0.ne']
 
@@ -166,7 +155,7 @@ theorem key_equation {α : ι → E} (hα : Function.Injective α) (h0 : ∀ j, 
     {Λ V : E[X]} (hΛ : Λ = posLocator α fun j => (e j).valMinAbs)
     (hV : V = posLocator α (-fun j => (e j).valMinAbs)) :
     IsCoprime Λ V ∧ Λ.natDegree + V.natDegree = leeNorm e ∧
-      X ^ ϱ ∣ V * leeKeyPolynomial (leeSyndrome α y) ϱ - Λ ∧
+      X ^ ϱ ∣ V * leeKeyPolynomial (powerSyndrome α y) ϱ - Λ ∧
       (((Λ.natDegree : ℤ) - V.natDegree : ℤ) : ZMod p) = ∑ j, e j := by
   subst hΛ hV
   refine ⟨isCoprime_posLocator_neg hα _, ?_, ?_, ?_⟩
@@ -174,7 +163,7 @@ theorem key_equation {α : ι → E} (hα : Function.Injective α) (h0 : ∀ j, 
     rfl
   · rw [X_pow_dvd_iff_syndrome hϱ]
     intro ℓ _ hℓ
-    rw [leeSyndrome_eq_iff_sub_mem.2 hy ℓ hℓ, ← leeSyndrome_intCast (p := p)]
+    rw [powerSyndrome_eq_iff_sub_mem.2 hy ℓ hℓ, ← powerSyndrome_intCast (p := p)]
     simp
   · rw [natDegree_sub_natDegree h0]
     simp
@@ -189,10 +178,10 @@ private theorem syndrome_eq_of_key_equation {α : ι → E} (hα : Function.Inje
     (h0 : ∀ j, α j ≠ 0) {ϱ : ℕ} (hϱ0 : 0 < ϱ) (hϱ : ϱ ≤ p) {y : ι → ZMod p} {Λ V : E[X]}
     (hΛ : Λ ≠ 0) (hV : V ≠ 0)
     (hsum : ∑ j, (ratioMult Λ V (α j)).natAbs = Λ.natDegree + V.natDegree)
-    (hdvd : X ^ ϱ ∣ V * leeKeyPolynomial (leeSyndrome α y) ϱ - Λ)
+    (hdvd : X ^ ϱ ∣ V * leeKeyPolynomial (powerSyndrome α y) ϱ - Λ)
     (hdeg : (((Λ.natDegree : ℤ) - V.natDegree : ℤ) : ZMod p) = ∑ j, y j) :
-    ∀ ℓ < ϱ, leeSyndrome α y ℓ =
-      leeSyndrome α (fun j => (ratioMult Λ V (α j) : ZMod p)) ℓ := by
+    ∀ ℓ < ϱ, powerSyndrome α y ℓ =
+      powerSyndrome α (fun j => (ratioMult Λ V (α j) : ZMod p)) ℓ := by
   set m : ι → ℤ := fun j => ratioMult Λ V (α j) with hm
   have hd1 : posLocator α m ∣ Λ := posLocator_dvd hα h0 hΛ fun j => by
     simp only [hm, ratioMult]; omega
@@ -225,13 +214,13 @@ private theorem syndrome_eq_of_key_equation {α : ι → E} (hα : Function.Inje
   rw [hu, hv, huv, mul_assoc, ← mul_sub, (isUnit_C.2 hu0.isUnit).dvd_mul_left,
     X_pow_dvd_iff_syndrome hϱ] at hdvd
   intro ℓ hℓ
-  rw [leeSyndrome_intCast]
+  rw [powerSyndrome_intCast]
   rcases Nat.eq_zero_or_pos ℓ with rfl | hℓ0
   · have h : ((∑ j, m j : ℤ) : ZMod p) = ∑ j, y j := by
       rw [← hdeg, ← natDegree_sub_natDegree h0]
       congr 2 <;> norm_cast <;> omega
     have h' := congrArg (algebraMap (ZMod p) E) h
-    have h0y : leeSyndrome α y 0 = algebraMap (ZMod p) E (∑ j, y j) := by simp [leeSyndrome]
+    have h0y : powerSyndrome α y 0 = algebraMap (ZMod p) E (∑ j, y j) := by simp [powerSyndrome]
     rw [h0y, ← h']
     simp only [pow_zero, mul_one, Int.cast_sum, map_sum, map_intCast, hm]
   · exact hdvd ℓ hℓ0 hℓ
@@ -243,7 +232,7 @@ open PolynomialEuclid
 /-- The rows of Euclid's algorithm for `X ^ ϱ` and `Ψ`, where `Ψ` is computed from the syndrome
 of the received word. Index `h` is the source index. -/
 private noncomputable abbrev leeRow (α : ι → E) (ϱ : ℕ) (y : ι → ZMod p) (h : ℕ) : Row E :=
-  row (X ^ ϱ) (leeKeyPolynomial (leeSyndrome α y) ϱ) (h + 1)
+  row (X ^ ϱ) (leeKeyPolynomial (powerSyndrome α y) ϱ) (h + 1)
 
 /-- The stopping rule (10.13) of [Roth2006], p. 311, for a row with remainder `r` and coefficient
 `t`: the sum of the degrees is less than `ϱ`, and their difference is the representative of the
@@ -268,7 +257,7 @@ applied to every row that satisfies the stopping rule. The remainders vanish aft
 steps. -/
 noncomputable def leeDecodeList (α : ι → E) (ϱ : ℕ) (y : ι → ZMod p) : List (ι → ZMod p) :=
   (List.range ϱ).filterMap fun h =>
-    let R := row (X ^ ϱ) (leeKeyPolynomial (leeSyndrome α y) ϱ) (h + 1)
+    let R := row (X ^ ϱ) (leeKeyPolynomial (powerSyndrome α y) ϱ) (h + 1)
     if LeeStop (∑ j, y j) ϱ R.r R.t then leeCandidate p α R.r R.t else none
 
 /-- **The Lee-metric decoder** of [Roth2006], Figure 10.2, p. 311, with the change on p. 314: the
@@ -312,8 +301,8 @@ theorem mem_leeDecodeList_iff {α : ι → E} (hα : Function.Injective α) (h0 
     e ∈ leeDecodeList α ϱ y ↔
       leeNorm e < ϱ ∧ y - e ∈ alternantCode (ZMod p) α 1 (ϱ + 1) := by
   classical
-  set Ψ := leeKeyPolynomial (leeSyndrome α y) ϱ with hΨ
-  have hab := degree_leeKeyPolynomial_lt (leeSyndrome α y) ϱ
+  set Ψ := leeKeyPolynomial (powerSyndrome α y) ϱ with hΨ
+  have hab := degree_leeKeyPolynomial_lt (powerSyndrome α y) ϱ
   rw [leeDecodeList, List.mem_filterMap]
   constructor
   · rintro ⟨h, hh, hR⟩
@@ -323,7 +312,7 @@ theorem mem_leeDecodeList_iff {α : ι → E} (hα : Function.Injective α) (h0 
       Option.some_inj] at hR
     obtain ⟨⟨hr, hsum, hS⟩, hmult, rfl⟩ := hR
     refine ⟨(leeNorm_intCast_le _).trans_lt (hmult.trans_lt hsum), ?_⟩
-    rw [← leeSyndrome_eq_iff_sub_mem]
+    rw [← powerSyndrome_eq_iff_sub_mem]
     refine syndrome_eq_of_key_equation hα h0 hϱ0 hϱ hr (row_t_ne_zero hab hr) hmult ?_ ?_
     · refine ⟨-(row (X ^ ϱ) Ψ (h + 1)).s, ?_⟩
       linear_combination bezout (X ^ ϱ) Ψ (h + 1)
@@ -337,8 +326,8 @@ theorem mem_leeDecodeList_iff {α : ι → E} (hα : Function.Injective α) (h0 
       rw [degree_eq_natDegree hΛ, degree_eq_natDegree hV, degree_X_pow]
       exact_mod_cast (by omega : _ < ϱ)) hdvd
     have hsum : ∑ j, y j = ∑ j, e j := by
-      have h := leeSyndrome_eq_iff_sub_mem.2 hy 0 (by omega)
-      simp only [leeSyndrome, pow_zero, mul_one, ← map_sum] at h
+      have h := powerSyndrome_eq_iff_sub_mem.2 hy 0 (by omega)
+      simp only [powerSyndrome, pow_zero, mul_one, ← map_sum] at h
       exact (algebraMap (ZMod p) E).injective h
     have hr0 : (row (X ^ ϱ) Ψ (h + 1)).r ≠ 0 := by
       rintro h; rw [h, mul_zero] at hΛc; exact hΛ hΛc
@@ -375,7 +364,7 @@ private theorem length_leeDecodeList_le {α : ι → E} {ϱ : ℕ} {y : ι → Z
     (hT : ∀ r t : E[X], LeeStop (∑ j, y j) ϱ r t → (r.natDegree : ℤ) - t.natDegree ∈ T) :
     (leeDecodeList α ϱ y).length ≤ #T := by
   classical
-  have hab := degree_leeKeyPolynomial_lt (leeSyndrome α y) ϱ
+  have hab := degree_leeKeyPolynomial_lt (powerSyndrome α y) ϱ
   set D : ℕ → ℤ := fun h =>
     ((leeRow α ϱ y h).r.natDegree : ℤ) - (leeRow α ϱ y h).t.natDegree with hD
   set P : ℕ → Prop := fun h => LeeStop (∑ j, y j) ϱ (leeRow α ϱ y h).r (leeRow α ϱ y h).t with hP
@@ -513,7 +502,7 @@ theorem eq_rootMultiplicity_of_key_equation (hα : Function.Injective α) (h0 : 
     (hϱ : ϱ ≤ p) {y e : ι → ZMod p} (he : leeNorm e < ϱ)
     (hy : y - e ∈ alternantCode (ZMod p) α 1 (ϱ + 1)) {Λ V : (ZMod p)[X]} (hΛ : Λ.Splits)
     (hV : V.Splits) (hcop : IsCoprime Λ V) (hlt : Λ.natDegree + V.natDegree < ϱ)
-    (hdvd : X ^ ϱ ∣ V * leeKeyPolynomial (leeSyndrome α y) ϱ - Λ)
+    (hdvd : X ^ ϱ ∣ V * leeKeyPolynomial (powerSyndrome α y) ϱ - Λ)
     (hdeg : (((Λ.natDegree : ℤ) - V.natDegree : ℤ) : ZMod p) = ∑ j, y j) (j : ι) :
     e j = (((Λ.rootMultiplicity (α j)⁻¹ : ℤ) - V.rootMultiplicity (α j)⁻¹ : ℤ) : ZMod p) := by
   classical
@@ -536,8 +525,8 @@ theorem eq_rootMultiplicity_of_key_equation (hα : Function.Injective α) (h0 : 
   have hext (z : ι → ZMod p) (i : ι) : ext z (φ i) = z i := hφ.extend_apply _ _ _
   have hext0 (z : ι → ZMod p) (u : (ZMod p)ˣ) (hu : u ∉ Set.range φ) : ext z u = 0 :=
     Function.extend_apply' _ _ _ hu
-  have hsyn (z : ι → ZMod p) : leeSyndrome (Units.val : (ZMod p)ˣ → ZMod p) (ext z) =
-      leeSyndrome α z := funext fun ℓ =>
+  have hsyn (z : ι → ZMod p) : powerSyndrome (Units.val : (ZMod p)ˣ → ZMod p) (ext z) =
+      powerSyndrome α z := funext fun ℓ =>
     (Fintype.sum_of_injective φ hφ _ _ (fun u hu => by rw [hext0 z u hu, map_zero, zero_mul])
       fun i => by rw [hext]; rfl).symm
   have hsum : ∑ u, ext y u = ∑ i, y i :=
@@ -558,10 +547,10 @@ theorem eq_rootMultiplicity_of_key_equation (hα : Function.Injective α) (h0 : 
       parityCheckCode (grsParityCheck (Units.val : (ZMod p)ˣ → ZMod p) 1 ϱ) := by
     rw [mem_parityCheckCode_grsParityCheck]
     intro ℓ hℓ
-    have h := leeSyndrome_eq_iff_sub_mem.2 hy ℓ hℓ
+    have h := powerSyndrome_eq_iff_sub_mem.2 hy ℓ hℓ
     rw [← hsyn, ← hsyn, hsame ℓ hℓ] at h
     have h' := sub_eq_zero.2 h.symm
-    rw [leeSyndrome, leeSyndrome, ← sum_sub_distrib] at h'
+    rw [powerSyndrome, powerSyndrome, ← sum_sub_distrib] at h'
     rw [← h']
     refine sum_congr rfl fun u _ => ?_
     simp [sub_mul]
@@ -579,7 +568,8 @@ theorem eq_rootMultiplicity_of_key_equation (hα : Function.Injective α) (h0 : 
 
 /-- **Decoding GRS codes over a prime field in the Lee metric** [Roth2006], §10.5, p. 314: for a
 normalized GRS code over `ZMod p` of redundancy `ϱ ≤ p`, the decoder recovers every error word of
-Lee weight less than `ϱ`. The two rows that can pass the stopping rule give the same word. -/
+Lee weight less than `ϱ`. Every row that passes the stopping rule and the test
+of the multiplicities gives the same word. -/
 theorem leeDecode_grs_eq_some (hα : Function.Injective α) (h0 : ∀ j, α j ≠ 0) {ϱ : ℕ} (hϱ : ϱ ≤ p)
     {y e : ι → ZMod p} (he : leeNorm e < ϱ) (hy : y - e ∈ alternantCode (ZMod p) α 1 (ϱ + 1)) :
     leeDecode α ϱ y = some e := by
@@ -620,7 +610,7 @@ the sign of the root form the error word. The coefficients of the algorithm are 
 noncomputable def berlekampDecode (β : ι → E) (τ : ℕ) (y : ι → ZMod p) :
     Option (ι → ZMod p) :=
   let r := fun h => (row (X ^ (2 * τ + 1)) (leeKeyPolynomial
-    (leeSyndrome (Sum.elim β (-β)) (Sum.elim y (-y))) (2 * τ + 1)) h).r
+    (powerSyndrome (Sum.elim β (-β)) (Sum.elim y (-y))) (2 * τ + 1)) h).r
   if H : ∃ h, (r (h + 1)).natDegree ≤ τ then
     let h := Nat.find H
     let μ : ι → ℤ := fun j =>
@@ -632,8 +622,8 @@ noncomputable def berlekampDecode (β : ι → E) (τ : ℕ) (y : ι → ZMod p)
   else none
 
 /-- **Decoding Berlekamp codes** [Roth2006], §10.6, pp. 314–317: if the locators are distinct,
-nonzero and have nonzero pairwise sums, and if `τ < p / 2`, the decoder recovers every error word
-of Lee weight at most `τ`. -/
+nonzero and have nonzero pairwise sums, and if `p` is odd and `τ < p / 2`, the decoder
+recovers every error word of Lee weight at most `τ`. -/
 theorem berlekampDecode_eq_some {β : ι → E} (hβ : Function.Injective β) (h0 : ∀ j, β j ≠ 0)
     (hneg : ∀ i j, i ≠ j → β i + β j ≠ 0) {τ : ℕ} (hτ : 2 * τ < p) {y e : ι → ZMod p}
     (he : leeNorm e ≤ τ) (hy : y - e ∈ berlekampCode p β τ) (hp : p ≠ 2) :
@@ -667,8 +657,8 @@ theorem berlekampDecode_eq_some {β : ι → E} (hβ : Function.Injective β) (h
     rw [leeNorm, Fintype.sum_sum_type, two_mul]
     simp only [e₂, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply]
     exact congrArg (leeNorm e + ·) (leeNorm_neg e)
-  set Ψ := leeKeyPolynomial (leeSyndrome γ y₂) ϱ with hΨ
-  have hab : Ψ.degree < (X ^ ϱ : E[X]).degree := degree_leeKeyPolynomial_lt (leeSyndrome γ y₂) ϱ
+  set Ψ := leeKeyPolynomial (powerSyndrome γ y₂) ϱ with hΨ
+  have hab : Ψ.degree < (X ^ ϱ : E[X]).degree := degree_leeKeyPolynomial_lt (powerSyndrome γ y₂) ϱ
   obtain ⟨hcop, hdeg, hdvd, -⟩ := key_equation hγi hγ0 (by omega) hy₂ rfl rfl
   set m : ι ⊕ ι → ℤ := fun i => (e₂ i).valMinAbs with hm
   have hΛ := posLocator_ne_zero γ m

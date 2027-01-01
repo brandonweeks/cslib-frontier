@@ -135,8 +135,7 @@ private theorem coe_posLocator (α : ι → E) (m : ι → ℤ) :
   rw [posLocator, ← coeToPowerSeries.ringHom_apply, map_prod]
   simp
 
-/-- The coefficient sequence of the ratio of the locators of the positive and the negative
-entries. -/
+/-- The ratio of the locators of the positive and the negative entries, as a power series. -/
 noncomputable def locatorRatio (α : ι → E) (m : ι → ℤ) : PowerSeries E :=
   posLocator α m * (posLocator α (-m) : PowerSeries E)⁻¹
 

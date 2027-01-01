@@ -81,7 +81,8 @@ section Extension
 
 variable [Algebra (ZMod p) E]
 
-private theorem natCast_ne_zero_of_lt {i : ℕ} (hi0 : 0 < i) (hi : i < p) : (i : E) ≠ 0 := by
+/-- In an extension of `ZMod p` the positive integers below `p` are not zero. -/
+theorem natCast_ne_zero_of_lt {i : ℕ} (hi0 : 0 < i) (hi : i < p) : (i : E) ≠ 0 := by
   have : CharP E p := charP_of_injective_algebraMap (algebraMap (ZMod p) E).injective p
   rw [Ne, CharP.cast_eq_zero_iff E p]
   exact Nat.not_dvd_of_pos_of_lt hi0 hi

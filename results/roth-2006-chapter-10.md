@@ -15,7 +15,7 @@ Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions,
 The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
-have no item that changes a statement used here.
+have no item that changes a statement used here. They do not mention the index in Example 10.3 noted below.
 
 ## Numbered results
 
@@ -27,8 +27,8 @@ have no item that changes a statement used here.
 | Theorem 10.4 · 303 | Lee distance of alternant codes | `two_mul_le_minLeeDist_alternantCode`. The zero code has distance `⊤`. |
 | Theorem 10.5 · 305 | Lee distance of GRS codes over a prime field | `two_mul_le_minLeeDist_grs`. |
 | Lemma 10.6 · 309 | Degrees of the rows of Euclid’s algorithm | `PolynomialEuclid.degree_add_degree_lt`. |
-| Proposition 10.7 · 309 | A row of Euclid’s algorithm is the locator ratio | `key_equation` with `PolynomialEuclid.exists_approximation`; the consequence for the decoder is `mem_leeDecodeList_iff`. |
-| Proposition 10.8 · 312 | Solutions of the key equation for GRS codes | `eq_rootMultiplicity_of_key_equation`. |
+| Proposition 10.7 · 309–310 | Solutions of the key equation among the rows of Euclid’s algorithm | `PolynomialEuclid.exists_approximation`, applied with `key_equation` in `mem_leeDecodeList_iff`. |
+| Proposition 10.8 · 312 | Solutions of the key equation for GRS codes | `eq_rootMultiplicity_of_key_equation`, for polynomials that split over the prime field. |
 | Theorem 10.9 · 316 | Lee distance of Berlekamp codes | `two_mul_add_one_le_minLeeDist_berlekampCode`. |
 | Proposition 10.10 · 318 | Size of a Lee ball | `card_leeBall`. |
 | Theorem 10.11 · 318 | Sphere packing | `card_mul_card_leeBall_le`, and `card_mul_card_leeBall_eq_iff` for perfect codes. |
@@ -45,8 +45,8 @@ have no item that changes a statement used here.
 | Example 10.2 · 300 | Remaining. |
 | Upper bound `p` for special locators · 304 | `minLeeDist_alternantCode_le`. |
 | Figure 10.2 and its error radius · 309–312 | `leeDecode`, `leeDecode_eq_some`, `leeDecode_eq_none` and `length_leeDecodeList_le_two`. The definitions describe the result, not the running time. |
-| Example 10.3 · 312 | Remaining as a computation. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
-| Figure 10.3 · 316 | `berlekampDecode` and `berlekampDecode_eq_some`. The stopping rule is stated with remainders only. |
+| Example 10.3 · 312 | Remaining as a computation. By hand, the second solution is at `h = 3`, as `4r₃ : 4t₃`; the book prints `h = 4`. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
+| Figure 10.3 · 316 | `berlekampDecode` and `berlekampDecode_eq_some`. The prime is odd, and the stopping rule is stated with remainders only. |
 | Example 10.4 · 319 | `card_mul_card_leeBall_berlekampCode`. |
 | Example 10.5 · 319 | `card_mul_card_leeBall_pair`. |
 

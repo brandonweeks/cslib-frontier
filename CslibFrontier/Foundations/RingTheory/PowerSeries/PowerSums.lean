@@ -154,9 +154,6 @@ namespace IsNewtonPair
 
 variable {f g S T : ℕ → R} {N : ℕ}
 
-theorem mono {M : ℕ} (h : IsNewtonPair f S N) (hM : M ≤ N) : IsNewtonPair f S M :=
-  fun i hi hiM => h i hi (hiM.trans_le hM)
-
 /-- Equal power sums give equal coefficients, as long as the positive integers below the bound
 are regular. -/
 theorem eq_of_eq (hf : IsNewtonPair f S N) (hg : IsNewtonPair g T N) (h0 : f 0 = g 0)

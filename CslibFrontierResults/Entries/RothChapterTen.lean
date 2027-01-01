@@ -38,18 +38,19 @@ register_result "roth-lee-distance-alternant" where
     Cslib.ForMathlib.PowerSeries.ratio_mul_powerSumSeries,
     Cslib.Code.minLeeDist_alternantCode_le]
   scope := "The codes are over the integers modulo a prime p and have distinct nonzero locators. \
-    An alternant code with the checks of exponents 0 to ϱ has Lee distance at least 2ϱ when 2ϱ ≤ \
-    p, and p is an upper bound when the locators contain a translate of the prime field. A \
-    Reed–Solomon code with locators in the prime field and the checks of exponents 0 to ϱ − 1 \
-    has Lee distance at least 2ϱ for every ϱ. A Berlekamp code with τ odd checks and no two \
-    locators of sum zero has Lee distance at least 2τ + 1 when 2τ < p. The zero code has \
+    An alternant code with the checks of exponents 0 to ϱ − 1 has Lee distance at least 2ϱ when \
+    2ϱ ≤ p, and p is an upper bound when ϱ < p and the locators contain a translate of the prime \
+    field. A Reed–Solomon code with locators in the prime field and the checks of exponents 0 to \
+    ϱ − 1 has Lee distance at least 2ϱ for every ϱ. A Berlekamp code with τ odd checks and no \
+    two locators of sum zero has Lee distance at least 2τ + 1 when 2τ < p. The zero code has \
     distance ⊤. The corollaries are the identities for power series used in the proofs."
 
 register_result "roth-lee-decoding" where
   title := "Decoding in the Lee metric from the key equation"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Propositions 10.7 and 10.8 and Figures 10.2 and 10.3",
+    { paper := Roth2006, theorem := "Lemma 10.6, Propositions 10.7 and 10.8 and Figures 10.2 \
+        and 10.3",
       locator := "Ch. 10, §§10.4–10.6, pp. 306–317" }
   ]
   theorems := [
@@ -58,16 +59,20 @@ register_result "roth-lee-decoding" where
     Cslib.Code.leeDecode_grs_eq_some,
     Cslib.Code.berlekampDecode_eq_some]
   corollaries := [
+    Cslib.PolynomialEuclid.degree_add_degree_lt,
+    Cslib.PolynomialEuclid.exists_approximation,
     Cslib.Code.key_equation,
     Cslib.Code.mem_leeDecodeList_iff,
     Cslib.Code.length_leeDecodeList_le_two,
     Cslib.Code.leeDecode_eq_none]
   scope := "The decoder for alternant codes returns an error word of Lee weight less than ϱ when \
     2ϱ ≤ p + 1, and rejects weight ϱ when 2ϱ ≤ p. For locators in the prime field it corrects \
-    weight less than ϱ for every ϱ ≤ p, and any solution of the key equation with the stated \
-    degrees gives the error values as differences of root multiplicities. The decoder for \
-    Berlekamp codes corrects weight at most τ for odd p. The decoders are functions defined by \
-    the rows of Euclid’s algorithm; their running time is not stated."
+    weight less than ϱ for every ϱ ≤ p, and any coprime solution of the key equation whose two \
+    polynomials split over the prime field, with degrees of sum less than ϱ and of difference \
+    the syndrome entry of exponent 0, gives the error values as differences of root \
+    multiplicities. The decoder for Berlekamp codes corrects weight at most τ for odd p. The \
+    decoders are functions defined by the rows of Euclid’s algorithm; their running time is not \
+    stated."
 
 register_result "roth-lee-bounds" where
   title := "Sphere packing and Gilbert–Varshamov bounds in the Lee metric"
