@@ -138,4 +138,22 @@ private example (ν₁ ν₂ : Measure ℝ) [IsProbabilityMeasure ν₁] [IsProb
   have h := (measureMutualInfo_diagonal (gaussianReal 0 1)).2
   exact ⟨h, (klDiv_prod_eq_measureMutualInfo_iff R ν₁ ν₂).mpr (.inl h)⟩
 
+omit [MeasurableSpace.CountableOrCountablyGenerated X Y] in
+/-- A channel that depends only on a statistic has the same information with the
+input as with the statistic. -/
+theorem measureMutualInfo_compProd_comap {Z : Type*} [MeasurableSpace Z] {g : X → Y}
+    [MeasurableSpace.CountableOrCountablyGenerated X Z]
+    [MeasurableSpace.CountableOrCountablyGenerated Y Z] (P : Measure X) [IsProbabilityMeasure P]
+    (L : Kernel Y Z) [IsMarkovKernel L] (hg : Measurable g) :
+    measureMutualInfo (P ⊗ₘ L.comap g hg) = measureMutualInfo (P.map g ⊗ₘ L) := by
+  have : IsProbabilityMeasure (P.map g) :=
+    (Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr inferInstance
+  have he : L.comap g hg ∘ₘ P = L ∘ₘ P.map g := by
+    rw [← Kernel.comp_deterministic_eq_comap, ← Measure.comp_assoc,
+      Measure.deterministic_comp_eq_map]
+  simp only [measureMutualInfo_compProd_eq_lintegral, Kernel.comap_apply]
+  have hm : Measurable fun x => klDiv (L x) (L ∘ₘ P.map g) :=
+    measurable_klDiv_kernel L (Kernel.const Y (L ∘ₘ P.map g))
+  rw [he, lintegral_map hm hg]
+
 end Cslib.Probability
