@@ -26,7 +26,7 @@ On printed p. 23, a perfect matching is a set of disjoint edges covering every v
 Lean uses Mathlib’s perfect matching predicate on the input and requires exactly one surviving incident edge at each contracted vertex.
 
 **Lean correspondence and boundary.**
-At immutable commit `051598296e20b4a72f600efb9964758b5328a798`, `TightCutAffineDimension.lean` defines `perfectMatchingVectors` and contracted incidence-vector sets (lines 60–72), and `finrank_perfectMatching_of_isTightCut` (line 398) proves the affine-span version of (37.2).
+At immutable commit `051598296e20b4a72f600efb9964758b5328a798`, `TightCutAffineDimension.lean` defines `perfectMatchingVectors` (line 62) and `contractedPerfectMatchingVectors` (line 69), and `finrank_perfectMatching_of_isTightCut` (line 398) proves the affine-span version of (37.2).
 The definitions in `TightCutMatching.lean` make `IsTightCut` mean exactly one crossing edge for each perfect matching and `IsContractedPerfectMatching` require edge containment plus unique incident-edge coverage.
 
 The Lean theorem requires finite vertices, a tight cut, edge coverage, and a nonempty cut.

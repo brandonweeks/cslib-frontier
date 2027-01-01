@@ -188,8 +188,19 @@ private theorem contractShore_some_mem (x : {x // x ∉ S}) :
   change some x ∈ collapse S '' Set.univ
   exact ⟨x.val, Set.mem_univ _, by simp [collapse, x.property]⟩
 
+/-- The contracted vertex is present exactly when the shore contains a vertex. -/
+theorem contractShore_none_mem_iff : none ∈ (contractShore G S).vertexSet ↔ S.Nonempty := by
+  change none ∈ collapse S '' Set.univ ↔ S.Nonempty
+  constructor
+  · rintro ⟨x, -, hx⟩
+    refine ⟨x, ?_⟩
+    by_contra h
+    simp [collapse, h] at hx
+  · rintro ⟨x, hx⟩
+    exact ⟨x, Set.mem_univ _, by simp [collapse, hx]⟩
+
 /-- The edges incident to the collapsed vertex are precisely the original crossing edges. -/
-private theorem contractShore_inc_none (e : Sym2 V) :
+theorem contractShore_inc_none (e : Sym2 V) :
     (contractShore G S).Inc e none ↔
       ∃ x ∈ S, ∃ y ∉ S, G.Adj x y ∧ e = s(x, y) := by
   constructor
@@ -219,12 +230,7 @@ theorem isContractedPerfectMatching_inter_edgeSet {M : G.Subgraph}
   refine ⟨Set.inter_subset_right, fun w hw => ?_⟩
   cases w with
   | none =>
-    change none ∈ collapse S '' Set.univ at hw
-    obtain ⟨a, _, ha⟩ := hw
-    have haS : a ∈ S := by
-      by_contra haS
-      simp [collapse, haS] at ha
-    obtain ⟨_, ⟨x, hx, y, hy, hxy, rfl⟩, huniq⟩ := hcross ⟨a, haS⟩
+    obtain ⟨_, ⟨x, hx, y, hy, hxy, rfl⟩, huniq⟩ := hcross (contractShore_none_mem_iff.mp hw)
     have hi := (contractShore_crossing_link hx hy (M.adj_sub hxy)).inc_left
     refine ⟨s(x, y), ⟨⟨Subgraph.mem_edgeSet.mpr hxy, hi.edge_mem⟩, hi⟩, ?_⟩
     intro e he
@@ -345,7 +351,8 @@ theorem exists_edgePerfectMatching_contractShore_iff_residual
   ⟨fun ⟨_, hF, he⟩ => exists_residual_of_contractShore hu hv huv hF he,
     fun ⟨N, hN⟩ => exists_contractShore_of_residual hu hv huv N hN⟩
 
-private theorem contractShore_edgeSet_subset : (contractShore G S).edgeSet ⊆ G.edgeSet :=
+/-- Every surviving edge ID belongs to the original graph. -/
+theorem contractShore_edgeSet_subset : (contractShore G S).edgeSet ⊆ G.edgeSet :=
   fun _ he => (show _ ∈ G.edgeSet ∧ _ from he).1
 
 private theorem exists_perfectMatching_of_edgeSet {F : Set (Sym2 V)}
@@ -377,7 +384,8 @@ private theorem existsUnique_partner_of_union {L R : Set (Sym2 V)} {p : Sym2 V}
   have he := (hL.2 none hpL.vertex_mem).unique ⟨hxyL, hi⟩ ⟨hp, hpL⟩
   exact he.symm ▸ hpR
 
-private theorem contractShore_inc_none_of_mem_both {p : Sym2 V}
+/-- An edge surviving both shore contractions is incident to the contracted vertex. -/
+theorem contractShore_inc_none_of_mem_both {p : Sym2 V}
     (hp : p ∈ (contractShore G S).edgeSet) (hp' : p ∈ (contractShore G Sᶜ).edgeSet) :
     (contractShore G S).Inc p none := by
   induction p using Sym2.ind with
@@ -410,23 +418,26 @@ theorem exists_perfectMatching_edgeSet_union_of_contractShore {L R : Set (Sym2 V
       (contractShore_inc_none_of_mem_both (hL.1 hpL) (hR'.1 hpR))
       hpR hpL hx
 
-private theorem isTightCut_compl (hS : IsTightCut G S) : IsTightCut G Sᶜ := by
+/-- The complement of a tight shore is tight. -/
+theorem isTightCut_compl (hS : IsTightCut G S) : IsTightCut G Sᶜ := by
   intro M hM
   refine (existsUnique_congr fun e => ?_).mp (hS M hM)
   simp only [Set.mem_compl_iff, not_not]
   constructor <;> rintro ⟨x, hx, y, hy, hxy, rfl⟩ <;>
     exact ⟨y, hy, x, hx, hxy.symm, Sym2.eq_swap⟩
 
-private theorem union_inter_contractShore_edgeSet {F H : Set (Sym2 V)}
-    (hF : IsContractedPerfectMatching G S F) (hH : IsContractedPerfectMatching G Sᶜ H)
+/-- If a set of surviving edges shares an edge with a perfect matching on the opposite
+contraction, restricting their union to this contraction recovers the given set. -/
+theorem union_inter_contractShore_edgeSet {F H : Set (Sym2 V)}
+    (hF : F ⊆ (contractShore G S).edgeSet) (hH : IsContractedPerfectMatching G Sᶜ H)
     {p : Sym2 V} (hpF : p ∈ F) (hpH : p ∈ H) :
     (F ∪ H) ∩ (contractShore G S).edgeSet = F := by
   -- An edge of the other matching that survives here uses its contracted vertex.
   have hInc {e : Sym2 V} (heH : e ∈ H) (he : e ∈ (contractShore G S).edgeSet) :=
     contractShore_inc_none_of_mem_both (S := Sᶜ) (hH.1 heH)
       (by rwa [compl_compl])
-  have hpInc := hInc hpH (hF.1 hpF)
-  refine le_antisymm (fun e he => ?_) (fun e he => ⟨Or.inl he, hF.1 he⟩)
+  have hpInc := hInc hpH (hF hpF)
+  refine le_antisymm (fun e he => ?_) (fun e he => ⟨Or.inl he, hF he⟩)
   rcases he.1 with heF | heH
   · exact heF
   · have heq := (hH.2 none hpInc.vertex_mem).unique ⟨heH, hInc heH he.2⟩ ⟨hpH, hpInc⟩
@@ -480,10 +491,10 @@ theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
       have hR : IsContractedPerfectMatching G Sᶜᶜ R.val := by
         simpa only [compl_compl] using R.property.1
       rw [(glue L R).choose_spec]
-      exact union_inter_contractShore_edgeSet L.property.1 hR L.property.2 R.property.2
+      exact union_inter_contractShore_edgeSet L.property.1.1 hR L.property.2 R.property.2
     · change (glue L R).choose.val.edgeSet ∩ (contractShore G S).edgeSet = R.val
       rw [(glue L R).choose_spec, Set.union_comm]
-      exact union_inter_contractShore_edgeSet R.property.1 L.property.1 R.property.2 L.property.2
+      exact union_inter_contractShore_edgeSet R.property.1.1 L.property.1 R.property.2 L.property.2
 
 /-- Across a tight cut, a crossing pair belongs to some original perfect matching exactly
 when each shore contraction admits a perfect matching selecting the same original edge.
@@ -520,13 +531,10 @@ private theorem exists_perfectMatching_of_surviving_edge {R : Set (Sym2 V)} {e :
     (hcover : ∀ p ∈ (contractShore G Sᶜ).edgeSet,
       ∃ L, IsContractedPerfectMatching G Sᶜ L ∧ p ∈ L) :
     ∃ M : G.Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet := by
-  rcases S.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  rcases S.eq_empty_or_nonempty with rfl | hS
   · obtain ⟨M, hM, hMe⟩ := exists_perfectMatching_of_empty_shore hR
     exact ⟨M, hM, hMe.symm ▸ heR⟩
-  have hnone : none ∈ (contractShore G S).vertexSet := by
-    change none ∈ collapse S '' Set.univ
-    exact ⟨x, Set.mem_univ _, by simp [collapse, hx]⟩
-  obtain ⟨p, ⟨hpR, hpInc⟩, _⟩ := hR.2 none hnone
+  obtain ⟨p, ⟨hpR, hpInc⟩, _⟩ := hR.2 none (contractShore_none_mem_iff.mpr hS)
   have hp : p ∈ (contractShore G Sᶜ).edgeSet := by
     obtain ⟨u, hu, v, _, huv, rfl⟩ := (contractShore_inc_none p).mp hpInc
     exact (contractShore_mem_edgeSet_iff u v).mpr ⟨huv, Or.inl (not_not.mpr hu)⟩

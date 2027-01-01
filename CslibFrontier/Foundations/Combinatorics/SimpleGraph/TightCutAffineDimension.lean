@@ -12,12 +12,8 @@ public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.TightCutMatchi
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
--- This companion import reuses `contractShore_edgeSet_subset`, `contractShore_inc_none`,
--- `contractShore_inc_none_of_mem_both`, `isTightCut_compl`, `union_inter_contractShore_edgeSet`,
--- `singleton_isTightCut`, and `exists_perfectMatching_of_finset`. It also unfolds
--- `contractShore` and `collapse`.
-import all CslibFrontier.Foundations.Combinatorics.SimpleGraph.TightCutMatching
 
 /-!
 # Affine dimension across a tight cut
@@ -116,11 +112,7 @@ private theorem restrictPair_injective : Function.Injective (restrictPair G S) :
 private theorem contracted_cut_unique (hS : S.Nonempty) {F : Set (Sym2 V)}
     (hF : IsContractedPerfectMatching G S F) :
     ∃! e : matchingCutEdges G S, e.val ∈ F := by
-  obtain ⟨x, hx⟩ := hS
-  have hn : none ∈ (contractShore G S).vertexSet := by
-    change none ∈ collapse S '' Set.univ
-    exact ⟨x, Set.mem_univ _, by simp [collapse, hx]⟩
-  obtain ⟨e, ⟨heF, he⟩, hu⟩ := hF.2 none hn
+  obtain ⟨e, ⟨heF, he⟩, hu⟩ := hF.2 none (contractShore_none_mem_iff.mpr hS)
   refine ⟨⟨e, mem_matchingCutEdges_iff.mpr ((contractShore_inc_none e).mp he)⟩,
     heF, fun p hp => Subtype.ext (hu _ ⟨hp, ?_⟩)⟩
   exact (contractShore_inc_none p.val).mpr (mem_matchingCutEdges_iff.mp p.property)
@@ -160,10 +152,8 @@ private theorem affineSpan_compatible [Finite ι]
   refine le_antisymm (affineSpan_le.mpr ?_) ?_
   · rintro p ⟨hx, hy, hp⟩
     exact ⟨⟨subset_affineSpan ℝ A hx, subset_affineSpan ℝ B hy⟩, (hker p).mpr hp⟩
-  have ha' (i : ι) : basis i ∈ f '' A := hA.symm ▸ Set.mem_range_self i
-  have hb' (i : ι) : basis i ∈ g '' B := hB.symm ▸ Set.mem_range_self i
-  choose a ha hfa using ha'
-  choose b hb hgb using hb'
+  choose a ha hfa using fun i => hA.symm ▸ Set.mem_range_self (f := basis) i
+  choose b hb hgb using fun i => hB.symm ▸ Set.mem_range_self (f := basis) i
   -- Extend one chosen generator on each side per crossing label to linear sections.
   let σA : (ι → ℝ) →ₗ[ℝ] X := basis.constr ℝ a
   let σB : (ι → ℝ) →ₗ[ℝ] Y := basis.constr ℝ b
@@ -176,37 +166,30 @@ private theorem affineSpan_compatible [Finite ι]
   have hxy : f x = g y := (hker (x, y)).mp hp
   have hx' : liftA x ∈ P := map_mem_span liftA (T := A) (fun w hw => by
     obtain ⟨i, hi⟩ : f w ∈ Set.range basis := hA ▸ Set.mem_image_of_mem f hw
-    apply subset_affineSpan ℝ
-    change w ∈ A ∧ σB (f w) ∈ B ∧ f w = g (σB (f w))
-    rw [← hi, hσB, hgb]
-    exact ⟨hw, hb i, rfl⟩) hx
+    exact subset_affineSpan ℝ _ (show w ∈ A ∧ σB (f w) ∈ B ∧ f w = g (σB (f w)) by
+      rw [← hi, hσB, hgb]
+      exact ⟨hw, hb i, rfl⟩)) hx
   have hy' : liftB y ∈ P := map_mem_span liftB (T := B) (fun w hw => by
     obtain ⟨i, hi⟩ : g w ∈ Set.range basis := hB ▸ Set.mem_image_of_mem g hw
-    apply subset_affineSpan ℝ
-    change σA (g w) ∈ A ∧ w ∈ B ∧ f (σA (g w)) = g w
-    rw [← hi, hσA, hfa]
-    exact ⟨ha i, hw, rfl⟩) hy
+    exact subset_affineSpan ℝ _ (show σA (g w) ∈ A ∧ w ∈ B ∧ f (σA (g w)) = g w by
+      rw [← hi, hσA, hfa]
+      exact ⟨ha i, hw, rfl⟩)) hy
   have hfx : f x ∈ affineSpan ℝ (Set.range basis) := by
-    have hm : f x ∈ (affineSpan ℝ A).map f.toAffineMap := ⟨x, hx, rfl⟩
-    rw [map_span] at hm
-    change f x ∈ affineSpan ℝ (f '' A) at hm
-    rwa [hA] at hm
+    rw [← hA, ← show f.toAffineMap '' A = f '' A from rfl, ← map_span]
+    exact mem_map_of_mem f.toAffineMap hx
   have hc : liftC (f x) ∈ P := map_mem_span liftC (T := Set.range basis) (by
     rintro _ ⟨i, rfl⟩
-    apply subset_affineSpan ℝ
-    change σA (basis i) ∈ A ∧ σB (basis i) ∈ B ∧ f (σA (basis i)) = g (σB (basis i))
-    rw [hσA, hσB, hfa, hgb]
-    exact ⟨ha i, hb i, rfl⟩) hfx
+    exact subset_affineSpan ℝ _ (show σA (basis i) ∈ A ∧ σB (basis i) ∈ B ∧
+      f (σA (basis i)) = g (σB (basis i)) by
+      rw [hσA, hσB, hfa, hgb]
+      exact ⟨ha i, hb i, rfl⟩)) hfx
   -- Subtract the lift of the common coordinates, counted in both side lifts.
-  have h := P.smul_vsub_vadd_mem 1 hx' hc hy'
-  have heq : (1 : ℝ) • (liftA x -ᵥ liftC (f x)) +ᵥ liftB y = (x, y) := by
-    rw [one_smul]
-    apply Prod.ext
-    · change x - σA (f x) + σA (g y) = x
-      rw [hxy, sub_add_cancel]
-    · change σB (f x) - σB (f x) + y = y
-      rw [sub_self, zero_add]
-  exact heq ▸ h
+  convert P.smul_vsub_vadd_mem 1 hx' hc hy' using 1
+  apply Prod.ext
+  · change x = (1 : ℝ) • (x - σA (f x)) + σA (g y)
+    rw [one_smul, hxy, sub_add_cancel]
+  · change y = (1 : ℝ) • (σB (f x) - σB (f x)) + y
+    rw [one_smul, sub_self, zero_add]
 
 private theorem map_span_direction {P Q : Type*}
     [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q]
@@ -221,60 +204,45 @@ private theorem finrank_compatible [Module.Finite ℝ X] [Module.Finite ℝ Y]
     [Fintype ι] [Nonempty ι]
     (hA : f '' A = Set.range (Pi.basisFun ℝ ι))
     (hB : g '' B = Set.range (Pi.basisFun ℝ ι)) :
-    let Q := ((affineSpan ℝ A).prod (affineSpan ℝ B)) ⊓
-      (LinearMap.ker (cutDifference f g)).toAffineSubspace
-    finrank ℝ Q.direction + Fintype.card ι =
+    finrank ℝ (((affineSpan ℝ A).prod (affineSpan ℝ B)) ⊓
+        (LinearMap.ker (cutDifference f g)).toAffineSubspace).direction + Fintype.card ι =
       finrank ℝ (affineSpan ℝ A).direction + finrank ℝ (affineSpan ℝ B).direction + 1 := by
-  let basis := Pi.basisFun ℝ ι
   let U := affineSpan ℝ A
   let W := affineSpan ℝ B
-  let C := affineSpan ℝ (Set.range basis)
+  let C := affineSpan ℝ (Set.range (Pi.basisFun ℝ ι))
   let d := cutDifference f g
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have hi : basis i ∈ Set.range basis := Set.mem_range_self i
-  obtain ⟨a, ha, hfa⟩ := (show basis i ∈ f '' A by rw [hA]; exact hi)
-  obtain ⟨b, hb, hgb⟩ := (show basis i ∈ g '' B by rw [hB]; exact hi)
-  have haU : a ∈ U := subset_affineSpan ℝ A ha
-  have hbW : b ∈ W := subset_affineSpan ℝ B hb
+  obtain ⟨a, ha, hfa⟩ := hA.symm ▸ Set.mem_range_self (f := Pi.basisFun ℝ ι) i
+  obtain ⟨b, hb, hgb⟩ := hB.symm ▸ Set.mem_range_self (f := Pi.basisFun ℝ ι) i
   have hpt : (a, b) ∈ U.prod W ⊓ (LinearMap.ker d).toAffineSubspace :=
-    ⟨⟨haU, hbW⟩, show f a - g b = 0 from sub_eq_zero.mpr (hfa.trans hgb.symm)⟩
-  have hprod : (U.prod W).direction = U.direction.prod W.direction :=
-    direction_prod_eq ((nonempty_iff_ne_bot U).mp ⟨a, haU⟩)
-      ((nonempty_iff_ne_bot W).mp ⟨b, hbW⟩)
+    ⟨⟨subset_affineSpan ℝ A ha, subset_affineSpan ℝ B hb⟩, sub_eq_zero.mpr (hfa.trans hgb.symm)⟩
   have hfd : U.direction.map f = C.direction := map_span_direction hA
   have hgd : W.direction.map g = C.direction := map_span_direction hB
   let D := U.direction.prod W.direction
   let L := d.domRestrict D
-  -- The two directions have the same image, which is already attained on the left.
+  -- The shared image of the two directions is already attained on the left.
   have hrange : LinearMap.range L = C.direction := by
-    ext z
-    constructor
-    · rintro ⟨⟨⟨x, y⟩, hx, hy⟩, rfl⟩
-      change f x - g y ∈ C.direction
+    refine le_antisymm ?_ ?_
+    · rintro _ ⟨⟨⟨x, y⟩, hx, hy⟩, rfl⟩
       exact C.direction.sub_mem
         (hfd ▸ Submodule.mem_map_of_mem hx) (hgd ▸ Submodule.mem_map_of_mem hy)
-    · intro hz
-      rw [← hfd] at hz
-      obtain ⟨x, hx, rfl⟩ := hz
-      refine ⟨⟨(x, 0), hx, W.direction.zero_mem⟩, ?_⟩
-      change f x - g 0 = f x
-      rw [map_zero, sub_zero]
+    · rw [← hfd]
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨⟨(x, 0), hx, W.direction.zero_mem⟩, by simp [L, d, cutDifference]⟩
   have hker : LinearMap.ker L = (D ⊓ LinearMap.ker d).comap D.subtype := by
-    ext z
-    exact ⟨fun hz => ⟨z.property, hz⟩, fun hz => hz.2⟩
+    rw [LinearMap.ker_domRestrict, Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]
   have hk := (Submodule.comapSubtypeEquivOfLe
     (inf_le_left : D ⊓ LinearMap.ker d ≤ D)).finrank_eq
-  have hD : finrank ℝ D = finrank ℝ U.direction + finrank ℝ W.direction := by
-    rw [(Submodule.prodEquiv U.direction W.direction).finrank_eq, Module.finrank_prod]
   have h := L.finrank_range_add_finrank_ker
-  rw [hrange, hker, hk, hD] at h
+  rw [hrange, hker, hk, (Submodule.prodEquiv U.direction W.direction).finrank_eq,
+    Module.finrank_prod] at h
   have hc : finrank ℝ C.direction + 1 = Fintype.card ι := by
     rw [direction_affineSpan]
-    exact basis.linearIndependent.affineIndependent.finrank_vectorSpan_add_one
-  change finrank ℝ (U.prod W ⊓ (LinearMap.ker d).toAffineSubspace).direction + _ = _
-  rw [direction_inf_of_mem_inf hpt, hprod, Submodule.toAffineSubspace_direction]
-  change finrank ℝ ↥(D ⊓ LinearMap.ker d) + _ =
-    finrank ℝ U.direction + finrank ℝ W.direction + 1
+    exact (Pi.basisFun ℝ ι).linearIndependent.affineIndependent.finrank_vectorSpan_add_one
+  rw [direction_inf_of_mem_inf hpt, Submodule.toAffineSubspace_direction,
+    direction_prod_eq ((nonempty_iff_ne_bot U).mp ⟨a, hpt.1.1⟩)
+      ((nonempty_iff_ne_bot W).mp ⟨b, hpt.1.2⟩)]
+  change finrank ℝ ↥(D ⊓ LinearMap.ker d) + _ = finrank ℝ U.direction + finrank ℝ W.direction + 1
   omega
 
 end Affine
@@ -299,9 +267,7 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
   have restrict_incidence {T : Set V} (E F : Set (Sym2 V))
       (h : E ∩ (contractShore G T).edgeSet = F) (e : (contractShore G T).edgeSet) :
       (if e.val ∈ E then (1 : ℝ) else 0) = (if e.val ∈ F then 1 else 0) := by
-    have he : e.val ∈ E ↔ e.val ∈ F := by
-      simp only [← h, Set.mem_inter_iff, e.property, and_true]
-    simp only [he]
+    simp [← h, e.property]
   ext z
   constructor
   · rintro ⟨_, ⟨⟨M, hM⟩, rfl⟩, rfl⟩
@@ -316,15 +282,13 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
   · obtain ⟨x, y⟩ := z
     rintro ⟨⟨⟨F, hF⟩, rfl⟩, ⟨⟨H, hH⟩, rfl⟩, hcompat⟩
     obtain ⟨e, heF, _⟩ := contracted_cut_unique (cut_shores_nonempty hcut).1 hF
-    have heq := congrFun hcompat e
-    change (if e.val ∈ F then (1 : ℝ) else 0) = (if e.val ∈ H then 1 else 0) at heq
-    have heH : e.val ∈ H := by
-      by_contra hn
-      simp [heF, hn] at heq
+    have heq : (if e.val ∈ F then (1 : ℝ) else 0) = (if e.val ∈ H then 1 else 0) :=
+      congrFun hcompat e
+    have heH : e.val ∈ H := by simpa [heF, eq_comm] using heq
     obtain ⟨M, hM, hE⟩ := exists_perfectMatching_edgeSet_union_of_contractShore hH hF heH heF
-    have hleft := union_inter_contractShore_edgeSet hF hH heF heH
+    have hleft := union_inter_contractShore_edgeSet hF.1 hH heF heH
     have hF' : IsContractedPerfectMatching G Sᶜᶜ F := by rwa [compl_compl]
-    have hright := union_inter_contractShore_edgeSet hH hF' heH heF
+    have hright := union_inter_contractShore_edgeSet hH.1 hF' heH heF
     refine ⟨_, ⟨⟨M, hM⟩, rfl⟩, Prod.ext ?_ ?_⟩
     · funext e
       exact restrict_incidence M.edgeSet F (by rw [hE, Set.union_comm H F, hleft]) e
@@ -375,20 +339,6 @@ private theorem cut_images [Finite (matchingCutEdges G S)] (ht : IsTightCut G S)
   rw [← matchingCutEdges_compl (G := G) (S := S)]
   exact contracted_cut_unique hSc hF
 
-private theorem map_perfectMatchingSpan [Finite (matchingCutEdges G S)] (ht : IsTightCut G S)
-    (hcut : (matchingCutEdges G S).Nonempty)
-    (hA : cutLeft G S '' contractedPerfectMatchingVectors G S =
-      Set.range (Pi.basisFun ℝ (matchingCutEdges G S)))
-    (hB : cutRight G S '' contractedPerfectMatchingVectors G Sᶜ =
-      Set.range (Pi.basisFun ℝ (matchingCutEdges G S))) :
-    (affineSpan ℝ (perfectMatchingVectors G)).map (restrictPair G S).toAffineMap =
-      ((affineSpan ℝ (contractedPerfectMatchingVectors G S)).prod
-        (affineSpan ℝ (contractedPerfectMatchingVectors G Sᶜ))) ⊓
-        (LinearMap.ker (cutDifference (cutLeft G S) (cutRight G S))).toAffineSubspace := by
-  rw [map_span, show (restrictPair G S).toAffineMap '' perfectMatchingVectors G =
-    _ from restrictPair_image ht hcut]
-  exact affineSpan_compatible hA hB
-
 /-- Schrijver's two-contraction affine dimension formula (Theorem 37.1, equation (37.2))
 for finite simple input. Each original edge belongs to a perfect matching. Tightness requires
 exactly one crossing edge in each perfect matching. The nonempty cut hypothesis rules out
@@ -417,7 +367,8 @@ theorem finrank_perfectMatching_of_isTightCut [Finite V] (ht : IsTightCut G S)
     (restrictPair G S).toAffineMap).direction =
       (affineSpan ℝ (perfectMatchingVectors G)).direction.map (restrictPair G S) from
         map_direction _ _,
-    map_perfectMatchingSpan ht hcut hA hB] at hinj
+    map_span, show (restrictPair G S).toAffineMap '' perfectMatchingVectors G = _
+      from restrictPair_image ht hcut, affineSpan_compatible hA hB] at hinj
   rw [Nat.card_eq_fintype_card, hinj]
   exact hd
 
@@ -452,7 +403,15 @@ private example :
       exact ⟨false, rfl, true, Bool.noConfusion, by decide, rfl⟩
   have hc : Nat.card (matchingCutEdges G S) = 1 := by
     rw [he, Nat.card_coe_set_eq, Set.ncard_singleton]
-  have hd := finrank_perfectMatching_of_isTightCut (S := S) (singleton_isTightCut G false)
+  have ht : IsTightCut G S := by
+    intro M hM
+    obtain ⟨b, hb, hu⟩ := Subgraph.isPerfectMatching_iff.mp hM false
+    refine ⟨s(false, b), ⟨false, rfl, b, (M.adj_sub hb).ne.symm, hb, rfl⟩, ?_⟩
+    rintro e ⟨x, hx, y, _, hxy, rfl⟩
+    change x = false at hx
+    subst x
+    rw [hu y hxy]
+  have hd := finrank_perfectMatching_of_isTightCut (S := S) ht
     (fun e h => ⟨⊤, hm, Subgraph.edgeSet_top.symm ▸ h⟩)
     (show (matchingCutEdges G S).Nonempty by rw [he]; exact Set.singleton_nonempty _)
   rw [hc] at hd
@@ -566,10 +525,26 @@ private theorem cycleSix_coverage :
       e ∈ M.edgeSet := by
   let F₀ := cycleSixFirst
   let F₁ := cycleSixSecond
-  obtain ⟨M₀, hM₀, hE₀⟩ := exists_perfectMatching_of_finset (G := cycleGraph 6) F₀
-    (by decide) (by decide)
-  obtain ⟨M₁, hM₁, hE₁⟩ := exists_perfectMatching_of_finset (G := cycleGraph 6) F₁
-    (by decide) (by decide)
+  have matching (F : Finset (Sym2 (Fin 6)))
+      (hF : ∀ a b, s(a, b) ∈ F → (cycleGraph 6).Adj a b)
+      (hpartner : ∀ a, ∃ b, s(a, b) ∈ F ∧ ∀ c, s(a, c) ∈ F → c = b) :
+      ∃ M : (cycleGraph 6).Subgraph, M.IsPerfectMatching ∧ M.edgeSet = ↑F := by
+    have hle : fromEdgeSet (↑F : Set _) ≤ cycleGraph 6 := fun a b h =>
+      hF a b ((fromEdgeSet_adj (s := (↑F : Set (Sym2 (Fin 6))))).mp h).1
+    refine ⟨(cycleGraph 6).toSubgraph _ hle, Subgraph.isPerfectMatching_iff.mpr fun a => ?_, ?_⟩
+    · refine (existsUnique_congr fun b => ?_).mpr (hpartner a)
+      change (fromEdgeSet (↑F : Set _)).Adj a b ↔ s(a, b) ∈ F
+      rw [fromEdgeSet_adj]
+      exact ⟨And.left, fun h => ⟨h, (hF a b h).ne⟩⟩
+    · change (fromEdgeSet (↑F : Set (Sym2 (Fin 6)))).edgeSet = (↑F : Set (Sym2 (Fin 6)))
+      have hsub : (↑F : Set _) ⊆ (cycleGraph 6).edgeSet := by
+        intro e
+        induction e using Sym2.ind with
+        | _ a b => exact fun he => (SimpleGraph.mem_edgeSet (G := cycleGraph 6)).mpr (hF a b he)
+      exact (edgeSet_fromEdgeSet _).trans
+        ((cycleGraph 6).disjoint_edgeSet_diagSet.mono_left hsub).sdiff_eq_left
+  obtain ⟨M₀, hM₀, hE₀⟩ := matching F₀ (by decide) (by decide)
+  obtain ⟨M₁, hM₁, hE₁⟩ := matching F₁ (by decide) (by decide)
   intro e he
   induction e using Sym2.ind with
   | _ a b =>
