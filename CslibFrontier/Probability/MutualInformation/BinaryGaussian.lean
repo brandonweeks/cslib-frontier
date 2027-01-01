@@ -10,8 +10,10 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.BinaryGaussian
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Foundations.Probability.Gaussian.Moments
 import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Probability.MutualInformation.Entropy
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
 # Mutual information for binary antipodal Gaussian signalling
@@ -148,5 +150,52 @@ theorem kernelConditionalEntropy_binaryAntipodal (prior : Measure Bool) [IsProba
     exact Kernel.id_comp _
   simp only [he₁] at h₂
   exact le_antisymm h₂ h₁
+
+/-- Quantitative version of the low-SNR observation in [PolyanskiyWu2025, Example 3.4].
+The shortfall from Gaussian-input information is at most half the squared signal-to-noise
+ratio in nats. This explicit bound is an original estimate. -/
+theorem log_le_measureMutualInfo_binaryAntipodal_add {v : ℝ≥0} (hv : v ≠ 0) :
+    ENNReal.ofReal (log (1 + 1 / (v : ℝ)) / 2) ≤
+      measureMutualInfo (π₂ ⊗ₘ K v) + ENNReal.ofReal ((1 / (v : ℝ)) ^ 2 / 2) := by
+  let s := 1 / (v : ℝ)
+  let t := 1 / √(v : ℝ)
+  have ht : t ^ 2 = s := by simp [s, t, inv_pow, Real.sq_sqrt v.coe_nonneg]
+  let U := fun z : ℝ => log 2 - s + s ^ 2 / 2 + (t - s * t) * z + s / 2 * z ^ 2
+  have hu (z : ℝ) :
+      log (1 + exp (-2 / (v : ℝ) + 2 / √(v : ℝ) * z)) ≤ U z := by
+    let x := -s + t * z
+    have h : log (cosh x) ≤ x ^ 2 / 2 :=
+      (log_le_iff_le_exp (cosh_pos _)).mpr (cosh_le_exp_half_sq _)
+    rw [show -2 / (v : ℝ) + 2 / √(v : ℝ) * z = x + x by unfold x s t; ring,
+      show 1 + exp (x + x) = 2 * exp x * cosh x by
+        rw [cosh_eq, exp_add, exp_neg]; field_simp; ring,
+      log_mul (by positivity) (cosh_pos _).ne', log_mul (by norm_num) (exp_pos _).ne', log_exp]
+    unfold U
+    unfold x at h
+    linear_combination h + z ^ 2 / 2 * ht
+  have hn : 0 ≤ᵐ[gaussianReal 0 1] U :=
+    ae_of_all _ fun z => (log_nonneg (le_add_of_nonneg_right (exp_pos _).le)).trans (hu z)
+  have hz : MemLp id 2 (gaussianReal 0 1) := by simpa using
+    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)
+  have hi : Integrable (fun z => z) (gaussianReal 0 1) := hz.integrable (by norm_num)
+  have hq : Integrable (fun z => z ^ 2) (gaussianReal 0 1) := hz.integrable_sq
+  have ha : Integrable (fun z => log 2 - s + s ^ 2 / 2 + (t - s * t) * z) (gaussianReal 0 1) :=
+    (integrable_const _).add (hi.const_mul (t - s * t))
+  have hb := hq.const_mul (s / 2)
+  have hiU : Integrable U (gaussianReal 0 1) := ha.add hb
+  have he : (∫ z, U z ∂gaussianReal 0 1) = log 2 - s / 2 + s ^ 2 / 2 := by
+    unfold U
+    rw [integral_add ha hb, integral_add (integrable_const _) (hi.const_mul _),
+      integral_const_mul, integral_const_mul, integral_id_gaussianReal, integral_sq_gaussianReal]
+    simp only [integral_const, probReal_univ, one_smul]
+    ring
+  rw [measureMutualInfo_binaryAntipodal hv, ← tsub_le_iff_right,
+    ← ENNReal.ofReal_sub _ (by positivity)]
+  refine le_trans ?_ (tsub_le_tsub_left (lintegral_mono fun z => ENNReal.ofReal_le_ofReal (hu z)) _)
+  rw [← ofReal_integral_eq_lintegral_ofReal hiU hn,
+    ← ENNReal.ofReal_sub _ (integral_nonneg_of_ae hn), he]
+  apply ENNReal.ofReal_le_ofReal
+  change log (1 + s) / 2 - s ^ 2 / 2 ≤ _
+  linarith [log_le_sub_one_of_pos (show 0 < 1 + s by unfold s; positivity)]
 
 end Cslib.Probability
