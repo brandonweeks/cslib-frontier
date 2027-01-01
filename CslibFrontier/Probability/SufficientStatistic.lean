@@ -96,7 +96,7 @@ private lemma finite_mixture (μ : Measure X) [SFinite μ] (p : Θ → X → ℝ
   rwa [hu]
 
 private lemma tilt_statistic {Q : Measure X} [IsFiniteMeasure Q]
-    {f : X → T} (hf : Measurable f) {R : Kernel T X} [IsMarkovKernel R]
+    {f : X → T} (hf : Measurable f) {R : Kernel T X}
     (h : Q.map f ⊗ₘ R = Q.map fun x => (f x, x)) {g : T → ℝ≥0∞} (hg : Measurable g) :
     (Q.map f).withDensity g ⊗ₘ R =
       (Q.withDensity (g ∘ f)).map fun x => (f x, x) := by
