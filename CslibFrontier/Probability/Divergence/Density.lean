@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import Mathlib.Probability.Kernel.RadonNikodym
 
 /-!
 # Divergence as a log-likelihood integral or series
@@ -19,7 +20,8 @@ at most one, so splitting the sum gives a well-defined extended value in nats.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 21, (2.1) and (2.2).
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 21, (2.1) and (2.2), and
+  p. 31, Theorem 2.12.
 -/
 
 public section
@@ -156,5 +158,22 @@ theorem klDiv_toMeasure_eq_tsum
     using klDiv_eq_lintegral_logRatio (hac p) (hac q)
 
 end PMF
+
+-- Doob's jointly measurable density (Theorem 2.12). The exceptional sets where
+-- Mathlib's extended density is infinite can depend on the input. Replacing
+-- infinity by zero everywhere still gives a valid density for every row.
+open ProbabilityTheory in
+open scoped NNReal in
+private example {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [MeasurableSpace.CountablyGenerated Y] (P Q : Kernel X Y)
+    [IsMarkovKernel P] [IsMarkovKernel Q] (h : ∀ x, P x ≪ Q x) :
+    ∃ f : X × Y → ℝ≥0, Measurable f ∧
+      ∀ x s, MeasurableSet s → (∫⁻ y in s, (f (x, y) : ℝ≥0∞) ∂Q x) = P x s := by
+  refine ⟨fun z => (P.rnDeriv Q z.1 z.2).toNNReal, (P.measurable_rnDeriv Q).ennreal_toNNReal,
+    fun x s hs => ?_⟩
+  rw [← Kernel.setLIntegral_rnDeriv (h x) hs]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_restrict_of_ae (P.rnDeriv_ne_top Q (a := x))] with y hy
+  exact ENNReal.coe_toNNReal hy
 
 end Cslib.Probability
