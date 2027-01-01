@@ -14,6 +14,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import Mathlib.Probability.Distributions.Geometric
 
 /-!
 # Relative entropy on decreasing σ-algebras
@@ -97,5 +98,57 @@ theorem antitone_and_tendsto_klDiv_trim_iInf {F : ℕ → MeasurableSpace X} (h 
     ((integrable_klFun_rnDeriv_iff ha).mpr hi) h hm
   simp only [klDiv_trim_eq hk]
   exact ENNReal.tendsto_ofReal ht
+
+-- Original counterexample for the finiteness condition in Proposition 4.12.
+-- At stage n we merge the initial segment [0,n] into one atom. Every later
+-- singleton still separates a geometric law from a point mass at zero, but
+-- no two points can be distinguished in the intersection.
+open ProbabilityTheory in
+private example :
+    ∃ F : ℕ → MeasurableSpace ℕ, Antitone F ∧ F 0 = ⊤ ∧
+      ∃ P Q : Measure ℕ, IsProbabilityMeasure P ∧ IsProbabilityMeasure Q ∧
+        (∀ n, klDiv (P.trim (le_top (a := F n))) (Q.trim (le_top (a := F n))) = ⊤) ∧
+        klDiv (P.trim (le_top (a := ⨅ n, F n))) (Q.trim (le_top (a := ⨅ n, F n))) = 0 := by
+  let F := fun n : ℕ => MeasurableSpace.comap (fun i : ℕ => i - n) ⊤
+  let p : unitInterval := ⟨1 / 2, by constructor <;> norm_num⟩
+  have hp : p ≠ 0 := by
+    intro h
+    have := congrArg Subtype.val h
+    norm_num [p] at this
+  have hp' : p ≠ 1 := by
+    intro h
+    have := congrArg Subtype.val h
+    norm_num [p] at this
+  refine ⟨F, ?_, MeasurableSpace.comap_id, geometricMeasure p, Measure.dirac 0,
+    inferInstance, inferInstance, ?_, ?_⟩
+  · intro i j hij s hs
+    obtain ⟨t, _, rfl⟩ := hs
+    refine ⟨(fun x => x - (j - i)) ⁻¹' t, trivial, ?_⟩
+    ext x
+    simp only [mem_preimage]
+    rw [show x - i - (j - i) = x - j by omega]
+  · intro n
+    have hs : MeasurableSet[F n] {n + 1} := by
+      refine ⟨{1}, trivial, ?_⟩
+      ext x
+      simp only [mem_preimage, mem_singleton_iff]
+      omega
+    apply klDiv_of_not_ac
+    intro h
+    have hz := h (s := {n + 1}) (by rw [trim_measurableSet_eq _ hs]; simp)
+    rw [trim_measurableSet_eq _ hs, geometricMeasure_singleton hp] at hz
+    exact (ENNReal.ofReal_pos.mpr (geometricMeasure_pos hp hp' _)).ne' hz
+  · rw [klDiv_eq_zero_iff]
+    refine @Measure.ext ℕ (⨅ n, F n) _ _ fun s hs => ?_
+    rw [trim_measurableSet_eq _ hs, trim_measurableSet_eq _ hs]
+    have he (x : ℕ) : x ∈ s ↔ 0 ∈ s := by
+      obtain ⟨t, _, ht⟩ := MeasurableSpace.measurableSet_iInf.mp hs x
+      rw [← ht]
+      simp
+    by_cases h : 0 ∈ s
+    · rw [show s = univ from eq_univ_of_forall fun x => (he x).2 h]
+      simp
+    rw [show s = ∅ from eq_empty_of_forall_notMem fun x hx => h ((he x).1 hx)]
+    simp
 
 end Cslib.Probability
