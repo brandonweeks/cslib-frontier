@@ -17,7 +17,6 @@ import CslibFrontier.Foundations.Data.Nat.DigitSum
 import CslibFrontier.Foundations.Data.Nat.Radix
 import CslibFrontier.Foundations.FieldTheory.Finite.ElementOrder
 import CslibFrontier.Foundations.FieldTheory.Finite.PrimitiveElementPowers
-import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.FieldTheory.Finite.Extension
 
 /-!

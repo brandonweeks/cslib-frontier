@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.Data.Code.LinearProjection
 public import CslibFrontier.Foundations.Data.Code.ReedSolomon
-import CslibFrontier.Foundations.Data.Code.Duality
 import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 import Mathlib.FieldTheory.Finite.GaloisField
 
