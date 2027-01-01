@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
+import CslibFrontier.Algorithms.LinearAlgebra.BlockSolveCost
 import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
 import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitLowerInverse
@@ -371,3 +373,27 @@ register_result "gvl-shifted-chain" where
   scope := "For p upper triangular factors, success is equivalent to nonsingularity of \
     the shifted product. The exact schedule uses p(n² + 4n) + 3n scalar operations \
     on success, at most 8pn² for p positive. No machine cost or rounding claim."
+
+register_result "gvl-block-forward" where
+  title := "Block triangular solves with unequal row blocks"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equations (3.1.3)–(3.1.4) and P3.1.3",
+      locator := "Fourth edition, §§3.1.4–5, pp. 108–110" }]
+  theorems := [Cslib.LinearAlgebra.blockForward_eq]
+  review := .recorded
+  scope := "Any partition gives the checked column solves, including zero-width blocks."
+
+register_result "gvl-block-forward-work" where
+  title := "The fraction of triangular solve work in matrix updates"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Level-3 fraction of (3.1.4)",
+      locator := "Fourth edition, §3.1.5, p. 109" }]
+  theorems := [Cslib.LinearAlgebra.level3Work_cons_ijkUpdate,
+    Cslib.LinearAlgebra.blockDiagonal_work,
+    Cslib.LinearAlgebra.level3Work_add_diagonal, Cslib.LinearAlgebra.level3Fraction_replicate,
+    Cslib.LinearAlgebra.level3Fraction_lower_bound]
+  review := .recorded
+  scope := "Counted diagonal solves and dense accumulator updates yield n²q operations \
+    on success and level-3 fraction 1 − 1/N for N equal positive blocks and q positive."

@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
 public meta import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
 public import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
@@ -292,3 +294,13 @@ example :
 #guard (solveShiftedChain (1 : ℚ) [] ![3]).isNone
 #guard (solveShiftedChain (1 : ℚ) [!![0], !![0]] ![2]).isSome
 #guard (solveShiftedChain 1 [0] (0 : Fin 0 → ℚ)).isSome
+
+#guard
+  let a := !![(2 : ℚ), 0, 0; 1, 1, 0; 2, 3, 1]
+  match blockForward [2, 0, 1] a !![2, 4; 4, 6; 16, 22] with
+  | some x =>
+    let x : Matrix (Fin 3) (Fin 2) ℚ := x; x 0 0 == 1 && x 1 1 == 4 && x 2 0 == 5 && x 2 1 == 6
+  | none => false
+
+#guard (blockForward [1, 1] (0 : Matrix (Fin 2) (Fin 2) ℚ) (0 : Matrix (Fin 2) (Fin 1) ℚ)).isNone
+#guard (blockForward [1] !![(0 : ℚ)] (0 : Matrix (Fin 1) (Fin 0) ℚ)).isSome

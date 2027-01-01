@@ -221,3 +221,11 @@ Passing right to left computes the coefficients, then solving one scalar equatio
 With k solved entries each factor uses a length-k dot product, two multiplications and one addition for its coefficients, and a multiply and add for evaluation.
 Two subtractions and one division per row give the remaining cost, even for the empty product.
 The specialized pair solver saves operations by leaving out redundant affine evaluations.
+
+Equations (3.1.3)–(3.1.4), printed pp. 108–109, eliminate one diagonal block at a time.
+The list of block sizes allows unequal widths as requested in P3.1.3 on printed p. 110.
+The functional solve uses an exact matrix residual for all remaining rows.
+Separately we price the subtraction update as one multiplication and one subtraction per contracted term, as for the counted accumulating kernel.
+This convention makes the approximate fraction in §3.1.5 exact for equal positive widths and a positive number of right-hand sides.
+For unequal widths our lower bound is one minus the largest allowed width divided by the order.
+The fraction is defined as zero for zero work.

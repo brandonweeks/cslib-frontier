@@ -115,8 +115,8 @@ Hardware-specific benchmark observations without a mathematical or operational m
 
 - **Variants (§§3.1.2–3, pp. 107–108).** [Reverse row traversal](../CslibFrontier/Algorithms/LinearAlgebra/UpperSolve.lean) agrees with the existing upper solve and verifies the operation count and (3.1.2) under bounded relative errors.
   [Column updates](../CslibFrontier/Algorithms/LinearAlgebra/ColumnSolve.lean) preserve the residual on unsolved rows in Algorithms 3.1.3–4. Their rounding errors remain open.
-- **Blocking (§§3.1.4–5, pp. 108–109).** Refine (3.1.3) to (3.1.4) for multiple right-hand sides.
-  Handle a short final block (P3.1.3) before specializing the level-3 fraction to equal widths.
+- **Blocking (§§3.1.4–5, pp. 108–109).** The [block solve](../CslibFrontier/Algorithms/LinearAlgebra/BlockSolve.lean) supports any list of sizes, including a short final block (P3.1.3).
+  Its [arithmetic model](../CslibFrontier/Algorithms/LinearAlgebra/BlockSolveCost.lean) distinguishes diagonal solves from trailing updates.
 - **Rectangular systems (§3.1.6, pp. 109–110).** [Lower triangular solves](../CslibFrontier/Algorithms/LinearAlgebra/RectangularSolve.lean) check the extra equations or append an arbitrary tail when the leading block is invertible. The corresponding upper triangular cases remain open.
 - **Triangular algebra (§3.1.7 and problems, p. 110).** Reuse Mathlib block triangular products for P3.1.4.
   [A leading solve](../CslibFrontier/Algorithms/LinearAlgebra/UpperKernel.lean) constructs a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
