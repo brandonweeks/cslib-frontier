@@ -35,7 +35,7 @@ noncomputable def roundedSaxpy (a : ℝ) (x y δ ε : Fin n → ℝ) (i : Fin n)
 
 /-- Equation (2.7.17) with a finite remainder. -/
 theorem roundedSaxpy_error_le (a : ℝ) (x y δ ε : Fin n → ℝ)
-    (hu : 0 ≤ u) (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (i : Fin n) :
+    (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (i : Fin n) :
     |roundedSaxpy a x y δ ε i - (y i + a * x i)| ≤
       u * |y i| + (2 * u + u^2) * |a * x i| := by
   rw [show roundedSaxpy a x y δ ε i - (y i + a * x i) =
@@ -47,7 +47,7 @@ theorem roundedSaxpy_error_le (a : ℝ) (x y δ ε : Fin n → ℝ)
     refine mul_le_mul_of_nonneg_right ((abs_add_le _ _).trans (add_le_add
       ((abs_add_le _ _).trans (add_le_add (hδ i) (hε i))) ?_)) (abs_nonneg _)
     rw [abs_mul]
-    exact mul_le_mul (hδ i) (hε i) (abs_nonneg _) hu
+    exact mul_le_mul (hδ i) (hε i) (abs_nonneg _) ((abs_nonneg _).trans (hδ i))
 
 /-- Outer product update by one saxpy per row. -/
 noncomputable def roundedOuter (C : Matrix (Fin m) (Fin n) ℝ)
@@ -58,11 +58,11 @@ noncomputable def roundedOuter (C : Matrix (Fin m) (Fin n) ℝ)
 /-- Equation (2.7.18) for a rectangular rank-one update. -/
 theorem roundedOuter_error_le (C : Matrix (Fin m) (Fin n) ℝ)
     (x : Fin m → ℝ) (y : Fin n → ℝ) (δ ε : Matrix (Fin m) (Fin n) ℝ)
-    (hu : 0 ≤ u) (hδ : ∀ i j, |δ i j| ≤ u) (hε : ∀ i j, |ε i j| ≤ u)
+    (hδ : ∀ i j, |δ i j| ≤ u) (hε : ∀ i j, |ε i j| ≤ u)
     (i : Fin m) (j : Fin n) :
     |roundedOuter C x y δ ε i j - (C + vecMulVec x y) i j| ≤
       u * |C i j| + (2 * u + u^2) * |x i * y j| :=
-  roundedSaxpy_error_le (x i) y (C i) (δ i) (ε i) hu (hδ i) (hε i) j
+  roundedSaxpy_error_le (x i) y (C i) (δ i) (ε i) (hδ i) (hε i) j
 
 /-- Form the product by a left-to-right dot product at each output position.
 No addition of an existing output matrix is charged or rounded here. -/
@@ -74,18 +74,12 @@ noncomputable def roundedMul (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r
 dimension and multiplies the product of the entrywise absolute matrices. -/
 theorem roundedMul_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r) (Fin n) ℝ)
     (δ ε : Fin m → Fin n → Fin r → ℝ) (hr : r * u ≤ 0.01)
-    (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, |ε i j k| ≤ u)
+    (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, k.val ≠ 0 → |ε i j k| ≤ u)
     (i : Fin m) (j : Fin n) :
     |roundedMul A B δ ε i j - (A * B) i j| ≤
       (r * u + (r * u)^2) * (A.map abs * B.map abs) i j := by
-  obtain ⟨w, hw, hb⟩ := roundedDot_backward (A i) (fun k => B k j) (δ i j) (ε i j)
-    (hδ i j) (fun t _ => hε i j t) hr
-  rw [roundedMul, of_apply, hw, Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib,
-    Finset.mul_sum]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => ?_)
-  rw [show A i k * w k * B k j - A i k * B k j = (w k - 1) * (A i k * B k j) by ring,
-    abs_mul, abs_mul]
-  exact mul_le_mul_of_nonneg_right (hb k) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
+  simpa only [roundedMul, of_apply, Matrix.mul_apply, Matrix.map_apply] using
+    roundedDot_error_quadratic (A i) (fun k => B k j) (δ i j) (ε i j) (hδ i j) (hε i j) hr
 
 /-- Algorithm 1.1.6 in the relative-error model. The output entries are updated
 only after the dot products have been formed. -/
@@ -98,8 +92,8 @@ noncomputable def roundedMulAdd (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fi
 The update error includes the contribution from the preexisting output. -/
 theorem roundedMulAdd_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r) (Fin n) ℝ)
     (C : Matrix (Fin m) (Fin n) ℝ) (δ ε : Fin m → Fin n → Fin r → ℝ)
-    (η : Matrix (Fin m) (Fin n) ℝ) (hu : 0 ≤ u) (hr : r * u ≤ 0.01)
-    (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, |ε i j k| ≤ u)
+    (η : Matrix (Fin m) (Fin n) ℝ) (hr : r * u ≤ 0.01)
+    (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, k.val ≠ 0 → |ε i j k| ≤ u)
     (hη : ∀ i j, |η i j| ≤ u) (i : Fin m) (j : Fin n) :
     |roundedMulAdd A B C δ ε η i j - (C + A * B) i j| ≤
       u * |(C + A * B) i j| +
@@ -116,7 +110,7 @@ theorem roundedMulAdd_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin
     exact mul_le_mul_of_nonneg_right (hη i j) (abs_nonneg _)
   · rw [abs_mul]
     exact mul_le_mul h (roundedMul_error_le A B δ ε hr hδ hε i j)
-      (abs_nonneg _) (add_nonneg zero_le_one hu)
+      (abs_nonneg _) (add_nonneg zero_le_one ((abs_nonneg _).trans (hη i j)))
 
 -- With exact cancellation, a local multiplication error survives the addition.
 private example :

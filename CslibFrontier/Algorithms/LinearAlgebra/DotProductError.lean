@@ -121,19 +121,30 @@ theorem roundedDot_backward (x y δ ε : Fin n → ℝ)
     · rw [abs_zero]
       exact (abs_nonneg _).trans (hδ i)
 
+/-- Finite quadratic coefficient before the relaxation in (2.7.11). -/
+theorem roundedDot_error_quadratic (x y δ ε : Fin n → ℝ)
+    (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, i.val ≠ 0 → |ε i| ≤ u) (hn : n * u ≤ 0.01) :
+    |roundedDot x y δ ε - ∑ i, x i * y i| ≤
+      (n * u + (n * u)^2) * ∑ i, |x i| * |y i| := by
+  obtain ⟨w, hw, hb⟩ := roundedDot_backward x y δ ε hδ hε hn
+  rw [hw, ← sum_sub_distrib, Finset.mul_sum]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
+  rw [mul_right_comm (x i) (w i), ← mul_sub_one, abs_mul, abs_mul, mul_comm (|x i| * |y i|)]
+  exact mul_le_mul_of_nonneg_right (hb i) (by positivity)
+
 /-- Equation (2.7.11). The absolute error depends on the sum of magnitudes
 even when cancellation makes the exact dot product zero. -/
 theorem roundedDot_error_le (x y δ ε : Fin n → ℝ)
     (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, i.val ≠ 0 → |ε i| ≤ u) (hn : n * u ≤ 0.01) :
     |roundedDot x y δ ε - ∑ i, x i * y i| ≤
       1.01 * (n * u) * ∑ i, |x i| * |y i| := by
-  obtain ⟨w, hw, hb⟩ := roundedDot_backward x y δ ε hδ hε hn
-  rw [hw, ← sum_sub_distrib, Finset.mul_sum]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-  rw [mul_right_comm (x i) (w i), ← mul_sub_one, abs_mul, abs_mul, mul_comm (|x i| * |y i|)]
-  have hu := (abs_nonneg _).trans (hδ i)
-  exact mul_le_mul_of_nonneg_right ((hb i).trans (by
-    linarith [mul_le_mul_of_nonneg_right hn (show 0 ≤ n * u by positivity)])) (by positivity)
+  refine (roundedDot_error_quadratic x y δ ε hδ hε hn).trans ?_
+  have hu : 0 ≤ n * u := by
+    rcases Nat.eq_zero_or_pos n with hn | hn
+    · simp [hn]
+    exact mul_nonneg (by positivity) ((abs_nonneg _).trans (hδ ⟨0, hn⟩))
+  exact mul_le_mul_of_nonneg_right (by linarith [mul_le_mul_of_nonneg_right hn hu])
+    (sum_nonneg fun i _ => by positivity)
 
 private example : roundedDot ![1, 1] ![1, -1] ![1/1000, 0] ![42, 0] = 1/1000 := by
   norm_num [roundedDot, Fin.last, Fin.castSucc, Matrix.cons_val]

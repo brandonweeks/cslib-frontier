@@ -125,7 +125,7 @@ theorem norm_eval_packedRowSums (P : Matrix (Fin n) (Fin n) ℝ) :
 of 2n. This bound concerns forming the product, not the row-sum algorithm. -/
 theorem rounded_absolute_product_le (L U : Matrix (Fin n) (Fin n) ℝ)
     (δ ε : Fin n → Fin n → Fin n → ℝ) {u : ℝ} (hn : n * u ≤ 0.01)
-    (hd : ∀ i j k, |δ i j k| ≤ u) (he : ∀ i j k, |ε i j k| ≤ u) (i j : Fin n) :
+    (hd : ∀ i j k, |δ i j k| ≤ u) (he : ∀ i j k, k.val ≠ 0 → |ε i j k| ≤ u) (i j : Fin n) :
     roundedMul (L.map abs) (U.map abs) δ ε i j ≤
       (1 + n * u + (n * u) ^ 2) * (L.map abs * U.map abs) i j := by
   have h := (abs_le.mp (roundedMul_error_le (L.map abs) (U.map abs) δ ε hn hd he i j)).2
