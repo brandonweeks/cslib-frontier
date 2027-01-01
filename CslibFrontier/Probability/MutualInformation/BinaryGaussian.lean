@@ -115,4 +115,38 @@ theorem measureMutualInfo_binaryAntipodal {v : ℝ≥0} (hv : v ≠ 0) :
   exact (ENNReal.eq_sub_of_add_eq (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     ((le_add_self).trans he.le)) he)
 
+/-- Rescaling zero-one signalling to antipodal signalling doubles the noise
+standard deviation. This preserves equivocation for every prior, including at
+zero noise. -/
+theorem kernelConditionalEntropy_binaryAntipodal (prior : Measure Bool) [IsProbabilityMeasure prior]
+    (v : ℝ≥0) :
+    kernelConditionalEntropy (K (4 * v) ∘ₘ prior) ((K (4 * v))†prior) =
+      kernelConditionalEntropy (binaryGaussian v ∘ₘ prior) ((binaryGaussian v)†prior) := by
+  let F := fun y : ℝ => 2 * y - 1
+  let G := fun y : ℝ => (y + 1) / 2
+  have hf : Measurable F := by unfold F; fun_prop
+  have hg : Measurable G := by unfold G; fun_prop
+  have he : Kernel.deterministic F hf ∘ₖ binaryGaussian v = K (4 * v) := by
+    rw [binaryGaussian, Kernel.comp_boolKernel, Measure.deterministic_comp_eq_map hf,
+      Measure.deterministic_comp_eq_map hf]
+    have h (m : ℝ) : (gaussianReal m v).map F = gaussianReal (2 * m - 1) (4 * v) := by
+      change (gaussianReal m v).map ((· - 1) ∘ (2 * ·)) = _
+      rw [← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
+        gaussianReal_map_sub_const, show NNReal.mk ((2 : ℝ) ^ 2) (sq_nonneg _) = 4 from
+          NNReal.eq (by norm_num)]
+    rw [h, h]
+    norm_num
+  have h₁ := kernelConditionalEntropy_le_posterior_comp prior (binaryGaussian v)
+    (Kernel.deterministic F hf)
+  have h₂ := kernelConditionalEntropy_le_posterior_comp prior (K (4 * v))
+    (Kernel.deterministic G hg)
+  simp only [he] at h₁
+  have hgf : G ∘ F = id := by ext y; simp [F, G]
+  have he₁ : Kernel.deterministic G hg ∘ₖ K (4 * v) = binaryGaussian v := by
+    rw [← he, ← Kernel.comp_assoc, Kernel.deterministic_comp_deterministic]
+    simp only [hgf]
+    exact Kernel.id_comp _
+  simp only [he₁] at h₂
+  exact le_antisymm h₂ h₁
+
 end Cslib.Probability
