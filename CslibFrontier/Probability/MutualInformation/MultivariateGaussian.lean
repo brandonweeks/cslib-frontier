@@ -12,6 +12,8 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Probability.Divergence.MultivariateGaussian
 import CslibFrontier.Probability.Divergence.Product
+import CslibFrontier.Probability.Divergence.Information
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -130,53 +132,109 @@ theorem measureMutualInfo_multivariateGaussian (ha : A.PosDef) (hd : D.PosDef)
     rw [Real.log_div (mul_ne_zero ha.det_pos.ne' hd.det_pos.ne') hs, hz]
     simp [T, det_fromBlocks_zero₂₁]
 
-/-- Additive independent Gaussian noise. The noise covariance may be singular,
-in which case a noiseless component conveys infinite information. -/
+private lemma additive_information (a b : E ι) {N : Matrix ι ι ℝ}
+    (ha : A.PosSemidef) (hn : N.PosSemidef) :
+    measureMutualInfo (((multivariateGaussian a A).prod (multivariateGaussian b N)).map
+      fun z => (z.1, z.1 + z.2)) =
+      ∫⁻ x, klDiv (multivariateGaussian (x + b) N) (multivariateGaussian (a + b) (A + N))
+        ∂multivariateGaussian a A := by
+  let P := multivariateGaussian a A
+  let Q := multivariateGaussian b N
+  let K : Kernel (E ι) (E ι) :=
+    ⟨fun x => multivariateGaussian (x + b) N,
+      measurable_multivariateGaussian.comp ((measurable_id.add_const b).prodMk
+        (measurable_const (a := N)))⟩
+  have : IsMarkovKernel K := ⟨fun x => inferInstanceAs
+    (IsProbabilityMeasure (multivariateGaussian (x + b) N))⟩
+  have hk (x : E ι) : K x = Q.map (x + ·) := by
+    change multivariateGaussian (x + b) N = (multivariateGaussian b N).map _
+    rw [multivariateGaussian, multivariateGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
+    simp only [Function.comp_def, add_assoc]
+  have hj : (P.prod Q).map (fun z => (z.1, z.1 + z.2)) = P ⊗ₘ K := by
+    refine Measure.ext_of_lintegral _ fun f hf => ?_
+    rw [lintegral_map hf (by fun_prop), lintegral_prod _ (by fun_prop),
+      Measure.lintegral_compProd hf]
+    refine lintegral_congr fun x => ?_
+    rw [hk, lintegral_map (by fun_prop) (by fun_prop)]
+  have ho : K ∘ₘ P = multivariateGaussian (a + b) (A + N) := by
+    rw [← Measure.snd_compProd, ← hj, Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
+    apply Measure.ext_of_charFun
+    funext t
+    change charFun (P.conv Q) t = _
+    unfold P Q
+    rw [charFun_conv, charFun_multivariateGaussian ha, charFun_multivariateGaussian hn,
+      charFun_multivariateGaussian (ha.add hn), ← Complex.exp_add]
+    simp only [inner_add_right, Matrix.add_mulVec, dotProduct_add, Complex.ofReal_add]
+    congr 1
+    ring
+  rw [hj, measureMutualInfo, Measure.fst_compProd, Measure.snd_compProd,
+    klDiv_compProd_prod_comp_eq_lintegral, ho]
+  rfl
+
+/-- Additive independent Gaussian noise. Only the output covariance must
+be nonsingular. A singular noise law then leaves a noiseless component
+with infinite information. -/
 theorem measureMutualInfo_add_multivariateGaussian (a b : E ι) {N : Matrix ι ι ℝ}
-    (ha : A.PosDef) (hn : N.PosSemidef) :
+    (ha : A.PosSemidef) (hn : N.PosSemidef) (ht : (A + N).PosDef) :
     (measureMutualInfo (((multivariateGaussian a A).prod (multivariateGaussian b N)).map
       fun z => (z.1, z.1 + z.2)) : EReal) =
       if N.det = 0 then ⊤ else ((Real.log ((A + N).det / N.det) / 2 : ℝ) : EReal) := by
-  let := ha.isUnit.invertible
-  let S := fromBlocks A A A (A + N)
-  let u := (blocks (ι := ι) (κ := ι)).symm (a, a + b)
-  have hs : S.PosSemidef := by
-    have h := (PosDef.fromBlocks₁₁ A (A + N) ha).mpr (by
-      rw [ha.isHermitian.eq, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr ha.det_pos.ne'),
-        one_mul, add_sub_cancel_left]
-      exact hn)
-    rwa [ha.isHermitian.eq] at h
-  have hj : ((multivariateGaussian a A).prod (multivariateGaussian b N)).map
-      (fun z => (z.1, z.1 + z.2)) = (multivariateGaussian u S).map blocks := by
-    apply (MeasurableEquiv.toLp 2 (E ι × E ι)).map_measurableEquiv_injective
-    apply Measure.ext_of_charFun
-    funext t
-    let x := t.ofLp.1
-    let y := t.ofLp.2
-    have ht : ∀ z : E ι × E ι,
-        ⟪toLp 2 (z.1, z.1 + z.2), t⟫ = ⟪z.1, x + y⟫ + ⟪z.2, y⟫ := by
-      intro z
-      simp only [prod_inner_apply, inner_add_left, inner_add_right, x, y, add_assoc]
-    rw [MeasurableEquiv.coe_toLp, joint_charFun u hs x y,
-      show blocks u = (a, a + b) from MeasurableEquiv.apply_symm_apply _ _]
-    have hh : charFun ((((multivariateGaussian a A).prod (multivariateGaussian b N)).map
-        fun z => (z.1, z.1 + z.2)).map (toLp 2)) t =
-        charFun (multivariateGaussian a A) (x + y) * charFun (multivariateGaussian b N) y := by
-      simp only [charFun, ← MeasurableEquiv.coe_toLp, integral_map_equiv]
-      rw [integral_map (by fun_prop) (by fun_prop), ← integral_prod_mul]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-      simp only [MeasurableEquiv.coe_toLp, ht, Complex.ofReal_add, add_mul, Complex.exp_add]
-    rw [hh, charFun_multivariateGaussian ha.posSemidef, charFun_multivariateGaussian hn,
-      ← Complex.exp_add]
+  rw [additive_information a b ha hn]
+  let T := A + N
+  have hk (x : E ι) := klDiv_multivariateGaussian (x + b) (a + b) hn ht
+  simp only [add_sub_add_right_eq_sub] at hk
+  split
+  next h =>
+    simp only [ite_eq_left h, EReal.coe_ennreal_eq_top_iff] at hk
+    simp [hk]
+  next h =>
+    simp only [ite_eq_right h] at hk
+    let P := multivariateGaussian a A
+    let q := fun x : E ι => (x - a).ofLp ⬝ᵥ T⁻¹ *ᵥ (x - a).ofLp
+    let L := fun x => (q x + Real.log T.det - Real.log N.det + (T⁻¹ * N - 1).trace) / 2
+    have he (x : E ι) : klDiv (multivariateGaussian (x + b) N)
+        (multivariateGaussian (a + b) T) = ENNReal.ofReal (L x) := by
+      simpa only [EReal.toENNReal_coe, EReal.real_coe_toENNReal] using
+        congrArg EReal.toENNReal (hk x)
+    have hp (x : E ι) : 0 ≤ L x := by
+      rw [← EReal.coe_nonneg]
+      exact (hk x) ▸ EReal.coe_ennreal_nonneg _
+    have hi : Integrable q P := by
+      let M := toEuclideanCLM (𝕜 := ℝ) (n := ι) T⁻¹
+      have hx := (IsGaussian.memLp_two_id (μ := P)).sub (memLp_const a)
+      unfold q
+      simp_rw [← inner_toEuclideanCLM]
+      exact (hx.norm.integrable_mul (M.comp_memLp' hx).norm).mono' (by fun_prop)
+        (Filter.Eventually.of_forall fun x => norm_inner_le_norm _ _)
+    have hj : Integrable (fun x => q x + Real.log T.det) P := hi.add (integrable_const _)
+    have hl : Integrable (fun x => q x + Real.log T.det - Real.log N.det) P :=
+      hj.sub (integrable_const _)
+    have hu : Integrable L P := (hl.add (integrable_const _)).div_const _
+    have hz : (T⁻¹ * A).trace + (T⁻¹ * N - 1).trace = 0 := by
+      rw [← trace_add, ← add_sub_assoc, ← mul_add, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr
+        ht.det_pos.ne'), sub_self, trace_zero]
+    change ((∫⁻ x, klDiv _ (multivariateGaussian (a + b) T) ∂P : ℝ≥0∞) : EReal) = _
+    simp_rw [he]
+    rw [← ofReal_integral_eq_lintegral_ofReal hu (Filter.Eventually.of_forall hp),
+      ← EReal.real_coe_toENNReal, EReal.coe_toENNReal (EReal.coe_nonneg.mpr
+        (integral_nonneg hp))]
     congr 1
-    simp only [inner_add_left, inner_add_right, ofLp_add, mulVec_add, add_mulVec,
-      add_dotProduct, dotProduct_add, Complex.ofReal_add]
-    ring
-  rw [hj]
-  refine (measureMutualInfo_multivariateGaussian u ha (ha.add_posSemidef hn) hs).trans ?_
-  have hd : (fromBlocks A A A (A + N)).det = A.det * N.det := by
-    rw [det_fromBlocks₁₁,
-      mul_invOf_self, one_mul, add_sub_cancel_left]
-  simp only [hd, mul_eq_zero, ha.det_pos.ne', false_or, mul_div_mul_left _ _ ha.det_pos.ne']
+    unfold L
+    rw [integral_div, integral_add hl (integrable_const _), integral_sub hj (integrable_const _),
+      integral_add hi (integrable_const _)]
+    simp only [P, q, integral_const, probReal_univ, one_smul,
+      integral_quadratic_multivariateGaussian a a ha, sub_self, ofLp_zero, zero_dotProduct,
+      add_zero, Real.log_div ht.det_pos.ne' h]
+    unfold T at *
+    linarith
+
+-- The block determinant identity in Example 3.5 holds even when cancellation
+-- of the input determinant in the information formula is invalid.
+private example (N : Matrix ι ι ℝ) :
+    (fromBlocks A A A (A + N)).det = A.det * N.det := by
+  have h : fromBlocks A A A (A + N) =
+      fromBlocks (1 : Matrix ι ι ℝ) 0 1 1 * fromBlocks A A 0 N := by
+    simp [fromBlocks_multiply]
+  rw [h, det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_one, one_mul, one_mul]
 
 end Cslib.Probability
