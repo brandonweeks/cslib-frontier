@@ -26,7 +26,8 @@ For a fixed sample, the change-of-measure inequality controls the supremum over 
 posterior laws at once. Averaging the exponential over signs before integrating against
 the prior leaves a scalar Rademacher sum for each parameter [PolyanskiyWu2025, Remark 4.6].
 For finite data spaces, `Cslib.MachineLearning.rademacherComplexity_le` transfers the
-sample-wise bound to every sampling PMF.
+sample-wise bound to every sampling PMF. The integral form below applies to arbitrary
+measurable data spaces when the empirical complexity is almost everywhere measurable.
 
 The generalization in [PolyanskiyWu2025, Remark 4.6] needs a lower normalization and
 a norm controlling the evaluations. Index by the sublevel set of a nonnegative penalty
@@ -125,6 +126,29 @@ public theorem empiricalRademacherComplexity_le_of_klDiv {Θ Z : Type*} [Measura
     linear_combination hu
   rw [empiricalRademacherComplexity_def]
   exact optimizePenalty hm (fun g : F => fun i => g.val (S i)) hC hM key
+
+-- Arbitrary data spaces also admit a population bound whenever the empirical
+-- supremum is measurable. The sampling law need not be a product.
+private example {Θ Z : Type*} [MeasurableSpace Θ] [MeasurableSpace Z]
+    (Q : Measure Θ) [IsProbabilityMeasure Q] {f : Θ → Z → ℝ} {M C : ℝ}
+    (hf : ∀ z, Measurable fun θ => f θ z) (hM : 0 ≤ M) (hb : ∀ θ z, |f θ z| ≤ M)
+    (hC : 0 ≤ C) {m : ℕ} (hm : 0 < m) (D : Measure (Fin m → Z)) [IsProbabilityMeasure D] :
+    let F : Set (Z → ℝ) := {g | ∃ P : Measure Θ, IsProbabilityMeasure P ∧
+      klDiv P Q ≤ ENNReal.ofReal C ∧ ∀ z, g z = ∫ θ, f θ z ∂P}
+    let R := fun S : Fin m → Z => empiricalRademacherComplexity F S
+    AEMeasurable R D → Integrable R D ∧ (∫ S, R S ∂D) ≤ M * √(2 * C / m) := by
+  intro F R hR
+  have hne : F.Nonempty := ⟨_, Q, inferInstance, by simp, fun _ => rfl⟩
+  have hF : ∀ g ∈ F, ∀ z, |g z| ≤ M := by
+    rintro g ⟨P, hP, _, h⟩ z
+    rw [h, ← Real.norm_eq_abs]
+    exact (norm_integral_le_of_norm_le_const (ae_of_all _ fun θ =>
+      show ‖f θ z‖ ≤ M by simpa using hb θ z)).trans (by simp)
+  have hle (S) : R S ≤ M * √(2 * C / m) :=
+    empiricalRademacherComplexity_le_of_klDiv Q hf hM hb hC hm S
+  have hi : Integrable R D := Integrable.of_bound hR.aestronglyMeasurable _ (ae_of_all _ fun S =>
+    (Real.norm_of_nonneg (empiricalRademacherComplexity_nonneg hne hF S)).le.trans (hle S))
+  exact ⟨hi, (integral_mono hi (integrable_const _) hle).trans (by simp)⟩
 
 /-- Rademacher bound for a normalized, strongly convex penalty in midpoint form
 [PolyanskiyWu2025, Remark 4.6]. A modulus other than one can be absorbed into the
