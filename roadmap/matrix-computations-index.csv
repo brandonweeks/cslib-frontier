@@ -70,8 +70,8 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 4,§1.2,Exercise,1.2.6,21,45,Checked,Formalized on fork,packedCongruence_eq with lower-only output dots.,25382
 4,§1.2,Exercise,1.2.7,21,45,Checked,Formalized on fork,columnGaxpy_distance with n-entry generator.,25386
 4,§1.2,Exercise,1.2.8,21,45,Checked,Formalized on fork,columnGaxpy_circulant_rev with cyclic offset.,25386
-4,§1.2,Exercise,1.2.9,21,45,Checked,Missing,Compact symmetric band gaxpy.,
-4,§1.2,Exercise,1.2.10,21,45,Checked,Missing,Rank-k update to kth power and work.,
+4,§1.2,Exercise,1.2.9,21,45,Checked,Formalized on fork,symmetricBandGaxpy_eq and reconstruction.,25388
+4,§1.2,Exercise,1.2.10,21,45,Checked,Formalized on fork,eval_powerUpdate and cost_powerUpdate.,25389
 4,§1.2,Exercise,1.2.11,21,45,Checked,Missing,Single-loop downshift power.,
 4,§1.2,Exercise,1.2.12,22,46,Checked,Missing,Perfect shuffle action and transpose identity.,
 4,§1.2,Exercise,1.2.13,22,46,Checked,Missing,Count involutions representing symmetric permutations.,
