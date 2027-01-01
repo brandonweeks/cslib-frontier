@@ -14,6 +14,7 @@ public import Mathlib.Data.List.TFAE
 import CslibFrontier.Foundations.Analysis.ENNRealAdd
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.MutualInformation.Entropy
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!
 # Information preserved by a sufficient statistic
@@ -34,10 +35,10 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 variable {Θ X T : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace T]
-    [StandardBorelSpace Θ] [Nonempty Θ] [StandardBorelSpace X] [Nonempty X]
-    [StandardBorelSpace T] [Nonempty T]
+    [StandardBorelSpace Θ] [StandardBorelSpace X]
+    [StandardBorelSpace T]
 
-omit [StandardBorelSpace Θ] [Nonempty Θ] [Nonempty X] [Nonempty T] in
+omit [StandardBorelSpace Θ] in
 /-- A correction of the information test in [PolyanskiyWu2025, Theorem 3.9(d)] for
 a fixed prior, without any domination assumption. Given a Markov chain from the
 parameter through the sample to the statistic, the reverse conditional independence
@@ -72,7 +73,7 @@ theorem condIndepFun_iff_information_binary {Ω : Type*} [MeasurableSpace Ω]
     s {true} hs (measurableSet_singleton true)
   simpa only [Set.preimage_comp, hur] using hd
 
-omit [StandardBorelSpace Θ] [Nonempty Θ] [Nonempty T] [Nonempty X] in
+omit [StandardBorelSpace Θ] in
 private lemma reverse_joint (μ : Measure Θ) [IsProbabilityMeasure μ]
     (J : Kernel Θ (T × X)) [IsMarkovKernel J] (R : Kernel T X) [IsMarkovKernel R] :
     (let P := μ ⊗ₘ J
@@ -100,7 +101,6 @@ private lemma reverse_joint (μ : Measure Θ) [IsProbabilityMeasure μ]
   simp only [Filter.EventuallyEq, Kernel.compProd_apply_eq_compProd_sectR, Kernel.fst_apply]
   rfl
 
-omit [Nonempty T] in
 /-- The parameter and the second component are conditionally independent given
 the first component exactly when a common reverse kernel works almost surely. -/
 theorem condIndepFun_iff_common_reverse (μ : Measure Θ) [IsProbabilityMeasure μ]
@@ -110,6 +110,8 @@ theorem condIndepFun_iff_common_reverse (μ : Measure Θ) [IsProbabilityMeasure 
       (Prod.snd ∘ Prod.snd) ↔
       ∃ R : Kernel T X, IsMarkovKernel R ∧ ∀ᵐ θ ∂μ, J θ = (J θ).fst ⊗ₘ R := by
   intro P
+  have := nonempty_of_isProbabilityMeasure μ
+  have : Nonempty X := (nonempty_of_isProbabilityMeasure P).map fun z => z.2.2
   let u := fun p : Θ × T × X => p.2.1
   let v := fun p : Θ × T × X => p.2.2
   have hu : Measurable u := measurable_fst.comp measurable_snd
@@ -137,7 +139,6 @@ theorem condIndepFun_iff_common_reverse (μ : Measure Θ) [IsProbabilityMeasure 
   rw [Measure.map_map measurable_fst (hu.prodMk measurable_fst)]
   exact hr'.symm
 
-omit [Nonempty T] in
 /-- Discarding the second observation preserves information about the
 parameter exactly when the retained information is infinite or one reverse
 channel works for almost every parameter under the prior. -/
@@ -147,6 +148,8 @@ theorem measureMutualInfo_fst_eq_iff (μ : Measure Θ) [IsProbabilityMeasure μ]
       measureMutualInfo (μ ⊗ₘ J.fst) = ⊤ ∨
         ∃ R : Kernel T X, IsMarkovKernel R ∧ ∀ᵐ θ ∂μ, J θ = (J θ).fst ⊗ₘ R := by
   let P := μ ⊗ₘ J
+  have := nonempty_of_isProbabilityMeasure μ
+  have : Nonempty X := (nonempty_of_isProbabilityMeasure P).map fun z => z.2.2
   let u := fun p : Θ × T × X => p.2.1
   let v := fun p : Θ × T × X => p.2.2
   have hu : Measurable u := measurable_fst.comp measurable_snd
@@ -201,8 +204,8 @@ theorem measureMutualInfo_statistic_eq_iff (μ : Measure Θ) [IsProbabilityMeasu
     Measure.snd_compProd] at hm
   simpa only [eq_comm] using hm
 
-omit [StandardBorelSpace T] [Nonempty T] in
-private lemma prior_on_countable (s : Set Θ) (hs : s.Countable)
+omit [StandardBorelSpace T] in
+private lemma prior_on_countable [Nonempty Θ] (s : Set Θ) (hs : s.Countable)
     (L : Kernel Θ T) [IsMarkovKernel L] :
     ∃ μ : Measure Θ, IsProbabilityMeasure μ ∧ measureMutualInfo (μ ⊗ₘ L) ≠ ⊤ ∧
       ∀ θ ∈ s, μ {θ} ≠ 0 := by
@@ -237,22 +240,34 @@ private lemma prior_on_countable (s : Set Θ) (hs : s.Countable)
     rw [PMF.geometric_apply, ENNReal.ofReal_pos]
     positivity
 
-/-- Sufficiency implies preservation of information for every prior,
-without a common dominating measure. -/
+omit [StandardBorelSpace Θ] [StandardBorelSpace X] [StandardBorelSpace T] in
+private lemma channel_data_processing (μ : Measure Θ) [IsFiniteMeasure μ]
+    (P : Kernel Θ X) [IsMarkovKernel P] (K : Kernel X T) [IsMarkovKernel K] :
+    measureMutualInfo (μ ⊗ₘ (K ∘ₖ P)) ≤ measureMutualInfo (μ ⊗ₘ P) := by
+  simp only [measureMutualInfo, Measure.fst_compProd, Measure.snd_compProd]
+  rw [← Measure.parallelComp_comp_compProd, ← Measure.comp_assoc, Measure.prod_comp_right]
+  exact InformationTheory.klDiv_comp_right_le _ _ _
+
+omit [StandardBorelSpace Θ] [StandardBorelSpace X] [StandardBorelSpace T] in
+/-- Sufficiency implies preservation of information for every prior on
+arbitrary measurable spaces, without a common dominating measure. -/
 theorem IsSufficientStatistic.measureMutualInfo_eq
     {P : Kernel Θ X} [IsMarkovKernel P] {K : Kernel X T} [IsMarkovKernel K]
-    (h : IsSufficientStatistic P K) (μ : Measure Θ) [IsProbabilityMeasure μ] :
+    (h : IsSufficientStatistic P K) (μ : Measure Θ) [IsFiniteMeasure μ] :
     measureMutualInfo (μ ⊗ₘ P) = measureMutualInfo (μ ⊗ₘ (K ∘ₖ P)) := by
-  obtain ⟨R, hR, hr⟩ := h
-  exact (measureMutualInfo_statistic_eq_iff μ P K).mpr
-    (.inr ⟨R, hR, Filter.Eventually.of_forall hr⟩)
+  obtain ⟨R, hR, hr⟩ := h.exists_comp_eq
+  have he : R ∘ₖ (K ∘ₖ P) = P := by
+    ext θ : 1
+    exact hr θ
+  exact le_antisymm (by simpa only [he] using channel_data_processing μ (K ∘ₖ P) R)
+    (channel_data_processing μ P K)
 
 /-- Theorem 3.9 with dominated output laws. The joint law in the middle two
 conditions lists the parameter, statistic and original observation in that order.
 All four conditions refer to the same experiment and statistic. -/
-theorem isSufficientStatistic_tfae
+theorem isSufficientStatistic_tfae [Nonempty Θ] [Nonempty X]
     (P : Kernel Θ X) [IsMarkovKernel P] (K : Kernel X T) [IsMarkovKernel K]
-    {ν : Measure T} [SigmaFinite ν] (hν : ∀ θ, K ∘ₘ P θ ≪ ν) :
+    {ν : Measure T} [SFinite ν] (hν : ∀ θ, K ∘ₘ P θ ≪ ν) :
     let J := (P ⊗ₖ K.prodMkLeft Θ).map Prod.swap
     let t := (Prod.fst ∘ Prod.snd : Θ × T × X → T)
     let x := (Prod.snd ∘ Prod.snd : Θ × T × X → X)
