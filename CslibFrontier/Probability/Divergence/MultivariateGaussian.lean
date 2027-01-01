@@ -12,7 +12,6 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Probability.DifferentialEntropy.Maximum
 import CslibFrontier.Probability.DifferentialEntropy.MultivariateGaussian
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
