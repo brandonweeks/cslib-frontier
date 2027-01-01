@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -198,34 +199,18 @@ namespace Cslib.LinearAlgebra
 
 open Finset Matrix
 
-/-- A computed value and the scalar arithmetic used to obtain it. -/
-structure FlopCount (α : Type*) where
-  /-- Output of the computation. -/
-  value : α
-  /-- Scalar multiplications. -/
-  muls : ℕ
-  /-- Scalar additions and subtractions together. -/
-  adds : ℕ
-  /-- Scalar divisions. -/
-  divs : ℕ
-
 variable {F : Type*} [Field F] {n : ℕ}
 
-private def countedDot (a x : Fin n → F) : (k : ℕ) → k < n → FlopCount F
-  | 0, h => ⟨a ⟨0, h⟩ * x ⟨0, h⟩, 1, 0, 0⟩
-  | k + 1, h =>
-    let d := countedDot a x k (Nat.lt_of_succ_lt h)
-    ⟨d.value + a ⟨k + 1, h⟩ * x ⟨k + 1, h⟩, d.muls + 1, d.adds + 1, d.divs⟩
+private def countedDot (a x : Fin n → F) (k : ℕ) (h : k < n) : FlopCount F :=
+  let i := (0 : Fin (k + 1)).castLE h
+  let d := dotPrefix (fun j : Fin k => a (j.succ.castLE h))
+    (fun j => x (j.succ.castLE h)) (a i * x i) k le_rfl
+  { d with muls := d.muls + 1 }
 
 private theorem dot_eq (a x : Fin n → F) (k : ℕ) (h : k < n) :
     countedDot a x k h = ⟨∑ j : Fin (k + 1), a (j.castLE h) * x (j.castLE h), k + 1, k, 0⟩ := by
-  induction k with
-  | zero =>
-    rw [countedDot, Fin.sum_univ_one]
-    rfl
-  | succ k ih =>
-    rw [countedDot, Fin.sum_univ_castSucc, ih]
-    rfl
+  simp only [countedDot, dotPrefix_eq, Fin.sum_univ_succ]
+  rfl
 
 private def residual (a x : Fin n → F) (b : F) : (k : ℕ) → k < n → FlopCount F
   | 0, _ => ⟨b, 0, 0, 0⟩
