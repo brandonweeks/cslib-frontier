@@ -252,3 +252,8 @@ With zero-based row i and column j the position is nj+i−j(j+1)/2 for i≥j.
 Algorithm 1.2.3, printed p. 19, reads the reflected entry strictly above the diagonal.
 The existing column loop uses a single lookup view to implement the two adjacent row ranges and counts the diagonal once.
 The arithmetic count excludes packing, slot arithmetic and data movement.
+
+P1.2.5, printed p. 21, stores the real part on and below the diagonal and the imaginary part above.
+The Hermitian condition forces every diagonal imaginary entry to vanish.
+Each row uses four real dot products, one subtraction for the real component and one addition for the imaginary component.
+Our schedule also charges one subtraction from zero per reflected imaginary entry.

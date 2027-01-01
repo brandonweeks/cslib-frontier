@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
@@ -454,3 +455,16 @@ register_result "gvl-symmetric-gaxpy" where
   scope := "Column stacking uses n(n+1)/2 slots. Reflecting the upper positions gives \
     the original symmetric matrix. The gaxpy schedule takes n² products and n² sums \
     over commutative semirings, excluding packing and indexing costs."
+
+register_result "gvl-hermitian-action" where
+  title := "Hermitian matrix action from one real array"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.5",
+      locator := "Fourth edition, §1.2, p. 21" }]
+  theorems := [Cslib.Query.packHermitian_inj, Cslib.Query.eval_hermitianAction,
+    Cslib.Query.cost_hermitianAction]
+  review := .recorded
+  scope := "The real array determines the Hermitian input. Four real dot products per row \
+    compute both output components, sharing each reflected imaginary negation. Scalar \
+    query costs exclude packing and movement."

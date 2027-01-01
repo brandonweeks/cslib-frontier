@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 public import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 public meta import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
@@ -343,3 +345,17 @@ example :
   v == #v[1, 2, 3, 4, 5, 6] && t.value == #v[15, 26, 32] && t.muls + t.adds == 18
 
 #guard (packLower (0 : Matrix (Fin 0) (Fin 0) ℕ)).size == 0
+
+open Cslib.Query in
+#guard
+  let t := hermitianAction !![(2 : ℤ), 3; 4, 5] ![1, 2] ![2, 1]
+  let y := t.eval ArithQuery.honest
+  y 0 == (7, 14) && y 1 == (20, 10) && t.cost ArithQuery.honest (ArithQuery.weight 1 1) == 29
+
+open Cslib.Query in
+#guard (hermitianAction !![(3 : ℤ)] ![2] ![4]).eval ArithQuery.honest 0 == (6, 12)
+
+open Cslib.Query in
+#guard
+  let t := hermitianAction (0 : Matrix (Fin 0) (Fin 0) ℤ) 0 0
+  t.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
