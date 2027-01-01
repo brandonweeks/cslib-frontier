@@ -38,7 +38,7 @@ iterative decoder for errors and erasures. It can be concatenated with other inn
   `Cslib.BipartiteTanner.le_hammingNorm_of_mem_outerCode`: the three parts of [Roth2006],
   Proposition 13.24.
 * `Cslib.BipartiteTanner.outerDecode_eq`: [Roth2006], Proposition 13.25.
-* `Cslib.BipartiteTanner.exists_card_le_and_half_le`: parameters for which [Roth2006],
+* `Cslib.BipartiteTanner.exists_erasure_within_radius_of_card_le`: parameters for which [Roth2006],
   Proposition 13.25, prescribes a single iteration although a block may be erased.
 
 ## References
@@ -299,10 +299,10 @@ prescribes `ν = 1`, which leaves the received word unchanged. In this example a
 graph and the local codes hold, `|L| ≤ σ / β ^ 2`, and `1 / 2 ≤ σ |L|`, so that one erased symbol is
 within the radius. An erased symbol cannot be recovered without an iteration. The local codes are
 the binary repetition code (`θ = 1`) and the binary even-weight code (`δ = 1 / 4`) of length `8`. -/
-theorem exists_card_le_and_half_le :
+theorem exists_erasure_within_radius_of_card_le :
     ∃ (B : BipartiteRotationMap (ZMod 9) (ZMod 9) {i : ZMod 9 // i ≠ 0})
       (CL CR : Submodule (ZMod 2) ({i : ZMod 9 // i ≠ 0} → ZMod 2)) (lam θ δ β σ : ℝ),
-      B.nontrivialSingularValue ≤ lam ∧ 0 < lam ∧ CL ≠ ⊥ ∧
+      B.nontrivialSingularValue = lam ∧ 0 < lam ∧ CL ≠ ⊥ ∧
       (∀ w ∈ CL, w ≠ 0 → θ * Fintype.card {i : ZMod 9 // i ≠ 0} ≤ hammingNorm w) ∧
       (∀ w ∈ CR, w ≠ 0 → δ * Fintype.card {i : ZMod 9 // i ≠ 0} ≤ hammingNorm w) ∧
       2 * lam < √(θ * δ) ∧ β = (δ / 2 - lam * √(δ / θ)) / (1 - lam) ∧ 0 < σ ∧ σ < β ∧
@@ -315,23 +315,39 @@ theorem exists_card_le_and_half_le :
     LinearMap.ker (∑ i, LinearMap.proj i : ({i : ZMod 9 // i ≠ 0} → ZMod 2) →ₗ[ZMod 2] ZMod 2),
     1 / 8, 1, 1 / 4, 1 / 14, 3 / 50, ?_, by norm_num, ?_, ?_, ?_, ?_, ?_, by norm_num,
     by norm_num, ?_, ?_⟩
-  · refine (BipartiteRotationMap.nontrivialSingularValue_le_iff (by norm_num)).2 fun g hg => ?_
-    have hsum : ∑ v, g v = 0 := by
-      simpa [Fintype.expect_eq_sum_div_card] using hg
-    have hw (u : ZMod 9) : crown.walkLeft g u = -g u / 8 := by
-      rw [BipartiteRotationMap.walkLeft_apply, Fintype.expect_eq_sum_div_card, hcard]
-      have h₁ : ∑ i : {i : ZMod 9 // i ≠ 0}, g (crown.neighborRight u i) = -g u := by
-        have h₂ : ∑ i : ZMod 9, g (u + i) = ∑ v, g v := Equiv.sum_comp (Equiv.addLeft u) g
-        rw [hsum, ← add_sum_erase _ _ (mem_univ (0 : ZMod 9)), add_zero] at h₂
-        have h₃ : ∑ i : {i : ZMod 9 // i ≠ 0}, g (crown.neighborRight u i) =
-            ∑ i ∈ univ.erase (0 : ZMod 9), g (u + i) := by
-          exact (sum_subtype (p := fun i => i ≠ 0) (univ.erase (0 : ZMod 9)) (by simp)
-            fun i => g (u + i)).symm
-        rw [h₃]; linarith
-      rw [h₁]; norm_num
-    simp only [hw]
-    rw [mul_expect]
-    exact (expect_congr rfl fun u _ => by ring).le
+  · have hwalk (g : ZMod 9 → ℝ) (hg : 𝔼 v, g v = 0) :
+        𝔼 u, crown.walkLeft g u ^ 2 = (1 / 8) ^ 2 * 𝔼 v, g v ^ 2 := by
+      have hsum : ∑ v, g v = 0 := by
+        simpa [Fintype.expect_eq_sum_div_card] using hg
+      have hw (u : ZMod 9) : crown.walkLeft g u = -g u / 8 := by
+        rw [BipartiteRotationMap.walkLeft_apply, Fintype.expect_eq_sum_div_card, hcard]
+        have h₁ : ∑ i : {i : ZMod 9 // i ≠ 0}, g (crown.neighborRight u i) = -g u := by
+          have h₂ : ∑ i : ZMod 9, g (u + i) = ∑ v, g v := Equiv.sum_comp (Equiv.addLeft u) g
+          rw [hsum, ← add_sum_erase _ _ (mem_univ (0 : ZMod 9)), add_zero] at h₂
+          have h₃ : ∑ i : {i : ZMod 9 // i ≠ 0}, g (crown.neighborRight u i) =
+              ∑ i ∈ univ.erase (0 : ZMod 9), g (u + i) := by
+            exact (sum_subtype (p := fun i => i ≠ 0) (univ.erase (0 : ZMod 9)) (by simp)
+              fun i => g (u + i)).symm
+          rw [h₃]; linarith
+        rw [h₁]; norm_num
+      simp only [hw]
+      rw [mul_expect]
+      exact expect_congr rfl fun u _ => by ring
+    refine le_antisymm ((BipartiteRotationMap.nontrivialSingularValue_le_iff (by norm_num)).2
+      fun g hg => (hwalk g hg).le) ?_
+    -- a mean-zero function gives the lower bound
+    let g : ZMod 9 → ℝ := Pi.single 0 1 - Pi.single 1 1
+    have hg : 𝔼 v, g v = 0 := by
+      rw [Fintype.expect_eq_sum_div_card]
+      simp [g, sum_sub_distrib]
+    have hpos : 0 < 𝔼 v, g v ^ 2 := by
+      rw [Fintype.expect_eq_sum_div_card]
+      refine div_pos (sum_pos' (fun _ _ => sq_nonneg _) ⟨0, mem_univ _, ?_⟩) (by simp)
+      have h01 : (0 : ZMod 9) ≠ 1 := by decide
+      simp [g, h01]
+    have h := (hwalk g hg).symm.trans_le (BipartiteRotationMap.expect_walkLeft_sq_le hg)
+    exact (pow_le_pow_iff_left₀ (by norm_num) crown.nontrivialSingularValue_nonneg
+      two_ne_zero).1 (le_of_mul_le_mul_right h hpos)
   · rw [Submodule.ne_bot_iff]
     exact ⟨1, Submodule.mem_span_singleton_self _, by decide⟩
   · intro w hw hw₀

@@ -9,6 +9,7 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteCorrelation
+import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteSimpleGraph
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.AlonBoppana
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.CayleySpectrum
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.SecondEigenvalue
@@ -32,7 +33,7 @@ register_result "roth-regular-graph-spectrum" where
   sources := [
     { paper := Roth2006, theorem := "Lemma 13.2, Corollary 13.3, Proposition 13.4, Corollary \
         13.5, Lemma 13.6, Proposition 13.11 and Theorem 13.12",
-      locator := "Ch. 13, §§13.1–13.2, pp. 400–406" }
+      locator := "Ch. 13, §§13.1–13.3, pp. 400–406" }
   ]
   theorems := [
     Cslib.ForMathlib.SimpleGraph.abs_adjMatrix_eigenvalues₀_lt,
@@ -40,10 +41,11 @@ register_result "roth-regular-graph-spectrum" where
   corollaries := [
     Cslib.ForMathlib.SimpleGraph.exists_forall_sub_le_secondEigenvalueRatio,
     Cslib.ForMathlib.SimpleGraph.le_liminf_secondEigenvalueRatio,
-    Cslib.ForMathlib.SimpleGraph.orientedIncidence_mul_transpose,
+    Cslib.ForMathlib.SimpleGraph.signedIncidence_mul_transpose,
     Cslib.ForMathlib.SimpleGraph.incMatrix_mul_transpose_eq_degMatrix_add_adjMatrix,
     Cslib.ForMathlib.SimpleGraph.dotProduct_lapMatrix_mulVec_eq_sum_edgeFinset,
     Cslib.ForMathlib.SimpleGraph.dotProduct_degMatrix_add_adjMatrix_mulVec,
+    Cslib.ForMathlib.SimpleGraph.adjMatrix_mulVec_one,
     Cslib.ForMathlib.SimpleGraph.adjMatrix_eigenvalues₀_zero,
     Cslib.ForMathlib.SimpleGraph.adjMatrix_eigenvalues₀_of_isBipartite,
     Cslib.ForMathlib.Matrix.IsHermitian.dotProduct_mulVec_le_eigenvalues₀_one,
@@ -61,7 +63,7 @@ register_result "roth-expander-edge-cuts" where
   sources := [
     { paper := Roth2006, theorem := "Theorem 13.7, Corollary 13.8, Lemma 13.9 and Corollary \
         13.10",
-      locator := "Ch. 13, §13.2, pp. 402–405" }
+      locator := "Ch. 13, §13.3, pp. 403–405" }
   ]
   theorems := [
     Cslib.ForMathlib.SimpleGraph.le_card_interedges_compl,
@@ -77,8 +79,9 @@ register_result "roth-cayley-graph-spectrum" where
   title := "Eigenvalues of Cayley graphs of binary codes"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Proposition 13.13, Corollary 13.14 and Problem 13.29",
-      locator := "Ch. 13, §13.3, p. 407, and Problems, p. 437" }
+    { paper := Roth2006, theorem := "Proposition 13.13, Corollary 13.14 and the character sums \
+        in Problem 13.26",
+      locator := "Ch. 13, §13.4, p. 407, and Problems, p. 436" }
   ]
   theorems := [
     Cslib.ForMathlib.SimpleGraph.charpoly_adjMatrix_addCayley,
@@ -99,7 +102,7 @@ register_result "roth-four-squares-prime" where
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Corollary 13.16 and Theorem 13.34",
-      locator := "Ch. 13, §13.3, p. 411, and Notes, p. 449" }
+      locator := "Ch. 13, §13.5, p. 411, and Notes, p. 449" }
   ]
   theorems := [
     Cslib.NumberTheory.QuadraticFormsAndFourSquares.card_oddFirstReps]
@@ -115,7 +118,7 @@ register_result "roth-graph-codes" where
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Propositions 13.18, 13.19 and 13.24",
-      locator := "Ch. 13, §§13.4 and 13.6, pp. 412 and 421" }
+      locator := "Ch. 13, §§13.6 and 13.8, pp. 412 and 421" }
   ]
   theorems := [
     Cslib.Code.two_mul_rate_sub_one_le_rate_graphCode,
@@ -128,8 +131,9 @@ register_result "roth-graph-codes" where
     the edges at every vertex form a word of an inner code. The rate bound uses one inner code \
     at all vertices, and the distance bounds allow a different one at each vertex. The outer \
     code is for bipartite regular multigraphs with two inner codes, and its symbols are the \
-    messages of the first one. Its distance bound holds for any bound below 1 on the second \
-    singular value."
+    messages of the first one. Its distance bound is stated with any bound below 1 on the \
+    nontrivial singular value, which for a simple graph with more than one vertex on each side \
+    is the second eigenvalue ratio."
 
 register_result "roth-graph-code-decoding" where
   title := "Iterative decoding of bipartite graph codes"
@@ -137,7 +141,7 @@ register_result "roth-graph-code-decoding" where
   sources := [
     { paper := Roth2006, theorem := "Lemmas 13.20–13.22, Propositions 13.23 and 13.25, Problem \
         13.20(1) and Figures 13.3 and 13.5",
-      locator := "Ch. 13, §§13.5–13.6, pp. 414–424, and Problems, p. 433" }
+      locator := "Ch. 13, §§13.7–13.8, pp. 414–424, and Problems, p. 433" }
   ]
   theorems := [
     Cslib.BipartiteTanner.iterativeDecode_eq]
@@ -149,11 +153,16 @@ register_result "roth-graph-code-decoding" where
     Cslib.BipartiteRotationMap.two_mul_card_interedges_div_le,
     Cslib.BipartiteRotationMap.sub_div_le_sqrt_div_of_forall_le,
     Cslib.BipartiteTanner.card_wrong_iterativeDecode_le,
-    Cslib.BipartiteTanner.exists_card_le_and_half_le]
+    Cslib.BipartiteTanner.iterativeDecode_one_eq,
+    Cslib.BipartiteTanner.exists_erasure_within_radius_of_card_le,
+    Cslib.BipartiteRotationMap.secondEigenvalueRatio_eq,
+    Cslib.BipartiteRotationMap.exists_isSimple_toSimpleGraph_eq]
   scope := "The graphs are bipartite regular multigraphs, and the inner decoders correct fewer \
     than half the distance in errors, or in errors and erasures with an error counted twice. The \
-    first decoder returns the transmitted word after the stated number of iterations when the \
-    number of errors is below the stated bound. The decoder of the outer code corrects errors \
-    and erasures and runs at least three iterations. The last corollary is an example in which \
-    the printed number of iterations is one although an erasure is allowed. The running time is \
-    not stated."
+    bounds use any upper bound below 1 on the nontrivial singular value, which for a simple \
+    graph with more than one vertex on each side is the second eigenvalue ratio. The first \
+    decoder returns the transmitted word after the stated number of iterations when the number \
+    of errors is below the stated bound. The decoder of the outer code corrects errors and \
+    erasures and runs at least three iterations. The last corollary is an example in which the \
+    printed number of iterations is one although an erasure is allowed. The running time is not \
+    stated."

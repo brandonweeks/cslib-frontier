@@ -128,8 +128,8 @@ theorem adjMatrix_addCayley_mulVec {K : Type*} [CommRing K] (h₀ : 0 ∉ S) (hS
   exact sum_congr rfl fun a _ => by rw [AddChar.map_add_eq_mul, mul_comm]
 
 /-- **Spectrum of a Cayley graph of a finite abelian group**: the eigenvalues of the adjacency
-matrix, with multiplicities, are the sums of the complex characters over the connection set. For
-`F_pᵏ` this is [Roth2006], Problem 13.29. -/
+matrix, with multiplicities, are the sums of the complex characters over the connection set. The
+characters of `F_pᵏ` give the eigenvalues in [Roth2006], Problem 13.26, p. 436. -/
 theorem charpoly_adjMatrix_addCayley (h₀ : 0 ∉ S) (hS : ∀ a ∈ S, -a ∈ S)
     [DecidableEq A] [DecidableRel (addCayley (S : Set A)).Adj] [Fintype (AddChar A ℂ)] :
     ((addCayley (S : Set A)).adjMatrix ℂ).charpoly =

@@ -89,7 +89,8 @@ theorem rightWord_rightMap (B : BipartiteRotationMap L R D) (f : (D → α) → 
 
 /-- **The decoder of [Roth2006], Figure 13.3**: `iterativeDecode B Dl Dr y i` is the word after `i`
 rounds. Rounds `1, 3, 5, …` decode at the left vertices with `Dl`, and rounds `2, 4, 6, …` decode at
-the right vertices with `Dr`. In the book the two local decoders are equal. -/
+the right vertices with `Dr`. In the book the two local decoders are equal. The last step of
+the figure, which reports a failure if the result is not a codeword, is left out. -/
 @[expose] def iterativeDecode (B : BipartiteRotationMap L R D) (Dl Dr : (D → α) → D → α)
     (y : L × D → α) : ℕ → L × D → α
   | 0 => y
@@ -581,8 +582,10 @@ private theorem lt_pow_floor_logb {b X : ℝ} (hb : 1 < b) : X < b ^ (⌊Real.lo
 /-- **[Roth2006], Proposition 13.23**: with the number of rounds of the book, the decoder corrects
 every pattern of at most `N θ σ / 2` errors, for `0 < σ < β = (θ / 2 - lam) / (1 - lam)`.
 
-The natural-number floor is zero at a negative logarithm. The formula in the book uses the integer
-floor and can then give a number of rounds that is not positive. -/
+The book uses the integer floor of a logarithm, which can be negative, and the number of rounds is
+then not positive. Here the floor is a natural number, so there are at least two rounds. For a
+negative argument `Real.logb` takes the absolute value, and the theorem holds for that number too.
+See `iterativeDecode_one_eq` for short codes. -/
 theorem iterativeDecode_eq (hlam : B.nontrivialSingularValue ≤ lam) (hlam₀ : 0 < lam)
     (hlam₁ : lam < 1) (hθ : 2 * lam < θ) (hβ : β = (θ / 2 - lam) / (1 - lam)) (hσ₀ : 0 < σ)
     (hσ : σ < β)
@@ -676,7 +679,7 @@ Figure 13.5 returns the transmitted word with the number `ν = 2 ⌊log …⌋ +
 book, where the logarithm has base `θ δ / (4 lam ^ 2)`. Iteration `ν` is the word with
 index `ν - 2` here.
 
-As in `iterativeDecode_eq`, the floor is zero at a negative logarithm, so that `ν ≥ 3`. The book
+As in `iterativeDecode_eq`, the floor is a natural number, so that `ν ≥ 3`. The book
 also allows `ν = 1` if `|L| ≤ σ / β ^ 2`. Iteration `1` leaves the input as it is, so this is right
 only if no block is erased. -/
 theorem iterativeDecodeErasures_eq (hlam : B.nontrivialSingularValue ≤ lam)

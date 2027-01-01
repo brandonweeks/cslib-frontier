@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.OrientedIncidence
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
@@ -18,7 +19,8 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 An *orientation* of a graph `G` chooses, for every edge, which endpoint comes first. It is given
 here by functions `s t` from the edges to the vertices with `s(s e, t e) = e`. The column at `e` of
-the oriented incidence matrix has `1` at `s e` and `-1` at `t e`. For every orientation the Gram
+the oriented incidence matrix `Cslib.ForMathlib.Matrix.signedIncidence R s t` has `1` at `s e` and
+`-1` at `t e`. For every orientation the Gram
 matrix of the rows is the Laplacian `D - A`, and for the unoriented incidence matrix it is the
 signless Laplacian `D + A`. The two quadratic forms are sums over the edges of `(x u - x v) ^ 2`
 and `(x u + x v) ^ 2`.
@@ -26,13 +28,9 @@ and `(x u + x v) ^ 2`.
 Mathlib's incidence matrix has the vertices as rows and all unordered pairs as columns, so it is
 the transpose of the matrix in [Roth2006], §13.1, with zero columns added.
 
-## Main definitions
-
-* `Cslib.ForMathlib.SimpleGraph.orientedIncidence`: the incidence matrix of an orientation.
-
 ## Main results
 
-* `Cslib.ForMathlib.SimpleGraph.orientedIncidence_mul_transpose` and
+* `Cslib.ForMathlib.SimpleGraph.signedIncidence_mul_transpose` and
   `Cslib.ForMathlib.SimpleGraph.incMatrix_mul_transpose_eq_degMatrix_add_adjMatrix`:
   [Roth2006], Lemma 13.2.
 * `Cslib.ForMathlib.SimpleGraph.dotProduct_lapMatrix_mulVec_eq_sum_edgeFinset` and
@@ -51,10 +49,6 @@ open Finset Matrix SimpleGraph
 namespace Cslib.ForMathlib.SimpleGraph
 
 variable {V R : Type*} [DecidableEq V] (G : SimpleGraph V)
-
-/-- The incidence matrix of the orientation in which the edge `e` runs from `s e` to `t e`. -/
-@[expose] def orientedIncidence [Ring R] (s t : G.edgeSet → V) : Matrix V G.edgeSet R :=
-  .of fun v e => (if v = s e then 1 else 0) - if v = t e then 1 else 0
 
 variable [Fintype V] [DecidableRel G.Adj]
 
@@ -85,15 +79,15 @@ theorem incMatrix_mul_transpose_eq_degMatrix_add_adjMatrix [Semiring R] :
 
 /-- **[Roth2006], Lemma 13.2 (Laplacian part)**: for every orientation, the oriented incidence
 matrix has Gram matrix `D - A`. -/
-theorem orientedIncidence_mul_transpose [Ring R] {s t : G.edgeSet → V}
+theorem signedIncidence_mul_transpose [Ring R] {s t : G.edgeSet → V}
     (hst : ∀ e, s(s e, t e) = (e : Sym2 V)) :
-    orientedIncidence (R := R) G s t * (orientedIncidence G s t)ᵀ = G.lapMatrix R := by
+    Matrix.signedIncidence R s t * (Matrix.signedIncidence R s t)ᵀ = G.lapMatrix R := by
   have hentry (u v : V) (e : G.edgeSet) :
-      orientedIncidence (R := R) G s t u e * orientedIncidence (R := R) G s t v e =
+      Matrix.signedIncidence R s t u e * Matrix.signedIncidence R s t v e =
         ((orientedIncMatrix G u e * orientedIncMatrix G v e : ℤ) : R) := by
     have he : s(s e, t e) = s((e : Sym2 V).out.1, (e : Sym2 V).out.2) := by
       rw [hst]; exact (Quot.out_eq (e : Sym2 V)).symm
-    simp only [orientedIncidence, Matrix.of_apply, orientedIncMatrix_apply]
+    simp only [Matrix.signedIncidence, Matrix.of_apply, orientedIncMatrix_apply]
     rcases Sym2.eq_iff.1 he with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [h₁, h₂] <;> push_cast
     · rfl
     · noncomm_ring
