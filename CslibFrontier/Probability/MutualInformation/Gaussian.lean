@@ -11,6 +11,8 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Coding.GaussianNoise
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Probability.Gaussian.Real
+import CslibFrontier.Foundations.Probability.Gaussian.Moments
+import CslibFrontier.Probability.MutualInformation.Convexity
 import CslibFrontier.Probability.Divergence.Gaussian
 import CslibFrontier.Probability.MutualInformation.Projection
 
@@ -24,7 +26,7 @@ The input need not be centered or have positive variance.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 48, Example 3.3,
-  p. 68, Remark 4.1, and pp. 100–101, Theorem 5.11(1–2).
+  p. 68, Remark 4.1, Example 5.1 on p. 98, and pp. 100–101, Theorem 5.11(1–2).
 -/
 
 public section
@@ -151,5 +153,155 @@ theorem isLeast_gaussianNoise_reference {μ : Measure ℝ} [IsProbabilityMeasure
   rintro _ ⟨z, w, rfl⟩
   rw [same, lintegral_klDiv_eq_measureMutualInfo_add]
   exact le_self_add
+
+private lemma fourth_moment (s : ℝ≥0) :
+    ∫ x, x ^ 4 ∂gaussianReal 0 s = 3 * (s : ℝ) ^ 2 := by
+  have hm : (gaussianReal 0 1).map (√(s : ℝ) * ·) = gaussianReal 0 s := by
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
+    exact congrArg (gaussianReal 0) (NNReal.eq (Real.sq_sqrt s.coe_nonneg))
+  rw [← hm, integral_map (by fun_prop : Measurable (√(s : ℝ) * ·)).aemeasurable
+    (by fun_prop : AEStronglyMeasurable (fun x : ℝ => x ^ 4) _)]
+  simp only [mul_pow, integral_const_mul, integral_pow_four_gaussianReal]
+  rw [show (4 : ℕ) = 2 * 2 by norm_num, pow_mul, Real.sq_sqrt s.coe_nonneg, mul_comm]
+
+private lemma moments_mix {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {a b : ℝ≥0∞} (hab : a + b = 1) (hμ : MemLp id 4 μ) (hν : MemLp id 4 ν)
+    (n : ℕ) (hn : n ≤ 4) :
+    (∫ x, x ^ n ∂(a • μ + b • ν)) =
+      a.toReal * (∫ x, x ^ n ∂μ) + b.toReal * (∫ x, x ^ n ∂ν) := by
+  have hi (P : Measure ℝ) [IsProbabilityMeasure P] (hp : MemLp id 4 P) :
+      Integrable (fun x => x ^ n) P := by
+    by_cases hz : n = 0
+    · simp [hz]
+    have h : MemLp id (n : ℝ≥0∞) P := hp.mono_exponent (by exact_mod_cast hn)
+    exact (integrable_norm_iff (by fun_prop)).mp (by simpa using h.integrable_norm_pow hz)
+  rw [integral_add_measure ((hi μ hμ).smul_measure
+      (ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans_eq hab)))
+    ((hi ν hν).smul_measure (ne_top_of_le_ne_top ENNReal.one_ne_top (le_add_self.trans_eq hab))),
+    integral_smul_measure, integral_smul_measure, smul_eq_mul, smul_eq_mul]
+
+private lemma gaussian_second (s : ℝ≥0) :
+    ∫ x, x ^ 2 ∂gaussianReal 0 s = (s : ℝ) := by
+  simpa using integral_sub_mean_sq_gaussianReal 0 s
+
+private lemma excess_moments (s : ℝ≥0) (hs : s ≠ 0) {k : ℝ}
+    (hk : 3 * (s : ℝ) ^ 2 < k) :
+    ∃ ν : Measure ℝ, IsProbabilityMeasure ν ∧ MemLp id 4 ν ∧ (∫ x, x ∂ν) = 0 ∧
+      (∫ x, x ^ 2 ∂ν) = (s : ℝ) ∧ (∫ x, x ^ 4 ∂ν) = k := by
+  have hs' : 0 < (s : ℝ) := by positivity
+  have hk' : 0 < k := lt_of_le_of_lt (by positivity) hk
+  let w : ℝ≥0 := ⟨k / (3 * s), by positivity⟩
+  have hw : (s : ℝ) < w := (lt_div_iff₀ (by positivity : 0 < 3 * (s : ℝ))).mpr (by nlinarith)
+  let t := (s : ℝ) / w
+  have ht : 0 ≤ t := by unfold t; positivity
+  have ht' : 0 ≤ 1 - t := sub_nonneg.mpr (div_le_one_of_le₀ hw.le (by positivity))
+  let a := ENNReal.ofReal t
+  let b := ENNReal.ofReal (1 - t)
+  have hab : a + b = 1 := by
+    unfold a b
+    rw [← ENNReal.ofReal_add ht ht']
+    simp
+  have hm (v : ℝ≥0) : MemLp id 4 (gaussianReal 0 v) := memLp_id_gaussianReal' _ (by norm_num)
+  refine ⟨a • gaussianReal 0 w + b • gaussianReal 0 0, ⟨by simp [hab]⟩,
+    ((hm w).smul_measure ENNReal.ofReal_ne_top).add_measure
+      ((hm 0).smul_measure ENNReal.ofReal_ne_top), ?_, ?_, ?_⟩
+  · simpa [integral_id_gaussianReal] using moments_mix hab (hm w) (hm 0) 1 (by decide)
+  · rw [moments_mix hab (hm w) (hm 0) 2 (by decide), gaussian_second, gaussian_second]
+    simp [a, ENNReal.toReal_ofReal ht, t, div_mul_cancel₀ _ (hs'.trans hw).ne']
+  · rw [moments_mix hab (hm w) (hm 0) 4 le_rfl, fourth_moment, fourth_moment]
+    rw [show a.toReal = t from ENNReal.toReal_ofReal ht]
+    simp only [t, show (w : ℝ) = k / (3 * s) from rfl, NNReal.coe_zero]
+    field_simp
+    ring
+
+/-- Centered real probability laws with specified second and fourth moments.
+The fourth-moment integrability requirement rules out the default value of
+the Bochner integral on nonintegrable functions. -/
+def centeredMomentLaws (s : ℝ≥0) (k : ℝ) : Set (Measure ℝ) :=
+  {μ | IsProbabilityMeasure μ ∧ MemLp id 4 μ ∧ (∫ x, x ∂μ) = 0 ∧
+    (∫ x, x ^ 2 ∂μ) = (s : ℝ) ∧ (∫ x, x ^ 4 ∂μ) = k}
+
+private lemma mix_member {s : ℝ≥0} (hs : s ≠ 0) {k : ℝ}
+    (hk : 3 * (s : ℝ) ^ 2 < k) {a : ℝ≥0∞} (ha : a < 1) :
+    ∃ ν : Measure ℝ, IsProbabilityMeasure ν ∧
+      a • gaussianReal 0 s + (1 - a) • ν ∈ centeredMomentLaws s k := by
+  let b := 1 - a
+  have hab : a + b = 1 := add_tsub_cancel_of_le ha.le
+  have hat := ne_top_of_le_ne_top ENNReal.one_ne_top ha.le
+  have hbt := ne_top_of_le_ne_top ENNReal.one_ne_top (le_add_self.trans_eq hab)
+  have hb : 0 < b.toReal := ENNReal.toReal_pos (tsub_pos_of_lt ha).ne' hbt
+  have hr : a.toReal + b.toReal = 1 := by rw [← ENNReal.toReal_add hat hbt, hab, ENNReal.toReal_one]
+  obtain ⟨ν, hν, hv, hm, h₂, h₄⟩ := excess_moments s hs
+    (show 3 * (s : ℝ) ^ 2 < 3 * (s : ℝ) ^ 2 + (k - 3 * (s : ℝ) ^ 2) / b.toReal from
+      lt_add_of_pos_right _ (div_pos (sub_pos.mpr hk) hb))
+  have hg : MemLp id 4 (gaussianReal 0 s) := memLp_id_gaussianReal' _ (by norm_num)
+  refine ⟨ν, hν, ⟨by simp [add_tsub_cancel_of_le ha.le]⟩,
+    (hg.smul_measure hat).add_measure (hv.smul_measure hbt), ?_, ?_, ?_⟩
+  · simpa [integral_id_gaussianReal, hm] using moments_mix hab hg hv 1 (by decide)
+  · rw [moments_mix hab hg hv 2 (by decide), gaussian_second, h₂, ← add_mul, hr, one_mul]
+  · rw [moments_mix hab hg hv 4 le_rfl, fourth_moment, h₄, mul_add b.toReal,
+      mul_div_cancel₀ _ hb.ne', ← add_assoc, ← add_mul, hr, one_mul, add_sub_cancel]
+
+/-- Example 5.1. A fourth moment above the Gaussian value leaves the capacity
+unchanged, but no feasible input attains it. The unique optimal reference is
+the Gaussian output. This holds at any positive power and noise variance.
+
+The printed single extra atom would change the mean and variance. Instead
+mix the original Gaussian with a small amount of a second centered law
+of exactly the same variance, itself a mixture of zero and a wider Gaussian. -/
+theorem gaussianNoise_fourth_moment {s v : ℝ≥0} (hs : s ≠ 0) (hv : v ≠ 0)
+    {k : ℝ} (hk : 3 * (s : ℝ) ^ 2 < k) :
+    let C := ENNReal.ofReal (log (1 + (s : ℝ) / v) / 2)
+    (⨆ μ ∈ centeredMomentLaws s k, measureMutualInfo (μ ⊗ₘ gaussianNoise v)) = C ∧
+    (∀ μ ∈ centeredMomentLaws s k, measureMutualInfo (μ ⊗ₘ gaussianNoise v) < C) ∧
+    ∀ R : Measure ℝ, IsProbabilityMeasure R →
+      ((⨆ μ ∈ centeredMomentLaws s k, ∫⁻ x, klDiv (gaussianNoise v x) R ∂μ) = C ↔
+        R = gaussianReal 0 (s + v)) := by
+  intro C
+  let κ := gaussianNoise v
+  let G := gaussianReal 0 s
+  have hg : measureMutualInfo (G ⊗ₘ κ) = C := measureMutualInfo_gaussianNoise _ _ hv
+  have upper (μ : Measure ℝ) (hμ : μ ∈ centeredMomentLaws s k) :
+      measureMutualInfo (μ ⊗ₘ κ) < C ∧
+      (∫⁻ x, klDiv (κ x) (gaussianReal 0 (s + v)) ∂μ) = C := by
+    obtain ⟨hprob, h4, hm, h₂, h₄⟩ := hμ
+    have hi : MemLp id 2 μ := h4.mono_exponent (by norm_num)
+    have hvar : Var[id; μ] = s := by
+      rw [variance_eq_sub hi]
+      change (∫ x, x ^ 2 ∂μ) - (∫ x, x ∂μ) ^ 2 = _
+      simp [hm, h₂]
+    obtain ⟨hle, he⟩ := gaussianNoise_optimal hv hi hvar.le
+    refine ⟨lt_of_le_of_ne hle (fun h => ?_), ?_⟩
+    · have heq := he.mp h
+      rw [hm] at heq
+      rw [heq, fourth_moment] at h₄
+      exact hk.ne h₄
+    rw [lintegral_klDiv_eq_measureMutualInfo_add, gaussian_projection 0 s hv
+      ((hi.sub (memLp_const 0)).integrable_sq)]
+    simp [h₂, C]
+  refine ⟨le_antisymm (iSup₂_le fun μ hμ => (upper μ hμ).1.le) ?_,
+    fun μ hμ => (upper μ hμ).1, fun R hR => ⟨fun he => ?_, fun he => ?_⟩⟩
+  · refine ENNReal.le_of_forall_lt_one_mul_le fun a ha => ?_
+    obtain ⟨ν, hν, hm⟩ := mix_member hs hk ha
+    rw [← hg]
+    refine le_iSup_of_le _ (le_iSup_of_le hm ?_)
+    exact le_self_add.trans (le_measureMutualInfo_smul_add_smul_compProd G ν κ
+      (add_tsub_cancel_of_le ha.le))
+  · have hb : (∫⁻ x, klDiv (κ x) R ∂G) ≤ C := by
+      refine ENNReal.le_of_forall_lt_one_mul_le fun a ha => ?_
+      obtain ⟨ν, hν, hm⟩ := mix_member hs hk ha
+      rw [← he]
+      refine le_iSup_of_le _ (le_iSup_of_le hm ?_)
+      rw [lintegral_add_measure, lintegral_smul_measure]
+      exact le_self_add
+    have h := hb.trans_eq hg.symm
+    have heq := (lintegral_klDiv_eq_measureMutualInfo_iff G R κ).mp
+      (le_antisymm h ((isLeast_lintegral_klDiv G κ).2 ⟨R, hR, rfl⟩))
+    exact (heq.resolve_left (hg.trans_ne ENNReal.ofReal_ne_top)).symm.trans
+      (gaussianNoise_comp_gaussianReal _ _ _)
+  · subst R
+    obtain ⟨ν, _, hm⟩ := mix_member hs hk zero_lt_one
+    exact le_antisymm (iSup₂_le fun μ hμ => (upper μ hμ).2.le)
+      (le_iSup_of_le _ (le_iSup_of_le hm (upper _ hm).2.ge))
 
 end Cslib.Probability
