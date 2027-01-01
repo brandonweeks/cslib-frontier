@@ -327,3 +327,13 @@ Later swaps permute the previously stored multipliers, so unpacking gives PA = L
 The recurrence returns the permutation directly in place of an explicit pivot vector.
 The singleton search makes no comparisons.
 Counts exclude absolute values, zero tests, memory operations and index calculations.
+
+Section 3.4.1, printed p. 126 (PDF page 150), applies successive swaps in increasing order for P and decreasing order for its transpose.
+Algorithm 3.4.1 on p. 128 stores only n−1 pivots.
+Our encoding reconstructs the active suffix swaps from the final gather permutation and works for vectors of arbitrary elements.
+
+Section 3.4.5, printed p. 131 (PDF page 155), gives an exponential final pivot example after (3.4.9).
+First-maximum selection keeps the diagonal pivot when all active magnitudes tie.
+Elimination doubles the constant final column in the trailing block.
+For order n+1 the last pivot is therefore 2^n, including 8 in the printed example.
+This establishes an exact entry value and leaves the general normalized growth bound open.

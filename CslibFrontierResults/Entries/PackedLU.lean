@@ -11,6 +11,8 @@ import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
+import CslibFrontier.Algorithms.LinearAlgebra.PivotGrowth
+import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -18,7 +20,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import CslibFrontierResults.Registry
 
 /-!
-# Unpivoted outer product LU
+# Outer product LU and pivoting
 -/
 
 register_result "gvl-packed-outer-product-lu" where
@@ -212,4 +214,29 @@ register_result "gvl-partial-pivot" where
   scope := "All square inputs over an ordered field admit a packed result reconstructing \
     the permuted input, with multipliers bounded by one. The search costs n(n−1)/2 \
     comparisons. Arithmetic counts include skipped columns. The permutation is returned \
-    directly. Physical in-place storage, pivot vector encoding and rounding remain open."
+    directly. Physical in-place storage and rounding remain open."
+
+register_result "gvl-pivot-vector" where
+  title := "Replay row interchanges in both directions"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Pivot array and Algorithm 3.4.1",
+      locator := "Fourth edition, §§3.4.1 and 3.4.3, pp. 126 and 128" }]
+  theorems := [Cslib.LinearAlgebra.pivotVector_active,
+    Cslib.LinearAlgebra.replayPivots_pivotVector, Cslib.LinearAlgebra.undoPivots_pivotVector]
+  review := .recorded
+  scope := "Encode any gather permutation as n−1 active suffix swaps. Forward replay \
+    gathers by the permutation and reverse replay by its inverse. This construction \
+    takes the final permutation as input. Physical memory reuse remains open."
+
+register_result "gvl-pivot-growth" where
+  title := "Exponential final pivot under first-maximum partial pivoting"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Example after (3.4.9)",
+      locator := "Fourth edition, §3.4.5, p. 131" }]
+  theorems := [Cslib.LinearAlgebra.partialPivotLU_growth]
+  review := .recorded
+  scope := "On the order n+1 family with final column one, exact partial pivoting \
+    returns the identity permutation and final pivot 2^n. The general normalized \
+    growth bound and rounding analysis remain open."

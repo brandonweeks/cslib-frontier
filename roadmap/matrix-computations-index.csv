@@ -285,13 +285,13 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 16,§3.3,Exercise,3.3.1,125,149,Checked,Formalized on fork,roundedLU_input_three for n ≥ 2 and order-one obstruction in the active error model.,25395
 16,§3.3,Exercise,3.3.2,125,149,Checked,Formalized on fork,norm_eval_packedRowSums and cost_packedRowSums plus rounded_absolute_product_le.,25397
 17,§3.4,Unnumbered,3.4.1,125,149,Checked,Missing,Small pivot instability and row interchange remedy through p.126. Certify the finite-precision example against BinaryRoundoff.,
-17,§3.4,Unnumbered,3.4.1,126,150,Checked,Prerequisite,Pivot arrays apply swaps in increasing order for P and reverse order for its transpose. Reuse Equiv.swap and permutation matrices.,
-17,§3.4,Equation,3.4.1,127,151,Checked,Missing,Partial pivot search by absolute column maximum followed by elimination. Include zero column and tie handling.,
-17,§3.4,Equation,3.4.2,127,151,Checked,Missing,Product of interleaved permutations and Gauss transforms is upper triangular. Bound multiplier magnitudes by one.,
-17,§3.4,Equation,3.4.3,128,152,Checked,Partial,PA = LU with unit lower factor and bounded entries. Fork packedLU_spec covers unpivoted reconstruction only.,
+17,§3.4,Unnumbered,3.4.1,126,150,Checked,Formalized on fork,pivotVector_active and replayPivots_pivotVector and undoPivots_pivotVector encode any final gather permutation.,25401
+17,§3.4,Equation,3.4.1,127,151,Checked,Partial,partialPivotLU uses first-maximum search and skips zero columns. Explicit Gauss transform formula open.,25399
+17,§3.4,Equation,3.4.2,127,151,Checked,Partial,partialPivotLU_spec bounds multipliers by one. Interleaved transform product open.,25399
+17,§3.4,Equation,3.4.3,128,152,Checked,Formalized on fork,partialPivotLU_spec proves PA = LU and unit lower multiplier bound including singular cases.,25399
 17,§3.4,Equation,3.4.4,128,152,Checked,Missing,Move permutations to the right of elimination transforms while preserving U.,
 17,§3.4,Equation,3.4.5,128,152,Checked,Missing,Conjugate each Gauss transform by subsequent swaps and recover the stored lower column.,
-17,§3.4,Algorithm,3.4.1,128,152,Checked,Partial,Outer product partial pivoting. Fork packedLU lacks row swaps and rejects zero proper pivots. Skip all-zero columns and prove quadratic comparisons and leading 2n³/3 arithmetic.,
+17,§3.4,Algorithm,3.4.1,128,152,Checked,Partial,partialPivotLU_counts includes skipped columns. Exact nonsingular flops and n(n−1)/2 comparisons proved. Final permutation encodes as n−1 swaps. Physical reuse and rounding open.,25399 25401
 17,§3.4,Unnumbered,3.4.3,129,153,Checked,Partial,Replay pivots on b then solve with two triangular factors. Fork LUSolve lacks the swap sequence. Certify three-digit example.,
 17,§3.4,Unnumbered,3.4.4,129,153,Checked,Prerequisite,Lazy permutation of the next input column and earlier multiplier rows for gaxpy pivoting.,
 17,§3.4,Algorithm,3.4.2,130,154,Checked,Partial,Gaxpy partial pivoting. Extend fork gaxpyColumns with prefix swaps and zero-pivot handling. Omit final trivial swap from n−1 pivot storage.,
@@ -299,7 +299,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 17,§3.4,Equation,3.4.7,130,154,Checked,Missing,Infinity norm estimate with first-order nu times twice input norm plus 4n times computed U norm.,
 17,§3.4,Equation,3.4.8,130,154,Checked,Prerequisite,Growth factor uses maximum intermediate entry magnitude divided by input infinity norm. Specify stages and nonzero input.,
 17,§3.4,Equation,3.4.9,131,155,Checked,Missing,First-order infinity norm bound 6n³ρu times input norm. Check normalization in (3.4.8) before using this constant.,
-17,§3.4,Unnumbered,3.4.5,131,155,Checked,Missing,Exponential partial pivot worst case and tie policy. Distinguish peak entry 2^(n−1) from normalized growth and empirical average claims.,
+17,§3.4,Unnumbered,3.4.5,131,155,Checked,Partial,partialPivotLU_growth proves identity permutation and final pivot 2^(n−1) with first-maximum ties. General normalized growth and empirical claims separate.,25404
 17,§3.4,Algorithm,3.4.3,132,156,Checked,Missing,Complete pivoting with PAQᵀ = LU and solve by applying Qᵀ last. Prove multiplier bound and cubic comparison count.,
 17,§3.4,Equation,3.4.10,132,156,Checked,Missing,Wilkinson exact complete-pivot growth bound with factor √k times √(2·3^(1/2)···k^(1/(k−1))). Check step indexing against first elimination.,
 17,§3.4,Unnumbered,3.4.6,133,157,Checked,Missing,Complete pivoting exposes rank r when the trailing block vanishes. Numerical rank requires independent tolerance analysis.,
