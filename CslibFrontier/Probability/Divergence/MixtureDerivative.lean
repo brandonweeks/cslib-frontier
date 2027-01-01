@@ -42,7 +42,7 @@ variable {α : Type*} [MeasurableSpace α] {P Q : Measure α}
 
 /-- The mixture with weight `t` on `P` and weight `1 - t` on `Q` for `0 ≤ t ≤ 1`.
 Outside this interval negative weights are truncated to zero. -/
-@[expose] noncomputable def lawMix (P Q : Measure α) (t : ℝ) : Measure α :=
+noncomputable def lawMix (P Q : Measure α) (t : ℝ) : Measure α :=
   ENNReal.ofReal t • P + ENNReal.ofReal (1 - t) • Q
 
 private theorem lawMix_prob (P Q : Measure α) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]

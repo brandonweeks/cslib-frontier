@@ -10,16 +10,15 @@ module
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import CslibFrontier.Probability.MutualInformation.Projection
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import CslibFrontier.Probability.Divergence.LowerSemicontinuity
-import CslibFrontier.Probability.Divergence.Mixture
-import CslibFrontier.Probability.Divergence.MixtureDerivative
+import CslibFrontier.Probability.MutualInformation.Kemperman
+import Mathlib.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # The saddle point of a channel
 
-Perturb an optimal input law towards a competitor. The golden formula
-bounds the competitor's mean divergence to each perturbed output. Setwise
-lower semicontinuity and Fatou's lemma pass to the optimal output.
+At finite capacity the golden formula identifies the optimal output
+from Kemperman's theorem with the output of any maximizing input.
+At infinite capacity both sides follow directly from the golden formula.
 
 ## References
 
@@ -57,47 +56,16 @@ theorem saddlePoint_lintegral_klDiv {Q : Measure X} (hQ : Q ∈ S)
   let C := measureMutualInfo (P ⊗ₘ κ)
   by_cases hc : C = ⊤
   · exact le_top.trans_eq hc.symm
-  let t := fun n : ℕ => (1 / 2 : ℝ) ^ n
-  have ht (n : ℕ) : t n ∈ Ioc (0 : ℝ) 1 :=
-    ⟨by unfold t; positivity, pow_le_one₀ (by norm_num) (by norm_num)⟩
-  have hw (n : ℕ) : ENNReal.ofReal (t n) + ENNReal.ofReal (1 - t n) = 1 := by
-    rw [← ENNReal.ofReal_add (ht n).1.le (sub_nonneg.mpr (ht n).2)]
-    simp
-  have hm (n : ℕ) : lawMix Q P (t n) ∈ S := hS hQ hP zero_le zero_le (hw n)
-  let q : ℕ → ProbabilityMeasure Y := fun n =>
-    have := hp _ (hm n)
-    ⟨κ ∘ₘ lawMix Q P (t n), inferInstance⟩
-  have bound (n : ℕ) : (∫⁻ x, klDiv (κ x) (q n) ∂Q) ≤ C := by
-    have := hp _ (hm n)
-    have h := lintegral_klDiv_eq_measureMutualInfo_add (lawMix Q P (t n)) (q n) κ
-    rw [show klDiv (κ ∘ₘ lawMix Q P (t n)) (q n) = 0 from
-        klDiv_self (q n : Measure Y),
-      add_zero] at h
-    have hle := h.le.trans (hmax (hm n))
-    rw [lawMix, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-      smul_eq_mul, smul_eq_mul, lintegral_klDiv_eq_measureMutualInfo_add P] at hle
-    apply (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr (ht n).1).ne'
-      ENNReal.ofReal_ne_top).mp
-    apply (ENNReal.add_le_add_iff_right
-      (ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := 1 - t n)) hc)).mp
-    rw [← add_mul, hw, one_mul]
-    exact le_trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left le_self_add zero_le)) hle
-  have hout (s : Set Y) : Tendsto (fun n => (q n : Measure Y) s) atTop (𝓝 ((κ ∘ₘ P) s)) := by
-    have h₀ : Tendsto t atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    have h₁ := (ENNReal.continuous_mul_const (measure_ne_top (κ ∘ₘ Q) s)).continuousAt.tendsto.comp
-      (ENNReal.tendsto_ofReal h₀)
-    have h₂ := (ENNReal.continuous_mul_const (measure_ne_top (κ ∘ₘ P) s)).continuousAt.tendsto.comp
-      (ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := (1 : ℝ))).sub h₀))
-    simpa [q, lawMix, Measure.comp_add, Measure.comp_smul, Function.comp_def] using h₁.add h₂
-  refine le_trans (b := ∫⁻ x, liminf (fun n => klDiv (κ x) (q n)) atTop ∂Q)
-    (lintegral_mono fun x => ?_) ?_
-  · exact klDiv_le_liminf_of_setwise (P := ⟨κ x, inferInstance⟩)
-      (Q := ⟨κ ∘ₘ P, inferInstance⟩) (p := fun _ => ⟨κ x, inferInstance⟩) (q := q)
-      (fun _ _ => tendsto_const_nhds) (fun s _ => hout s)
-  exact (lintegral_liminf_le (f := fun n x => klDiv (κ x) (q n)) fun n =>
-    measurable_klDiv_kernel κ (Kernel.const X (q n))).trans
-      (liminf_le_of_frequently_le (Eventually.of_forall bound).frequently)
+  have he : C = ⨆ A : S, measureMutualInfo (A.val ⊗ₘ κ) :=
+    le_antisymm (le_iSup_of_le (⟨P, hP⟩ : S) le_rfl) (iSup_le fun A => hmax A.property)
+  obtain ⟨T, hT, _⟩ := existsUnique_capacityOutput κ hS hp hc ⟨P, hP⟩ he
+  have hb (A : S) : (∫⁻ x, klDiv (κ x) T ∂A.val) ≤ C :=
+    (le_iSup (fun B : S => ∫⁻ x, klDiv (κ x) T ∂B.val) A).trans_eq hT
+  have heq := le_antisymm (hb ⟨P, hP⟩) ((isLeast_lintegral_klDiv P κ).2
+    ⟨T, inferInstance, rfl⟩)
+  have ho := ((lintegral_klDiv_eq_measureMutualInfo_iff P (T : Measure Y) κ).mp heq).resolve_left hc
+  rw [ho]
+  exact hb ⟨Q, hQ⟩
 
 /-- Corollary 5.5. Every feasible output is dominated by the optimal output
 at finite capacity, with divergence bounded by the capacity. -/
