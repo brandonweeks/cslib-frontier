@@ -180,6 +180,37 @@ public theorem isGreatest_sum_evidenceLowerBound {ι : Type*} [Fintype ι]
     simpa using EReal.neg_le_neg_iff.mpr (EReal.coe_ennreal_nonneg
       (klDiv (R i) ((M i Set.univ)⁻¹ • M i)))
 
+/-- The outer maximum in Example 4.2 need not exist. For a single observation
+`y`, a constant Gaussian decoder centered at `y` can realize every real log
+likelihood by varying its positive variance. Taking the prior itself as the
+recognition law gives the same value for the evidence lower bound. -/
+public theorem exists_gaussian_evidenceLowerBound_eq (Q : Measure X) [IsProbabilityMeasure Q]
+    (y r : ℝ) :
+    ∃ v : ℝ≥0, 0 < v ∧ log (gaussianPDFReal y v y) = r ∧
+      evidenceLowerBound (ENNReal.ofReal (gaussianPDFReal y v y) • Q) Q Q = r := by
+  let v : ℝ≥0 := ⟨exp (-r) ^ 2 / (2 * π), by positivity⟩
+  have hv : 0 < v := by
+    change 0 < exp (-r) ^ 2 / (2 * π)
+    positivity
+  have hp : gaussianPDFReal y v y = exp r := by
+    have he : 2 * π * v = exp (-r) ^ 2 :=
+      mul_div_cancel₀ _ (by positivity : 2 * π ≠ 0)
+    rw [gaussianPDFReal_def, he, sqrt_sq (exp_pos _).le]
+    simp [exp_neg]
+  refine ⟨v, hv, ?_, ?_⟩
+  · rw [hp, log_exp]
+  rw [hp]
+  let c := ENNReal.ofReal (exp r)
+  have hc : c ≠ 0 := (ENNReal.ofReal_pos.mpr (exp_pos r)).ne'
+  have ht : c ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hm : (c • Q) Set.univ = c := by simp
+  have : IsFiniteMeasure (c • Q) := ⟨hm.trans_lt ht.lt_top⟩
+  have ee := evidenceLowerBound_eq (M := c • Q) (R := Q) (μ := Q) .rfl (hm.trans_ne hc)
+  rw [ee.2,
+    hm, smul_smul, ENNReal.inv_mul_cancel hc ht, one_smul, klDiv_self,
+    ENNReal.log_pos_real hc ht]
+  simp [c, ENNReal.toReal_ofReal (exp_pos _).le]
+
 /-- Expected Monte Carlo objective in [PolyanskiyWu2025, Example 4.2, (4.18)].
 Index by observation and simulation replicate together. Each posterior is the prior
 tilted by that observation's log likelihood. -/
