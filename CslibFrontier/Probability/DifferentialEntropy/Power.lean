@@ -12,7 +12,7 @@ public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import CslibFrontier.Probability.MutualInformation.Costa
 import CslibFrontier.Probability.DifferentialEntropy.CrossEntropy
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
-import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
+public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 At negative infinite entropy the value is zero. The real-valued convention also
 returns zero for undefined or positive infinite entropy, cases excluded for laws
 of finite second moment in positive dimension. -/
-public noncomputable def entropyPower (μ : Measure E) [IsProbabilityMeasure μ] : ℝ :=
+@[expose] public noncomputable def entropyPower (μ : Measure E) [IsProbabilityMeasure μ] : ℝ :=
   (EReal.exp (((2 / (finrank ℝ E : ℝ) : ℝ) : EReal) *
     (extendedDiffEntropy μ volume).getD ⊥)).toReal / (2 * π * exp 1)
 
@@ -65,9 +65,7 @@ public theorem extendedDiffEntropy_gaussianShift (hi : MemLp id 2 μ) {s : ℝ} 
   let Y := fun p : E × E => p.1 + σ • p.2
   have hy : MeasurePreserving Y Q P := by
     refine ⟨by unfold Y; fun_prop, ?_⟩
-    have h := congrArg Measure.snd (compProd_gaussianShift μ σ)
-    rw [Measure.snd_compProd, Measure.snd, Measure.map_map (by fun_prop) (by fun_prop)] at h
-    exact h.symm
+    exact (gaussianShift_comp_eq_map μ σ).symm
   let L := fun y => log (gaussianEvidence μ s y)
   have hm : Measurable L := (measurable_gaussianEvidence μ s).log
   have hz : Integrable (fun p : E × E => -‖p.2‖ ^ 2 / 2) Q :=

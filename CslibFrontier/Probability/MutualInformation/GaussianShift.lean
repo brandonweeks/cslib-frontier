@@ -46,6 +46,13 @@ theorem compProd_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ] (σ : 
   rw [gaussianShift_apply]
   exact lintegral_map (hf.comp measurable_prodMk_left) (by fun_prop)
 
+/-- Output law of a Gaussian channel as a sum with independent noise. -/
+theorem gaussianShift_comp_eq_map (P : Measure E) [IsProbabilityMeasure P] (s : ℝ) :
+    gaussianShift s ∘ₘ P = (P.prod (stdGaussian E)).map (fun p => p.1 + s • p.2) := by
+  have h := congrArg Measure.snd (compProd_gaussianShift P s)
+  rw [Measure.snd_compProd, Measure.snd, Measure.map_map (by fun_prop) (by fun_prop)] at h
+  exact h
+
 /-- The observation paired with a posterior draw has the same law as the
 observation paired with the original input, for independent Gaussian noise. -/
 theorem compProd_gaussianPosterior_eq_map (μ : Measure E) [IsProbabilityMeasure μ] (hs : 0 < s) :
