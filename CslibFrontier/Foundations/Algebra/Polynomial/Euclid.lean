@@ -30,6 +30,8 @@ the same updates but returns only the last row with nonzero remainder.
 ## Main results
 
 * `bezout` and `degree_identity` give the Bézout and degree identities.
+* `degree_add_degree_lt`: the difference of the degrees of the remainder and the coefficient of `b`
+  strictly decreases.
 * `exists_mul_approximation` writes every solution of small degree as a multiple of a row, and
   `exists_approximation` recovers reduced solutions up to a common nonzero scalar.
 * `exists_mul_approximation_at_cutoff` and `approximation_at_cutoff` do so at any admissible
@@ -39,7 +41,7 @@ the same updates but returns only the last row with nonzero remainder.
 ## References
 
 * [Roth2006], §6.4, Figure 6.1, Lemma 6.2 and Propositions 6.3–6.4, pp. 191–194, and
-  Problem 6.10, p. 207.
+  Problem 6.10, p. 207. Lemma 10.6, p. 309.
 -/
 
 public section
@@ -132,6 +134,16 @@ theorem degree_identity (hab : b.degree < a.degree) (hi : (row a b i).r ≠ 0) :
     rw [degree_sub_eq_right_of_degree_lt (hlt.trans hmul)]
     refine ⟨?_, hmul⟩
     rw [degree_mul, add_comm _ (row a b (i + 1)).r.degree, ← add_assoc, hq, add_comm, hsum]
+
+/-- [Roth2006], Lemma 10.6, p. 309. The difference `deg rᵢ - deg tᵢ` strictly decreases over the
+source indices `0,…,ν+1`. The inequality is written without subtraction, so it includes the zero
+remainder at `ν+1`. -/
+theorem degree_add_degree_lt (hab : b.degree < a.degree) (hi : (row a b (i + 1)).r ≠ 0) :
+    (row a b (i + 2)).r.degree + (row a b (i + 1)).t.degree <
+      (row a b (i + 1)).r.degree + (row a b (i + 2)).t.degree := by
+  have ht' := (degree_identity hab hi).2
+  exact (add_le_add_left (degree_step hab (i + 1)).1 _).trans_lt
+    (WithBot.add_lt_add_left (degree_ne_bot.2 hi) ht')
 
 private theorem natDegree_identity (hab : b.degree < a.degree) (hi : (row a b i).r ≠ 0) :
     (row a b (i + 1)).t.natDegree + (row a b i).r.natDegree = a.natDegree := by
