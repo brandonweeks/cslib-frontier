@@ -11,6 +11,7 @@ public import CslibFrontier.Probability.Entropy.CrossEntropy
 public import Mathlib.Analysis.Convex.Basic
 import CslibFrontier.Probability.MutualInformation.Kemperman
 import CslibFrontier.Probability.MutualInformation.Entropy
+import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Entropy.MaxEntropyStability
 import CslibFrontier.Probability.Pinsker
 
@@ -38,7 +39,7 @@ private lemma identity_loss (p : PMF X) (R : ProbabilityMeasure X) :
     (∫⁻ x, klDiv (Kernel.id x) R ∂p.toMeasure) =
       crossEntropy p (R : Measure X).toPMF * ENNReal.ofReal (Real.log 2) := by
   rw [lintegral_klDiv_eq_measureMutualInfo_add, Measure.compProd_id, Measure.id_comp,
-    measureMutualInfo_diag, PMF.toMeasure_toPMF, add_comm, ← klDiv_add_extendedEntropy,
+    measureMutualInfo_diag, add_comm, ← klDiv_add_extendedEntropy,
     Measure.toPMF_toMeasure]
 
 /-- For a nonempty convex family of discrete laws with bounded entropy, exactly
@@ -56,8 +57,7 @@ theorem existsUnique_minimax_crossEntropy {S : Set (PMF X)} (hne : S.Nonempty)
   have he : (⨆ p ∈ S, extendedEntropy p) * c =
       ⨆ P : A, measureMutualInfo (P.val ⊗ₘ Kernel.id) := by
     simp only [iSup_subtype, A, iSup_image]
-    simp only [ENNReal.iSup_mul, Measure.compProd_id, measureMutualInfo_diag,
-      PMF.toMeasure_toPMF, c]
+    simp only [ENNReal.iSup_mul, Measure.compProd_id, measureMutualInfo_diag, c]
   have hi (R : ProbabilityMeasure X) :
       (⨆ P : A, ∫⁻ x, klDiv (Kernel.id x) R ∂P.val) =
         (⨆ p ∈ S, crossEntropy p (R : Measure X).toPMF) * c := by

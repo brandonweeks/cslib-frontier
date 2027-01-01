@@ -12,7 +12,6 @@ import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.PMF.Bind
 import CslibFrontier.Probability.PMF.Expect
 import CslibFrontier.Probability.PMF.Mix
-import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # A feasible minimax law need not maximize entropy
