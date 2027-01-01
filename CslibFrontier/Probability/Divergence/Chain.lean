@@ -9,9 +9,12 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Data.Fin.Tuple.Take
-public import CslibFrontier.Probability.Divergence.Mixture
-public import CslibFrontier.Probability.Divergence.Product
-public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
+import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.InformationTheory.KullbackLeibler.ChainRule
 
 /-!
