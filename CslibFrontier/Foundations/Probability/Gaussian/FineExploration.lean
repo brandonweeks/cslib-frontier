@@ -16,6 +16,7 @@ public import Mathlib.Data.Finset.Basic
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.NoiseAdjustment
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.SymmetricPart
 import CslibFrontier.Foundations.Probability.Gaussian.StripInvariance
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -290,13 +291,6 @@ theorem abs_half_second_deriv_le_of_flat {a : Matrix ι κ ℝ → ℝ} {J : ℕ
 
 variable [Fintype ι] [Fintype κ]
 
-private theorem quad_symmPart (E : Matrix (ι × κ) (ι × κ) ℝ) (w : ι × κ → ℝ) :
-    w ⬝ᵥ ((1 / 2 : ℝ) • (E + Eᵀ)) *ᵥ w = w ⬝ᵥ E *ᵥ w := by
-  simp only [Matrix.smul_mulVec, Matrix.add_mulVec, dotProduct_smul, dotProduct_add,
-    Matrix.mulVec_transpose, smul_eq_mul]
-  rw [dotProduct_comm w (w ᵥ* E), ← Matrix.dotProduct_mulVec]
-  ring
-
 /-- Hessian closeness from probe-set closeness (Paper 4, Section 6.2, p. 25;
 upstream: `hess_close`): if `aG` and `aU` differ by at most `δ` on `probeSet J`, the halved second
 derivative of `aG - aU` at `0` is the quadratic form of a matrix `E`, and `aG - aU` satisfies
@@ -317,7 +311,7 @@ theorem abs_half_second_deriv_sub_le_of_probeSet [DecidableEq ι] [DecidableEq �
   have hquad' (u : Matrix ι κ ℝ) :
       1 / 2 * iteratedDeriv 2 (fun t : ℝ => (aG - aU) (t • u)) 0 =
         Function.uncurry u ⬝ᵥ ((1 / 2 : ℝ) • (E + Eᵀ)) *ᵥ Function.uncurry u :=
-    (hquad u).trans (quad_symmPart E _).symm
+    (hquad u).trans (dotProduct_mulVec_symmPart E _).symm
   have h0 : |aG 0 - aU 0| ≤ δ := hclose 0 (zero_mem_probeSet J)
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans h0
   have hat_unit : ∀ p q : ι × κ,
