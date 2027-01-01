@@ -150,3 +150,8 @@ Using Algorithm 1.1.5 with zero accumulators as in Table 1.1.2 (p. 12), the cost
 The product comparison remains valid when dimensions vanish.
 The interval recurrence minimizes multiplication count, hence also the doubled accumulator cost.
 The schoolbook query implementation saves one addition per nonempty dot, so the same recurrence need not minimize its total query count.
+
+P1.1.5, §1.1, printed p. 13, asks for a complex square matrix product using three real products.
+CSLib's complexMulGauss computes CE, DF and (C+D)(E+F), in that order.
+Distributivity suffices even though real matrices need not commute.
+The existing complexMulGauss_cost theorem prices three multiplications and five additions or subtractions at the matrix level.

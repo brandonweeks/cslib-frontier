@@ -13,6 +13,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatrixChain
+import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -205,3 +206,15 @@ register_result "gvl-triple-product" where
   scope := "Exact semiring products agree. Both weighted query costs and accumulator \
     costs cover zero dimensions. The interval recurrence counts scalar products \
     of entries. No rounded associativity or timing guarantee."
+
+register_result "gvl-complex-product" where
+  title := "Complex matrix multiplication with three real matrix products"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.1.5",
+      locator := "Fourth edition, §1.1, p. 13" }]
+  theorems := [Cslib.Query.complexMulGauss_eval_noncomm, Cslib.Query.complexMulGauss_eval_matrix]
+  review := .recorded
+  scope := "CSLib's complexMulGauss_cost charges three real matrix products and five additions \
+    or subtractions. The new correctness proof preserves factor order, so it applies to \
+    exact square matrices of any finite size. No floating-point guarantee."

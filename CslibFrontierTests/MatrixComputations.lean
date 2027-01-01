@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
@@ -122,3 +123,15 @@ open Cslib.LinearAlgebra
   let a : Matrix (Fin 2) (Fin 0) ℕ := 0
   let b : Matrix (Fin 0) (Fin 2) ℕ := 0
   (ijkUpdate a b 0 2 le_rfl).adds == 0
+
+open Cslib.Query in
+example (n : ℕ) (A B C D : Matrix (Fin n) (Fin n) ℝ) :
+    (complexMulGauss A B C D).cost ArithQuery.honest (ArithQuery.weight 0 1) = 3 :=
+  complexMulGauss_cost _ 0 1 A B C D
+
+open Cslib.Query in
+example (X Y : Matrix (Fin 0) (Fin 0) ℂ) :
+    (complexMulGauss (X.map Complex.re) (X.map Complex.im)
+      (Y.map Complex.re) (Y.map Complex.im)).eval ArithQuery.honest = (0, 0) := by
+  rw [complexMulGauss_eval_matrix]
+  exact Subsingleton.elim _ _
