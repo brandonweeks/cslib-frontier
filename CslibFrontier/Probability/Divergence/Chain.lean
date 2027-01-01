@@ -14,8 +14,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
-import Mathlib.Probability.Kernel.Disintegration.StandardBorel
-import Mathlib.InformationTheory.KullbackLeibler.ChainRule
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!
 # Divergence from product laws
@@ -36,20 +35,79 @@ namespace Cslib.Probability
 open MeasureTheory ProbabilityTheory InformationTheory
 open scoped ENNReal
 
-/-- Splitting off the divergence of the first marginal from a product reference. -/
-theorem klDiv_prod_eq_add_fst {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [StandardBorelSpace β] (P : Measure (α × β)) (μ : Measure α) (ν : Measure β)
-    [IsProbabilityMeasure P] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+
+private lemma llr_prod_fst {P : Measure (A × B)} {μ : Measure A} {ν : Measure B}
+    [IsFiniteMeasure P] [IsFiniteMeasure μ] [IsProbabilityMeasure ν]
+    (ha : P ≪ μ.prod ν) (hf : P.fst ≪ μ) :
+    P ≪ P.fst.prod ν ∧
+      llr P (μ.prod ν) =ᵐ[P] (llr P.fst μ) ∘ Prod.fst + llr P (P.fst.prod ν) := by
+  have hm : Measurable (fun z : A × B => P.fst.rnDeriv μ z.1) :=
+    (Measure.measurable_rnDeriv P.fst μ).comp measurable_fst
+  have hd : P.fst.prod ν = (μ.prod ν).withDensity (fun z => P.fst.rnDeriv μ z.1) := by
+    rw [← prod_withDensity_left (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ hf]
+  have hp := ae_of_ae_map (μ := P) measurable_fst.aemeasurable (Measure.rnDeriv_pos hf)
+  have h : P ≪ P.fst.prod ν := by
+    rw [hd]
+    intro t ht
+    rw [withDensity_apply_eq_zero hm] at ht
+    rw [measure_eq_zero_iff_ae_notMem] at ht ⊢
+    filter_upwards [hp, ht.filter_mono ha.ae_le] with z hz hzt
+    exact fun hmem => hzt ⟨hz.ne', hmem⟩
+  refine ⟨h, ?_⟩
+  have hr : (P.fst.prod ν).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => P.fst.rnDeriv μ z.1 := by
+    rw [hd]
+    exact Measure.rnDeriv_withDensity _ hm
+  filter_upwards [ha.ae_eq (Measure.rnDeriv_mul_rnDeriv h), ha.ae_eq hr, hp,
+    Measure.rnDeriv_pos h, (Measure.rnDeriv_ne_top P (P.fst.prod ν)).filter_mono h.ae_le,
+    ae_of_ae_map (μ := P) measurable_fst.aemeasurable
+      ((Measure.rnDeriv_ne_top P.fst μ).filter_mono hf.ae_le)] with z hz hrz hpz hqz hn ht
+  simp only [llr_def, Pi.add_apply, Function.comp_apply, ← hz, Pi.mul_apply, hrz,
+    ENNReal.toReal_mul]
+  erw [Real.log_mul (ENNReal.toReal_pos hqz.ne' hn).ne'
+    (ENNReal.toReal_pos hpz.ne' ht).ne', add_comm]
+  rfl
+
+/-- Splitting off the divergence of the first marginal from a product reference.
+The second factor has unit mass. The joint and the first reference need only be finite. -/
+theorem klDiv_prod_eq_add_fst (P : Measure (A × B)) (μ : Measure A) (ν : Measure B)
+    [IsFiniteMeasure P] [IsFiniteMeasure μ] [IsProbabilityMeasure ν] :
     klDiv P (μ.prod ν) = klDiv P.fst μ + klDiv P (P.fst.prod ν) := by
-  have : Nonempty β := nonempty_of_isProbabilityMeasure ν
-  have h := klDiv_compProd_eq_add P.fst μ P.condKernel (Kernel.const α ν)
-  rwa [Measure.disintegrate, Measure.compProd_const, Measure.compProd_const] at h
+  have hle : klDiv P.fst μ ≤ klDiv P (μ.prod ν) := by
+    simpa [Measure.fst] using klDiv_map_le P (μ.prod ν) measurable_fst
+  by_cases ht : klDiv P.fst μ = ⊤
+  · simp [ht, top_unique (ht ▸ hle : ⊤ ≤ klDiv P (μ.prod ν))]
+  obtain ⟨hf, hi⟩ := klDiv_ne_top_iff.mp ht
+  by_cases ha : P ≪ μ.prod ν
+  · obtain ⟨h, he⟩ := llr_prod_fst ha hf
+    -- The marginal log likelihood is integrable by data processing. Subtracting
+    -- it preserves integrability even when the remaining divergence is infinite.
+    have hj := hi.comp_measurable (μ := P) measurable_fst
+    by_cases hk : Integrable (llr P (P.fst.prod ν)) P
+    · have hi' := (hj.add hk).congr he.symm
+      apply (ENNReal.toReal_eq_toReal_iff' (klDiv_ne_top ha hi')
+        (ENNReal.add_ne_top.mpr ⟨ht, klDiv_ne_top h hk⟩)).mp
+      erw [ENNReal.toReal_add ht (klDiv_ne_top h hk), toReal_klDiv ha hi',
+        toReal_klDiv hf hi, toReal_klDiv h hk, integral_congr_ae he, integral_add hj hk,
+        Measure.fst, integral_map measurable_fst.aemeasurable
+          (measurable_llr _ _).aestronglyMeasurable]
+      have hm (ρ : Measure A) : ρ.prod ν Set.univ = ρ Set.univ := by
+        rw [← Set.univ_prod_univ, Measure.prod_prod, measure_univ (μ := ν), mul_one]
+      simp only [Measure.real, hm, Function.comp_apply]
+      ring
+    have hni : ¬ Integrable (llr P (μ.prod ν)) P := by
+      intro hu
+      exact hk (by simpa using ((hu.congr he).sub hj))
+    simp [klDiv_of_not_integrable hk, klDiv_of_not_integrable hni]
+  have hn : ¬ P ≪ P.fst.prod ν := fun h =>
+    ha (h.trans (hf.prod Measure.AbsolutelyContinuous.rfl))
+  simp [klDiv_of_not_ac ha, klDiv_of_not_ac hn]
 
 variable {n : ℕ} {α : Fin n → Type*} [∀ i, MeasurableSpace (α i)]
-  [∀ i, StandardBorelSpace (α i)]
 
 private theorem klDiv_pi_replace {β : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (β i)]
-    [∀ i, StandardBorelSpace (β i)] (P : Measure (∀ i, β i)) [IsProbabilityMeasure P]
+    (P : Measure (∀ i, β i)) [IsProbabilityMeasure P]
     (μ ν : ∀ i, Measure (β i)) [∀ i, IsProbabilityMeasure (μ i)]
     [∀ i, IsProbabilityMeasure (ν i)]
     (i : Fin (n + 1)) (hi : ν i = P.map (Function.eval i)) (he : ∀ j, j ≠ i → μ j = ν j) :
@@ -135,7 +193,8 @@ private def splitLast (α : Fin (n + 1) → Type*) [∀ i, MeasurableSpace (α i
 /-- Full divergence chain rule (2.26) for arbitrary versions of the conditional
 laws of each coordinate given the preceding coordinates. The two factorization
 hypotheses express precisely that the kernels disintegrate the prefix laws. -/
-theorem klDiv_eq_sum_conditional (P Q : Measure (∀ i, α i))
+theorem klDiv_eq_sum_conditional [∀ i, MeasurableSpace.CountablyGenerated (α i)]
+    (P Q : Measure (∀ i, α i))
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (K L : ∀ i : Fin n, Kernel (∀ j : Fin i.val, α (Fin.castLE i.isLt.le j)) (α i))
     [∀ i, IsMarkovKernel (K i)] [∀ i, IsMarkovKernel (L i)]

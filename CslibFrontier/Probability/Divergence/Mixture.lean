@@ -140,8 +140,8 @@ theorem klDiv_comp_le_lintegral (π : Measure α) [IsFiniteMeasure π] (κ η : 
 
 omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
-    {π ρ : Measure α} [IsProbabilityMeasure π] [IsProbabilityMeasure ρ]
-    {κ η : Kernel α β} [IsMarkovKernel κ] [IsMarkovKernel η]
+    {π ρ : Measure α} [IsFiniteMeasure π] [IsFiniteMeasure ρ]
+    {κ η : Kernel α β} [IsFiniteKernel κ] [IsFiniteKernel η]
     {K L : Kernel β α} [IsMarkovKernel K] [IsMarkovKernel L]
     (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
     (hL : (ρ ⊗ₘ η).map Prod.swap = (η ∘ₘ ρ) ⊗ₘ L) :
@@ -161,8 +161,8 @@ private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGen
 /-- Equality in joint convexity for any versions of the two reverse kernels.
 Theorem 2.16(e) needs an extra case when the output divergence is infinite. -/
 theorem klDiv_comp_eq_lintegral_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
-    (π : Measure α) [IsProbabilityMeasure π] (κ η : Kernel α β)
-    [IsMarkovKernel κ] [IsMarkovKernel η] (K L : Kernel β α) [IsMarkovKernel K] [IsMarkovKernel L]
+    (π : Measure α) [IsFiniteMeasure π] (κ η : Kernel α β)
+    [IsFiniteKernel κ] [IsFiniteKernel η] (K L : Kernel β α) [IsMarkovKernel K] [IsMarkovKernel L]
     (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
     (hL : (π ⊗ₘ η).map Prod.swap = (η ∘ₘ π) ⊗ₘ L) :
     klDiv (κ ∘ₘ π) (η ∘ₘ π) = (∫⁻ a, klDiv (κ a) (η a) ∂π) ↔
@@ -175,7 +175,7 @@ omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 any versions of the reverse kernels. The printed criterion in Theorem 2.17
 requires the extra alternative of infinite output divergence. -/
 theorem klDiv_comp_right_eq_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
-    (π ρ : Measure α) [IsProbabilityMeasure π] [IsProbabilityMeasure ρ]
+    (π ρ : Measure α) [IsFiniteMeasure π] [IsFiniteMeasure ρ]
     (κ : Kernel α β) [IsMarkovKernel κ] (K L : Kernel β α) [IsMarkovKernel K] [IsMarkovKernel L]
     (hK : (π ⊗ₘ κ).map Prod.swap = (κ ∘ₘ π) ⊗ₘ K)
     (hL : (ρ ⊗ₘ κ).map Prod.swap = (κ ∘ₘ ρ) ⊗ₘ L) :
