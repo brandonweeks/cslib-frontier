@@ -35,7 +35,7 @@ namespace Cslib.Probability
 
 /-- The law of a sum of independent fair signs divided by the square root of their number.
 The empty sum has law concentrated at zero. -/
-noncomputable def normalizedSignSum (n : ℕ) : ProbabilityMeasure ℝ :=
+@[expose] noncomputable def normalizedSignSum (n : ℕ) : ProbabilityMeasure ℝ :=
   ⟨(Measure.pi (fun _ : Fin n => rademacher)).map (fun z => (Real.sqrt n)⁻¹ * ∑ i, z i),
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance⟩
 
