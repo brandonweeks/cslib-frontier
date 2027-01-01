@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Power
 import CslibFrontier.Probability.DifferentialEntropy.Maximum
+import CslibFrontier.Probability.Divergence.Continuous
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.ChangeOfMeasure
