@@ -112,19 +112,22 @@ register_result "roth-trellis-distance" where
     Cslib.Code.LinearStateMachine.coe_pathCode,
     Cslib.Code.LinearStateMachine.le_finrank_pathCode]
   scope := "Over a finite field a linear machine is lossless exactly when its anticipation is \
-    finite, and the exponent of the indeterminate in a maximal minor of the response bounds it. \
-    An encoder has anticipation zero exactly when it is deterministic. The free distance is the \
-    least weight of a nonzero output sequence from the zero state. For a lossless machine with k \
-    inputs and m state coordinates and for each length l there is a linear block code of \
-    dimension (l − m)k whose distance is at least the free distance. The Wyner–Ash codes, given \
-    by distinct nonzero polynomials that include 1, have free distance 3."
+    finite, and the exponent of the indeterminate in a nonzero maximal minor of the response \
+    bounds it. For every trellis encoder, finite anticipation implies losslessness, and if the \
+    labels of every path of length a + 1 determine its first tag, then those of a longer path \
+    determine all its tags but the last a. An encoder has anticipation zero exactly when it is \
+    deterministic. The free distance is the least weight of a nonzero output sequence from the \
+    zero state. For a lossless machine with k inputs and m state coordinates and for each length \
+    l there is a linear block code of dimension (l − m)k whose distance is at least the free \
+    distance. The Wyner–Ash codes, given by distinct nonzero polynomials that include 1, have \
+    free distance 3."
 
 register_result "roth-trellis-tag-error" where
   title := "Input error probability of maximum-likelihood trellis decoding"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Problems 14.27 and 14.30(3)",
-      locator := "Ch. 14, Problems, pp. 514–516" }
+    { paper := Roth2006, theorem := "Equations (14.33)–(14.34) and Problems 14.27 and 14.30(3)",
+      locator := "Ch. 14, §14.7.1, p. 488, and Problems, pp. 514–516" }
   ]
   theorems := [
     Cslib.Code.LinearStateMachine.off_tag_le]
@@ -137,4 +140,5 @@ register_result "roth-trellis-tag-error" where
     number of nonzero tags times a power of a bound on the Bhattacharyya coefficient, and it can \
     be infinite because the condition of the source on cycles of weight zero is left out. The \
     coefficient of the erasure channel is 1 − η, where η is the probability that a symbol is \
-    received. Parts 1, 2 and 4 of Problem 14.30 are not included."
+    received. A further corollary gives the closed form of the enumerator of fundamental cycles \
+    as a power series in the tag weight. Parts 1, 2 and 4 of Problem 14.30 are not included."

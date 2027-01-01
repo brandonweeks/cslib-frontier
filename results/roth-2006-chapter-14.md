@@ -16,8 +16,8 @@ Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions,
 The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
-correct condition (iii) of Problem 14.31, whose sequences are vectors of power series. They do not
-mention that condition (ii) needs the same change, or that in Problem 14.30(1) the self-loops at
+differ here: the first corrects condition (iii) of Problem 14.31, whose sequences are vectors of
+power series, and the second has no item for this chapter. Neither mentions that condition (ii) needs the same change, or that in Problem 14.30(1) the self-loops at
 zero have to be counted without the tag weight. Both points were found by hand.
 
 ## Numbered results
@@ -39,8 +39,8 @@ zero have to be counted without the tag weight. Both points were found by hand.
 |---|---|
 | Maximum-likelihood decoding, §14.3 · 466–469 | `Trellis.Encoder.exists_viterbi_maximum_likelihood`. |
 | Free distance of a linear machine · 479 | `LinearStateMachine.freeDist_eq_iInf_streamWeight`. |
-| Enumerators, (14.30)–(14.34) · 486–491 | `LinearStateMachine.mk_fundamentalSum`. |
-| Bound on the path error, (14.43) · 495 | `LinearStateMachine.off_path_le`. |
+| Enumerators, (14.30)–(14.34) · 487–488 | `LinearStateMachine.mk_fundamentalSum`. |
+| Bound on the message error, (14.43) · 494 | `LinearStateMachine.off_path_le` bounds the path error, which contains the message error. |
 | Examples 14.1–14.4, 14.6, 14.7 and 14.10 · 453–477 | Not checked. |
 | Examples 14.5, 14.11 and 14.18 · 463, 479, 494 | In the library before this audit. |
 | Examples 14.8 (second generator), 14.9, 14.12–14.17 and 14.19 · 472–496 | Remaining. |
@@ -53,18 +53,18 @@ zero have to be counted without the tag weight. Both points were found by hand.
 | 14.3 · 501 | Covered | Mathlib’s `Nat.exists_mem_closure_of_ge`. |
 | 14.14 · 507 | Covered | Mathlib’s field structure on `HahnSeries` and its map from `RatFunc` to `LaurentSeries`. |
 | 14.5 · 503 | Partial | `Trellis.Encoder.anticipation_eq_zero_iff` (1), `Trellis.Encoder.DeterminesFirstTag.take_eq` (3), and `Trellis.Encoder.lossless_of_anticipation_lt_top` with `LinearStateMachine.lossless_iff_anticipation_lt_top` (4). Of part 2, the graph with infinite anticipation remains. |
-| 14.6 · 503 | Partial | The conclusion only, from the registry entry on trellis rates. The chain of inequalities in part 1 is not stated. |
+| 14.6 · 503 | Partial | The conclusion only, `Trellis.Encoder.blockCode_rates`. The chain of inequalities in part 1 is not stated. |
 | 14.15 · 508 | Partial | The conclusion only, `LinearStateMachine.lossless_iff_rank`. |
 | 14.8 · 504 | Covered | `LinearStateMachine.isHom_conj`. |
 | 14.9 · 505 | Covered | `LinearStateMachine.irreducible_iff_rank`, `LinearStateMachine.forall_exists_state_eq_iff` and `LinearStateMachine.span_reachMatrix_le`. |
 | 14.10 · 505 | Covered | `LinearStateMachine.Irreducible.exists_state_eq`. |
 | 14.11 · 505 | Covered | `LinearStateMachine.exists_irreducible_isHom`. |
-| 14.12 · 506 | Covered | `LinearStateMachine.coe_pathCode` and `le_finrank_pathCode`. |
+| 14.12 · 506 | Covered | `LinearStateMachine.coe_pathCode` and `LinearStateMachine.le_finrank_pathCode`. |
 | 14.13 · 506 | Covered | `LinearStateMachine.span_col_obsMatrix_le`, `LinearStateMachine.distinguishable_tfae`, `LinearStateMachine.observable_iff_rank` and `LinearStateMachine.exists_observable_isHom`. |
 | 14.16 · 509 | Partial | `LinearStateMachine.determinesFirstTag_of_not_dvd_det` for part 2. The identity in part 1 is not stated. |
-| 14.17–14.19 · 509–510 | Covered | `realization`, `coe_mul_response_realization` and `exists_response_eq`. |
+| 14.17–14.19 · 509–511 | Covered | `LinearStateMachine.realization`, `LinearStateMachine.coe_mul_response_realization` and `LinearStateMachine.exists_response_eq`. |
 | 14.20 · 511 | Partial | `LinearStateMachine.range_output_constant`. It does not state that the machine with one state is lossless, or the dimension of the block code. |
-| 14.21 · 511 | Covered | `span_row_eq_iff`. |
+| 14.21 · 511–512 | Covered | `span_row_eq_iff`. |
 | 14.22 · 512 | Covered | `freeDist_wynerAsh`. |
 | 14.23 · 512 | Covered | `LinearStateMachine.exists_freeDist_le_minDist`. |
 | 14.24, 14.26, 14.28, 14.29 · 512–514 | Remaining |  |
