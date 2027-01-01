@@ -510,7 +510,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 34,§7.1,Equation,7.1.8,351,375,Checked,Missing,"Schur vector recurrence, prefix invariant subspaces with chosen eigenvalues and eigenvector criterion. Requires ordered Schur.",
 34,§7.1,Corollary,7.1.4,351,375,Checked,Partial,Normal iff unitarily diagonalizable. Mathlib Hermitian spectral theorem covers special case only.,
 34,§7.1,Unnumbered,7.1.3,351,375,Checked,Missing,Frobenius departure from normality independent of Schur basis via sum of squared eigenvalue moduli. Need Schur API.,
-34,§7.1,Lemma,7.1.5,352,376,Checked,Missing,Sylvester operator invertible iff disjoint spectra and shear similarity removes off-diagonal block. No general operator theorem located.,
+34,§7.1,Lemma,7.1.5,352,376,Checked,Partial,Cslib.ForMathlib.Matrix.eq_zero_of_mul_eq_mul_of_disjoint proves uniqueness. Converse and shear similarity remain.,
 34,§7.1,Theorem,7.1.6,353,377,Checked,Missing,Equations (7.1.9–10). Decouple arbitrary disjoint diagonal Schur blocks while preserving blocks via repeated Sylvester solves.,
 34,§7.1,Corollary,7.1.7,353,377,Checked,Partial,Equation (7.1.11). Group upper triangular blocks by distinct eigenvalue. Frontier jordan_canonical_form_algClosed needs regrouping.,
 34,§7.1,Corollary,7.1.8,353,377,Checked,Partial,Equation (7.1.12). Equality of algebraic and geometric multiplicities iff diagonalizable. Reuse Mathlib eigenspaces and frontier Jordan data.,
