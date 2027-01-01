@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.SufficientStatistic
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import Mathlib.Data.List.TFAE
+import CslibFrontier.Foundations.Analysis.ENNRealAdd
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.MutualInformation.Entropy
 
@@ -161,11 +162,7 @@ theorem measureMutualInfo_fst_eq_iff (μ : Measure Θ) [IsProbabilityMeasure μ]
   have heq := hz.trans
     (Iff.trans ⟨fun h => h.symm, fun h => h.symm⟩ (condIndepFun_iff_common_reverse μ J))
   rw [← heq, show measureMutualInfo (μ ⊗ₘ J) = _ from h]
-  by_cases ht : measureMutualInfo (μ ⊗ₘ J.fst) = ⊤
-  · simp [ht]
-  rw [or_iff_right ht]
-  simpa only [add_zero] using (ENNReal.add_right_inj ht (c := 0)
-    (b := measureCondMutualInfo (P.map u) (condDistrib (fun p => (v p, p.1)) u P)))
+  exact ForMathlib.ENNReal.add_eq_self_iff _ _
 
 /-- A fixed prior can only detect the need for a common reverse kernel
 almost everywhere. Infinite output information gives equality automatically. -/
