@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.Kernel
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Foundations.Analysis.ENNRealAdd
 import CslibFrontier.Probability.Divergence.Density
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
@@ -83,8 +84,7 @@ theorem klDiv_add_extendedEntropy (p q : PMF X) :
       q.toMeasure)
   apply (ENNReal.add_right_inj hn).mp
   rw [← add_assoc, add_comm _ (klDiv _ _),
-    ← lintegral_logRatioPos_eq (absolutelyContinuous_count p.toMeasure)
-      (absolutelyContinuous_count q.toMeasure),
+    ← lintegral_logRatioPos_eq (Q := q.toMeasure) (absolutelyContinuous_count p.toMeasure),
     extendedEntropy_eq_tsum, crossEntropy, lintegral_countable', lintegral_countable']
   simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
     ← ENNReal.tsum_mul_right, ← tsum_add]
@@ -211,11 +211,7 @@ theorem measureMutualInfo_le_entropy (P : Measure (Y × X)) [IsProbabilityMeasur
   change I + _ = H at he
   rw [← he, ← hz]
   refine ⟨le_self_add, ?_⟩
-  by_cases hi : I = ⊤
-  · simp [hi]
-  have hc (a : ℝ≥0∞) : I = I + a ↔ a = 0 := by
-    rw [← ENNReal.add_right_inj hi (c := 0), add_zero, eq_comm]
-  rw [or_iff_right hi, hc, mul_eq_zero,
+  rw [eq_comm, ForMathlib.ENNReal.add_eq_self_iff, mul_eq_zero,
     or_iff_left (ENNReal.ofReal_pos.mpr (Real.log_pos one_lt_two)).ne']
 
 -- When both coordinates are discrete, either direction of recovery suffices.

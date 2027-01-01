@@ -70,6 +70,25 @@ register_result "binary-divergence-coins" where
     (https://github.com/cslib-community/cslib-frontier/pull/25285#independent-source-check)."
   scope := "All Bernoulli parameters including deterministic laws. Divergence in nats."
 
+register_result "expected-log-density-ratio" where
+  title := "Expected log density ratios and differences of divergences"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Lemma 2.5",
+      locator := "CUP prepublication 2024-08-16, pp. 25–26 (PDF pp. 50–51)" }
+  ]
+  theorems := [
+    Cslib.Probability.lintegral_logRatioPos_reverse_le_exp_neg_one,
+    Cslib.Probability.lintegral_logRatioPos_eq,
+    Cslib.Probability.lintegral_logRatioPos_difference
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    3e8713aec68b37a4f6c989d76052cd572ec1ea15 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25546#independent-source-check)."
+  scope := "Lebesgue decompositions with dominated data law. Comparison laws may have singular \
+    parts. The 1/e bound in nats concerns the negative part of log(fP/fQ) under P."
+
 register_result "binary-divergence-event" where
   title := "Divergence of event probabilities"
   topic := "probability"
@@ -314,9 +333,28 @@ register_result "density-divergence-integral" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    3e8713aec68b37a4f6c989d76052cd572ec1ea15 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25546#independent-source-check)."
+  scope := "Lebesgue decompositions with dominated data law. The reference law may have a \
+    singular part. Units are nats."
+
+register_result "extended-log-ratio" where
+  title := "Extended log ratios at zero and under rescaling"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Remark 2.1 and (2.10)",
+      locator := "CUP prepublication 2024-08-16, p. 25 (PDF p. 50)" }
+  ]
+  theorems := [
+    Cslib.Probability.extendedLogRatio_swap,
+    Cslib.Probability.extendedLogRatio_chain,
+    Cslib.Probability.extendedLogRatio_mul_left
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     eac9321ce5971f87c159b0d1ff7749d552a9d009 \
-    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
-  scope := "Common reference admitting both densities. Units are nats."
+    (https://github.com/cslib-community/cslib-frontier/pull/25511#independent-source-check)."
+  scope := "Swap excludes two infinite inputs. Splitting and scaling exclude a common zero."
 
 register_result "conditional-information-chain" where
   title := "Conditional mutual information, chain rules and data processing"
@@ -341,7 +379,9 @@ register_result "conditional-information-chain" where
     775aa5454be3e2207e852b09d7e10a79e7a1d437 \
     (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
   scope := "Kernels use countable input or countably generated outputs. Conditional \
-    distributions use standard Borel targets. Part (f) uses measurable embeddings. \
+    distributions use standard Borel targets. The conditional independence criterion and \
+    both data-processing bounds also use a standard Borel sample space. Part (f) uses \
+    measurable embeddings. \
     Infinite retained information also gives equality in (3.12)."
 
 register_result "conditional-information-projection" where
@@ -361,24 +401,6 @@ register_result "conditional-information-projection" where
     (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
   scope := "Optimization over the middle law and both endpoint kernels, in nats. \
     Countable middle space or countably generated endpoint spaces."
-
-register_result "extended-log-ratio" where
-  title := "Extended log ratios at zero and under rescaling"
-  topic := "probability"
-  sources := [
-    { paper := PolyanskiyWu2025, theorem := "Remark 2.1 and (2.10)",
-      locator := "CUP prepublication 2024-08-16, p. 25 (PDF p. 50)" }
-  ]
-  theorems := [
-    Cslib.Probability.extendedLogRatio_swap,
-    Cslib.Probability.extendedLogRatio_chain,
-    Cslib.Probability.extendedLogRatio_mul_left
-  ]
-  review := .agentReviewed
-  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
-    (https://github.com/cslib-community/cslib-frontier/pull/25511#independent-source-check)."
-  scope := "Swap excludes two infinite inputs. Splitting and scaling exclude a common zero."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"

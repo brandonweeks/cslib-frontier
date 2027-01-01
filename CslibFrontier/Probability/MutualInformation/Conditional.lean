@@ -12,7 +12,8 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Kernel.Composition.Prod
 public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Probability.Independence.Conditional
-import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Foundations.Analysis.ENNRealAdd
+import CslibFrontier.Foundations.MeasureTheory.MeasurableSpace.Embedding
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.MutualInformation.Projection
@@ -25,6 +26,10 @@ Given a law for the conditioning variable and a joint kernel for the other
 two, compare each conditional law to its own product of marginals. The
 information chain rule then follows by splitting a product divergence inside
 the integral, without subtracting possibly infinite quantities.
+
+The equivalence with conditional independence and both data-processing
+bounds use a standard Borel sample space as well as standard Borel targets.
+The kernel statements use only the indicated countability assumptions.
 
 ## References
 
@@ -212,9 +217,7 @@ theorem measureMutualInfo_dataProcessing
   change b = a + _ at he
   rw [he, ← measureCondMutualInfo_eq_zero_iff_condIndepFun hf hg hh]
   refine ⟨le_self_add, ?_⟩
-  by_cases ha : a = ⊤
-  · simp [ha]
-  rw [or_iff_right ha, ← ENNReal.add_right_inj ha (c := 0), add_zero, eq_comm]
+  rw [eq_comm, ForMathlib.ENNReal.add_eq_self_iff]
 
 /-- Information between the endpoints of a Markov chain of four variables is bounded
 by information across its middle edge. Only the two indicated conditional
@@ -259,8 +262,9 @@ theorem measureMutualInfo_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
     have hg : Measurable g := Measurable.of_eval fun i => (measurable_pi_apply i.castSucc).comp hF
     have hm : Measurable fun ω => F ω (Fin.last n) := (measurable_pi_apply (Fin.last n)).comp hF
     have he := measureMutualInfo_map (P.map fun ω => (F ω, h ω))
-      (splitLast α).measurableEmbedding MeasurableEmbedding.id
-    rw [Measure.map_map ((splitLast α).measurable.prodMap measurable_id) (hF.prodMk hh)] at he
+      (ForMathlib.MeasurableEmbedding.splitLast α) MeasurableEmbedding.id
+    rw [Measure.map_map ((ForMathlib.MeasurableEmbedding.splitLast α).measurable.prodMap
+      measurable_id) (hF.prodMk hh)] at he
     rw [← he, Fin.sum_univ_castSucc]
     change measureMutualInfo (P.map fun ω => ((g ω, F ω (Fin.last n)), h ω)) = _
     rw [measureMutualInfo_chain_map hg hm hh, ih g hg]
