@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.BinaryAlternantCode
-public import CslibFrontier.Foundations.Data.Code.LinearProjection
+import CslibFrontier.Foundations.Data.Code.LinearProjection
 import CslibFrontier.Foundations.Data.Code.CyclicReedSolomon
 import Mathlib.FieldTheory.Finite.GaloisField
 import CslibFrontier.Foundations.Data.Code.HammingBound

@@ -8,14 +8,10 @@ module
 -- upstream: local-only (chapter examples)
 
 import CslibFrontier.Foundations.Data.Code.MDSProjection
-import CslibFrontier.Foundations.Data.Code.ReedSolomon
 import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
 import CslibFrontier.Foundations.Data.Code.ChineseRemainder
 import CslibFrontier.Foundations.Data.Code.LinearHadamard
 import CslibFrontier.Foundations.Data.Code.ReedSolomonFingerprint
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
 # Interpolation and projections from Essential Coding Theory, Chapter 5

@@ -13,7 +13,6 @@ public import CslibFrontier.Foundations.Data.Code.Linear
 public import Mathlib.Algebra.Polynomial.OfFn
 import CslibFrontier.Foundations.Data.Code.HermitianCurve
 import CslibFrontier.Foundations.Data.Hamming
-import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Hermitian evaluation codes from the affine Bézout bound

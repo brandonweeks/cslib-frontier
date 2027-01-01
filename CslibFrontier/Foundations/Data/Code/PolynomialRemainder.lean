@@ -16,7 +16,6 @@ public import Mathlib.Algebra.Polynomial.Taylor
 import CslibFrontier.Foundations.Data.Hamming
 import CslibFrontier.Foundations.Data.Polynomial.HermiteInterpolation
 import Mathlib.Data.Nat.Prime.Factorial
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Polynomial remainder codes
@@ -290,16 +289,13 @@ theorem frsEval_parameters [Fintype F] [DecidableEq F] [Fintype ι] {γ : F} {α
     isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr ?_))
   exact fun heq => hii (congrArg Prod.fst (h (a₁ := (i, j)) (a₂ := (i', l)) heq))
 
-section
-
-local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
-
 -- Three derivative symbols suffice for three coefficients over a field of order five.
 private example :
+    let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
     let α : Fin 3 → ZMod 5 := fun b => b.val
     (2 : ℕ∞) ≤ minDist (derivativeCode α 3 2 : Set (Fin 3 → Fin 2 → ZMod 5)) ∧
       rate (derivativeCode α 3 2 : Set (Fin 3 → Fin 2 → ZMod 5)) = 1 / 2 := by
-  intro α
+  intro _ α
   have hα : Function.Injective α := by decide
   have h := derivativeCode_parameters (c := 5) (m := 2) (k := 3) (by decide) hα
     (by decide) (by decide)
@@ -309,12 +305,13 @@ private example :
 -- For γ = 1, the two blocks are disjoint singleton sets. X and zero differ on
 -- one block, contradicting the claimed distance two for n = k = m = 2.
 private example :
+    let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
     let α : Bool → ZMod 5 := fun b => if b then 1 else 0
     let enc := fun p : degreeLT (ZMod 5) 2 => fun i => frsEval 2 1 (α i) p.val
     (∀ i i' : Bool, i ≠ i' → ∀ j l : Fin 2,
       (1 : ZMod 5) ^ j.val * α i ≠ 1 ^ l.val * α i') ∧
         minDist (Set.range enc) < 2 := by
-  intro α enc
+  intro _ α enc
   constructor
   · decide
   · let p : degreeLT (ZMod 5) 2 := ⟨X, mem_degreeLT.mpr (by norm_num)⟩
@@ -327,7 +324,5 @@ private example :
     refine (minDist_le_hammingDist (Set.mem_range_self p) (Set.mem_range_self 0) hne).trans_lt ?_
     rw [h]
     norm_num
-
-end
 
 end Cslib.Code

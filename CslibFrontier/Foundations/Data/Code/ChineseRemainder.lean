@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Hamming
 import Mathlib.Data.Nat.ChineseRemainder
 public import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Finset.Sort
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Chinese remainder codes

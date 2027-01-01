@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.FieldTheory.OreStickelbergerRabin.IrreducibleSampling
 public import CslibFrontier.Probability.PMF.RejectionSample
 public import CslibFrontier.Probability.PMF.Uniform
-import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Field.ZMod -- shake: keep
 
 /-!
 # Rejection sampling of monic irreducible polynomials

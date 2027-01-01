@@ -12,7 +12,6 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
-import Mathlib.GroupTheory.Coset.Basic
 
 /-!
 # Evaluation points of the Hermitian code

@@ -9,14 +9,13 @@ module
 
 public import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonCode
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
-public import CslibFrontier.Foundations.Data.Code.WeightedChecks
+import CslibFrontier.Foundations.Data.Code.WeightedChecks
 public import CslibFrontier.Foundations.Data.BitString.ZModSpace
 import CslibFrontier.Foundations.Data.Code.LinearCodeIOPP.ReedSolomonDual
 public import CslibFrontier.Foundations.Data.Matrix.TotallyRegular
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import CslibFrontier.Foundations.Data.Code.RootGenerator
 import CslibFrontier.Foundations.FieldTheory.Finite.FrobeniusPolynomial
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Generalized Reed–Solomon codes are MDS, and their duals are GRS codes

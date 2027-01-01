@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.ReedSolomon
 import CslibFrontier.Foundations.Data.Code.GeneralizedReedSolomonMDS
-import Mathlib.Algebra.Field.GeomSum
+import CslibFrontier.Foundations.Data.Code.WeightedChecks
 
 /-!
 # Fingerprints of updates and full-length Reed–Solomon words
