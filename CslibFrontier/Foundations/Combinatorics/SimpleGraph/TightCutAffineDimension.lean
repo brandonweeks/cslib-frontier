@@ -237,15 +237,12 @@ private theorem finrank_compatible [Module.Finite ℝ X] [Module.Finite ℝ Y]
   have hgd : W.direction.map g = C.direction := map_span_direction hB
   let D := U.direction.prod W.direction
   let L := d.domRestrict D
-  -- The shared image of the two directions is already attained on the left.
   have hrange : LinearMap.range L = C.direction := by
-    refine le_antisymm ?_ ?_
-    · rintro _ ⟨⟨⟨x, y⟩, hx, hy⟩, rfl⟩
-      exact C.direction.sub_mem
-        (hfd ▸ Submodule.mem_map_of_mem hx) (hgd ▸ Submodule.mem_map_of_mem hy)
-    · rw [← hfd]
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨⟨(x, 0), hx, W.direction.zero_mem⟩, by simp [L, d, cutDifference]⟩
+    have hd : d = f.coprod (-g) := by
+      simp only [d, LinearMap.coprod, LinearMap.neg_comp, sub_eq_add_neg]
+    change LinearMap.range (d.domRestrict (U.direction.prod W.direction)) = C.direction
+    rw [hd, LinearMap.range_domRestrict, LinearMap.coprod_map_prod, Submodule.map_neg,
+      hfd, hgd, sup_idem]
   have hker : LinearMap.ker L = (D ⊓ LinearMap.ker d).comap D.subtype := by
     rw [LinearMap.ker_domRestrict, Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]
   have hk := (Submodule.comapSubtypeEquivOfLe
