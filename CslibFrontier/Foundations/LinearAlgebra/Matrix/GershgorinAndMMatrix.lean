@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.LinearAlgebra.Matrix.LeadingMinor
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import CslibFrontier.Foundations.Algebra.CentralSimpleAlgebrasBrauerGroupAndFrobeniusDivAlg
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.PivotDominance
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -236,31 +237,12 @@ theorem levy_desplanques_det_pos_of_diag_dom {F : Type u} [Field F] [LinearOrder
     have hd_pos : 0 < A 0 0 := (Finset.sum_nonneg fun _ _ => abs_nonneg _).trans_lt (hdom 0)
     rw [det_eq_pivot_mul_schur A hd_pos.ne']
     refine mul_pos hd_pos (levy_desplanques_det_pos_of_diag_dom fun i => ?_)
-    have hdom0 : |A 0 i.succ| + ∑ j ∈ Finset.univ.erase i, |A 0 j.succ| < A 0 0 := by
-      linarith [hdom 0, Fin.sum_univ_succ (fun k : Fin (m + 1) => |A 0 k|),
-        Finset.add_sum_erase Finset.univ (fun k : Fin (m + 1) => |A 0 k|) (Finset.mem_univ 0),
-        Finset.add_sum_erase Finset.univ (fun j : Fin m => |A 0 j.succ|) (Finset.mem_univ i)]
-    have hdomi : |A i.succ 0| + ∑ j ∈ Finset.univ.erase i, |A i.succ j.succ| < A i.succ i.succ := by
-      linarith [hdom i.succ, Fin.sum_univ_succ (fun k : Fin (m + 1) => |A i.succ k|),
-        Finset.add_sum_erase Finset.univ (fun k : Fin (m + 1) => |A i.succ k|)
-          (Finset.mem_univ i.succ),
-        Finset.add_sum_erase Finset.univ (fun j : Fin m => |A i.succ j.succ|) (Finset.mem_univ i)]
-    have htri : ∑ j ∈ Finset.univ.erase i, |A i.succ j.succ - A i.succ 0 * (A 0 0)⁻¹ * A 0 j.succ| ≤
-        (∑ j ∈ Finset.univ.erase i, |A i.succ j.succ|) +
-        |A i.succ 0| * (A 0 0)⁻¹ * ∑ j ∈ Finset.univ.erase i, |A 0 j.succ| := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_le_sum fun j _ => (abs_sub _ _).trans_eq
-        (by rw [abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hd_pos)])
-    have hbound0 := mul_le_mul_of_nonneg_left
-      (by linarith : ∑ j ∈ Finset.univ.erase i, |A 0 j.succ| ≤ A 0 0 - |A 0 i.succ|)
-      (mul_nonneg (abs_nonneg (A i.succ 0)) (inv_nonneg.mpr hd_pos.le))
-    have hcancel : |A i.succ 0| * (A 0 0)⁻¹ * A 0 0 = |A i.succ 0| := by
-      rw [mul_assoc, inv_mul_cancel₀ hd_pos.ne', mul_one]
-    have hdiag_le := mul_le_mul_of_nonneg_right
-      ((le_abs_self (A i.succ 0 * A 0 i.succ)).trans_eq (abs_mul _ _)) (inv_nonneg.mpr hd_pos.le)
+    have hrow := Cslib.ForMathlib.Matrix.schur_row_sum_le A hd_pos.ne'
+      ((hdom 0).le.trans (le_abs_self _)) i
     change ∑ j ∈ Finset.univ.erase i, |A i.succ j.succ - A i.succ 0 * (A 0 0)⁻¹ * A 0 j.succ| <
       A i.succ i.succ - A i.succ 0 * (A 0 0)⁻¹ * A 0 i.succ
-    linarith
+    exact lt_sub_iff_add_lt.mpr ((add_le_add_right (le_abs_self _) _).trans_lt
+      (hrow.trans_lt (hdom i.succ)))
 
 /-! ### 3. Fiedler–Pták nonsingular `M`-matrix characterizations -/
 
