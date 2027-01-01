@@ -62,12 +62,6 @@ section
 
 variable [Semiring F]
 
-/-- The path with zero tags from zero stays at zero. -/
-theorem state_zero (t : ℕ) : G.state 0 0 t = 0 := by
-  induction t with
-  | zero => rfl
-  | succ t ih => simp [state, nextState, ih]
-
 /-- A path that is at zero stays there as long as its tags are zero. -/
 theorem state_zero_of_zero {v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)
     (h0 : G.state 0 v a = 0) (hv : ∀ t, a ≤ t → t < b → v t = 0) : G.state 0 v b = 0 :=

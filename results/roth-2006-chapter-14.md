@@ -1,7 +1,7 @@
 # Roth (2006), Chapter 14 coverage audit
 
 Ron M. Roth, *Introduction to Coding Theory*, Cambridge University Press, 2006,
-Chapter 14, *Trellis and convolutional codes*, printed pp. 452–521.
+Chapter 14, *Trellis and convolutional codes*, printed pp. 452–520.
 [Publisher chapter](https://doi.org/10.1017/CBO9780511808968.015).
 The chapter PDF used for this audit has SHA-256
 `4629056f3ef44e75d2d50196ff1a0d3534628a1565ee52f9a418475a9ec51241`.
@@ -16,9 +16,9 @@ Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions,
 The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
-do not mention two points found by hand and not proved in Lean. In Problem 14.30(1) the closed walks
-at zero have to be counted without weight, and the input sequences in Problem 14.31 are vectors of
-power series.
+correct condition (iii) of Problem 14.31, whose sequences are vectors of power series. They do not
+mention that condition (ii) needs the same change, or that in Problem 14.30(1) the self-loops at
+zero have to be counted without the tag weight. Both points were found by hand.
 
 ## Numbered results
 
@@ -30,7 +30,7 @@ power series.
 | Lemma 14.4 · 493 | Pairwise error bound | `memoryless_likelihood_le_bhattacharyya`. |
 | Proposition 14.5 · 498 | Minors of a noncatastrophic generator | `nonCatastrophic_iff_gcd_eq_X_pow`. |
 | Proposition 14.6 · 499 | A noncatastrophic generator exists | `exists_nonCatastrophic_generator`. |
-| Theorem 14.7 · 500 | Catastrophic machines | `nonCatastrophic_iff_fullRank_eval` and `LinearStateMachine.noCatastrophicCycle_iff`. |
+| Theorem 14.7 · 500 | Catastrophic machines | `LinearStateMachine.lossless_iff_rank`, `LinearStateMachine.deterministic_iff_rank` and `LinearStateMachine.lossless_and_noCatastrophicCycle_iff`. The matrix step is `nonCatastrophic_iff_fullRank_eval`. |
 | Proposition 14.8 · 518 | Cited in the notes | Remaining. |
 
 ## Worked examples and main text
@@ -39,6 +39,9 @@ power series.
 |---|---|
 | Maximum-likelihood decoding, §14.3 · 466–469 | `Trellis.Encoder.exists_viterbi_maximum_likelihood`. |
 | Free distance of a linear machine · 479 | `LinearStateMachine.freeDist_eq_iInf_streamWeight`. |
+| Enumerators, (14.30)–(14.34) · 486–491 | `LinearStateMachine.mk_fundamentalSum`. |
+| Bound on the path error, (14.43) · 495 | `LinearStateMachine.off_path_le`. |
+| Examples 14.1–14.4, 14.6, 14.7 and 14.10 · 453–477 | Not checked. |
 | Examples 14.5, 14.11 and 14.18 · 463, 479, 494 | In the library before this audit. |
 | Examples 14.8 (second generator), 14.9, 14.12–14.17 and 14.19 · 472–496 | Remaining. |
 
@@ -47,26 +50,30 @@ power series.
 | Problem · page | Status | Lean route or remaining work |
 |---|---|---|
 | 14.1, 14.2, 14.4, 14.7 · 501–504 | Remaining |  |
-| 14.3, 14.14 · 501, 507 | Covered | In Mathlib. |
-| 14.5 · 503 | Covered | `Trellis.Encoder.anticipation_eq_zero_iff` and `LinearStateMachine.lossless_iff_anticipation_lt_top`. |
-| 14.6, 14.15 · 503, 508 | Covered | In the library before this audit. |
+| 14.3 · 501 | Covered | Mathlib’s `Nat.exists_mem_closure_of_ge`. |
+| 14.14 · 507 | Covered | Mathlib’s field structure on `HahnSeries` and its map from `RatFunc` to `LaurentSeries`. |
+| 14.5 · 503 | Partial | `Trellis.Encoder.anticipation_eq_zero_iff` (1), `Trellis.Encoder.DeterminesFirstTag.take_eq` (3), and `Trellis.Encoder.lossless_of_anticipation_lt_top` with `LinearStateMachine.lossless_iff_anticipation_lt_top` (4). Of part 2, the graph with infinite anticipation remains. |
+| 14.6 · 503 | Partial | The conclusion only, from the registry entry on trellis rates. The chain of inequalities in part 1 is not stated. |
+| 14.15 · 508 | Partial | The conclusion only, `LinearStateMachine.lossless_iff_rank`. |
 | 14.8 · 504 | Covered | `LinearStateMachine.isHom_conj`. |
-| 14.9 · 505 | Covered | `LinearStateMachine.irreducible_iff_rank`. |
+| 14.9 · 505 | Covered | `LinearStateMachine.irreducible_iff_rank`, `LinearStateMachine.forall_exists_state_eq_iff` and `LinearStateMachine.span_reachMatrix_le`. |
 | 14.10 · 505 | Covered | `LinearStateMachine.Irreducible.exists_state_eq`. |
 | 14.11 · 505 | Covered | `LinearStateMachine.exists_irreducible_isHom`. |
 | 14.12 · 506 | Covered | `LinearStateMachine.coe_pathCode` and `le_finrank_pathCode`. |
-| 14.13 · 506 | Covered | `LinearStateMachine.distinguishable_tfae` and `exists_observable_isHom`. |
-| 14.16 · 509 | Covered | `LinearStateMachine.determinesFirstTag_of_not_dvd_det`. |
+| 14.13 · 506 | Covered | `LinearStateMachine.span_col_obsMatrix_le`, `LinearStateMachine.distinguishable_tfae`, `LinearStateMachine.observable_iff_rank` and `LinearStateMachine.exists_observable_isHom`. |
+| 14.16 · 509 | Partial | `LinearStateMachine.determinesFirstTag_of_not_dvd_det` for part 2. The identity in part 1 is not stated. |
 | 14.17–14.19 · 509–510 | Covered | `realization`, `coe_mul_response_realization` and `exists_response_eq`. |
-| 14.20 · 511 | Covered | `LinearStateMachine.range_output_constant`. |
+| 14.20 · 511 | Partial | `LinearStateMachine.range_output_constant`. It does not state that the machine with one state is lossless, or the dimension of the block code. |
 | 14.21 · 511 | Covered | `span_row_eq_iff`. |
 | 14.22 · 512 | Covered | `freeDist_wynerAsh`. |
 | 14.23 · 512 | Covered | `LinearStateMachine.exists_freeDist_le_minDist`. |
 | 14.24, 14.26, 14.28, 14.29 · 512–514 | Remaining |  |
-| 14.25 · 513 | Covered | `LinearStateMachine.fundamentalSum_eq_zero_of_subsingleton`. |
+| 14.25 · 513 | Covered | `LinearStateMachine.fundamentalSum_eq_zero_of_subsingleton` and `LinearStateMachine.fundamentalSum_one_add`. |
 | 14.27 · 514 | Covered | `bhattacharyya_erasureChannel`. |
 | 14.30 · 515 | Partial | `LinearStateMachine.off_tag_le` for part 3. Parts 1, 2 and 4 remain. |
-| 14.31, 14.32, 14.34 · 516, 518 | Covered | In the library before this audit. |
+| 14.31 · 516 | Covered | `LinearStateMachine.noCatastrophicCycle_iff`. |
+| 14.32 · 516 | Partial | The conclusion only, `nonCatastrophic_iff_gcd_eq_X_pow`. |
+| 14.34 · 518 | Covered | `LinearStateMachine.lossless_and_noCatastrophicCycle_iff`. |
 | 14.33 · 517 | Covered | `systematic_tfae` and `exists_systematic_supercode`. |
 
-The other notes on pp. 517–521 are outside this audit.
+The other notes on pp. 518–520 are outside this audit.

@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachineReachability
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.PowerSpan
 
 /-!
 # Observable linear state machines
@@ -93,7 +94,7 @@ theorem vecMul_obsMatrix_eq_zero_iff {v : Fin m → F} :
     v ᵥ* G.obsMatrix m = 0 ↔ ∀ t, v ᵥ* (G.P ^ t * G.Q) = 0 := by
   rw [vecMul_obsMatrix_eq_zero]
   refine ⟨fun h t => ?_, fun h t _ => h t⟩
-  obtain ⟨c, hc⟩ := exists_pow_eq_sum_smul G.P t
+  obtain ⟨c, hc⟩ := Cslib.ForMathlib.Matrix.exists_pow_eq_sum_smul G.P t
   rw [hc, Matrix.sum_mul, vecMul_sum]
   refine sum_eq_zero fun i hi => ?_
   rw [Matrix.smul_mul, vecMul_smul, h i (mem_range.mp hi), smul_zero]
@@ -104,7 +105,7 @@ theorem span_col_obsMatrix_le (l : ℕ) :
     span F (Set.range (G.obsMatrix l).col) ≤ span F (Set.range (G.obsMatrix m).col) := by
   rw [span_le]
   rintro _ ⟨⟨t, j⟩, rfl⟩
-  obtain ⟨c, hc⟩ := exists_pow_eq_sum_smul G.P (t : ℕ)
+  obtain ⟨c, hc⟩ := Cslib.ForMathlib.Matrix.exists_pow_eq_sum_smul G.P (t : ℕ)
   have h : (G.obsMatrix l).col (t, j) = ∑ i ∈ range m, c i • (G.P ^ i * G.Q).col j := by
     funext a
     change (G.P ^ (t : ℕ) * G.Q) a j = _

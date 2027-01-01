@@ -17,8 +17,8 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 
 The anticipation of an encoder is the least `N` such that the start state and the first `N + 1`
 labels of a path always determine its first tag. It is zero for deterministic encoders, and finite
-anticipation implies losslessness. The converse fails in general, but it holds for linear state
-machines over a finite field. There any nonzero maximal minor of the response bounds the
+anticipation implies losslessness. The converse holds for linear state machines over a finite
+field. There any nonzero maximal minor of the response bounds the
 anticipation by the exponent of the indeterminate in the minor.
 
 ## Main definitions

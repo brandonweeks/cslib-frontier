@@ -184,12 +184,9 @@ theorem le_finrank_pathCode (hG : G.encoder.Lossless) (T : Submodule F (Fin m �
     rintro ⟨c, hc⟩ h0
     have hc : G.state 0 (ext c) l = 0 := hc
     have h0 (i : Fin l) : G.output 0 (ext c) i = 0 := congrFun h0 i
-    have hz (t : ℕ) : G.state 0 0 t = 0 := by
-      induction t with
-      | zero => rfl
-      | succ t ih => simp [state, nextState, ih]
-    have := G.encoder_lossless_iff.mp hG 0 (ext c) 0 l (hc.trans (hz l).symm) fun t ht => by
-      rw [h0 ⟨t, ht⟩, output, hz]
+    have := G.encoder_lossless_iff.mp hG 0 (ext c) 0 l
+        (hc.trans (G.state_zero l).symm) fun t ht => by
+      rw [h0 ⟨t, ht⟩, output, G.state_zero]
       simp [label]
     refine Subtype.ext (funext fun i => ?_)
     have := this i i.isLt

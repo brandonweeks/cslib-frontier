@@ -43,9 +43,12 @@ register_result "roth-linear-machine-structure" where
     Cslib.Code.LinearStateMachine.isHom_conj,
     Cslib.Code.LinearStateMachine.Irreducible.exists_state_eq]
   scope := "The machines have k inputs, n outputs and m state coordinates over a field. A machine \
-    is irreducible exactly when its reachability matrix has rank m. Every machine has an \
-    irreducible submachine on its reachable states and an observable quotient with the same \
-    outputs."
+    is irreducible exactly when its reachability matrix has rank m, and then any two states are \
+    joined by a path of every length at least m. Two states are distinguishable exactly when \
+    their difference is not annihilated by the observability matrix, and then the first m \
+    outputs differ for every input. A change of basis of the states gives an equivalent machine. \
+    Every machine has an irreducible submachine on its reachable states and an observable \
+    quotient with the same outputs."
 
 register_result "roth-rational-realization" where
   title := "Realization of rational generator matrices"
@@ -66,8 +69,9 @@ register_result "roth-generator-change" where
   title := "Generator matrices of the same convolutional code"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Theorem 14.7 and Problems 14.20, 14.21, 14.33 and 14.34",
-      locator := "Ch. 14, §14.8, p. 500, and Problems, pp. 511 and 517–518" }
+    { paper := Roth2006, theorem := "The matrix criterion in Theorem 14.7, and Problems 14.20 \
+        (in part), 14.21 and 14.33",
+      locator := "Ch. 14, §14.8, p. 500, and Problems, pp. 511–512 and 517" }
   ]
   theorems := [
     Cslib.Code.span_row_eq_iff,
@@ -80,13 +84,19 @@ register_result "roth-generator-change" where
     the power series exactly when they differ by a rational matrix whose constant term is \
     invertible. A code has a systematic generator matrix exactly when the constant term of a \
     generator matrix has full rank. A polynomial matrix is noncatastrophic exactly when it has \
-    full rank at every nonzero point of every finite extension."
+    full rank at every nonzero point of every finite extension; the theorem for machines is \
+    registered with the catastrophic cycles. If the power r + 1 of the indeterminate x does not \
+    divide some maximal minor of a polynomial generator matrix of C, then C lies in a code C′ \
+    with a systematic generator matrix and x^r C′ lies in C. A code with a constant generator \
+    matrix consists of all sequences over its row space, and a machine with one state presents \
+    it."
 
 register_result "roth-trellis-distance" where
   title := "Anticipation and free distance of convolutional codes"
   topic := "coding theory"
   sources := [
-    { paper := Roth2006, theorem := "Problems 14.5, 14.12, 14.16, 14.22 and 14.23",
+    { paper := Roth2006, theorem := "Problems 14.5 (parts 1, 3 and 4), 14.12, 14.16(2), 14.22 \
+        and 14.23",
       locator := "Ch. 14, Problems, pp. 503, 506, 509 and 512" }
   ]
   theorems := [
@@ -95,15 +105,19 @@ register_result "roth-trellis-distance" where
     Cslib.Code.LinearStateMachine.exists_freeDist_le_minDist,
     Cslib.Code.freeDist_wynerAsh,
     Cslib.Code.Trellis.Encoder.anticipation_eq_zero_iff,
+    Cslib.Code.Trellis.Encoder.DeterminesFirstTag.take_eq,
+    Cslib.Code.Trellis.Encoder.lossless_of_anticipation_lt_top,
     Cslib.Code.LinearStateMachine.determinesFirstTag_of_not_dvd_det,
     Cslib.Code.LinearStateMachine.freeDist_eq_iInf_streamWeight,
     Cslib.Code.LinearStateMachine.coe_pathCode,
     Cslib.Code.LinearStateMachine.le_finrank_pathCode]
   scope := "Over a finite field a linear machine is lossless exactly when its anticipation is \
-    finite. For a lossless machine with k inputs and m state coordinates and for each length l \
-    there is a linear block code of dimension (l − m)k whose distance is at least the free \
-    distance. The Wyner–Ash codes, given by distinct nonzero polynomials that include 1, have \
-    free distance 3."
+    finite, and the exponent of the indeterminate in a maximal minor of the response bounds it. \
+    An encoder has anticipation zero exactly when it is deterministic. The free distance is the \
+    least weight of a nonzero output sequence from the zero state. For a lossless machine with k \
+    inputs and m state coordinates and for each length l there is a linear block code of \
+    dimension (l − m)k whose distance is at least the free distance. The Wyner–Ash codes, given \
+    by distinct nonzero polynomials that include 1, have free distance 3."
 
 register_result "roth-trellis-tag-error" where
   title := "Input error probability of maximum-likelihood trellis decoding"
@@ -115,8 +129,12 @@ register_result "roth-trellis-tag-error" where
   theorems := [
     Cslib.Code.LinearStateMachine.off_tag_le]
   corollaries := [
-    Cslib.Code.bhattacharyya_erasureChannel]
+    Cslib.Code.bhattacharyya_erasureChannel,
+    Cslib.Code.LinearStateMachine.mk_fundamentalSum]
   scope := "The bound is for one input of a path of fixed length, for any decoder that returns an \
-    input sequence with the same end state and the greatest likelihood. It is a sum over \
-    fundamental cycles of the input weight times a power of a bound on the Bhattacharyya \
-    coefficient. Parts 1, 2 and 4 of Problem 14.30 are not included."
+    input sequence with the same end state and the greatest likelihood. The channel is \
+    memoryless with a finite output alphabet. The bound is a sum over fundamental cycles of the \
+    number of nonzero tags times a power of a bound on the Bhattacharyya coefficient, and it can \
+    be infinite because the condition of the source on cycles of weight zero is left out. The \
+    coefficient of the erasure channel is 1 − η, where η is the probability that a symbol is \
+    received. Parts 1, 2 and 4 of Problem 14.30 are not included."

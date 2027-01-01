@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.Data.Code.LinearStateMachineMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.PowerSpan
 
 /-!
 # Reachable states of a linear state machine
@@ -48,21 +49,6 @@ public section
 open Matrix Finset Submodule
 
 namespace Cslib.Code
-
-/-- Every power of an `m × m` matrix is a combination of the powers below `m`. -/
-theorem exists_pow_eq_sum_smul {F : Type*} [CommRing F] {m : ℕ} (P : Matrix (Fin m) (Fin m) F)
-    (l : ℕ) : ∃ c : ℕ → F, P ^ l = ∑ i ∈ range m, c i • P ^ i := by
-  nontriviality F
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  have hne : P.charpoly ≠ 1 := fun h => by
-    have := P.charpoly_natDegree_eq_dim
-    rw [h, Polynomial.natDegree_one, Fintype.card_fin] at this
-    omega
-  have hdeg : (Polynomial.X ^ l %ₘ P.charpoly).natDegree < m :=
-    (Polynomial.natDegree_modByMonic_lt _ P.charpoly_monic hne).trans_eq
-      (by rw [charpoly_natDegree_eq_dim, Fintype.card_fin])
-  exact ⟨_, by rw [pow_eq_aeval_mod_charpoly, Polynomial.aeval_eq_sum_range' hdeg]⟩
 
 namespace LinearStateMachine
 
@@ -149,7 +135,7 @@ theorem span_reachMatrix_le (l : ℕ) :
     span F (Set.range (G.reachMatrix l).row) ≤ G.reachable := by
   rw [span_le]
   rintro _ ⟨⟨t, i⟩, rfl⟩
-  obtain ⟨c, hc⟩ := exists_pow_eq_sum_smul G.P (t : ℕ)
+  obtain ⟨c, hc⟩ := Cslib.ForMathlib.Matrix.exists_pow_eq_sum_smul G.P (t : ℕ)
   have h : (G.reachMatrix l).row (t, i) = ∑ j ∈ range m, c j • (G.B * G.P ^ j) i := by
     change (G.B * G.P ^ (t : ℕ)) i = _
     rw [hc, Matrix.mul_sum]
@@ -217,11 +203,6 @@ theorem irreducible_iff_reachable : G.Irreducible ↔ G.reachable = ⊤ := by
     obtain ⟨u, hu⟩ := G.exists_state_eq_of_mem le_rfl (s := s) (s' := s') (h ▸ mem_top)
       (h ▸ mem_top)
     exact ⟨u, m, hu⟩
-
-/-- It is enough to reach every state from zero. -/
-theorem irreducible_iff_forall_zero : G.Irreducible ↔ ∀ s, ∃ u l, G.state 0 u l = s := by
-  rw [irreducible_iff_reachable, eq_top_iff']
-  exact forall_congr' fun _ => G.mem_reachable_iff
 
 /-- [Roth2006], Problem 14.10, p. 505. In an irreducible machine any two states are joined by a path
 of every length `l ≥ m`. In particular there are cycles of the coprime lengths `m + 1` and `m + 2`,

@@ -113,6 +113,12 @@ theorem state_congr_of_le {s s' : Fin m → F} {u v : ℕ → Fin k → F} {a b 
   rw [← state_shift, ← state_shift, ha]
   exact G.state_congr fun t ht => h _ (Nat.le_add_right a t) (Nat.add_lt_add_left ht a)
 
+/-- The path with zero tags from zero stays at zero. -/
+theorem state_zero (t : ℕ) : G.state 0 0 t = 0 := by
+  induction t with
+  | zero => rfl
+  | succ t ih => simp [state, nextState, ih]
+
 /-- The state is additive in the initial state and the tags. -/
 theorem state_add (s s' : Fin m → F) (u v : ℕ → Fin k → F) (t : ℕ) :
     G.state (s + s') (u + v) t = G.state s u t + G.state s' v t := by
