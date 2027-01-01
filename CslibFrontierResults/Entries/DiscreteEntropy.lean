@@ -321,7 +321,7 @@ register_result "conditional-information-chain" where
   title := "Conditional mutual information, chain rules and data processing"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Definition 3.6 and Theorem 3.7",
+    { paper := PolyanskiyWu2025, theorem := "Definition 3.6 and Theorem 3.7 (corrected equality)",
       locator := "CUP prepublication 2024-08-16, pp. 50–52 (PDF pp. 75–77), (3.9)–(3.12)" }
   ]
   theorems := [
@@ -334,11 +334,13 @@ register_result "conditional-information-chain" where
     Cslib.Probability.measureMutualInfo_le_middle,
     Cslib.Probability.measureMutualInfo_eq_sum_conditional
   ]
+  corollaries := [Cslib.Probability.measureMutualInfo_map]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    d15d7fd01aa597ad312f23f3f2a172750454e940 \
+    775aa5454be3e2207e852b09d7e10a79e7a1d437 \
     (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
-  scope := "Standard Borel outputs. CondIndepFun uses a standard Borel sample space. \
+  scope := "Kernels use countable input or countably generated outputs. Conditional \
+    distributions use standard Borel targets. Part (f) uses measurable embeddings. \
     Infinite retained information also gives equality in (3.12)."
 
 register_result "conditional-information-projection" where
@@ -354,9 +356,10 @@ register_result "conditional-information-projection" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    d15d7fd01aa597ad312f23f3f2a172750454e940 \
+    775aa5454be3e2207e852b09d7e10a79e7a1d437 \
     (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
-  scope := "Optimization over the middle law and both endpoint kernels, in nats."
+  scope := "Optimization over the middle law and both endpoint kernels, in nats. \
+    Countable middle space or countably generated endpoint spaces."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
