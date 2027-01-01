@@ -152,20 +152,8 @@ theorem measureMutualInfo_add_joint_entropy [Countable Y] [MeasurableSingletonCl
       Measure.toPMF_toMeasure]
     rfl
   have : Nonempty X := nonempty_of_isProbabilityMeasure P.snd
-  have he : kernelConditionalEntropy P.fst P.condKernel =
-      PMF.extendedConditionalEntropy P.toPMF := by
-    have ha := kernelConditionalEntropy_eq_extendedConditionalEntropy P.condKernel P.toPMF
-    rw [hf, Measure.toPMF_toMeasure] at ha
-    apply ha
-    rw [ae_iff_of_countable]
-    intro y hy
-    ext x
-    have hm : y ∈ (P.toPMF.map Prod.fst).support := by
-      rw [hf, PMF.mem_support_iff, Measure.toPMF_apply]
-      exact hy
-    rw [Measure.toPMF_apply, Measure.condKernel_apply_of_ne_zero hy,
-      PMF.conditionalSnd_apply _ _ hm, hf, Measure.toPMF_apply, Measure.toPMF_apply,
-      Set.singleton_prod_singleton, div_eq_mul_inv, mul_comm]
+  have he := kernelConditionalEntropy_compProd P.fst P.condKernel
+  simp only [Measure.disintegrate] at he
   have h := measureMutualInfo_add_kernelConditionalEntropy P.fst P.condKernel
   have hs : P.condKernel ∘ₘ P.fst = P.snd := by
     rw [← Measure.snd_compProd, Measure.disintegrate]
