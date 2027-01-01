@@ -130,7 +130,7 @@ register_result "kernel-conditional-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    ded100425b77d217a35840c8b1d55b1b4f3e84bf \
+    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Countable outcome. Equality also holds for infinite conditional entropy."
 
@@ -152,7 +152,7 @@ register_result "binary-gaussian-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    ded100425b77d217a35840c8b1d55b1b4f3e84bf \
+    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Monotonicity for all priors. Posterior almost everywhere and limits for a fair bit."
 
@@ -170,7 +170,7 @@ register_result "xor-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    ffaef7beb87362f7593eadabc234629b9e026185 \
+    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Uniform input. The flip probability is the disagreement probability."
 
