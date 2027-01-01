@@ -8,6 +8,7 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public import Mathlib.Analysis.MeanInequalities
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.FieldSimp
@@ -17,7 +18,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Continuous cache blocking for matrix multiplication
 
-[GolubVanLoan2013], §1.5, pp. 47–48. The three resident blocks have areas
+[GolubVanLoan2013], §1.5.4, pp. 47–48. The three resident blocks have areas
 `x * y`, `x * z`, and `y * z`. Equation (1.5.5) limits their sum to cache capacity
 `M`. Maximizing arithmetic per update gives side length `√(M / 3)`, so the
 block count per axis is `n / √(M / 3)`. This corrects the printed `√(n² / (3M))`
@@ -127,5 +128,36 @@ theorem cacheBlock_attains {n : ℝ} (hn : 0 < n) (hm : 0 < M) :
     rw [show n / q = √(M / 3) by unfold q; field_simp, Real.mul_self_sqrt (by positivity)]
     ring
   exact ⟨hq, he, (cacheBlock_work_eq_iff hn hq hq hq he.le).mpr ⟨rfl, rfl, rfl⟩⟩
+
+/-- At the value printed in (1.5.6), the three square blocks require nine
+times the available capacity. This checks the correction against (1.5.5). -/
+theorem printed_block_capacity {n : ℝ} (hn : 0 < n) (hm : 0 < M) :
+    let q := √(n ^ 2 / (3 * M))
+    3 * (n / q) ^ 2 = 9 * M := by
+  dsimp only
+  rw [div_pow, Real.sq_sqrt (by positivity)]
+  field_simp
+  ring
+
+/-- The continuous relaxation bounds the actual scalar work of an integer
+tile update when its three matrices fit in M scalar slots. -/
+theorem ijkUpdate_work_le {F : Type*} [Semiring F] {m n r M : ℕ}
+    (A : Matrix (Fin m) (Fin r) F) (B : Matrix (Fin r) (Fin n) F)
+    (C : Matrix (Fin m) (Fin n) F) (h : m * n + m * r + n * r ≤ M) :
+    let s := ijkUpdate A B C m le_rfl
+    ((s.muls + s.adds : ℕ) : ℝ) ≤ 2 * √((M : ℝ) / 3) ^ 3 := by
+  dsimp only
+  rw [ijkUpdate_eq]
+  dsimp only
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · simp only [hm, zero_mul, add_zero, Nat.cast_zero]; positivity
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · simp only [hn, zero_mul, mul_zero, add_zero, Nat.cast_zero]; positivity
+  rcases Nat.eq_zero_or_pos r with hr | hr
+  · simp only [hr, mul_zero, add_zero, Nat.cast_zero]; positivity
+  have hc : (m : ℝ) * n + m * r + n * r ≤ (M : ℝ) := by exact_mod_cast h
+  push_cast
+  convert cacheTile_work_le (by positivity) (by positivity) (by positivity) hc using 1
+  ring
 
 end Cslib.LinearAlgebra
