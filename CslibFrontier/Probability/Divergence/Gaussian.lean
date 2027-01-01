@@ -93,7 +93,7 @@ theorem klDiv_gaussianReal (m₀ m₁ : ℝ) {v₀ v₁ : ℝ≥0} (hv₀ : v₀
       (((hi₁.add hi₂).add (integrable_const _)).congr hll.symm), integral_congr_ae hll,
     integral_add (f := fun x => _ + _) (hi₁.add hi₂) (integrable_const _), integral_add hi₁ hi₂,
     integral_mul_const, integral_mul_const,
-    integral_sub_mean_sq_gaussianReal, hlin]
+    Cslib.ForMathlib.ProbabilityTheory.integral_sub_mean_sq_gaussianReal, hlin]
   simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
   congr 1
   field_simp
