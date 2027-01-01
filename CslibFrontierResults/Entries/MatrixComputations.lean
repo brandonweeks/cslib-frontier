@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
@@ -481,3 +482,18 @@ register_result "gvl-packed-congruence" where
   scope := "For symmetric A and n by p X over a commutative semiring, the packed \
     result reconstructs XᵀAX. Saving AX and evaluating only lower output dots costs \
     n²p + np(p+1)/2 products and as many additions. Indexing and copies are excluded."
+
+register_result "gvl-structured-gaxpy" where
+  title := "Column updates for symmetric Toeplitz and reversed circulant matrices"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.2.7 and P1.2.8",
+      locator := "Fourth edition, §1.2, p. 21" }]
+  theorems := [Cslib.LinearAlgebra.symmetricToeplitz_isSymm,
+    Cslib.LinearAlgebra.exists_toeplitz_eq_symmetricToeplitz,
+    Cslib.LinearAlgebra.circulant_rev_apply, Cslib.LinearAlgebra.columnGaxpy_distance,
+    Cslib.LinearAlgebra.columnGaxpy_circulant_rev]
+  review := .recorded
+  scope := "Over commutative semirings, the column updates from n coefficients use \
+    n² additions and n² products each. Index arithmetic, physical storage reuse and \
+    machine time are outside the count."

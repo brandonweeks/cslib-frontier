@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
+public meta import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 public import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
 public import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
@@ -371,3 +373,20 @@ open Cslib.Query in
 #guard
   let t := packedCongruence #v[2, 3, 5] (0 : Matrix (Fin 2) (Fin 0) ℕ)
   t.value.size == 0 && t.muls + t.adds == 0
+
+-- In one-based notation the first column in P1.2.8 reads a(2), a(3), a(1).
+#guard
+  let a := #v[(2 : ℕ), 5, 7]
+  let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
+  let t := columnGaxpy A ![1, 0, 0] #v[0, 0, 0] 3 le_rfl
+  t.value == #v[5, 7, 2] && t.muls == 9 && t.adds == 9
+
+#guard
+  let t := columnGaxpy (symmetricToeplitz #v[(2 : ℕ), 5, 7]) ![1, 2, 3] #v[1, 2, 3] 3 le_rfl
+  t.value == #v[34, 26, 26] && t.muls == 9 && t.adds == 9
+
+#guard
+  let a : Vector ℕ 0 := #v[]
+  let A := (Matrix.circulant a.get).submatrix id Fin.revPerm
+  (columnGaxpy A 0 a 0 le_rfl).muls == 0 &&
+    (columnGaxpy (symmetricToeplitz a) 0 a 0 le_rfl).value == a

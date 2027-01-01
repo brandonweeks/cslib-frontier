@@ -262,3 +262,9 @@ P1.2.6, §1.2, printed p. 21, requires the symmetric storage scheme (1.2.2) on p
 Our schedule stores AX once as an n by p array and forms only the lower triangle of the result.
 Each of the np intermediate entries and p(p+1)/2 output slots uses a length-n dot product initialized at zero.
 The resulting count excludes packing, indexing and copies.
+
+P1.2.7 and P1.2.8, §1.2, printed p. 21, specify two matrix-vector updates from n coefficients.
+In P1.2.7 the zero-based coefficient index is the absolute difference of row and column indices.
+In P1.2.8 the zero-based index is (i+j+1) mod n because both input indices shift by one.
+Reversing the columns of Mathlib’s circulant gives exactly that offset.
+The empty case performs no lookups.
