@@ -38,7 +38,7 @@ do not mention three points, which were checked by hand only. The constraint on 
 | Dimension and distance of concatenated codes · 366 | `finrank_linearConcatCode` and `le_minDist_image_concat`. |
 | Generalized minimum distance decoding · 370 | `gmdDecode_eq`. |
 | Zyablov bound, (12.5) · 373 | `exists_linearConcatCode_zyablov`. |
-| Equations (12.6)–(12.7) · 373–375 | Remaining. |
+| Equations (12.6)–(12.7) · 373 | Remaining. |
 | Justesen codes · 376–378 | `Justesen.rate_minDist` and `Justesen.eventually_exists_code`. |
 | Numerical comparisons · 373–378 | Remaining. |
 
@@ -55,7 +55,7 @@ do not mention three points, which were checked by hand only. The constraint on 
 | 12.7 · 386 | Remaining | The existence of a maximizer is `exists_maximizer_concatenatedRateBound`. |
 | 12.8 · 387 | Covered | `zyablov_bounds` and `tendsto_zyablov`. |
 | 12.9 · 388 | Covered | `Wozencraft.range_encode_injective`. |
-| 12.10 · 388 | Covered | `rate_cyclicCodeOfGen` (1), `exists_cyclicCodeOfGen_eq_shortenLinear` (2), `injOn_cyclicCodeOfGen` (3), `pow_lt_mul_card_monicIrredOfDeg_add` and `mul_card_monicIrredOfDeg_bounds` (4), `card_filter_mem_cyclicCodeOfGen_le` and `exists_card_filter_mem_cyclicCodeOfGen_eq` (5) and `exists_le_minDist_cyclicCodeOfGen` (6). |
+| 12.10 · 388 | Covered | `rate_cyclicCodeOfGen` (1), `exists_cyclicCodeOfGen_eq_shortenLinear` (2), `injOn_cyclicCodeOfGen` (3), `Cslib.FieldTheory.OreStickelberger.pow_lt_mul_card_monicIrredOfDeg_add` and `Cslib.FieldTheory.OreStickelberger.mul_card_monicIrredOfDeg_bounds` (4), `card_filter_mem_cyclicCodeOfGen_le` and `exists_card_filter_mem_cyclicCodeOfGen_eq` (5) and `exists_le_minDist_cyclicCodeOfGen` (6). |
 | 12.11 · 389 | Covered | `le_rate_goppaCode` (1), `goppaCode_X_add_C_pow_card` and `X_add_C_pow_card_ne` (2), `mul_card_goppaPolynomials_le` (3), `card_filter_mem_goppaCode_le` (4) and `exists_le_minDist_goppaCode` (5). Polynomials that vanish at a locator are left out of the family, which matters in degree one only. |
 | 12.12 · 390 | Covered | `exists_hammingNorm_sub_le_of_decode_ne` and `card_filter_misled_le` (1), `sum_misled_hammingNorm_le` (2) and `average_cyclicCodeOfGen_qarySymmetric_le` (3). Parts 1 and 2 bound the event that some nonzero codeword is as close to the error word as zero is, which contains every decoding error. Part 2 bounds the joint probability, which is the printed bound times the probability of the condition. |
 | 12.13 · 391 | Covered | `uniqueErasureDecode_erasureObservation_ne_some_iff` (1), `sum_uniqueErasureDecode_failure_given_mask_le` (2) and `existsUnique_average_cyclicCodeOfGen_erasure_lt` (3). |

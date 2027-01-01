@@ -103,10 +103,10 @@ register_result "roth-code-ensembles" where
     Cslib.Code.card_filter_mem_goppaCode_le]
   scope := "The cyclic codes of length n have an irreducible generator of degree m, and a nonzero \
     word lies in at most (n − 1)/m of them. The Goppa codes have distinct locators and an \
-    irreducible Goppa polynomial of degree r that does not vanish at a locator, a condition the \
-    source leaves out. Each existence theorem gives a code of the family with distance at least \
-    d from a counting inequality in d. The one for Goppa codes assumes nonzero locators and \
-    length at least 2."
+    irreducible Goppa polynomial of degree r that does not vanish at a locator, a condition that \
+    the source states for each code and does not repeat for the family. Each existence theorem \
+    gives a code of the family with distance at least d from a counting inequality in d. The one \
+    for Goppa codes assumes nonzero locators and length at least 2."
 
 register_result "roth-structured-ensemble-errors" where
   title := "Error probability averaged over structured families of codes"
