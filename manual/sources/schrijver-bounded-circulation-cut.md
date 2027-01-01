@@ -1,5 +1,10 @@
 # Bounded circulation source check
 
+<a id="schrijver-bounded-circulation-cut"></a>
+## schrijver-bounded-circulation-cut
+
+Schrijver, *Combinatorial Optimization* (bibliography key `Schrijver2003`).
+
 Independent non-author AI check by Luna (`va-scout-a6e51b`), run `20261231-211453-707258-scout`, recorded on 2026-12-31.
 
 **Inspected edition and locators.**
