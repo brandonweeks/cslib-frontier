@@ -83,7 +83,8 @@ theorem copy_eq_independent_of_null_singletons {α : Type*} [MeasurableSpace α]
         rw [Measure.map_apply hf (show MeasurableSet {f x} from Or.inl (Set.countable_singleton _))]
         exact ((Set.countable_singleton _).preimage hi).measure_zero μ
       have he := h hz
-      rw [Kernel.deterministic_apply, Measure.dirac_apply_of_mem (Set.mem_singleton _)] at he
+      rw [Kernel.deterministic_apply,
+        Measure.dirac_apply_of_mem (a := f x) (s := {f x}) rfl] at he
       exact one_ne_zero he
     exact ⟨hn, klDiv_of_not_ac hn, klDiv_self _⟩
 
