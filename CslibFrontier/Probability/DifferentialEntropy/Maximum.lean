@@ -198,7 +198,8 @@ theorem gaussian_max_entropy_second_moment (E : Type*) [NormedAddCommGroup E]
     let d : ℝ := finrank ℝ E
     let Q := (stdGaussian E).map (fun x => √(a / d) • x)
     let M := d / 2 * log (2 * π * exp 1 * a / d)
-    IsProbabilityMeasure Q ∧ (∫ x, ‖x‖ ^ 2 ∂Q) = a ∧ extendedDiffEntropy Q volume = some (M : EReal) ∧
+    IsProbabilityMeasure Q ∧ (∫ x, ‖x‖ ^ 2 ∂Q) = a ∧
+    extendedDiffEntropy Q volume = some (M : EReal) ∧
     ∀ P : Measure E, ∀ [IsProbabilityMeasure P], Integrable (fun x => ‖x‖ ^ 2) P →
       (∫ x, ‖x‖ ^ 2 ∂P) ≤ a →
       ∃ h : EReal, extendedDiffEntropy P volume = some h ∧ h ≤ M := by
