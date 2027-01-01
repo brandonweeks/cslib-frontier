@@ -40,7 +40,7 @@ index types `ι`:
   `Matrix.PosDef.log_det_sub_log_det_le_trace`,
   `Matrix.PosDef.log_det_sub_log_det_eq_trace_iff`, `Matrix.PosDef.log_det_le_of_le`,
   `Matrix.PosDef.log_det_concave`, `Matrix.PosDef.log_det_strictConcave`).
-* Minkowski’s determinant inequality (`Matrix.PosDef.det_rpow_add_le`).
+* Minkowski’s determinant inequality (`Cslib.ForMathlib.Matrix.PosDef.det_rpow_add_le`).
 -/
 
 open Finset Filter Topology
@@ -360,6 +360,16 @@ theorem PosDef.log_det_strictConcave {A B : Matrix ι ι ℝ} (hA : A.PosDef) (h
   exact ((hM.log_det_sub_log_det_eq_trace_iff hA).mp (by nlinarith)).symm.trans
     ((hM.log_det_sub_log_det_eq_trace_iff hB).mp (by nlinarith))
 
+end LogDetInequalities
+
+end Matrix
+
+namespace Cslib.ForMathlib.Matrix
+
+open _root_.Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
 /-- Minkowski's determinant inequality for real positive definite matrices,
 [PolyanskiyWu2025], CUP prepublication 2024-08-16, Corollary 3.17, p. 65.
 Normalize each determinant to one and use log-determinant concavity. -/
@@ -394,6 +404,4 @@ theorem PosDef.det_rpow_add_le [Nonempty ι] {A B : Matrix ι ι ℝ}
   rw [Real.log_rpow (hA.add hB).det_pos, le_inv_mul_iff₀ hn]
   exact sub_nonneg.mp h
 
-end LogDetInequalities
-
-end Matrix
+end Cslib.ForMathlib.Matrix
