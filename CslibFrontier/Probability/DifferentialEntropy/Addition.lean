@@ -361,36 +361,31 @@ private lemma test_infinite (hp : PMF.extendedEntropy p = ⊤) :
   exact (ENNReal.mul_ne_top (by simp : (2 : ℝ≥0∞) ≠ ⊤) hn) (top_unique h)
 
 private lemma log_test_bound {R : Measure ℝ} [IsProbabilityMeasure R] (ha : R ≪ volume)
-    (ht : (∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂R) = ⊤) :
-    (∫⁻ z, ENNReal.ofReal (log (R.rnDeriv volume z).toReal) ∂R) = ⊤ := by
+    {g : ℝ → ℝ} (hg : Measurable g) (hg0 : ∀ x, 0 ≤ g x) :
+    (∫⁻ z, ENNReal.ofReal (log (g z)) ∂R) ≤
+      (∫⁻ z, ENNReal.ofReal (log (R.rnDeriv volume z).toReal) ∂R) +
+        ∫⁻ z, ENNReal.ofReal (g z) := by
   let r := R.rnDeriv volume
-  let f := fun z => ENNReal.ofReal (singularTest z) / r z
-  have hf : Measurable f := test_measurable.ennreal_ofReal.div (Measure.measurable_rnDeriv _ _)
-  have hfin : (∫⁻ z, f z ∂R) ≠ ⊤ := by
-    rw [← lintegral_rnDeriv_mul ha hf.aemeasurable]
-    exact ne_top_of_le_ne_top test_finite (lintegral_mono fun _ => ENNReal.mul_div_le)
-  have h : (∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂R) ≤
+  let f := fun z => ENNReal.ofReal (g z) / r z
+  have hf : Measurable f := hg.ennreal_ofReal.div (Measure.measurable_rnDeriv _ _)
+  have h : (∫⁻ z, ENNReal.ofReal (log (g z)) ∂R) ≤
       ∫⁻ z, ENNReal.ofReal (log (r z).toReal) + f z ∂R := by
     apply lintegral_mono_ae
     filter_upwards [Measure.rnDeriv_pos ha, ha.ae_le (Measure.rnDeriv_ne_top R volume)]
       with z hz hz'
     have hpos := ENNReal.toReal_pos hz.ne' hz'
-    by_cases hn : singularTest z = 0
+    by_cases hn : g z = 0
     · simp [hn]
-    have htest : 0 < singularTest z := by
-      refine lt_of_le_of_ne ?_ (Ne.symm hn)
-      unfold singularTest
-      apply indicator_nonneg
-      exact fun t ht => mul_nonneg (by norm_num) (rpow_nonneg ht.1.le _)
+    have htest := lt_of_le_of_ne (hg0 z) (Ne.symm hn)
     have he := log_le_sub_one_of_pos (div_pos htest hpos)
     rw [log_div htest.ne' hpos.ne'] at he
-    refine (ENNReal.ofReal_le_ofReal (q := log (r z).toReal + singularTest z / (r z).toReal)
-      (by change log (singularTest z) - log (r z).toReal ≤ _ at he; linarith)).trans
+    refine (ENNReal.ofReal_le_ofReal (q := log (r z).toReal + g z / (r z).toReal)
+      (by change log (g z) - log (r z).toReal ≤ _ at he; linarith)).trans
       (ENNReal.ofReal_add_le.trans ?_)
     unfold f
     rw [ENNReal.ofReal_div_of_pos hpos, ENNReal.ofReal_toReal hz']
-  rw [ht, lintegral_add_right _ hf] at h
-  exact (ENNReal.add_eq_top.mp (top_unique h)).resolve_right hfin
+  rw [lintegral_add_right _ hf, ← lintegral_rnDeriv_mul ha hf.aemeasurable] at h
+  exact h.trans (add_le_add le_rfl (lintegral_mono fun _ => ENNReal.mul_div_le))
 
 private lemma mixture_undefined (hp : PMF.extendedEntropy p = ⊤)
     (Q : Measure ℝ) [IsProbabilityMeasure Q] (hQ : Q ≪ volume)
@@ -417,9 +412,12 @@ private lemma mixture_undefined (hp : PMF.extendedEntropy p = ⊤)
     conv_lhs => arg 1; rw [hR]
     rw [lintegral_smul_measure, lintegral_add_measure, hx]
     simp
-  have h₂ := log_test_bound ha (by
-    rw [hR, lintegral_smul_measure, lintegral_add_measure, test_infinite p hp]
-    simp)
+  have hb := log_test_bound ha test_measurable fun z =>
+    indicator_nonneg (s := Ioo (0 : ℝ) 2)
+      (fun _ ht => mul_nonneg (by norm_num) (rpow_nonneg ht.1.le _)) z
+  conv_lhs at hb => rw [hR, lintegral_smul_measure, lintegral_add_measure, test_infinite p hp]
+  simp only [add_top, smul_eq_mul, ENNReal.mul_top (by simp : (2 : ℝ≥0∞)⁻¹ ≠ 0)] at hb
+  have h₂ := (ENNReal.add_eq_top.mp (top_unique hb)).resolve_right test_finite
   rw [extendedDiffEntropy_eq_expectation ha]
   simp [h₁, h₂]
 
@@ -476,5 +474,43 @@ public theorem exists_extendedDiffEntropy_sum_eq_none :
     exact uniform_zero hs hv
   · rw [hg, hT]
     exact uniform_zero ht hu
+
+open EntropySum in
+/-- Independence rules out the undefined sum in the preceding example. A single
+summand with defined entropy above negative infinity suffices. -/
+public theorem extendedDiffEntropy_conv_ne_none {P : Measure ℝ} [IsProbabilityMeasure P]
+    {v : EReal} (hv : v ≠ ⊥) (hp : extendedDiffEntropy P volume = some v)
+    (Q : Measure ℝ) [IsProbabilityMeasure Q] :
+    extendedDiffEntropy (P ∗ Q) volume ≠ none := by
+  have ha : P ≪ volume := by
+    by_contra h
+    rw [extendedDiffEntropy_of_not_ac h] at hp
+    exact hv (Option.some.inj hp.symm)
+  have hn : (∫⁻ z, ENNReal.ofReal (log (P.rnDeriv volume z).toReal) ∂P) ≠ ⊤ := by
+    intro h
+    rw [extendedDiffEntropy_eq_expectation ha] at hp
+    simp only [h, EReal.coe_ennreal_top, EReal.sub_top] at hp
+    split at hp
+    · contradiction
+    · exact hv (Option.some.inj hp.symm)
+  rw [Measure.conv_comm]
+  by_cases hc : Q ∗ P ≪ volume
+  · let r := (Q ∗ P).rnDeriv volume
+    have hr : Measurable r := Measure.measurable_rnDeriv _ _
+    have hi : (∫⁻ z, ENNReal.ofReal (log (r z).toReal) ∂Q ∗ P) ≠ ⊤ := by
+      rw [Measure.lintegral_conv (by fun_prop)]
+      refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hn, ENNReal.one_ne_top⟩) ?_
+      conv_rhs => rw [← mul_one (_ + _), ← measure_univ (μ := Q), ← lintegral_const]
+      apply lintegral_mono
+      intro y
+      refine (log_test_bound ha (g := fun x => (r (y + x)).toReal)
+        (by fun_prop) (fun _ => ENNReal.toReal_nonneg)).trans (add_le_add le_rfl ?_)
+      refine (lintegral_mono fun x => ENNReal.ofReal_toReal_le).trans ?_
+      rw [lintegral_add_left_eq_self r]
+      exact Measure.lintegral_rnDeriv_le.trans_eq (by simp)
+    rw [extendedDiffEntropy_eq_expectation hc]
+    simp [show (∫⁻ z, ENNReal.ofReal (log ((Q ∗ P).rnDeriv volume z).toReal) ∂Q ∗ P) ≠ ⊤ from hi]
+  · rw [extendedDiffEntropy_of_not_ac hc]
+    simp
 
 end Cslib.Probability
