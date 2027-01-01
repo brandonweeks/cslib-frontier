@@ -287,7 +287,8 @@ private lemma gaussian_kl_tendsto (a b : E ι) {N : Matrix ι ι ℝ}
       (multivariateGaussian b (N + v n • 1))) atTop
       (𝓝 (klDiv (multivariateGaussian a A) (multivariateGaussian b N))) :=
   tendsto_of_le_liminf_of_limsup_le
-    (klDiv_le_liminf_of_tendsto (gaussian_tendsto a ha hv h0) (gaussian_tendsto b hn hv h0))
+    (klDiv_le_liminf_of_tendsto (X := E ι) (gaussian_tendsto a ha hv h0)
+      (gaussian_tendsto b hn hv h0))
     (limsup_le_of_le (by isBoundedDefault)
       (Eventually.of_forall fun n => gaussian_kl_le a b ha hn (hv n)))
 
