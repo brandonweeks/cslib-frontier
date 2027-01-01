@@ -39,7 +39,7 @@ variable {Θ X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
 /-- A statistic is sufficient when the same conditional law of the input given
 the statistic works for every parameter, including for randomized statistics. -/
-def IsSufficientStatistic (P : Θ → Measure X) (K : Kernel X T) : Prop :=
+@[expose] def IsSufficientStatistic (P : Θ → Measure X) (K : Kernel X T) : Prop :=
   ∃ R : Kernel T X, IsMarkovKernel R ∧
     ∀ θ, (K ∘ₘ P θ) ⊗ₘ R = (P θ ⊗ₘ K).map Prod.swap
 
