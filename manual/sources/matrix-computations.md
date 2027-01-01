@@ -136,3 +136,7 @@ The displayed (1.5.6) on p. 48 gives approximately √(n²/(3M)) subdivisions pe
 Taking that expression literally gives total area 9M.
 Our original correction n/√(M/3) follows from the sharp continuous work bound and agrees with the adjacent one-third allocation.
 The bound also applies to the measured scalar counts of an integer ijk update, with no claim that an integer partition attains equality.
+
+Problem P1.5.1, printed p. 48, stores a tridiagonal matrix in three vectors.
+The upper vector begins at the book’s second column and the lower vector begins at its second row.
+The implementation updates the diagonal first, then the upper and lower terms.

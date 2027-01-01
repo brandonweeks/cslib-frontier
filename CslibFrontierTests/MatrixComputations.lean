@@ -13,6 +13,8 @@ public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public meta import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 public meta import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
+public import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
+public meta import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
 
 /-!
 # Execution checks for dense linear algebra
@@ -86,3 +88,10 @@ open Cslib.LinearAlgebra
   let y := #v[5, 6]
   Id.run ((registerGaxpy A x y).run 0) == (#v[13, 24], 5) &&
     Id.run ((registerRankOne A x y).run 0) == (#v[#v[11, 15], #v[17, 22]], 6)
+
+#guard
+  let t := tridiagonalGaxpy #v[2, 3] #v[1, 4, 6] #v[7, 8] #v[1, 2, 3] #v[10, 11, 12]
+  t.value == #v[25, 45, 36] && t.muls == 7 && t.adds == 7
+
+#guard (tridiagonalGaxpy #v[] #v[3] #v[] #v[4] #v[5]).value == #v[17]
+#guard (tridiagonalGaxpy #v[] (#v[] : Vector ℕ 0) #v[] #v[] #v[]).muls == 0
