@@ -13,6 +13,8 @@ public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public meta import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 public meta import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
+public import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
+public meta import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
 
 /-!
 # Execution checks for dense linear algebra
@@ -86,3 +88,12 @@ open Cslib.LinearAlgebra
   let y := #v[5, 6]
   Id.run ((registerGaxpy A x y).run 0) == (#v[13, 24], 5) &&
     Id.run ((registerRankOne A x y).run 0) == (#v[#v[11, 15], #v[17, 22]], 6)
+
+#guard
+  let a := #v[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  let b := packTiles 2 1 2 3 a
+  b == #v[0, 1, 4, 5, 8, 9, 2, 3, 6, 7, 10, 11] && (packTiles 2 1 2 3).symm b == a
+
+#guard (packTiles 0 2 3 4 (#v[] : Vector ℕ 0)).size == 0
+
+#guard packTiles 2 2 1 2 #v[0, 1, 2, 3, 4, 5, 6, 7] == #v[0, 2, 1, 3, 4, 6, 5, 7]

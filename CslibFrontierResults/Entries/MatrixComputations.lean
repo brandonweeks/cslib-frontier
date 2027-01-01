@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
 import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
@@ -159,3 +160,20 @@ register_result "gvl-cache-blocking" where
     square tiles occupies a third of capacity. The printed counts require nine times \
     capacity. The bound applies to counted integer tiles, without asserting optimal \
     discrete partitions, transfer counts or machine performance."
+
+register_result "gvl-column-major-tiles" where
+  title := "Contiguous column-major tile packing"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.5.3 and the relevance of stride",
+      locator := "Fourth edition, §1.5.3, pp. 45–46 and problems, p. 48" }]
+  theorems := [
+    Cslib.LinearAlgebra.packTiles_get,
+    Cslib.LinearAlgebra.tileOffsets,
+    Cslib.LinearAlgebra.tileOffsets_disjoint,
+    Cslib.LinearAlgebra.tile_row_stride,
+    Cslib.LinearAlgebra.tile_column_stride]
+  review := .recorded
+  scope := "The reversible gather uses full rectangular tiles and column-major block order. \
+    Rows within a column have unit stride. The stride across columns within a tile \
+    changes from the full height to the tile height. No memory latency claim."

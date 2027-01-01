@@ -136,3 +136,7 @@ The displayed (1.5.6) on p. 48 gives approximately √(n²/(3M)) subdivisions pe
 Taking that expression literally gives total area 9M.
 Our original correction n/√(M/3) follows from the sharp continuous work bound and agrees with the adjacent one-third allocation.
 The bound also applies to the measured scalar counts of an integer ijk update, with no claim that an integer partition attains equality.
+
+Problem P1.5.3, printed p. 48, asks for contiguous blocks with column-major order inside each block.
+The implementation also chooses column-major order among blocks, which the exercise leaves unspecified.
+The stride comparison in §1.5.3, pp. 45–46, concerns addresses and does not imply a fixed timing penalty.
