@@ -24,7 +24,7 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Matrix.LeadingMinor
+open Matrix GershgorinAndMMatrix
 
 variable {F : Type*} {n : ℕ}
 
