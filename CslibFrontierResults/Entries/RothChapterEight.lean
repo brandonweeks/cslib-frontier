@@ -197,7 +197,15 @@ register_result "roth-shortened-reed-muller-cyclic" where
     Cslib.Code.cosetClosure_filter_sum_digits,
     Cslib.Code.shortenLinear_reedMuller_le_bchCode,
     Cslib.Code.comp_mem_bchCode_of_mem_reedMuller]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 250–251 \
+    and 260–262, at commit 7901f9367d0a. Compared every part of Problem 8.13 with the \
+    statements and checked them by brute force for fields with 2, 3, 4, 5 and 8 elements and \
+    small m, including the larger designed distance. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25477#issuecomment-8273007549"
   scope := "The book takes the binary field and the basis of powers of one element. Here the \
     field has q elements, the binary weight of an exponent becomes the sum of its base-q \
     digits, and the extension has any given basis. The nonzero points of F^m are listed as \
