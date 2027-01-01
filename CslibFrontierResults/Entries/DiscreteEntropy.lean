@@ -542,7 +542,7 @@ register_result "measure-mutual-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Nats. Deterministic processing with equality for measurable embeddings."
 
@@ -558,7 +558,7 @@ register_result "mutual-information-atomless-copy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Measurable diagonal and atomless law. Includes the standard Gaussian."
 
@@ -579,7 +579,7 @@ register_result "mutual-information-golden-formula" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Disintegration uses nonempty standard Borel output. The kernel identity uses \
     countable input or countably generated output."
@@ -598,7 +598,7 @@ register_result "mutual-information-product-minimizers" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Every product minimizes at infinity. Only the marginals minimize otherwise."
 
