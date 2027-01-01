@@ -8,6 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import Cslib.Algorithms.Lean.Query.Arith.Defs
+public import Cslib.Algorithms.Lean.Query.FreeM
+import Mathlib.Tactic.Ring
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorFold
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
@@ -203,35 +206,68 @@ end Cslib.LinearAlgebra
 
 /-! ## Scalar operation counts
 
-Accumulate from the first product, left to right. Tests, indexing and updates are
-outside this model. Only successful runs report counts.
+Accumulate from the first product, left to right. Tests, indexing and updates
+are outside the arithmetic query model. Division is one scalar operation.
 -/
+
+namespace Cslib.Query
+
+/-- Extend arithmetic queries by a primitive division. Inverting a pivot and
+multiplying would charge two operations instead of one. -/
+inductive FlopQuery (F : Type) : Type → Type where
+  /-- An addition, subtraction or multiplication. -/
+  | arith (q : ArithQuery F F) : FlopQuery F F
+  /-- A division of the numerator by the denominator. -/
+  | div (x y : F) : FlopQuery F F
+
+namespace FlopQuery
+
+variable {F : Type}
+
+/-- Evaluate queries in the underlying arithmetic. -/
+@[expose] def honest [Add F] [Sub F] [Mul F] [Div F] {ι : Type} : FlopQuery F ι → ι
+  | .arith q => ArithQuery.honest q
+  | .div x y => x / y
+
+/-- Charge independent weights for additive operations, products and divisions. -/
+@[expose] def weight (a m d : ℕ) {ι : Type} : FlopQuery F ι → ℕ
+  | .arith q => ArithQuery.weight a m q
+  | .div _ _ => d
+
+end FlopQuery
+end Cslib.Query
 
 namespace Cslib.LinearAlgebra
 
-open Finset Matrix
+open Finset Matrix Query FlopQuery
 
-variable {F : Type*} [Field F] {n : ℕ}
+variable {F : Type} {n : ℕ}
 
-private def countedDot (a x : Fin n → F) (k : ℕ) (h : k < n) : FlopCount F :=
-  let i := (0 : Fin (k + 1)).castLE h
-  let d := dotPrefix (fun j : Fin k => a (j.succ.castLE h))
-    (fun j => x (j.succ.castLE h)) (a i * x i) k le_rfl
-  { d with muls := d.muls + 1 }
+private def countedDot (a x : Fin n → F) : (k : ℕ) → k < n → FreeM (FlopQuery F) F
+  | 0, h => FreeM.lift (.arith (.mul (a ⟨0, h⟩) (x ⟨0, h⟩)))
+  | k + 1, h => do
+    let t ← countedDot a x k (Nat.lt_of_succ_lt h)
+    let p ← FreeM.lift (FlopQuery.arith (.mul (a ⟨k + 1, h⟩) (x ⟨k + 1, h⟩)))
+    FreeM.lift (.arith (.add t p))
 
-private theorem dot_eq (a x : Fin n → F) (k : ℕ) (h : k < n) :
-    countedDot a x k h = ⟨∑ j : Fin (k + 1), a (j.castLE h) * x (j.castLE h), k + 1, k, 0⟩ := by
-  simp only [countedDot, dotPrefix_eq, Fin.sum_univ_succ]
-  rfl
+private def residual (a x : Fin n → F) (b : F) :
+    (k : ℕ) → k < n → FreeM (FlopQuery F) F
+  | 0, _ => pure b
+  | k + 1, h => do
+    let t ← countedDot a x k (Nat.lt_of_succ_lt h)
+    FreeM.lift (.arith (.sub b t))
 
-private def residual (a x : Fin n → F) (b : F) : (k : ℕ) → k < n → FlopCount F
-  | 0, _ => ⟨b, 0, 0, 0⟩
-  | k + 1, h =>
-    let d := countedDot a x k (Nat.lt_of_succ_lt h)
-    ⟨b - d.value, d.muls, d.adds + 1, d.divs⟩
+private theorem dot_eq [Field F] (a x : Fin n → F) (k : ℕ) (h : k < n) :
+    (countedDot a x k h).eval honest = ∑ j : Fin (k + 1), a (j.castLE h) * x (j.castLE h) := by
+  induction k with
+  | zero => rw [countedDot, Fin.sum_univ_one, FreeM.eval_lift]; rfl
+  | succ k ih =>
+    rw [countedDot, Fin.sum_univ_castSucc, FreeM.eval_bind, ih, FreeM.eval_bind,
+      FreeM.eval_lift, FreeM.eval_lift]
+    rfl
 
-private theorem residual_eq (a x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
-    residual a x b k h = ⟨b - ∑ j ∈ Iio (⟨k, h⟩ : Fin n), a j * x j, k, k, 0⟩ := by
+private theorem residual_eq [Field F] (a x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
+    (residual a x b k h).eval honest = b - ∑ j ∈ Iio (⟨k, h⟩ : Fin n), a j * x j := by
   cases k with
   | zero =>
     have he : Iio (⟨0, h⟩ : Fin n) = ∅ := by ext j; simp [Fin.lt_def]
@@ -243,113 +279,161 @@ private theorem residual_eq (a x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
       refine sum_bij (fun j _ => j.castLE le) (fun j _ => mem_Iio.mpr j.isLt)
         (fun _ _ _ _ he => Fin.ext (congrArg (@Fin.val n) he)) ?_ (fun _ _ => rfl)
       exact fun j hj => ⟨⟨j.val, (mem_Iio.mp hj : j < (⟨k + 1, h⟩ : Fin n))⟩, mem_univ _, rfl⟩
-    rw [residual, dot_eq, hs]
+    rw [residual, FreeM.eval_bind, dot_eq, hs, FreeM.eval_lift]
+    rfl
 
-variable [DecidableEq F] (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+private theorem residual_cost (o : {ι : Type} → FlopQuery F ι → ι) (a m d : ℕ)
+    (y x : Fin n → F) (b : F) (k : ℕ) (h : k < n) :
+    (residual y x b k h).cost o (weight a m d) = k * (a + m) := by
+  have dot (j : ℕ) (hj : j < n) :
+      (countedDot y x j hj).cost o (weight a m d) = j * (a + m) + m := by
+    induction j with
+    | zero => simp [countedDot, weight, ArithQuery.weight]
+    | succ j ih =>
+      simp only [countedDot, FreeM.cost_bind, ih, FreeM.cost_lift, weight, ArithQuery.weight]
+      ring
+  cases k with
+  | zero => simp [residual]
+  | succ k =>
+    simp only [residual, FreeM.cost_bind, dot, FreeM.cost_lift, weight, ArithQuery.weight]
+    ring
 
-private def solveBuffer {α : Type*} (read : α → Fin n → F)
+section
+variable [Zero F] [DecidableEq F] (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+
+private def solveBuffer {α : Type} (read : α → Fin n → F)
     (write : α → Fin n → F → α) (buf : α) :
-    (k : ℕ) → k ≤ n → Option (FlopCount α)
-  | 0, _ => some ⟨buf, 0, 0, 0⟩
+    (k : ℕ) → k ≤ n → FreeM (FlopQuery F) (Option α)
+  | 0, _ => pure (some buf)
   | k + 1, h => do
-    let s ← solveBuffer read write buf k (Nat.le_of_succ_le h)
+    let some s ← solveBuffer read write buf k (Nat.le_of_succ_le h) | return none
     let i : Fin n := ⟨k, h⟩
-    if L i i = 0 then none
-    else
-      let x := read s.value
-      let r := residual (L i) x (x i) k h
-      return ⟨write s.value i (r.value / L i i), s.muls + r.muls,
-        s.adds + r.adds, s.divs + r.divs + 1⟩
+    if L i i = 0 then return none
+    let x := read s
+    let r ← residual (L i) x (x i) k h
+    let z ← FreeM.lift (FlopQuery.div r (L i i))
+    return some (write s i z)
 
-/-- Run the checked row loop, accumulating scalar operation counts on success. -/
-def forwardSubstituteCounted : (k : ℕ) → k ≤ n → Option (FlopCount (Fin n → F)) :=
-  solveBuffer L id Function.update b
+/-- Checked forward substitution with all scalar arithmetic issued as queries. -/
+def forwardSubstituteCounted := solveBuffer L id Function.update b
 
-/-- Run the same loop on a read-only row-major matrix and an updatable right-hand
-side. The lengths and the indices certify access bounds. Physical buffer reuse
-depends on runtime ownership. -/
-def forwardSubstituteArray (a : Vector F (n * n)) (v : Vector F n) :
-    (k : ℕ) → k ≤ n → Option (FlopCount (Vector F n)) :=
+/-- The same query loop over a flat row-major matrix and a bounded right-hand side. -/
+def forwardSubstituteArray (a : Vector F (n * n)) (v : Vector F n) :=
   solveBuffer (Matrix.of fun i j => a.get (finProdFinEquiv (i, j))) Vector.get
     (fun w i z => w.set i.val z i.isLt) v
 
-/-- Reading the array result recovers the functional loop with identical operation
-counts, for every prefix and even when a zero pivot aborts the solve. -/
-theorem forwardSubstituteArray_eq (a : Vector F (n * n)) (v : Vector F n)
-    (k : ℕ) (h : k ≤ n) :
-    (forwardSubstituteArray a v k h).map
-      (fun s => FlopCount.mk s.value.get s.muls s.adds s.divs) =
-    forwardSubstituteCounted (Matrix.of fun i j => a.get (finProdFinEquiv (i, j)))
-      v.get k h := by
-  unfold forwardSubstituteArray forwardSubstituteCounted
+private theorem buffer_cost {α : Type} (read : α → Fin n → F)
+    (write : α → Fin n → F → α) (buf : α) (o : {ι : Type} → FlopQuery F ι → ι)
+    (a m d k : ℕ) (h : k ≤ n) (hp : ∀ i : Fin n, i.val < k → L i i ≠ 0) :
+    (solveBuffer L read write buf k h).cost o (weight a m d) =
+      k.choose 2 * (a + m) + k * d ∧ (solveBuffer L read write buf k h).eval o ≠ none := by
   induction k with
-  | zero => rfl
+  | zero => simp [solveBuffer]
   | succ k ih =>
-    conv_rhs => rw [solveBuffer, ← ih]
-    rw [solveBuffer]
-    cases solveBuffer (Matrix.of fun i j : Fin n => a.get (finProdFinEquiv (i, j)))
-        Vector.get (fun w i z => w.set i.val z i.isLt) v k (Nat.le_of_succ_le h) with
-    | none => rfl
-    | some s =>
-      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure, id_eq]
-      split_ifs
-      · rfl
-      have hw (i : Fin n) (z : F) :
-          (s.value.set i.val z i.isLt).get = Function.update s.value.get i z := by
-        funext j
-        change (s.value.set i.val z i.isLt)[j.val] = _
-        rw [Vector.getElem_set, Function.update_apply]
-        simp only [Fin.ext_iff, eq_comm]
-        rfl
-      rw [Option.map_some, hw ⟨k, h⟩]
+    obtain ⟨hc, hs⟩ := ih (Nat.le_of_succ_le h) (fun i hi => hp i (by omega))
+    obtain ⟨s, he⟩ := Option.ne_none_iff_exists'.mp hs
+    simp only [solveBuffer, FreeM.cost_bind, FreeM.eval_bind, hc, he, hp ⟨k, h⟩ (by simp),
+      ite_false, residual_cost, FreeM.cost_lift, weight, FreeM.cost_pure, FreeM.eval_pure,
+      ne_eq, reduceCtorEq, not_false_eq_true, and_true, Nat.choose_succ_succ, Nat.choose_one_right]
+    ring
 
-/-- On every prefix the counted computation agrees with the exact solver, including
-failure. A successful prefix uses one multiplication and one additive operation per
-strictly lower entry, and one division per row. -/
-theorem forwardSubstituteCounted_eq (k : ℕ) (h : k ≤ n) :
-    forwardSubstituteCounted L b k h = (forwardSubstituteRows L b k h).map
-      (fun x => ⟨x, k.choose 2, k.choose 2, k⟩) := by
-  unfold forwardSubstituteCounted
+end
+
+section
+variable [Zero F] [DecidableEq F]
+
+/-- Each successful prefix costs one multiplication and one additive operation
+per strictly lower entry, and one division per row, regardless of oracle answers. -/
+theorem forwardSubstituteCounted_cost (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+    (o : {ι : Type} → FlopQuery F ι → ι) (a m d k : ℕ) (h : k ≤ n)
+    (hp : ∀ i : Fin n, i.val < k → L i i ≠ 0) :
+    (forwardSubstituteCounted L b k h).cost o (weight a m d) =
+      k.choose 2 * (a + m) + k * d :=
+  (buffer_cost L id Function.update b o a m d k h hp).1
+
+/-- The bounded implementation issues the same number of queries of each kind. -/
+theorem forwardSubstituteArray_cost (A : Vector F (n * n)) (v : Vector F n)
+    (o : {ι : Type} → FlopQuery F ι → ι) (a m d k : ℕ) (h : k ≤ n)
+    (hp : ∀ i : Fin n, i.val < k → A.get (finProdFinEquiv (i, i)) ≠ 0) :
+    (forwardSubstituteArray A v k h).cost o (weight a m d) =
+      k.choose 2 * (a + m) + k * d :=
+  (buffer_cost (Matrix.of fun i j => A.get (finProdFinEquiv (i, j)))
+    Vector.get (fun w i z => w.set i.val z i.isLt) v o a m d k h hp).1
+
+end
+
+variable [Field F] [DecidableEq F] (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+
+private theorem buffer_eval {α : Type} (read : α → Fin n → F)
+    (write : α → Fin n → F → α) (buf : α)
+    (hw : ∀ s i z, read (write s i z) = Function.update (read s) i z)
+    (k : ℕ) (h : k ≤ n) :
+    ((solveBuffer L read write buf k h).eval honest).map read =
+      forwardSubstituteRows L (read buf) k h := by
   induction k with
   | zero => simp [solveBuffer, forwardSubstituteRows]
   | succ k ih =>
-    rw [solveBuffer, forwardSubstituteRows, ih]
-    cases forwardSubstituteRows L b k (Nat.le_of_succ_le h) with
+    rw [solveBuffer, FreeM.eval_bind, forwardSubstituteRows, ← ih]
+    cases (solveBuffer L read write buf k (Nat.le_of_succ_le h)).eval honest with
     | none => rfl
-    | some x =>
-      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure, id_eq]
+    | some s =>
+      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some]
       split_ifs
       · rfl
-      rw [residual_eq, Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm k (k.choose 2)]
+      rw [FreeM.eval_bind, residual_eq, FreeM.eval_bind, FreeM.eval_lift, FreeM.eval_pure,
+        Option.map_some, hw]
       rfl
 
-/-- The nonsingular lower triangular solve uses exactly `n²` scalar operations. -/
+theorem forwardSubstituteCounted_eq (k : ℕ) (h : k ≤ n) :
+    (forwardSubstituteCounted L b k h).eval honest = forwardSubstituteRows L b k h := by
+  simpa [forwardSubstituteCounted] using
+    buffer_eval L id Function.update b (fun _ _ _ => rfl) k h
+
+theorem forwardSubstituteArray_eq (A : Vector F (n * n)) (v : Vector F n)
+    (k : ℕ) (h : k ≤ n) :
+    ((forwardSubstituteArray A v k h).eval honest).map Vector.get =
+      forwardSubstituteRows (Matrix.of fun i j => A.get (finProdFinEquiv (i, j))) v.get k h := by
+  apply buffer_eval _ Vector.get (fun w i z => w.set i.val z i.isLt) v _ k h
+  intro s i z
+  funext j
+  change (s.set i.val z i.isLt)[j.val] = _
+  rw [Vector.getElem_set, Function.update_apply]
+  simp only [Fin.ext_iff, eq_comm]
+  rfl
+
+/-- Under the textbook hypotheses the very same query program returns a
+solution and uses exactly n² arithmetic queries at unit weights. -/
 theorem forwardSubstituteCounted_flops (hL : L.IsLowerTriangular) (hd : L.det ≠ 0) :
-    ∃ s, forwardSubstituteCounted L b n le_rfl = some s ∧ L *ᵥ s.value = b ∧
-      s.muls = n * (n - 1) / 2 ∧ s.adds = n * (n - 1) / 2 ∧ s.divs = n ∧
-      s.muls + s.adds + s.divs = n ^ 2 := by
+    ∃ x, (forwardSubstituteCounted L b n le_rfl).eval honest = some x ∧ L *ᵥ x = b ∧
+      (forwardSubstituteCounted L b n le_rfl).cost honest (weight 1 1 1) = n ^ 2 := by
   have hs := forwardSubstitute_spec L b hL
-  rw [forwardSubstituteCounted_eq]
-  change ∃ s, (forwardSubstitute L b).map _ = some s ∧ _
+  rw [forwardSubstituteCounted_eq, forwardSubstituteCounted_cost L b _ _ _ _ _ _
+    (fun i _ => hL.det_ne_zero_iff.mp hd i)]
+  change ∃ x, forwardSubstitute L b = some x ∧ _
   cases he : forwardSubstitute L b with
   | none => rw [he] at hs; exact (hd hs).elim
   | some x =>
     rw [he] at hs
-    refine ⟨_, rfl, (hs.2 x).mpr rfl, Nat.choose_two_right n, Nat.choose_two_right n, rfl, ?_⟩
-    change n.choose 2 + n.choose 2 + n = n ^ 2
-    rw [← two_mul, Nat.two_mul_choose_two, sq]
+    refine ⟨x, rfl, (hs.2 x).mpr rfl, ?_⟩
+    rw [Nat.mul_one, Nat.mul_comm, Nat.two_mul_choose_two, sq]
     cases n with
     | zero => rfl
     | succ k => exact (Nat.mul_succ _ k).symm
 
 private example :
-    (forwardSubstituteArray (#v[2, 0, 3, 4] : Vector ℚ (2 * 2)) #v[6, 5] 2 le_rfl).map
-      (fun s => s.value) = some #v[3, -1] := by
+    (forwardSubstituteArray (#v[2, 0, 3, 4] : Vector ℚ (2 * 2)) #v[6, 5] 2 le_rfl).eval
+      honest = some #v[3, -1] := by
   decide +kernel
 
 private example :
-    (forwardSubstituteCounted !![(2 : ℚ), 0; 3, 4] ![6, 5] 2 le_rfl).map
-      (fun s => s.muls + s.adds + s.divs) = some 4 := by
+    (forwardSubstituteCounted !![(2 : ℚ), 0; 3, 4] ![6, 5] 2 le_rfl).cost
+      honest (weight 1 1 1) = 4 := by
+  decide +kernel
+
+-- The second pivot fails before any arithmetic in that row.
+private example :
+    let p := forwardSubstituteArray (#v[2, 0, 3, 0] : Vector ℚ (2 * 2)) #v[6, 5] 2 le_rfl
+    p.eval honest = none ∧ p.cost honest (weight 1 1 1) = 1 := by
   decide +kernel
 
 private example : (forwardSubstitute (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).isSome := by
