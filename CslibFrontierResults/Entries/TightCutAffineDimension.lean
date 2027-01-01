@@ -25,11 +25,12 @@ register_result "schrijver-tight-cut-affine-dimension" where
     Cslib.ForMathlib.SimpleGraph.finrank_perfectMatching_of_isTightCut
   ]
   review := .recorded
-  reviewNote := "Author checked the statement, proof, and preceding definitions on printed \
-    pp. 609–610 in the local Springer 2003 PDF. The independent Luna scout run \
-    20261231-203933-092959-scout recorded a six-point primary-source check \
-    from the extracted text of Theorem 37.1 \
-    and (37.2) on printed p. 610."
+  reviewNote := "The author checked the local Springer-Verlag PDF (© 2004, ISBN 3-540-20456-3), \
+    including the polytope definition in §25.1, printed p. 438, and the definitions, theorem, \
+    and proof in §37.1, printed pp. 609–610. The independent six-point record is the Six source \
+    checks section of result.md from Luna scout run 20261231-203933-092959-scout. The scout \
+    confirms Theorem 37.1 and (37.2) from extracted text on printed p. 610. Its inspection \
+    record leaves independent inspection of the source definitions unconfirmed."
   scope := "Covers equation (37.2) for finite simple input and a nonempty tight cut. Each edge \
     belongs to some perfect matching, and every perfect matching uses exactly one crossing \
     edge. The explicit nonempty cut premise is equivalent to existence of a perfect matching \
