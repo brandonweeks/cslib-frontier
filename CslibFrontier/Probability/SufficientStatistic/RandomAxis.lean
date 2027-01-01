@@ -60,8 +60,7 @@ private lemma axis_information (J : Kernel Θ (Y × Bool)) [IsMarkovKernel J]
   rw [Measure.fst_compProd, ← Measure.compProd_const] at ha
   let ν := (μ ⊗ₘ J.fst).snd
   let s := {x : ℝ | 0 < ν.fst {x}}
-  have hs : s.Countable := Measure.countable_meas_pos_of_disjoint_iUnion
-    (fun x : ℝ => measurableSet_singleton x) (fun _ _ h => Set.disjoint_singleton.mpr h)
+  have hs : s.Countable := Measure.countable_meas_level_set_pos (μ := ν.fst) measurable_id
   classical
   let b := fun t : Y => if t.1 ∈ s then true else false
   have hb : Measurable b :=
