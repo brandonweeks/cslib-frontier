@@ -75,9 +75,12 @@ private theorem assemble_mul (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
       · simp [packedLower, packedUpper, assemble, scales, hz, div_mul_cancel₀ _ hz]
     | succ j =>
       have ht := congrArg (fun M : Matrix (Fin n) (Fin n) F => M i j) h
-      simp [Matrix.mul_apply, packedLower, packedUpper, reduce] at ht
-      simp [packedLower, packedUpper, assemble, ht]
-      split <;> simp_all [scales]
+      simp only [Matrix.mul_apply, packedLower, packedUpper, assemble, of_apply, Fin.cons_succ,
+        Fin.cons_zero, Fin.succ_pos, not_lt_zero, ite_true, ite_false, Fin.succ_lt_succ_iff,
+        Fin.succ_inj, Fin.getElem_fin, submatrix_apply, id_eq,
+        Perm.decomposeFin_symm_apply_succ] at ht ⊢
+      rw [ht]
+      by_cases hz : A p 0 = 0 <;> simp [reduce, scales, hz]
 
 private theorem assemble_bound (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
     (p : Fin (n + 1)) (hp : ∀ i, |A i 0| ≤ |A p 0|) (w : ℕ) (Q : PivotLU F n)
