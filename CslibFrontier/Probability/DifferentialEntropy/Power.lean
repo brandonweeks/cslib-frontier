@@ -24,6 +24,7 @@ perspective into Costa's entropy power inequality.
 -/
 
 open MeasureTheory ProbabilityTheory InformationTheory Module Real
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal Topology
 
 namespace Cslib.Probability
