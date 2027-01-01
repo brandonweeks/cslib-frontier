@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
+
+/-!
+# Projecting a joint law onto product measures
+
+For a product reference, each marginal mismatch adds its own divergence
+to mutual information. The marginals therefore minimize divergence. At
+infinite information every product law attains the same infinite value.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, pp. 67–69,
+  Theorem 4.1, Corollary 4.2 and Theorem 4.3.
+-/
+
+public section
+
+namespace Cslib.Probability
+
+open MeasureTheory ProbabilityTheory InformationTheory
+open scoped ENNReal
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (P : Measure (X × Y)) [IsProbabilityMeasure P]
+    (μ : Measure X) [IsProbabilityMeasure μ] (ν : Measure Y)
+
+/-- The golden formula (4.2) in joint-law form. The conditional divergence
+is taken relative to the first marginal times an arbitrary finite output measure. -/
+theorem klDiv_fst_prod_eq_measureMutualInfo_add [IsFiniteMeasure ν] :
+    klDiv P (P.fst.prod ν) = measureMutualInfo P + klDiv P.snd ν := by
+  have he (R : Measure Y) [IsFiniteMeasure R] :
+      klDiv (P.map Prod.swap) (R.prod P.fst) = klDiv P (P.fst.prod R) := by
+    rw [← Measure.prod_swap]
+    exact klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding P _
+  have h := klDiv_prod_eq_add_fst (P.map Prod.swap) ν P.fst
+  rw [Measure.fst_map_swap, he, he, add_comm] at h
+  exact h
+
+/-- Splitting off both marginal mismatches requires no disintegration. -/
+theorem klDiv_prod_eq_measureMutualInfo_add [IsProbabilityMeasure ν] :
+    klDiv P (μ.prod ν) = measureMutualInfo P + (klDiv P.fst μ + klDiv P.snd ν) := by
+  rw [klDiv_prod_eq_add_fst, klDiv_fst_prod_eq_measureMutualInfo_add, add_left_comm]
+
+/-- Theorem 4.3. The product of the marginals is optimal. -/
+theorem isLeast_klDiv_prod :
+    IsLeast {d | ∃ (Q : Measure X) (R : Measure Y), IsProbabilityMeasure Q ∧
+      IsProbabilityMeasure R ∧ d = klDiv P (Q.prod R)} (measureMutualInfo P) := by
+  refine ⟨⟨P.fst, P.snd, inferInstance, inferInstance, rfl⟩, ?_⟩
+  rintro _ ⟨Q, R, hQ, hR, rfl⟩
+  rw [klDiv_prod_eq_measureMutualInfo_add]
+  exact le_self_add
+
+private lemma add_eq_self_iff (a b : ℝ≥0∞) : a + b = a ↔ a = ⊤ ∨ b = 0 := by
+  by_cases h : a = ⊤
+  · simp [h]
+  simpa only [add_zero, h, false_or] using (ENNReal.add_right_inj h (b := b) (c := 0))
+
+/-- Corrected uniqueness in Theorem 4.3. If information is infinite,
+every pair minimizes. Otherwise only the two marginals do. -/
+theorem klDiv_prod_eq_measureMutualInfo_iff [IsProbabilityMeasure ν] :
+    klDiv P (μ.prod ν) = measureMutualInfo P ↔
+      measureMutualInfo P = ⊤ ∨ P.fst = μ ∧ P.snd = ν := by
+  rw [klDiv_prod_eq_measureMutualInfo_add, add_eq_self_iff, add_eq_zero,
+    klDiv_eq_zero_iff, klDiv_eq_zero_iff]
+
+variable [MeasurableSpace.CountableOrCountablyGenerated X Y]
+  (κ : Kernel X Y) [IsMarkovKernel κ]
+
+/-- Theorem 4.1 for a channel, with conditional divergence expressed as
+an average against a finite reference. Countable input or countably generated output suffices for
+the kernel integral identity. -/
+theorem lintegral_klDiv_eq_measureMutualInfo_add [IsFiniteMeasure ν] :
+    (∫⁻ x, klDiv (κ x) ν ∂μ) =
+      measureMutualInfo (μ ⊗ₘ κ) + klDiv (κ ∘ₘ μ) ν := by
+  have h := klDiv_fst_prod_eq_measureMutualInfo_add (μ ⊗ₘ κ) ν
+  rw [Measure.fst_compProd, Measure.snd_compProd, ← Measure.compProd_const,
+    klDiv_compProd_right_eq_lintegral] at h
+  exact h
+
+/-- Equation (4.3) permits subtraction when the output mismatch is finite. -/
+theorem measureMutualInfo_eq_lintegral_klDiv_sub [IsFiniteMeasure ν]
+    (h : klDiv (κ ∘ₘ μ) ν ≠ ⊤) :
+    measureMutualInfo (μ ⊗ₘ κ) =
+      (∫⁻ x, klDiv (κ x) ν ∂μ) - klDiv (κ ∘ₘ μ) ν := by
+  rw [lintegral_klDiv_eq_measureMutualInfo_add, ENNReal.add_sub_cancel_right h]
+
+/-- Corollary 4.2. The output mixture attains the minimum over all
+reference laws, giving an upper bound for each choice of reference. -/
+theorem isLeast_lintegral_klDiv :
+    IsLeast {d | ∃ R : Measure Y, IsProbabilityMeasure R ∧ d = ∫⁻ x, klDiv (κ x) R ∂μ}
+      (measureMutualInfo (μ ⊗ₘ κ)) := by
+  constructor
+  · refine ⟨κ ∘ₘ μ, inferInstance, ?_⟩
+    rw [lintegral_klDiv_eq_measureMutualInfo_add, klDiv_self, add_zero]
+  rintro _ ⟨R, hR, rfl⟩
+  rw [lintegral_klDiv_eq_measureMutualInfo_add]
+  exact le_self_add
+
+/-- The output law is the unique optimal reference when information is finite. -/
+theorem lintegral_klDiv_eq_measureMutualInfo_iff [IsProbabilityMeasure ν] :
+    (∫⁻ x, klDiv (κ x) ν ∂μ) = measureMutualInfo (μ ⊗ₘ κ) ↔
+      measureMutualInfo (μ ⊗ₘ κ) = ⊤ ∨ κ ∘ₘ μ = ν := by
+  rw [lintegral_klDiv_eq_measureMutualInfo_add, add_eq_self_iff, klDiv_eq_zero_iff]
+
+end Cslib.Probability
