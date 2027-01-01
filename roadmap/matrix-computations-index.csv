@@ -363,7 +363,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 21,§4.2,Theorem,4.2.6,162,186,Checked,Missing,Frobenius bound on the product of absolute LU factors in terms of T and S T⁻¹ S in (4.2.5).,
 21,§4.2,Equation,4.2.7,163,187,Checked,Missing,Backward error of nonsymmetric positive solves under (4.2.6). Track c and the remainder.,
 21,§4.2,Theorem,4.2.7,163,187,Checked,Formalized on fork,existsUnique_cholesky via positive LDL and triangular rescaling.,25413
-21,§4.2,Unnumbered,4.2.3,163,187,Checked,Partial,Two triangular solves from a Cholesky factor. Existing exact substitution routines handle the separate stages.,
+21,§4.2,Unnumbered,4.2.3,163,187,Checked,Formalized on fork,solveCholesky_spec gives unique solution with supplied triangular factor and characterizes failure.,25416
 21,§4.2,Unnumbered,4.2.4,163,187,Checked,Partial,Recover the symmetric square root from an SVD of the Cholesky factor. Reuse Mathlib positive square roots.,
 21,§4.2,Equation,4.2.9,164,188,Checked,Prerequisite,Column residual and positive radicand invariant for gaxpy Cholesky.,
 21,§4.2,Algorithm,4.2.1,164,188,Checked,Missing,In-place lower-triangle gaxpy Cholesky and leading n³/3 scalar work.,
