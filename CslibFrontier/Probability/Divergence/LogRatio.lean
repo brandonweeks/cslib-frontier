@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Density
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.Divergence.Density
 
 /-!
 # Extended log-likelihood ratios
@@ -20,7 +21,8 @@ set. This representation keeps singular contributions even under a third law.
 
 ## References
 
-* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.5 and Remark 2.1, p. 25.
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, Lemma 2.5 and Remark 2.1,
+  pp. 25–26, including (2.15) for the two-law negative part.
 -/
 
 public section
