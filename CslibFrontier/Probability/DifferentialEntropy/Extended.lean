@@ -65,7 +65,7 @@ theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} (h : ¬ P ≪ μ) :
 
 /-- Differential entropy of a density as the integral of negative log density under
 its law. The real integrals have the Bochner default outside the integrable case. -/
-theorem diffEntropy_eq_neg_log {P μ : Measure α} [IsProbabilityMeasure P] [SigmaFinite μ]
+theorem diffEntropy_eq_neg_log {P μ : Measure α} [SigmaFinite P] [SigmaFinite μ]
     (h : P ≪ μ) :
     diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) =
       ∫ x, -Real.log (P.rnDeriv μ x).toReal ∂P := by
