@@ -14,7 +14,6 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Probability.Kernel.Disintegration.Integral
 import Mathlib.MeasureTheory.SetAlgebra
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 /-!
 # Differential entropy with infinite and undefined values
@@ -41,8 +40,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 /-- Differential entropy of a law relative to a σ-finite reference, in nats.
 A law without a density has entropy `some ⊥`. A density with both entropy parts
 infinite has undefined entropy `none`. -/
-noncomputable def extendedDiffEntropy (P μ : Measure α) [IsProbabilityMeasure P] [SigmaFinite μ] :
-    Option EReal :=
+noncomputable def extendedDiffEntropy (P μ : Measure α) : Option EReal :=
   open Classical in
   if P ≪ μ then
     let f := fun x => Real.negMulLog (P.rnDeriv μ x).toReal
@@ -53,13 +51,13 @@ noncomputable def extendedDiffEntropy (P μ : Measure α) [IsProbabilityMeasure 
 
 /-- Differential entropy of the first coordinate given the second. The reference
 measure `μ` applies to the first coordinate only. -/
-noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbabilityMeasure P]
-    (μ : Measure α) [SigmaFinite μ] : Option EReal :=
+@[expose] noncomputable def conditionalDiffEntropy (P : Measure (α × β))
+    (μ : Measure α) : Option EReal :=
   extendedDiffEntropy P (μ.prod P.snd)
 
-/-- A law without a density has differential entropy negative infinity. -/
-theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} [IsProbabilityMeasure P]
-    [SigmaFinite μ] (h : ¬ P ≪ μ) : extendedDiffEntropy P μ = some ⊥ := by
+/-- A law singular in whole or in part has entropy negative infinity. -/
+theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} (h : ¬ P ≪ μ) :
+    extendedDiffEntropy P μ = some ⊥ := by
   simp [extendedDiffEntropy, h]
 
 /-- Differential entropy of a density as the integral of negative log density under
@@ -72,8 +70,7 @@ theorem diffEntropy_eq_neg_log {P μ : Measure α} [IsProbabilityMeasure P] [Sig
   simp only [Real.negMulLog_def, neg_mul, mul_neg]
 
 /-- For an integrable entropy density the extended value is the usual real integral. -/
-theorem extendedDiffEntropy_eq_diffEntropy {P μ : Measure α} [IsProbabilityMeasure P]
-    [SigmaFinite μ]
+theorem extendedDiffEntropy_eq_diffEntropy {P μ : Measure α}
     (hp : P ≪ μ) (hi : Integrable (fun x => Real.negMulLog (P.rnDeriv μ x).toReal) μ) :
     extendedDiffEntropy P μ = some (diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) : EReal) := by
   have h₁ := ((lintegral_ofReal_le_lintegral_eNorm _).trans_lt hi.2).ne
@@ -164,6 +161,6 @@ theorem conditionalDiffEntropy_prod (P : Measure α) (Q : Measure β)
       apply h
       intro s hs
       simpa using ha (s := s ×ˢ Set.univ) (by simp [hs])
-    simp [extendedDiffEntropy, h, hn]
+    rw [extendedDiffEntropy_of_not_ac hn, extendedDiffEntropy_of_not_ac h]
 
 end Cslib.Probability

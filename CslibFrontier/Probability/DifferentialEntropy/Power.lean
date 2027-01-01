@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 At negative infinite entropy the value is zero. The real-valued convention also
 returns zero for undefined or positive infinite entropy, cases excluded for laws
 of finite second moment in positive dimension. -/
-@[expose] public noncomputable def entropyPower (μ : Measure E) [IsProbabilityMeasure μ] : ℝ :=
+@[expose] public noncomputable def entropyPower (μ : Measure E) : ℝ :=
   (EReal.exp (((2 / (finrank ℝ E : ℝ) : ℝ) : EReal) *
     (extendedDiffEntropy μ volume).getD ⊥)).toReal / (2 * π * exp 1)
 
