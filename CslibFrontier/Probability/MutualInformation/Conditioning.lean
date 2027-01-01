@@ -83,6 +83,29 @@ theorem mutualInfo_conditioning_fairBits :
     (fun _ _ h => (Prod.mk.inj h).1)]
   rw [show p.map (fun x => x) = p from PMF.map_id p, hp, add_sub_cancel_right]
 
+/-- Interaction information (3.5) in [PolyanskiyWu2025, Remark 3.1] is the
+drop in mutual information on conditioning. In particular the two fair-bit
+examples realize the values −1 and 1. -/
+theorem mutualInfo_sub_condMutualInfo_map {Ω α β γ : Type*} [Finite α] [Finite β] [Finite γ]
+    (p : PMF Ω) (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) :
+    mutualInfo (p.map fun w => (Y w, Z w)) -
+      condMutualInfo (p.map fun w => (X w, Y w, Z w)) =
+    entropy (p.map X) + entropy (p.map Y) + entropy (p.map Z) -
+      entropy (p.map fun w => (X w, Y w)) - entropy (p.map fun w => (Y w, Z w)) -
+      entropy (p.map fun w => (X w, Z w)) + entropy (p.map fun w => (X w, Y w, Z w)) := by
+  rw [mutualInfo_map, condMutualInfo_map]
+  ring
+
+-- Setting the conditioning variable equal to the second observation need not
+-- decrease information strictly. Independent fair bits give equality.
+private example :
+    let p := uniformOfFintype Bool
+    let μ := p.bind fun x => p.map (x, ·)
+    mutualInfo μ = 0 ∧ condMutualInfo (μ.map fun w => (w.2, w.1, w.2)) = 0 := by
+  intro p μ
+  exact ⟨mutualInfo_bind_map_prodMk p p,
+    condMutualInfo_map_eq_zero_of_determined μ Prod.snd Prod.fst Prod.snd id fun _ _ => rfl⟩
+
 -- The graph aside in Remark 3.2 is false for directed graph isomorphism.
 -- On the same three-vertex path the fork has two outgoing edges at one vertex.
 -- Neither the chain nor the collider has this property. The displayed ranks
