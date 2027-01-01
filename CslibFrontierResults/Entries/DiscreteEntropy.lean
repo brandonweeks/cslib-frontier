@@ -17,6 +17,7 @@ import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.Divergence.Quantization
+import CslibFrontier.Probability.Entropy.BinaryGaussian
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Kernel
@@ -276,6 +277,23 @@ register_result "divergence-embedding" where
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Includes measurable injections between standard Borel spaces."
 
+register_result "divergence-full-chain" where
+  title := "Chain rule for divergence of finite tuples"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.16(c)",
+      locator := "CUP prepublication 2024-08-16, p. 33 (PDF p. 58), (2.26)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_eq_sum_conditional
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    f77d47a90f19fce94968881f9f004fb033485517 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "Given conditional versions. Each step requires a countable prefix space or a \
+    countably generated next coordinate."
+
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
   topic := "probability"
@@ -326,6 +344,29 @@ register_result "kl-simple-tests" where
     (https://github.com/cslib-community/cslib-frontier/pull/25474#independent-source-check)."
   scope := "Real simple tests in nats. Negative objectives are clipped at zero, \
     attained by the zero test. Includes infinite divergence."
+
+register_result "binary-gaussian-equivocation" where
+  title := "Equivocation of a bit in Gaussian noise"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.4(2)",
+      locator := "CUP prepublication 2024-08-16, p. 10 (PDF p. 35)" }
+  ]
+  theorems := [
+    Cslib.Probability.binaryGaussian_comp_uniform,
+    Cslib.Probability.posterior_binaryGaussian_true,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.monotone_kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_atTop
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    c6a4ff0ce6dd83abe962701c2d323a8a7570b398 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25487#independent-source-check)."
+  scope := "Monotonicity for finite priors. Posterior almost everywhere and limits for a fair bit."
+
 
 register_result "mixture-divergence-derivatives" where
   title := "Right derivatives of divergence along probability mixtures"
@@ -508,10 +549,10 @@ register_result "submodular-subset-averages" where
   scope := "Real subset averages and nonnegative extended values for weighted covers."
 
 register_result "subset-coupling-ratios" where
-  title := "Mean subset coupling per coordinate decreases to zero for finite alphabets"
+  title := "Mean coupling per coordinate is nonincreasing, with value zero at full size"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Example 1.5, finite alphabets",
+    { paper := PolyanskiyWu2025, theorem := "Example 1.5",
       locator := "CUP prepublication 2024-08-16, p. 19 (PDF p. 44)" }
   ]
   theorems := [
@@ -521,9 +562,9 @@ register_result "subset-coupling-ratios" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe2f73ac3f205ef56557783f50e422681d271bcb \
-    (https://github.com/cslib-community/cslib-frontier/pull/25266#independent-source-check)."
-  scope := "Finite vectors with finite alphabets. General laws remain open."
+    89a86b47e9ff930d5e5dee1f9453817b9c54be5e \
+    (https://github.com/cslib-community/cslib-frontier/pull/25506#independent-source-check)."
+  scope := "Finite vectors with countable alphabets. Infinite information is allowed."
 
 register_result "measure-mutual-information" where
   title := "Mutual information of a joint law"
