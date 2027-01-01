@@ -269,8 +269,8 @@ In P1.2.8 the zero-based index is (i+j+1) mod n because both input indices shift
 Reversing the columns of Mathlib’s circulant gives exactly that offset.
 The empty case performs no lookups.
 
-P1.2.10 on printed p. 21 asks for factors of the change in the kth power under a rank-one update, with k ≤ n.
-With B = A + uvᵀ, the columns are successive powers of B applied to u and reversed powers of Aᵀ applied to v.
-Telescoping proves the identity without commuting A and B.
+P1.2.10 on printed p. 21 asks for factors of the change in the kth power under a rank-one update, with k ≤ n in the exercise.
+With B = A + uvᵀ, the columns are successive powers of B applied to u and powers of Aᵀ applied to v in reverse order.
+Telescoping proves the identity without assuming that A and B commute.
 The construction and weighted query count are original and extend to arbitrary natural exponents over commutative rings.
 The count excludes storage, column reversal and forming the product of the factors.
