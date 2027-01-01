@@ -29,7 +29,7 @@ register_result "real-gaussian-vector-divergence" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe5af1fe015cf75e57e00bfd05194d11cb99de62 \
+    52f8fbfc9f25dd1a48cf0a61bd8baf9405f8bcfe \
     (https://github.com/cslib-community/cslib-frontier/pull/25689#independent-source-check)."
   scope := "Positive definite reference covariance. Singular input gives infinity."
 
@@ -46,7 +46,7 @@ register_result "gaussian-vector-differential-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe5af1fe015cf75e57e00bfd05194d11cb99de62 \
+    52f8fbfc9f25dd1a48cf0a61bd8baf9405f8bcfe \
     (https://github.com/cslib-community/cslib-frontier/pull/25689#independent-source-check)."
   scope := "Includes negative infinite entropy for singular covariance."
 
@@ -63,7 +63,7 @@ register_result "gaussian-maximum-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe5af1fe015cf75e57e00bfd05194d11cb99de62 \
+    52f8fbfc9f25dd1a48cf0a61bd8baf9405f8bcfe \
     (https://github.com/cslib-community/cslib-frontier/pull/25689#independent-source-check)."
   scope := "Finite second moment. Positive dimension and budget in (2.20)."
 
@@ -80,6 +80,6 @@ register_result "gaussian-vector-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fe5af1fe015cf75e57e00bfd05194d11cb99de62 \
+    52f8fbfc9f25dd1a48cf0a61bd8baf9405f8bcfe \
     (https://github.com/cslib-community/cslib-frontier/pull/25689#independent-source-check)."
   scope := "Positive definite marginal blocks or, for additive noise, output covariance."
