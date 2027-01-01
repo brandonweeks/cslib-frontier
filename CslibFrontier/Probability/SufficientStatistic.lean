@@ -266,13 +266,14 @@ theorem exists_factorization_not_sufficient :
   ext t
   simp [he, P, Measure.dirac_apply, Set.indicator]
 
-/-- If the output laws are dominated, a common reverse channel on each
+/-- If the output laws have densities under an s-finite measure, a common reverse channel on each
 countable subfamily suffices. One countable subfamily determines the channel
 up to null sets for *all* the output laws. -/
 theorem IsSufficientStatistic.of_countable
     [MeasurableSpace.CountableOrCountablyGenerated T X]
     {P : Θ → Measure X} [∀ θ, IsProbabilityMeasure (P θ)]
-    {K : Kernel X T} [IsMarkovKernel K] {ν : Measure T} [SigmaFinite ν]
+    {K : Kernel X T} [IsMarkovKernel K] {ν : Measure T} [SFinite ν]
+    [∀ θ, (K ∘ₘ P θ).HaveLebesgueDecomposition ν]
     (hν : ∀ θ, K ∘ₘ P θ ≪ ν)
     (h : ∀ s : Set Θ, s.Countable → IsSufficientStatistic (fun i : s => P i) K) :
     IsSufficientStatistic P K := by

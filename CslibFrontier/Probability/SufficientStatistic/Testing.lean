@@ -33,13 +33,14 @@ namespace Cslib.Probability
 open MeasureTheory ProbabilityTheory InformationTheory
 open scoped ENNReal
 
-variable {X T : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
+variable {X T : Type*} [MeasurableSpace X] [StandardBorelSpace X]
     [MeasurableSpace T] (P : Bool → Measure X) [∀ i, IsProbabilityMeasure (P i)]
     (K : Kernel X T) [IsMarkovKernel K]
 
 /-- The reverse conditional divergence detects sufficiency whenever the
 first output law is absolutely continuous with respect to the second. -/
-theorem isSufficientStatistic_iff_posterior_klDiv (h : K ∘ₘ P false ≪ K ∘ₘ P true) :
+theorem isSufficientStatistic_iff_posterior_klDiv [Nonempty X]
+    (h : K ∘ₘ P false ≪ K ∘ₘ P true) :
     IsSufficientStatistic P K ↔
       (∫⁻ t, klDiv ((K†(P false)) t) ((K†(P true)) t) ∂(K ∘ₘ P false)) = 0 := by
   rw [← klDiv_compProd_right_eq_lintegral, klDiv_eq_zero_iff,
@@ -59,6 +60,7 @@ statistic or an infinite output divergence. -/
 theorem klDiv_comp_eq_iff_sufficient :
     klDiv (K ∘ₘ P false) (K ∘ₘ P true) = klDiv (P false) (P true) ↔
       klDiv (K ∘ₘ P false) (K ∘ₘ P true) = ⊤ ∨ IsSufficientStatistic P K := by
+  have := nonempty_of_isProbabilityMeasure (P false)
   rw [klDiv_comp_right_eq_iff _ _ K (K†(P false)) (K†(P true))
     compProd_posterior_eq_map_swap.symm compProd_posterior_eq_map_swap.symm]
   by_cases h : klDiv (K ∘ₘ P false) (K ∘ₘ P true) = ⊤
