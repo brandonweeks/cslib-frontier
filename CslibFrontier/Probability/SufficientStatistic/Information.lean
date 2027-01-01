@@ -15,7 +15,6 @@ import CslibFrontier.Foundations.Analysis.ENNRealAdd
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.MutualInformation.Entropy
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Kernel.Composition.Lemmas
 
 /-!
 # Information preserved by a sufficient statistic
