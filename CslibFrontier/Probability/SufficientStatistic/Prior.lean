@@ -110,7 +110,7 @@ private lemma simulation :
 private lemma no_reverse {Θ : Type} {F : Θ → Tape → Tape} {b : Θ → Bool}
     (hf : ∀ θ, Measurable (F θ))
     (hn : ∀ g : Tape → Bool, Measurable g → ∃ θ, ∀ t, g (F θ t) ≠ b θ)
-    (R : Kernel Tape (Tape × Bool)) [IsMarkovKernel R]
+    (R : Kernel Tape (Tape × Bool))
     (hr : ∀ θ, R ∘ₘ coinFlips.map (F θ) =
       coinFlips.map fun t => (F θ t, b θ)) : False := by
   classical
