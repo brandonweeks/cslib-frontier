@@ -167,7 +167,9 @@ public theorem coinFlips_tail_information :
     rw [Measure.map_map (hp.measurable.prodMap measurable_id) hm] at h
     change measureMutualInfo (coinFlips.map ((fun x => (id x, id x)) ∘ (dropBits n))) ≤ _ at h
     rw [← Measure.map_map (measurable_id.prodMk measurable_id) hp.measurable, hp.map_eq] at h
-    exact top_unique ((measureMutualInfo_diagonal coinFlips).2.ge.trans h)
+    have hd := measureMutualInfo_diagonal coinFlips fun s hs => by
+      simp [prob_compl_eq_one_sub hs.measurableSet, hs.measure_zero]
+    exact top_unique (hd.2.ge.trans h)
   intro g hg
   let B (i : ℕ) := (inferInstance : MeasurableSpace Bool).comap (fun x : Tape => x i)
   have hB : ∀ i, B i ≤ MeasurableSpace.pi := fun i => (measurable_pi_apply i).comap_le
