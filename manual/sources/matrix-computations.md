@@ -178,3 +178,8 @@ For each entry the ordered dot visits i through j, inclusive, and below the diag
 Only A and B need to be upper triangular for equality to C + AB.
 The arithmetic count in §1.2.4 includes each addition to the accumulator.
 The query implementation tabulates the full matrix and makes no physical in-place update claim.
+
+Algorithm 1.2.2 and (1.2.1), §1.2.5, printed pp. 17–18, use p+q+1 storage slots per column.
+In zero-based indices the first row is max(0,j−q) and its storage slot is max(0,q−j).
+The end is exclusive at min(n,j+p+1).
+The sum of these segment lengths determines the exact count, while the full rectangular storage size gives an upper bound.

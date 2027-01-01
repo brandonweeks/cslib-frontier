@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
+public meta import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
 public import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.TriangularProduct
 public import CslibFrontier.Algorithms.Lean.Query.Arith.ShiftProduct
@@ -195,3 +197,11 @@ open Cslib.Query in
 #guard
   let a : Matrix (Fin 0) (Fin 0) ℤ := 0
   (triangularProductUpdate a a a).cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
+
+#guard
+  let b := #v[#v[99, 1, 4], #v[2, 5, 8], #v[6, 9, 99]]
+  let t := bandGaxpy 1 1 b #v[1, 2, 3] #v[10, 11, 12] 3 le_rfl
+  t.value == #v[15, 43, 55] && t.muls == 7 && t.adds == 7
+
+#guard (bandGaxpy 0 0 #v[#v[2]] #v[4] #v[5] 1 le_rfl).value == #v[13]
+#guard (bandGaxpy 2 3 #v[] (#v[] : Vector ℕ 0) #v[] 0 le_rfl).muls == 0

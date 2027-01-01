@@ -10,6 +10,7 @@ module
 import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
 import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
+import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
@@ -272,3 +273,15 @@ register_result "gvl-triangular-product" where
   scope := "Upper triangular ring factors and arbitrary accumulator. The program queries \
     n(n+1)(n+2)/6 multiplications and as many additions. No charge for arranging indices \
     or copying the lower triangle in this arithmetic model."
+
+register_result "gvl-band-gaxpy" where
+  title := "Column updates from compact band storage"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.2",
+      locator := "Fourth edition, §1.2.5, pp. 17–18, (1.2.1)" }]
+  theorems := [Cslib.LinearAlgebra.bandGaxpy_eq, Cslib.LinearAlgebra.bandGaxpy_value,
+    Cslib.LinearAlgebra.bandGaxpy_work_le]
+  review := .recorded
+  scope := "Each active slot contributes one multiplication and one addition. Padding is \
+    arbitrary. Boundary clipping makes 2n(p+q+1) an upper bound on scalar work."
