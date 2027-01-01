@@ -146,7 +146,7 @@ or `⊤` when the code has at most one codeword. -/
 noncomputable def minLeeDist (C : Set (ι → ZMod q)) : ℕ∞ :=
   ⨅ x ∈ C, ⨅ y ∈ C, ⨅ _ : x ≠ y, (leeDist x y : ℕ∞)
 
-variable {C D : Set (ι → ZMod q)} {d : ℕ∞}
+variable {C : Set (ι → ZMod q)} {d : ℕ∞}
 
 /-- The minimum Lee distance is at least `d` iff distinct codewords are at Lee distance at
 least `d`. -/

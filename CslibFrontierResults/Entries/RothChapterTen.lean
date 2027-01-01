@@ -69,10 +69,10 @@ register_result "roth-lee-decoding" where
     2ϱ ≤ p + 1, and rejects weight ϱ when 2ϱ ≤ p. For locators in the prime field it corrects \
     weight less than ϱ for every ϱ ≤ p, and any coprime solution of the key equation whose two \
     polynomials split over the prime field, with degrees of sum less than ϱ and of difference \
-    the syndrome entry of exponent 0, gives the error values as differences of root \
-    multiplicities. The decoder for Berlekamp codes corrects weight at most τ for odd p. The \
-    decoders are functions defined by the rows of Euclid’s algorithm; their running time is not \
-    stated."
+    equal modulo p to the syndrome entry of exponent 0, gives the error values as differences of \
+    root multiplicities. The decoder for Berlekamp codes corrects weight at most τ for odd p. \
+    The decoders are functions defined by the rows of Euclid’s algorithm; their running time is \
+    not stated."
 
 register_result "roth-lee-bounds" where
   title := "Sphere packing and Gilbert–Varshamov bounds in the Lee metric"

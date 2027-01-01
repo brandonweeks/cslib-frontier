@@ -46,7 +46,7 @@ have no item that changes a statement used here. They do not mention the index i
 | Upper bound `p` for special locators · 304 | `minLeeDist_alternantCode_le`. |
 | Figure 10.2 and its error radius · 309–312 | `leeDecode`, `leeDecode_eq_some`, `leeDecode_eq_none` and `length_leeDecodeList_le_two`. The definitions describe the result, not the running time. |
 | Example 10.3 · 312 | Remaining as a computation. By hand, the second solution is at `h = 3`, as `4r₃ : 4t₃`; the book prints `h = 4`. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
-| Figure 10.3 · 316 | `berlekampDecode` and `berlekampDecode_eq_some`. The prime is odd, and the stopping rule is stated with remainders only. |
+| Figure 10.3 · 317 | `berlekampDecode` and `berlekampDecode_eq_some`. The prime is odd, and the stopping rule is stated with remainders only. |
 | Example 10.4 · 319 | `card_mul_card_leeBall_berlekampCode`. |
 | Example 10.5 · 319 | `card_mul_card_leeBall_pair`. |
 
