@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.DotProductError
 public import Mathlib.LinearAlgebra.Matrix.Block
+import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -62,7 +63,8 @@ only earlier solution components and its untouched right-hand side. Correctness
 requires nonzero pivots. -/
 noncomputable def roundedForward : Fin n → ℝ := rows L b e n le_rfl
 
-private theorem rowEquation (i : Fin n) :
+/-- Each computed row uses exactly the previously solved prefix of the final vector. -/
+theorem roundedForward_apply (i : Fin n) :
     roundedForward L b e i =
       let s := roundedDot (fun j : Fin i.val => L i (j.castLE i.isLt.le))
         (fun j => roundedForward L b e (j.castLE i.isLt.le)) (e.product i) (e.addition i)
@@ -125,7 +127,7 @@ private theorem invError {u a b : ℝ} (hu : 0 ≤ u) (hs : u ≤ 1 / 100)
     _ ≤ _ := mul_le_mul_of_nonneg_left hl (by positivity)
 
 private theorem pivotAdjustment (i : Fin n) {u : ℝ} (hu : 0 ≤ u) (hn : n * u ≤ 0.01)
-    (hi : L i i ≠ 0) (hs : |e.subtraction i| ≤ u) (hd : |e.division i| ≤ u) :
+    (hi : L i i ≠ 0) (hs : i.val ≠ 0 → |e.subtraction i| ≤ u) (hd : |e.division i| ≤ u) :
     ∃ d : ℝ, |d - 1| ≤ n * u + 8 * (n * u) ^ 2 ∧
       L i i * d * roundedForward L b e i =
         b i - roundedDot (fun j : Fin i.val => L i (j.castLE i.isLt.le))
@@ -141,24 +143,26 @@ private theorem pivotAdjustment (i : Fin n) {u : ℝ} (hu : 0 ≤ u) (hn : n * u
       rw [hz]
       intros
       apply roundedDot_empty
-    rw [rowEquation]
+    rw [roundedForward_apply]
     simp only [hempty, hz, ite_true, sub_zero]
     field_simp
   · have htwo : 2 * u ≤ n * u :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast (show 2 ≤ n by omega)) hu
+    obtain hs := hs hz
     have hs' : 0 < 1 + e.subtraction i := by linarith [(abs_le.mp hs).1]
     refine ⟨((1 + e.subtraction i) * (1 + e.division i))⁻¹,
       by linarith [invError hu hsmall hs hd], ?_⟩
-    rw [rowEquation]
+    rw [roundedForward_apply]
     simp only [hz, ite_false]
     field_simp
 
-/-- A finite version of (3.1.1). For all admissible local errors the computed
+/-- A finite version of (3.1.1). For errors bounded on active operations the computed
 solution solves a nearby system, with structural zeros preserved by the bound. -/
 theorem roundedForward_backward (hL : L.IsLowerTriangular) (hd : L.det ≠ 0)
     {u : ℝ} (hu : 0 ≤ u) (hn : n * u ≤ 0.01)
-    (hp : ∀ i j, |e.product i j| ≤ u) (ha : ∀ i j, |e.addition i j| ≤ u)
-    (hs : ∀ i, |e.subtraction i| ≤ u) (hv : ∀ i, |e.division i| ≤ u) :
+    (hp : ∀ i j, |e.product i j| ≤ u)
+    (ha : ∀ (i : Fin n) (j : Fin i.val), j.val ≠ 0 → |e.addition i j| ≤ u)
+    (hs : ∀ i : Fin n, i.val ≠ 0 → |e.subtraction i| ≤ u) (hv : ∀ i, |e.division i| ≤ u) :
     ∃ E : Matrix (Fin n) (Fin n) ℝ, (L + E) *ᵥ roundedForward L b e = b ∧
       ∀ i j, |E i j| ≤ (n * u + 8 * (n * u) ^ 2) * |L i j| := by
   let x := roundedForward L b e
@@ -167,7 +171,7 @@ theorem roundedForward_backward (hL : L.IsLowerTriangular) (hd : L.det ≠ 0)
   choose w hw hb using fun i : Fin n =>
     roundedDot_backward (fun j : Fin i.val => L i (j.castLE i.isLt.le))
       (fun j => x (j.castLE i.isLt.le)) (e.product i) (e.addition i)
-      hu (hp i) (ha i) ((hsize i).trans hn)
+      (hp i) (ha i) ((hsize i).trans hn)
   choose d hd' he using fun i =>
     pivotAdjustment L b e i hu hn (hL.det_ne_zero_iff.mp hd i) (hs i) (hv i)
   let c (i j : Fin n) := if h : j < i then w i ⟨j.val, h⟩ else d i
@@ -208,5 +212,24 @@ private example :
 
 private example (L : Matrix (Fin 0) (Fin 0) ℝ) (b : Fin 0 → ℝ) (e : ForwardErrors 0) :
     roundedForward L b e = b := by rfl
+
+-- With no rounding the numerical procedure agrees with the exact checked solver.
+private example {n : ℕ} (L : Matrix (Fin n) (Fin n) ℝ) (b : Fin n → ℝ)
+    (hL : L.IsLowerTriangular) (hd : L.det ≠ 0) :
+    forwardSubstitute L b =
+      some (roundedForward L b ⟨fun _ _ => 0, fun _ _ => 0, 0, 0⟩) := by
+  let e : ForwardErrors n := ⟨fun _ _ => 0, fun _ _ => 0, 0, 0⟩
+  obtain ⟨E, he, hb⟩ := roundedForward_backward L b e hL hd (u := 0) le_rfl
+    (by norm_num) (by simp [e]) (by simp [e]) (by simp [e]) (by simp [e])
+  have hzero : E = 0 := by
+    ext i j
+    simpa using hb i j
+  rw [hzero, add_zero] at he
+  have hs := forwardSubstitute_spec L b hL
+  cases hx : forwardSubstitute L b with
+  | none => rw [hx] at hs; exact (hd hs).elim
+  | some x =>
+    rw [hx] at hs
+    exact congrArg some ((hs.2 _).mp he).symm
 
 end Cslib.LinearAlgebra

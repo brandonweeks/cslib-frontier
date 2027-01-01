@@ -17,7 +17,7 @@ import CslibFrontierResults.Registry
 
 register_result "gvl-dot-product-roundoff" where
   title := "Accumulated relative errors and the dot product"
-  topic := "linear algebra"
+  topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "Lemma 2.7.1 and equation (2.7.11)",
       locator := "Fourth edition, §2.7.6, pp. 98–99, recurrence (2.7.9)" }]
@@ -25,14 +25,17 @@ register_result "gvl-dot-product-roundoff" where
     Cslib.LinearAlgebra.relativeError_prod_le,
     Cslib.LinearAlgebra.roundedDot_backward,
     Cslib.LinearAlgebra.roundedDot_error_le]
-  review := .recorded
-  scope := "For arbitrary local relative errors bounded by u and n u ≤ 0.01, the \
+  review := .agentReviewed
+  reviewNote := "Independent non-author Codex source check at bc8dfdee1f, PR #25320, \
+    issuecomment-8268553788. Fourth edition §2.7.6 pp. 98–99. Verified (2.7.9), \
+    active errors, Lemma 2.7.1 and (2.7.11) including constants and the empty extension."
+  scope := "For active local relative errors bounded by u and n u ≤ 0.01, the \
     left-to-right recurrence incurs absolute error at most 1.01 n u times the sum \
     of absolute products. No concrete format or range guarantee."
 
 register_result "gvl-forward-backward-error" where
   title := "Componentwise backward error for row-oriented forward substitution"
-  topic := "linear algebra"
+  topic := "matrix analysis"
   sources := [
     { paper := GolubVanLoan2013, theorem := "Algorithm 3.1.1 and equation (3.1.1)",
       locator := "Fourth edition, §3.1.1, p. 106, with (2.7.6), p. 96 and (2.7.9), p. 98" }]
