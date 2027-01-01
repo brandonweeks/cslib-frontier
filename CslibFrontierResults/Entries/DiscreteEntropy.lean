@@ -130,7 +130,7 @@ register_result "kernel-conditional-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
+    c65b5162177fbc73b67cc91269c3aae9ca9c8e4e \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Countable outcome. Equality also holds for infinite conditional entropy."
 
@@ -152,9 +152,9 @@ register_result "binary-gaussian-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
+    c65b5162177fbc73b67cc91269c3aae9ca9c8e4e \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
-  scope := "Monotonicity for all priors. Posterior almost everywhere and limits for a fair bit."
+  scope := "Monotonicity for finite priors. Posterior almost everywhere and limits for a fair bit."
 
 register_result "xor-equivocation" where
   title := "Posterior and equivocation under XOR noise"
@@ -170,7 +170,7 @@ register_result "xor-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    24d6d0921812e54bb72f875c2074f1de1c19ca58 \
+    c65b5162177fbc73b67cc91269c3aae9ca9c8e4e \
     (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
   scope := "Uniform input. The flip probability is the disagreement probability."
 
