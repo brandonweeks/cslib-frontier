@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import Mathlib.Data.ZMod.ValMinAbs
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic.Linarith
 
 /-!
 # The Lee metric
