@@ -9,7 +9,6 @@ module
 
 import CslibFrontier.Foundations.Analysis.InversePerturbation
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 public import CslibFrontier.Init
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
