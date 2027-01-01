@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Algorithms.Lean.MaxFlow.Indexed
+public import CslibFrontier.Foundations.Combinatorics.Multidigraph.Connectivity
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import CslibFrontier.Algorithms.Lean.MaxFlow.Indexed
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 
 /-!
