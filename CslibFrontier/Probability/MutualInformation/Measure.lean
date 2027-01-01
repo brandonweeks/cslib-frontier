@@ -44,6 +44,15 @@ variable {X Y Z W : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSp
 theorem measureMutualInfo_eq_zero_iff : measureMutualInfo P = 0 ↔ P = P.fst.prod P.snd :=
   klDiv_eq_zero_iff
 
+/-- A constant input carries no information about the observation. -/
+theorem measureMutualInfo_eq_zero_of_fst_eq_dirac [MeasurableSingletonClass X]
+    {x : X} (h : P.fst = Measure.dirac x) : measureMutualInfo P = 0 := by
+  have ha : ∀ᵐ a ∂P.fst, a = x := by simp [h]
+  rw [measureMutualInfo_eq_zero_iff, h, Measure.dirac_prod, Measure.snd,
+    Measure.map_map measurable_prodMk_left measurable_snd]
+  exact Measure.map_id.symm.trans (Measure.map_congr
+    ((ae_of_ae_map measurable_fst.aemeasurable ha).mono fun _ hx => Prod.ext hx rfl))
+
 /-- Interchanging the coordinates preserves information. -/
 theorem measureMutualInfo_swap : measureMutualInfo (P.map Prod.swap) = measureMutualInfo P := by
   rw [measureMutualInfo, Measure.fst_map_swap, Measure.snd_map_swap, ← Measure.prod_swap]
