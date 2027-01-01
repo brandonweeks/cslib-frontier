@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Probability.MeanSquareEstimation.Posterior
 public import CslibFrontier.Probability.MutualInformation.GaussianPath
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -28,19 +29,6 @@ open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsProbabilityMeasure μ] {s : ℝ}
-
-omit [BorelSpace E] in
-/-- A centered linear observation is integrable and has zero expectation. -/
-theorem integral_inner_sub_mean (hi : MemLp id 2 μ) (v : E) :
-    let m := ∫ x, x ∂μ
-    Integrable (fun x => ⟪v, x - m⟫) μ ∧ (∫ x, ⟪v, x - m⟫ ∂μ) = 0 := by
-  intro m
-  have h : MemLp (fun x => x - m) 2 μ := hi.sub (memLp_const m)
-  refine ⟨(h.const_inner v).integrable (by norm_num), ?_⟩
-  rw [integral_inner (h.integrable (by norm_num)), integral_sub
-    (show Integrable (fun x => x) μ from hi.integrable (by norm_num)) (integrable_const m),
-    integral_const, probReal_univ, one_smul, show (∫ x, x ∂μ) = m from rfl,
-    sub_self, inner_zero_right]
 
 omit [BorelSpace E] in
 private lemma posterior_average (hi : MemLp id 2 μ) (y : E) :

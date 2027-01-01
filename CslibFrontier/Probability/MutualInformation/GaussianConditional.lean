@@ -215,4 +215,59 @@ public theorem hasDerivAt_measureMutualInfo_gaussianSideJoint
 
 end Side
 
+omit [Nontrivial E] in
+/-- I-MMSE with the unscaled observation, so that the statistic and observation
+may be projected or regrouped using the posterior-error identities. -/
+public theorem deriv_gaussianChannelInfo_eq_posteriorError {P : Measure E}
+    [IsProbabilityMeasure P] (hi : MemLp id 2 P) (ht : 0 < t) :
+    deriv (gaussianChannelInfo P) t =
+      1 / 2 * posteriorError ((P.prod (stdGaussian E)).map
+        (fun p => (√t • p.1 + p.2, p.1))) := by
+  let W := √(2 * π)
+  let s := W / √t
+  have hw : 0 < W := by unfold W; positivity
+  have hs : 0 < s := by unfold s; positivity
+  have hu : 0 < √t := sqrt_pos.mpr ht
+  let e : E ≃ᵐ E := MeasurableEquiv.smul (α := E) (Units.mk0 (√t) hu.ne')
+  have hσ : s / W = (√t)⁻¹ := by unfold s; field_simp
+  let R := (gaussianShift (s / W) ∘ₘ P) ⊗ₘ gaussianPosterior P s
+  have he : R.map (Prod.map e id) =
+      (P.prod (stdGaussian E)).map (fun p => (√t • p.1 + p.2, p.1)) := by
+    unfold R W
+    rw [compProd_gaussianPosterior_eq_map P hs,
+      Measure.map_map (e.measurable.prodMap measurable_id) (by fun_prop)]
+    congr 1
+    funext p
+    change (√t • (p.1 + (s / W) • p.2), p.1) = _
+    rw [hσ, smul_add, smul_inv_smul₀ hu.ne']
+  simp only [← he, posteriorError_map_equiv]
+  unfold R gaussianChannelInfo
+  rw [posteriorError_compProd, (hasDerivAt_measureMutualInfo_sqrt_smul_add hi ht).deriv, hσ]
+  rfl
+
+/-- Averaging the errors for the conditional priors gives exactly the error with
+both observations. This identifies the partial derivative in (3.35). -/
+public theorem deriv_measureCondMutualInfo_eq_posteriorError
+    [MeasurableSpace.CountableOrCountablyGenerated S E]
+    (hi : MemLp id 2 (K ∘ₘ μ)) (ht : 0 < t) :
+    deriv (fun r => (measureCondMutualInfo μ (gaussianChannelJoint K r)).toReal) t =
+      1 / 2 * posteriorError
+        ((μ ⊗ₘ (gaussianChannelJoint K t).swapRight).map MeasurableEquiv.prodAssoc.symm) := by
+  have he : (gaussianChannelJoint K t).fst = K := by
+    ext s : 1
+    rw [Kernel.fst_apply, gaussianChannelJoint_apply, Measure.map_map measurable_fst (by fun_prop)]
+    change ((K s).prod (stdGaussian E)).map Prod.fst = K s
+    simp
+  have hm : MemLp id 2 ((gaussianChannelJoint K t).swapRight.snd ∘ₘ μ) := by
+    rw [Kernel.snd_swapRight, he]
+    exact hi
+  rw [(hasDerivAt_measureCondMutualInfo_gaussianChannelJoint hi ht).deriv,
+    posteriorError_assoc _ hm, ← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards [(fiber_moments hi).1] with s hs
+  simp only [deriv_gaussianChannelInfo_eq_posteriorError hs ht, Kernel.swapRight_apply,
+    gaussianChannelJoint_apply, Measure.map_map measurable_swap
+      (show Measurable (fun p : E × E => (p.1, √t • p.1 + p.2)) by fun_prop)]
+  rfl
+
 end Cslib.Probability

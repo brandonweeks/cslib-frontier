@@ -76,27 +76,6 @@ private theorem prod_mix (P Q : Measure E) [IsProbabilityMeasure P] [IsProbabili
   simp_rw [hl, hr]
   exact lintegral_lintegral_swap (by unfold Function.uncurry; fun_prop)
 
-private noncomputable def risk (P : Measure E) : ℝ := ∫ x, ‖x - ∫ u, u ∂P‖ ^ 2 ∂P
-
-omit [BorelSpace E] in
-private theorem loss_split (hp : MemLp id 2 P) (c : ℝ) (v : E) :
-    (∫ x, ‖c • x + v‖ ^ 2 ∂P) =
-      c ^ 2 * risk P + ‖c • (∫ x, x ∂P) + v‖ ^ 2 := by
-  let m := ∫ x, x ∂P
-  let w := c • m + v
-  have he (x : E) : ‖c • x + v‖ ^ 2 =
-      ‖w‖ ^ 2 + 2 * (c * ⟪w, x - m⟫) + c ^ 2 * ‖x - m‖ ^ 2 := by
-    rw [show c • x + v = w + c • (x - m) by unfold w; rw [smul_sub]; abel,
-      norm_add_sq_real, real_inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  obtain ⟨hi, hz⟩ := integral_inner_sub_mean hp w
-  rw [funext he]
-  have hl := (hi.const_mul c).const_mul 2
-  have hr := (hp.sub (memLp_const m)).norm.integrable_sq.const_mul (c ^ 2)
-  erw [integral_add ((integrable_const _).add hl) hr, integral_add (integrable_const _) hl,
-    integral_const, probReal_univ, one_smul, integral_const_mul, integral_const_mul, hz,
-    integral_const_mul, mul_zero, mul_zero, add_zero, add_comm]
-  rfl
-
 private noncomputable def est (P : Measure E) [IsProbabilityMeasure P] (s : ℝ) (y : E) : E :=
   ∫ u, u ∂gaussianPosterior P s y
 
@@ -106,25 +85,15 @@ private theorem est_meas (P : Measure E) [IsProbabilityMeasure P] (s : ℝ) :
     (κ := gaussianPosterior P s)).measurable
 
 private noncomputable def mmse (P : Measure E) [IsProbabilityMeasure P] (s : ℝ) : ℝ :=
-  ∫ y, risk (gaussianPosterior P s y) ∂(gaussianShift (s / √(2 * π)) ∘ₘ P)
+  ∫ y, meanSquareDeviation (gaussianPosterior P s y) ∂(gaussianShift (s / √(2 * π)) ∘ₘ P)
 
 private theorem risk_int (hp : MemLp id 2 P) (hs : 0 < s) :
-    Integrable (fun y => risk (gaussianPosterior P s y))
+    Integrable (fun y => meanSquareDeviation (gaussianPosterior P s y))
       (gaussianShift (s / √(2 * π)) ∘ₘ P) := by
-  have h : MemLp Prod.fst 2 (P.prod (stdGaussian E)) :=
-    hp.comp_measurePreserving measurePreserving_fst
-  have he (y : E) : risk (gaussianPosterior P s y) =
-      (∫ x, ‖x‖ ^ 2 ∂gaussianPosterior P s y) - ‖est P s y‖ ^ 2 := by
-    simpa [est] using (eq_sub_iff_add_eq.mpr
-      (loss_split (memLp_gaussianPosterior P hp s y) 1 0).symm)
-  refine (integral_gaussianShift_posterior hs (f := fun p => ‖p.2‖ ^ 2)
-    (by fun_prop) h.norm.integrable_sq).1.mono' ?_ ?_
-  · have hm := est_meas P s
-    have hf : StronglyMeasurable (fun p : E × E => ‖p.2 - est P s p.1‖ ^ 2) := by fun_prop
-    exact (hf.integral_kernel_prod_right' (κ := gaussianPosterior P s)).aestronglyMeasurable
-  refine Filter.Eventually.of_forall fun y => ?_
-  rw [Real.norm_of_nonneg (show 0 ≤ risk _ from integral_nonneg fun _ => sq_nonneg _), he]
-  exact sub_le_self _ (sq_nonneg _)
+  apply integrable_meanSquareDeviation
+  rw [← Measure.snd_compProd, gaussianShift_comp P hs, compProd_gaussianPosterior P hs,
+    Measure.snd_map_swap, Measure.fst_compProd]
+  exact hp
 
 private theorem obs_split (hp : MemLp id 2 P) (hs : 0 < s) (c : ℝ)
     {v : E → E} (hv : Measurable v)
@@ -138,7 +107,7 @@ private theorem obs_split (hp : MemLp id 2 P) (hs : 0 < s) (c : ℝ)
   intro σ g
   obtain ⟨hj, he⟩ := integral_gaussianShift_posterior hs
     (f := fun p => ‖c • p.2 + v p.1‖ ^ 2) (by fun_prop) hi
-  simp_rw [fun y => loss_split (memLp_gaussianPosterior P hp s y) c (v y)] at hj he
+  simp_rw [fun y => integral_norm_smul_add_sq (memLp_gaussianPosterior P hp s y) c (v y)] at hj he
   have hr := (risk_int hp hs).const_mul (c ^ 2)
   have hg : Integrable g (gaussianShift σ ∘ₘ P) := by
     exact (hj.sub hr).congr (Filter.Eventually.of_forall fun y => add_sub_cancel_left _ _)
