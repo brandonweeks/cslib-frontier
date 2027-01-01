@@ -12,6 +12,7 @@ import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Coin
 import CslibFrontier.Probability.Divergence.MixtureDerivative
+import CslibFrontier.Probability.Divergence.Quantization
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Submodularity
@@ -145,6 +146,38 @@ register_result "discrete-cross-entropy-minimum" where
     (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
   scope := "Discrete laws with expected loss in bits. The minimizer is unique at finite entropy. \
     At infinite entropy all models incur infinite loss."
+
+register_result "kl-finite-quantization" where
+  title := "Relative entropy from finite measurable partitions"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.5",
+      locator := "CUP prepublication 2024-08-16, pp. 70–71 (PDF pp. 95–96), (4.9)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_eq_iSup_map_fin
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    00fa0857eebd73743e1037ca1e75859c75a9132e \
+    (https://github.com/cslib-community/cslib-frontier/pull/25474#independent-source-check)."
+  scope := "Arbitrary probability laws, with finite partitions represented by quantizer fibers and the sum by the divergence of their induced laws."
+
+register_result "kl-simple-tests" where
+  title := "Donsker–Varadhan formula for simple functions"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.6, simple tests",
+      locator := "CUP prepublication 2024-08-16, p. 72 (PDF p. 97), (4.11)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_eq_iSup_simple
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    00fa0857eebd73743e1037ca1e75859c75a9132e \
+    (https://github.com/cslib-community/cslib-frontier/pull/25474#independent-source-check)."
+  scope := "Real simple tests in nats. Negative objectives are clipped at zero, attained by the zero test. Includes infinite divergence."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
