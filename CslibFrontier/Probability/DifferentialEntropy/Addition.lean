@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import CslibFrontier.Probability.Entropy.Infinite
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
@@ -22,6 +23,11 @@ entropy. A unit range of translations of each interval stays in a separate block
 Thus the sum of the average output densities over the intervals is finite for
 almost every translation. The log inequality then transfers divergence of the
 discrete entropy to the entropy of the sum.
+
+For an undefined sum entropy, mix independent sampling with a coupling that
+pairs intervals at opposite locations. In the coupling the sum is twice the
+position within one interval. Its expected log against the integrable function
+`2 / √x` on `(0, 2)` is infinite, forcing divergence of the other entropy part.
 
 ## References
 
@@ -57,6 +63,10 @@ private lemma disjoint_spikes : Pairwise (Function.onFun Disjoint (spike p)) := 
     simp only [spike, block, mem_Ico, zero_add, Nat.cast_add, Nat.cast_one] at *
     exact ⟨hx.1, by linarith [hx.2, narrow p n]⟩
   exact fun i j hij => (disjoint_blocks 0 hij).mono (hs i) (hs j)
+
+private lemma spike_mass : volume (⋃ n, spike p n) = 1 := by
+  rw [measure_iUnion (disjoint_spikes p) (fun _ => measurableSet_Ico)]
+  simp_rw [width, p.tsum_coe]
 
 variable {r : ℝ → ℝ≥0∞}
 
@@ -102,13 +112,13 @@ private lemma ae_avg (hr : Measurable r) (hi : (∫⁻ z, r z) ≠ ⊤) :
     with y hy
   exact hy ⌊y⌋ ⟨Int.floor_le _, Int.lt_floor_add_one _⟩
 
-private lemma pointwise (n : ℕ) (q : ℝ≥0∞) (hq : 0 < q) (ht : q ≤ 1) :
+private lemma pointwise (n : ℕ) (q : ℝ≥0∞) (hq : 0 < q) (ht : q ≠ ⊤) :
     ENNReal.ofReal (PMF.surprisal p n) * ENNReal.ofReal (log 2) ≤
       ENNReal.ofReal (-log q.toReal) + (p n)⁻¹ * q := by
   by_cases hn : p n = 0
   · simp [PMF.surprisal, hn]
   have hp := ENNReal.toReal_pos hn (p.apply_ne_top n)
-  have hq' := ENNReal.toReal_pos hq.ne' (ne_top_of_le_ne_top ENNReal.one_ne_top ht)
+  have hq' := ENNReal.toReal_pos hq.ne' ht
   rw [← ENNReal.ofReal_mul (PMF.surprisal_nonneg _ _), PMF.surprisal, logb, neg_mul,
     div_mul_cancel₀ _ (log_pos one_lt_two).ne']
   have he : -log (p n).toReal ≤ -log q.toReal + (p n).toReal⁻¹ * q.toReal := by
@@ -118,20 +128,19 @@ private lemma pointwise (n : ℕ) (q : ℝ≥0∞) (hq : 0 < q) (ht : q ≤ 1) :
   refine (ENNReal.ofReal_le_ofReal he).trans (ENNReal.ofReal_add_le.trans ?_)
   gcongr
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hp,
-    ENNReal.ofReal_toReal (p.apply_ne_top _), ENNReal.ofReal_toReal
-      (ne_top_of_le_ne_top ENNReal.one_ne_top ht)]
+    ENNReal.ofReal_toReal (p.apply_ne_top _), ENNReal.ofReal_toReal ht]
 
 private lemma shift_infinite (hp : PMF.extendedEntropy p = ⊤)
     (hr : Measurable r) {y : ℝ}
     (hi : (∑' n, (p n)⁻¹ * ∫⁻ x in spike p n, r (y + x)) ≠ ⊤)
-    (hq : ∀ᵐ x ∂volume.restrict (⋃ n, spike p n), 0 < r (y + x) ∧ r (y + x) ≤ 1) :
+    (hq : ∀ᵐ x ∂volume.restrict (⋃ n, spike p n), 0 < r (y + x) ∧ r (y + x) ≠ ⊤) :
     (∫⁻ x in ⋃ n, spike p n, ENNReal.ofReal (-log (r (y + x)).toReal)) = ⊤ := by
   have hb (n : ℕ) :
       p n * ENNReal.ofReal (PMF.surprisal p n) * ENNReal.ofReal (log 2) ≤
         (∫⁻ x in spike p n, ENNReal.ofReal (-log (r (y + x)).toReal)) +
           (p n)⁻¹ * ∫⁻ x in spike p n, r (y + x) := by
     have hm : Measurable (fun x => r (y + x)) := by fun_prop
-    have hq' : ∀ᵐ x ∂volume.restrict (spike p n), 0 < r (y + x) ∧ r (y + x) ≤ 1 :=
+    have hq' : ∀ᵐ x ∂volume.restrict (spike p n), 0 < r (y + x) ∧ r (y + x) ≠ ⊤ :=
       (Measure.absolutelyContinuous_of_le
         (Measure.restrict_mono (subset_iUnion _ n) le_rfl)).ae_le hq
     rw [← lintegral_const_mul _ hm,
@@ -172,6 +181,22 @@ private lemma uniform_zero {S : Set ℝ} (hs : MeasurableSet S) (hv : volume S =
   rw [extendedDiffEntropy_eq_diffEntropy ha hi]
   simp [Cslib.ForMathlib.Analysis.diffEntropy, integral_congr_ae he]
 
+private lemma cross_infinite (hp : PMF.extendedEntropy p = ⊤)
+    (Q : Measure ℝ) [IsProbabilityMeasure Q] (hQ : Q ≪ volume)
+    [IsProbabilityMeasure (volume.restrict (⋃ n, spike p n))]
+    (hr : Measurable r) (hi : (∫⁻ z, r z) ≠ ⊤)
+    (hq : ∀ᵐ x ∂Q ∗ volume.restrict (⋃ n, spike p n), 0 < r x ∧ r x ≠ ⊤) :
+    (∫⁻ z, ENNReal.ofReal (-log (r z).toReal) ∂Q ∗ volume.restrict (⋃ n, spike p n)) = ⊤ := by
+  let P := volume.restrict (⋃ n, spike p n)
+  have hg : ∀ᵐ y ∂Q, ∀ᵐ x ∂P, 0 < r (y + x) ∧ r (y + x) ≠ ⊤ :=
+    Measure.ae_ae_of_ae_prod (ae_of_ae_map measurable_add.aemeasurable hq)
+  rw [Measure.lintegral_conv (by fun_prop)]
+  have he : (fun y => ∫⁻ x, ENNReal.ofReal (-log (r (y + x)).toReal) ∂P) =ᵐ[Q]
+      fun _ => ⊤ := by
+    filter_upwards [hg, hQ.ae_le (ae_avg p hr hi)] with y hy hy'
+    exact shift_infinite p hp hr hy' hy
+  rw [lintegral_congr_ae he, lintegral_const, measure_univ, mul_one]
+
 private lemma entropy_sum_infinite (hp : PMF.extendedEntropy p = ⊤)
     (Q : Measure ℝ) [IsProbabilityMeasure Q] (hQ : Q ≪ volume)
     [IsProbabilityMeasure (volume.restrict (⋃ n, spike p n))] :
@@ -192,18 +217,11 @@ private lemma entropy_sum_infinite (hp : PMF.extendedEntropy p = ⊤)
   have hi : (∫⁻ z, r z) ≠ ⊤ := by
     rw [Measure.lintegral_rnDeriv ha, measure_univ]
     exact ENNReal.one_ne_top
-  have hg : ∀ᵐ y ∂Q, ∀ᵐ x ∂P, 0 < r (y + x) ∧ r (y + x) ≤ 1 :=
-    Measure.ae_ae_of_ae_prod (ae_of_ae_map measurable_add.aemeasurable hq)
-  have ht : (∫⁻ z, ENNReal.ofReal (-log (r z).toReal) ∂R) = ⊤ := by
-    unfold R
-    rw [Measure.lintegral_conv (by fun_prop)]
-    have he : (fun y => ∫⁻ x, ENNReal.ofReal (-log (r (y + x)).toReal) ∂P) =ᵐ[Q]
-        fun _ => ⊤ := by
-      filter_upwards [hg, hQ.ae_le (ae_avg p hr hi)] with y hy hy'
-      exact shift_infinite p hp hr hy' hy
-    rw [lintegral_congr_ae he, lintegral_const, measure_univ, mul_one]
+  have ht := cross_infinite p hp Q hQ hr hi
+    (hq.mono fun _ h => ⟨h.1, ne_top_of_le_ne_top ENNReal.one_ne_top h.2⟩)
   change extendedDiffEntropy R volume = _
   rw [extendedDiffEntropy_eq_expectation ha]
+  change (∫⁻ z, ENNReal.ofReal (-log (r z).toReal) ∂R) = ⊤ at ht
   simp only [r] at ht hn
   simp [ht, hn]
 
@@ -221,13 +239,243 @@ public theorem exists_extendedDiffEntropy_conv_eq_top :
   obtain ⟨p, _, _, _, hp⟩ := PMF.exists_logTail_extendedEntropy_eq_top
   let S := ⋃ n, spike p n
   have hs : MeasurableSet S := MeasurableSet.iUnion fun _ => measurableSet_Ico
-  have hv : volume S = 1 := by
-    rw [measure_iUnion (disjoint_spikes p) (fun _ => measurableSet_Ico)]
-    simp_rw [width, p.tsum_coe]
+  have hv : volume S = 1 := spike_mass p
   have : IsProbabilityMeasure (volume.restrict S) := ⟨by simp [hv]⟩
   refine ⟨volume.restrict S, this, Measure.absolutelyContinuous_of_le Measure.restrict_le_self,
     uniform_zero hs hv, fun Q hQ ha => ?_⟩
   rw [Measure.conv_comm]
   exact entropy_sum_infinite p hp Q ha
+
+namespace EntropySum
+
+variable (p : PMF ℕ)
+
+private noncomputable def segment (n : ℕ) : Measure ℝ :=
+  volume.restrict (Ico 0 (p n).toReal)
+
+private lemma translate_segment (n : ℕ) (b : ℝ) :
+    (segment p n).map (b + ·) = volume.restrict (Ico b (b + (p n).toReal)) := by
+  conv_rhs => rw [← map_add_left_eq_self (volume : Measure ℝ) b]
+  rw [Measure.restrict_map (by fun_prop) measurableSet_Ico]
+  unfold segment
+  congr 2
+  ext
+  simp [mem_Ico]
+
+private noncomputable def paired : Measure (ℝ × ℝ) :=
+  Measure.sum fun n => (segment p n).map fun t => (2 * n + t, -(2 * n) + t)
+
+private lemma paired_fst : (paired p).fst = volume.restrict (⋃ n, spike p n) := by
+  rw [Measure.fst, paired, Measure.map_sum measurable_fst.aemeasurable,
+    Measure.restrict_iUnion (disjoint_spikes p) (fun _ => measurableSet_Ico)]
+  congr 1
+  funext n
+  rw [Measure.map_map measurable_fst (by fun_prop)]
+  exact translate_segment p n _
+
+private lemma paired_snd : ∃ S : Set ℝ, MeasurableSet S ∧
+    (paired p).snd = volume.restrict S := by
+  let I (n : ℕ) := Ico (-(2 * n : ℝ)) (-(2 * n : ℝ) + (p n).toReal)
+  have hd : Pairwise (Function.onFun Disjoint I) := by
+    intro i j h
+    apply disjoint_left.mpr
+    intro x hi hj
+    rcases lt_or_gt_of_ne h with h | h
+    · have h' : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
+      linarith [hi.1, hj.2, narrow p j]
+    · have h' : (j : ℝ) + 1 ≤ i := by exact_mod_cast h
+      linarith [hj.1, hi.2, narrow p i]
+  refine ⟨⋃ n, I n, MeasurableSet.iUnion fun _ => measurableSet_Ico, ?_⟩
+  rw [Measure.snd, paired, Measure.map_sum measurable_snd.aemeasurable,
+    Measure.restrict_iUnion hd (fun _ => measurableSet_Ico)]
+  congr 1
+  funext n
+  rw [Measure.map_map measurable_snd (by fun_prop)]
+  exact translate_segment p n _
+
+private lemma paired_sum :
+    (paired p).map (fun z => z.1 + z.2) =
+      Measure.sum fun n => (segment p n).map (2 * ·) := by
+  rw [paired, Measure.map_sum measurable_add.aemeasurable]
+  congr 1
+  funext n
+  rw [Measure.map_map measurable_add (by fun_prop)]
+  congr 1
+  funext x
+  dsimp
+  ring
+
+private lemma paired_ac :
+    (paired p).map (fun z => z.1 + z.2) ≪ volume := by
+  rw [paired_sum]
+  intro s hs
+  have hm : Measurable (fun x : ℝ => 2 * x) := by fun_prop
+  have hz : (volume.map (fun x : ℝ => 2 * x)) s = 0 := by
+    rw [map_volume_mul_left (by norm_num), smul_apply, hs, smul_zero]
+  rw [Measure.sum_apply_of_countable]
+  exact tsum_eq_zero_iff.mpr fun n =>
+    ((Measure.absolutelyContinuous_of_le (show segment p n ≤ volume from
+      Measure.restrict_le_self)).map hm) hz
+
+private noncomputable def singularTest (x : ℝ) :=
+  (Ioo (0 : ℝ) 2).indicator (fun t => 2 * t ^ (-(1 / 2) : ℝ)) x
+
+private lemma test_measurable : Measurable singularTest :=
+  Measurable.indicator (by fun_prop) measurableSet_Ioo
+
+private lemma test_finite : (∫⁻ z, ENNReal.ofReal (singularTest z)) ≠ ⊤ := by
+  have hi : Integrable singularTest := by
+    apply (integrable_indicator_iff measurableSet_Ioo).mpr
+    exact ((intervalIntegral.integrableOn_Ioo_rpow_iff (s := -(1 / 2))
+      (show (0 : ℝ) < 2 by norm_num)).mpr (by norm_num)).const_mul 2
+  exact ((lintegral_ofReal_le_lintegral_eNorm _).trans_lt hi.hasFiniteIntegral).ne
+
+private lemma test_infinite (hp : PMF.extendedEntropy p = ⊤) :
+    (∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂(paired p).map (fun z => z.1 + z.2)) = ⊤ := by
+  let F (n : ℕ) := ∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂(segment p n).map (2 * ·)
+  have hb (n : ℕ) :
+      p n * ENNReal.ofReal (PMF.surprisal p n) * ENNReal.ofReal (log 2) ≤ 2 * F n := by
+    unfold F
+    rw [lintegral_map test_measurable.log.ennreal_ofReal (by fun_prop),
+      ← lintegral_const_mul _ (by have := test_measurable; fun_prop)]
+    have hvol : segment p n univ = p n := by
+      simp [segment, volume_Ico, ENNReal.ofReal_toReal (p.apply_ne_top n)]
+    rw [mul_assoc, mul_comm (p n)]
+    conv_lhs => rw [← hvol, ← lintegral_const]
+    apply lintegral_mono_ae
+    unfold segment
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ico,
+      (ae_restrict_of_ae (show ∀ᵐ x : ℝ, x ≠ 0 by simp [ae_iff]))] with x hx hx0
+    have hx' := lt_of_le_of_ne hx.1 (Ne.symm hx0)
+    have hm : 2 * x ∈ Ioo (0 : ℝ) 2 := ⟨by positivity, by linarith [hx.2, narrow p n]⟩
+    rw [← ENNReal.ofReal_mul (PMF.surprisal_nonneg _ _), PMF.surprisal, logb, neg_mul,
+      div_mul_cancel₀ _ (log_pos one_lt_two).ne', singularTest, indicator_of_mem hm, log_mul
+        (by norm_num) (by positivity), log_rpow (by positivity), log_mul (by norm_num) hx'.ne']
+    refine (ENNReal.ofReal_le_ofReal (q := 2 * (log 2 + -(1 / 2) * (log 2 + log x))) ?_).trans_eq ?_
+    · linarith [log_le_log hx' hx.2.le, log_pos one_lt_two]
+    · rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+  have h := tsum_le_tsum hb
+  rw [ENNReal.tsum_mul_right, ← PMF.extendedEntropy_eq_tsum, hp,
+    ENNReal.top_mul (ENNReal.ofReal_pos.mpr (log_pos one_lt_two)).ne', ENNReal.tsum_mul_left] at h
+  rw [paired_sum, lintegral_sum_measure]
+  by_contra hn
+  exact (ENNReal.mul_ne_top (by simp : (2 : ℝ≥0∞) ≠ ⊤) hn) (top_unique h)
+
+private lemma log_test_bound {R : Measure ℝ} [IsProbabilityMeasure R] (ha : R ≪ volume)
+    (ht : (∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂R) = ⊤) :
+    (∫⁻ z, ENNReal.ofReal (log (R.rnDeriv volume z).toReal) ∂R) = ⊤ := by
+  let r := R.rnDeriv volume
+  let f := fun z => ENNReal.ofReal (singularTest z) / r z
+  have hf : Measurable f := test_measurable.ennreal_ofReal.div (Measure.measurable_rnDeriv _ _)
+  have hfin : (∫⁻ z, f z ∂R) ≠ ⊤ := by
+    rw [← lintegral_rnDeriv_mul ha hf.aemeasurable]
+    exact ne_top_of_le_ne_top test_finite (lintegral_mono fun _ => ENNReal.mul_div_le)
+  have h : (∫⁻ z, ENNReal.ofReal (log (singularTest z)) ∂R) ≤
+      ∫⁻ z, ENNReal.ofReal (log (r z).toReal) + f z ∂R := by
+    apply lintegral_mono_ae
+    filter_upwards [Measure.rnDeriv_pos ha, ha.ae_le (Measure.rnDeriv_ne_top R volume)]
+      with z hz hz'
+    have hpos := ENNReal.toReal_pos hz.ne' hz'
+    by_cases hn : singularTest z = 0
+    · simp [hn]
+    have htest : 0 < singularTest z := by
+      refine lt_of_le_of_ne ?_ (Ne.symm hn)
+      unfold singularTest
+      apply indicator_nonneg
+      exact fun t ht => mul_nonneg (by norm_num) (rpow_nonneg ht.1.le _)
+    have he := log_le_sub_one_of_pos (div_pos htest hpos)
+    rw [log_div htest.ne' hpos.ne'] at he
+    refine (ENNReal.ofReal_le_ofReal (q := log (r z).toReal + singularTest z / (r z).toReal)
+      (by change log (singularTest z) - log (r z).toReal ≤ _ at he; linarith)).trans
+      (ENNReal.ofReal_add_le.trans ?_)
+    unfold f
+    rw [ENNReal.ofReal_div_of_pos hpos, ENNReal.ofReal_toReal hz']
+  rw [ht, lintegral_add_right _ hf] at h
+  exact (ENNReal.add_eq_top.mp (top_unique h)).resolve_right hfin
+
+private lemma mixture_undefined (hp : PMF.extendedEntropy p = ⊤)
+    (Q : Measure ℝ) [IsProbabilityMeasure Q] (hQ : Q ≪ volume)
+    [IsProbabilityMeasure (volume.restrict (⋃ n, spike p n))]
+    {R : Measure ℝ} [IsProbabilityMeasure R]
+    (hR : R = (2 : ℝ≥0∞)⁻¹ • (Q ∗ volume.restrict (⋃ n, spike p n) +
+      (paired p).map (fun z => z.1 + z.2))) :
+    extendedDiffEntropy R volume = none := by
+  let P := volume.restrict (⋃ n, spike p n)
+  let B := (paired p).map (fun z => z.1 + z.2)
+  have ha : R ≪ volume := by
+    rw [hR]
+    exact Measure.smul_absolutelyContinuous.trans
+      ((Measure.absolutelyContinuous_of_le
+        (conv_le Q P Measure.restrict_le_self)).add_left (paired_ac p))
+  have hd : Q ∗ P ≪ R := by
+    rw [hR]
+    exact (Measure.AbsolutelyContinuous.rfl.add_right B).trans
+      (Measure.absolutelyContinuous_smul (by simp))
+  have hx := cross_infinite p hp Q hQ (Measure.measurable_rnDeriv R volume)
+    (by rw [Measure.lintegral_rnDeriv ha, measure_univ]; exact ENNReal.one_ne_top)
+    (hd.ae_le ((Measure.rnDeriv_pos ha).and (ha.ae_le (Measure.rnDeriv_ne_top _ _))))
+  have h₁ : (∫⁻ z, ENNReal.ofReal (-log (R.rnDeriv volume z).toReal) ∂R) = ⊤ := by
+    conv_lhs => arg 1; rw [hR]
+    rw [lintegral_smul_measure, lintegral_add_measure, hx]
+    simp
+  have h₂ := log_test_bound ha (by
+    rw [hR, lintegral_smul_measure, lintegral_add_measure, test_infinite p hp]
+    simp)
+  rw [extendedDiffEntropy_eq_expectation ha]
+  simp [h₁, h₂]
+
+end EntropySum
+
+open EntropySum in
+/-- Two real variables with densities and finite entropy can have a sum with
+undefined differential entropy ([PolyanskiyWu2025], p. 27). The variables
+here are dependent. Both marginal entropies are zero. -/
+public theorem exists_extendedDiffEntropy_sum_eq_none :
+    ∃ J : Measure (ℝ × ℝ), IsProbabilityMeasure J ∧ J ≠ J.fst.prod J.snd ∧
+      extendedDiffEntropy J.fst volume = some 0 ∧
+      extendedDiffEntropy J.snd volume = some 0 ∧
+      extendedDiffEntropy (J.map (fun z => z.1 + z.2)) volume = none := by
+  obtain ⟨p, _, _, _, hp⟩ := PMF.exists_logTail_extendedEntropy_eq_top
+  let S := ⋃ n, spike p n
+  have hs : MeasurableSet S := MeasurableSet.iUnion fun _ => measurableSet_Ico
+  have hv : volume S = 1 := spike_mass p
+  have : IsProbabilityMeasure (volume.restrict S) := ⟨by simp [hv]⟩
+  have : IsProbabilityMeasure (paired p) := by
+    constructor
+    simpa [Measure.fst, Measure.map_apply measurable_fst] using
+      congrArg (fun μ : Measure ℝ => μ univ) (paired_fst p)
+  obtain ⟨T, ht, hT⟩ := paired_snd p
+  have hu : volume T = 1 := by
+    simpa [hT] using measure_univ (μ := (paired p).snd)
+  let A := (paired p).fst.prod (paired p).snd
+  let J := (2 : ℝ≥0∞)⁻¹ • (A + paired p)
+  have : IsProbabilityMeasure J := ⟨by simp [J, smul_eq_mul, ENNReal.inv_two_add_inv_two]⟩
+  have hf : J.fst = (paired p).fst := by
+    rw [Measure.fst, Measure.map_smul _ (by fun_prop), ← Measure.fst,
+      Measure.fst_add, Measure.fst_prod, smul_add, ← add_smul,
+      ENNReal.inv_two_add_inv_two, one_smul]
+  have hg : J.snd = (paired p).snd := by
+    rw [Measure.snd, Measure.map_smul _ (by fun_prop), ← Measure.snd,
+      Measure.snd_add, Measure.snd_prod, smul_add, ← add_smul,
+      ENNReal.inv_two_add_inv_two, one_smul]
+  have hd : (paired p).snd ≪ volume := by
+    rw [hT]
+    exact Measure.absolutelyContinuous_of_le Measure.restrict_le_self
+  have hsum : extendedDiffEntropy (J.map (fun z => z.1 + z.2)) volume = none := by
+    apply mixture_undefined p hp _ hd
+    rw [Measure.map_smul _ measurable_add.aemeasurable, Measure.map_add _ _ measurable_add,
+      Measure.conv_comm, ← paired_fst]
+    rfl
+  refine ⟨J, this, ?_, ?_, ?_, hsum⟩
+  · intro heq
+    rw [hf, hg, paired_fst] at heq
+    rw [heq] at hsum
+    change extendedDiffEntropy (volume.restrict S ∗ (paired p).snd) volume = none at hsum
+    rw [Measure.conv_comm, entropy_sum_infinite p hp _ hd] at hsum
+    contradiction
+  · rw [hf, paired_fst]
+    exact uniform_zero hs hv
+  · rw [hg, hT]
+    exact uniform_zero ht hu
 
 end Cslib.Probability
