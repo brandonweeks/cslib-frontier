@@ -79,15 +79,6 @@ theorem mem_matchingCutEdges_iff {e : Sym2 V} :
       Sym2.eq_swap ▸
         (contractShore_crossing_link (S := Sᶜ) hb (not_not.mpr ha) hab.symm).edge_mem⟩
 
-private theorem survives_either (e : G.edgeSet) :
-    e.val ∈ (contractShore G S).edgeSet ∨ e.val ∈ (contractShore G Sᶜ).edgeSet := by
-  obtain ⟨e, he⟩ := e
-  induction e using Sym2.ind with
-  | _ a b =>
-    by_cases ha : a ∈ S
-    · exact Or.inr ((contractShore_mem_edgeSet_iff a b).mpr ⟨he, Or.inl (not_not.mpr ha)⟩)
-    · exact Or.inl ((contractShore_mem_edgeSet_iff a b).mpr ⟨he, Or.inl ha⟩)
-
 private noncomputable abbrev edgeRestriction {E : Type*} {A B : Set E} (h : A ⊆ B) :
     (B → ℝ) →ₗ[ℝ] A → ℝ :=
   LinearMap.funLeft ℝ ℝ (Set.inclusion h)
@@ -105,7 +96,8 @@ private noncomputable abbrev cutRight (G : SimpleGraph V) (S : Set V) :=
 private theorem restrictPair_injective : Function.Injective (restrictPair G S) := by
   intro x y h
   funext e
-  rcases survives_either (S := S) e with he | he
+  rcases (le_of_eq (union_contractShore_edgeSet_compl (G := G) (S := S)).symm) e.property
+    with he | he
   · exact congrFun (congrArg Prod.fst h) ⟨e.val, he⟩
   · exact congrFun (congrArg Prod.snd h) ⟨e.val, he⟩
 

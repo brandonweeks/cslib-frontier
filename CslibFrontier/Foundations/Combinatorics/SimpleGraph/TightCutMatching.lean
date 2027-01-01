@@ -355,6 +355,17 @@ theorem exists_edgePerfectMatching_contractShore_iff_residual
 theorem contractShore_edgeSet_subset : (contractShore G S).edgeSet ⊆ G.edgeSet :=
   fun _ he => (show _ ∈ G.edgeSet ∧ _ from he).1
 
+/-- The two complementary shore contractions together retain every original edge ID. -/
+theorem union_contractShore_edgeSet_compl :
+    (contractShore G S).edgeSet ∪ (contractShore G Sᶜ).edgeSet = G.edgeSet := by
+  refine le_antisymm (Set.union_subset contractShore_edgeSet_subset contractShore_edgeSet_subset) ?_
+  intro e he
+  induction e using Sym2.ind with
+  | _ a b =>
+    by_cases ha : a ∈ S
+    · exact Or.inr ((contractShore_mem_edgeSet_iff a b).mpr ⟨he, Or.inl (not_not.mpr ha)⟩)
+    · exact Or.inl ((contractShore_mem_edgeSet_iff a b).mpr ⟨he, Or.inl ha⟩)
+
 /-- A set of graph edges forms a perfect matching if every vertex has exactly one
 partner along an edge of the set. -/
 theorem exists_perfectMatching_of_edgeSet {F : Set (Sym2 V)}
@@ -481,15 +492,8 @@ theorem nonempty_perfectMatchingAdjEquiv_of_isTightCut
     apply Subtype.ext
     refine Subgraph.IsMatching.injOn_edgeSet (glue L R).choose.property.1.1 M.property.1.1 ?_
     change (glue L R).choose.val.edgeSet = M.val.edgeSet
-    rw [(glue L R).choose_spec]
-    refine le_antisymm (Set.union_subset Set.inter_subset_left Set.inter_subset_left) ?_
-    intro e he
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hab := M.val.adj_sub (Subgraph.mem_edgeSet.mp he)
-      by_cases ha : a ∈ S
-      · exact Or.inl ⟨he, (contractShore_mem_edgeSet_iff a b).mpr ⟨hab, Or.inl (not_not.mpr ha)⟩⟩
-      · exact Or.inr ⟨he, (contractShore_mem_edgeSet_iff a b).mpr ⟨hab, Or.inl ha⟩⟩
+    rw [(glue L R).choose_spec, Set.union_comm, ← Set.inter_union_distrib_left,
+      union_contractShore_edgeSet_compl, Set.inter_eq_left.mpr M.val.edgeSet_subset]
   · rintro ⟨L, R⟩
     apply Prod.ext <;> apply Subtype.ext
     · change (glue L R).choose.val.edgeSet ∩ (contractShore G Sᶜ).edgeSet = L.val
@@ -570,21 +574,16 @@ theorem edge_coverage_iff_of_isTightCut (hS : IsTightCut G S) :
       exact ⟨_, isContractedPerfectMatching_inter_edgeSet hM (fun _ => ht M hM), heM, he⟩
     exact ⟨project hS, project (isTightCut_compl hS)⟩
   · rintro ⟨hcover, hcover'⟩ e he
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hab := (SimpleGraph.mem_edgeSet (G := G)).mp he
-      by_cases ha : a ∈ S
-      · have he' := (contractShore_mem_edgeSet_iff (S := Sᶜ) a b).mpr
-          ⟨hab, Or.inl (not_not.mpr ha)⟩
-        obtain ⟨F, hF, heF⟩ := hcover' _ he'
-        have hcover'' : ∀ p ∈ (contractShore G Sᶜᶜ).edgeSet,
-            ∃ L, IsContractedPerfectMatching G Sᶜᶜ L ∧ p ∈ L :=
-          Eq.mp (congrArg (fun T : Set V => ∀ p ∈ (contractShore G T).edgeSet,
-            ∃ L, IsContractedPerfectMatching G T L ∧ p ∈ L) (compl_compl S).symm) hcover
-        exact exists_perfectMatching_of_surviving_edge (S := Sᶜ) hF heF hcover''
-      · have he' := (contractShore_mem_edgeSet_iff (S := S) a b).mpr ⟨hab, Or.inl ha⟩
-        obtain ⟨F, hF, heF⟩ := hcover _ he'
-        exact exists_perfectMatching_of_surviving_edge hF heF hcover'
+    rw [← union_contractShore_edgeSet_compl (S := S)] at he
+    rcases he with he | he
+    · obtain ⟨F, hF, heF⟩ := hcover e he
+      exact exists_perfectMatching_of_surviving_edge hF heF hcover'
+    · obtain ⟨F, hF, heF⟩ := hcover' e he
+      have hcover'' : ∀ p ∈ (contractShore G Sᶜᶜ).edgeSet,
+          ∃ L, IsContractedPerfectMatching G Sᶜᶜ L ∧ p ∈ L :=
+        Eq.mp (congrArg (fun T : Set V => ∀ p ∈ (contractShore G T).edgeSet,
+          ∃ L, IsContractedPerfectMatching G T L ∧ p ∈ L) (compl_compl S).symm) hcover
+      exact exists_perfectMatching_of_surviving_edge (S := Sᶜ) hF heF hcover''
 
 private theorem connected_contractShore (hG : G.Connected) :
     (contractShore G S).toSimpleGraph.Connected := by
@@ -908,16 +907,17 @@ private example :
         let F := M.edgeSet ∩ (contractShore (pathGraph 4) ∅).edgeSet
         IsContractedPerfectMatching (pathGraph 4) ∅ F ∧ s(1, 0) ∈ F ∧
           ∃ N : (pathGraph 4).Subgraph, N.IsPerfectMatching ∧ N.edgeSet = F := by
-  refine ⟨?_, ?_⟩
-  · apply Set.eq_empty_iff_forall_notMem.mpr
+  have hfull : (contractShore (pathGraph 4) (∅ : Set (Fin 4))ᶜ).edgeSet = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
     intro e
     induction e using Sym2.ind with
     | _ a b => simp [contractShore_mem_edgeSet_iff]
-  · obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
-    have hF := isContractedPerfectMatching_inter_edgeSet (S := ∅) hM (fun ⟨_, hx⟩ => hx.elim)
-    have he := (contractShore_mem_edgeSet_iff (S := ∅) 1 0).mpr
-      ⟨M.adj_sub hm10, Or.inl (Set.notMem_empty _)⟩
-    exact ⟨M, hM, hF, ⟨Subgraph.mem_edgeSet.mpr hm10, he⟩, exists_perfectMatching_of_empty_shore hF⟩
+  obtain ⟨M, hM, hm10⟩ := path_four_leaf_matching
+  have hF := isContractedPerfectMatching_inter_edgeSet (S := ∅) hM (fun ⟨_, hx⟩ => hx.elim)
+  have he := M.edgeSet_subset (Subgraph.mem_edgeSet.mpr hm10)
+  rw [← union_contractShore_edgeSet_compl (S := ∅), hfull, Set.union_empty] at he
+  exact ⟨hfull, M, hM, hF, ⟨Subgraph.mem_edgeSet.mpr hm10, he⟩,
+    exists_perfectMatching_of_empty_shore hF⟩
 
 -- The two outer edges form a disconnected graph. Contracting its leaf shore
 -- preserves the matching edge between 2 and 3 inside the uncontracted shore.
