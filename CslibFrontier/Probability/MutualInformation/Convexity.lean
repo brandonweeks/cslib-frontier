@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Divergence.Mixture
-import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Mixing input laws and channels

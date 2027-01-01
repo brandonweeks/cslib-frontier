@@ -14,7 +14,6 @@ import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Pinsker
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # Strong convexity of relative entropy in the first law
@@ -26,7 +25,7 @@ give a lower bound in total variation.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, Remark 5.2, p. 92,
-  and Exercise I.37, p. 182.
+  and Exercise I.37, p. 182. The final example addresses Remark 5.1, p. 91.
 -/
 
 public section
@@ -117,5 +116,77 @@ theorem klDiv_smul_add_smul_eq_of_decoder (S : Measure X) [IsProbabilityMeasure 
   have h := klDiv_map_le (a • P + b • Q) (a • R + b • S) hg
   rw [lift P Q hP hQ, lift R S hR hS, klDiv_compProd_right_eq_lintegral] at h
   simpa [π, lintegral_fintype, mul_comm, add_comm] using h
+
+section Conditioning
+
+variable {X : Type*} [MeasurableSpace X]
+
+private noncomputable def testMass (μ : Measure X) : Option (Set X) → Measure X → ℝ≥0∞
+  | none, P => 2 * P.singularPart μ Set.univ
+  | some s, P => P s
+
+private lemma testMass_mix (μ P Q : Measure X) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {a b : ℝ≥0∞} (hab : a + b = 1)
+    (s : Option (Set X)) :
+    testMass μ s (a • P + b • Q) = a * testMass μ s P + b * testMass μ s Q := by
+  cases s with
+  | some s => simp [testMass]
+  | none =>
+    have ha := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans_eq hab)
+    have hb := ne_top_of_le_ne_top ENNReal.one_ne_top (le_add_self.trans_eq hab)
+    lift a to NNReal using ha
+    lift b to NNReal using hb
+    rw [Measure.coe_nnreal_smul, Measure.coe_nnreal_smul]
+    simp only [testMass, Measure.singularPart_add, Measure.singularPart_smul, add_apply, smul_apply]
+    simp only [ENNReal.smul_def, smul_eq_mul, mul_add]
+    ac_rfl
+
+/-- Original qualification to Remark 5.1. Binary joint convexity need not imply
+the mixing inequality for nonatomic conditioning. Besides testing events, test
+twice the mass singular to the mixing law. Every point mass is singular, but
+mixing the identity kernel against that law recovers the law itself. -/
+theorem exists_jointlyConvex_not_conditioning [MeasurableSingletonClass X]
+    (μ : Measure X) [IsProbabilityMeasure μ] [NullSingletonClass μ] (x : X) :
+    ∃ D : Measure X → Measure X → ℝ≥0∞,
+      (∀ P Q, IsProbabilityMeasure P → IsProbabilityMeasure Q → (D P Q = 0 ↔ P = Q)) ∧
+      (∀ P Q R S, IsProbabilityMeasure P → IsProbabilityMeasure Q →
+        IsProbabilityMeasure R → IsProbabilityMeasure S → ∀ a b : ℝ≥0∞, a + b = 1 →
+          D (a • P + b • Q) (a • R + b • S) ≤ a * D P R + b * D Q S) ∧
+      let K := Kernel.const X (Measure.dirac x)
+      let L : Kernel X X := Kernel.id
+      (∀ᵐ y ∂μ, D (K y) (L y) = 1) ∧
+      (∫⁻ y, D (K y) (L y) ∂μ) < D (K ∘ₘ μ) (L ∘ₘ μ) := by
+  let D := fun P Q => ⨆ s, testMass μ s P - testMass μ s Q
+  have bound (P Q : Measure X) (s) : testMass μ s P ≤ testMass μ s Q + D P Q :=
+    tsub_le_iff_left.mp (le_iSup (fun t => testMass μ t P - testMass μ t Q) s)
+  refine ⟨D, ?_, ?_, ?_⟩
+  · intro P Q hP hQ
+    refine ⟨fun h => Measure.eq_of_le_of_isProbabilityMeasure fun s => ?_, ?_⟩
+    · simpa [testMass, h] using bound P Q (some s)
+    rintro rfl
+    simp [D]
+  · intro P Q R S hP hQ hR hS a b hab
+    refine iSup_le fun s => tsub_le_iff_left.mpr ?_
+    rw [testMass_mix μ P Q hab, testMass_mix μ R S hab, add_add_add_comm,
+      ← mul_add, ← mul_add]
+    exact add_le_add (mul_le_mul_right (bound P R s) a) (mul_le_mul_right (bound Q S s) b)
+  · dsimp only
+    rw [Measure.const_comp, measure_univ, one_smul, Measure.id_comp]
+    have hs (y : X) : (Measure.dirac y).singularPart μ = Measure.dirac y :=
+      Measure.singularPart_eq_self.mpr (mutuallySingular_dirac y μ)
+    have hrow : ∀ᵐ y ∂μ, D (Measure.dirac x) (Measure.dirac y) = 1 := by
+      filter_upwards [μ.ae_ne x] with y hy
+      refine le_antisymm (iSup_le fun s => ?_) ?_
+      · cases s with
+        | none => simp [testMass, hs]
+        | some t => exact tsub_le_self.trans (prob_le_one (μ := Measure.dirac x))
+      simpa [testMass, hy] using bound (Measure.dirac x) (Measure.dirac y) (some {x})
+    simp only [Kernel.const_apply, Kernel.id_apply]
+    refine ⟨hrow, ?_⟩
+    rw [lintegral_congr_ae hrow, lintegral_one, measure_univ]
+    refine lt_of_lt_of_le (b := 2) (by norm_num) ?_
+    simpa [hs, testMass] using bound (Measure.dirac x) μ none
+
+end Conditioning
 
 end Cslib.Probability
