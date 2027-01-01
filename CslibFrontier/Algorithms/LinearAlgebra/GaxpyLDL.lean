@@ -30,7 +30,7 @@ open Matrix Finset GershgorinAndMMatrix
 variable {F : Type*} [Field F] {n : ℕ} (A : Matrix (Fin n) (Fin n) F)
 
 /-- Subtract the contributions of earlier columns using the scaled row v. -/
-private def residual (B : Matrix (Fin n) (Fin n) F) (j i : Fin n) :=
+@[expose] def ldlResidual (B : Matrix (Fin n) (Fin n) F) (j i : Fin n) :=
   let v := fun t => B j t * B t t
   B i j - ∑ t ∈ Iio j, B i t * v t
 
@@ -42,10 +42,24 @@ def gaxpyLDL : (k : ℕ) → k ≤ n → Option (Matrix (Fin n) (Fin n) F)
   | k + 1, hk => do
     let B ← gaxpyLDL k (Nat.le_of_succ_le hk)
     let j : Fin n := ⟨k, hk⟩
-    let d := residual B j j
+    let d := ldlResidual B j j
     if k + 1 < n ∧ d = 0 then none
     else return Matrix.of fun i l =>
-      if l = j ∧ j ≤ i then if i = j then d else residual B j i / d else B i l
+      if l = j ∧ j ≤ i then if i = j then d else ldlResidual B j i / d else B i l
+
+theorem gaxpyLDL_zero (hk : 0 ≤ n) : gaxpyLDL A 0 hk = some A := by
+  rw [gaxpyLDL]
+
+/-- One checked column, exposing the update for arithmetic refinements. -/
+theorem gaxpyLDL_succ (k : ℕ) (hk : k + 1 ≤ n) :
+    gaxpyLDL A (k + 1) hk = (do
+    let B ← gaxpyLDL A k (Nat.le_of_succ_le hk)
+    let j : Fin n := ⟨k, hk⟩
+    let d := ldlResidual B j j
+    if k + 1 < n ∧ d = 0 then none
+    else return Matrix.of fun i l =>
+      if l = j ∧ j ≤ i then if i = j then d else ldlResidual B j i / d else B i l) := by
+  rw [gaxpyLDL]
 
 variable {A} {P : Matrix (Fin n) (Fin n) F}
 
@@ -56,13 +70,13 @@ omit [DecidableEq F] in
 private theorem residual_eq
     (he : A = packedLower P * diagonal P.diag * (packedLower P)ᵀ)
     (j i : Fin n) (hij : j ≤ i) :
-    residual (prefixLDL A P j.val) j i = packedLower P i j * P j j := by
+    ldlResidual (prefixLDL A P j.val) j i = packedLower P i j * P j j := by
   have h := congrArg (fun X : Matrix (Fin n) (Fin n) F => X i j) he
   change A i j = (packedLower P * diagonal P.diag * (packedLower P)ᵀ) i j at h
   rw [mul_diagonal_mul_transpose_apply, Cslib.ForMathlib.Finset.sum_eq_add_sum_Iio j _
     (fun t ht => by simp [packedLower, ht.not_gt, ht.ne])] at h
   rw [show packedLower P j j = 1 by simp [packedLower], mul_one, diag_apply] at h
-  unfold residual
+  unfold ldlResidual
   dsimp only
   rw [show prefixLDL A P j.val i j = A i j by simp [prefixLDL], h, add_sub_assoc]
   refine (add_eq_left.mpr (sub_eq_zero.mpr ?_))
@@ -77,24 +91,24 @@ private theorem run_ldl (hp : packedLU A = some P)
     gaxpyLDL A k hk = some (prefixLDL A P k) := by
   induction k with
   | zero =>
-    rw [gaxpyLDL]
+    rw [gaxpyLDL_zero]
     congr 1
   | succ k ih =>
     let j : Fin n := ⟨k, hk⟩
     have hj : j.val = k := rfl
-    have hd : residual (prefixLDL A P k) j j = P j j := by
+    have hd : ldlResidual (prefixLDL A P k) j j = P j j := by
       rw [residual_eq he j j le_rfl]
       simp [packedLower]
     have hn : ¬ (k + 1 < n ∧ P j j = 0) :=
       fun h => packedLU_pivot_ne_zero A P hp j h.1 h.2
-    rw [gaxpyLDL, ih]
+    rw [gaxpyLDL_succ, ih]
     simp only [Option.bind_eq_bind, Option.bind_some]
     rw [hd, ite_eq_right hn]
     apply congrArg some
     ext i l
     simp only [of_apply]
     change (if l = j ∧ j ≤ i then if i = j then P j j else
-      residual (prefixLDL A P k) j i / P j j else prefixLDL A P k i l) = _
+      ldlResidual (prefixLDL A P k) j i / P j j else prefixLDL A P k i l) = _
     split
     · rename_i h
       obtain ⟨rfl, h⟩ := h
@@ -137,16 +151,16 @@ theorem gaxpyLDL_spec (hs : A.IsSymm)
   rw [hl, hd, ← he]
 
 private example : gaxpyLDL (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 le_rfl = some 0 := by
-  rw [gaxpyLDL]
+  rw [gaxpyLDL_zero]
 
 -- LU existence alone permits a zero divisor in a nonfinal column.
 private example :
     let M : Matrix (Fin 2) (Fin 2) ℚ := 0
     (1 : Matrix (Fin 2) (Fin 2) ℚ) * M = M ∧ gaxpyLDL M 2 le_rfl = none := by
-  simp [gaxpyLDL, residual]
+  simp [gaxpyLDL, ldlResidual]
 
 private example : (gaxpyLDL !![(-1 : ℚ), 2; 2, -4] 2 le_rfl).isSome := by
   have hz : Iio (0 : Fin 2) = ∅ := by decide
-  simp [gaxpyLDL, residual, hz]
+  simp [gaxpyLDL, ldlResidual, hz]
 
 end Cslib.LinearAlgebra
