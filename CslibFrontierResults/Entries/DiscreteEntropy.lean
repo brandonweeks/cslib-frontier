@@ -718,7 +718,7 @@ register_result "fisher-information-transformation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    8c3c738c0d4946e2e0485b69e7805271105e1bfd \
+    37cd9345f38e5cf1acb3ea30fdf55b3ea8ce20d5 \
     (https://github.com/cslib-community/cslib-frontier/pull/25573#independent-source-check)."
   scope := "Differentiability and integrability assumptions are explicit. Independent \
     repetition requires centered scores."
@@ -737,7 +737,7 @@ register_result "categorical-fisher-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    8c3c738c0d4946e2e0485b69e7805271105e1bfd \
+    37cd9345f38e5cf1acb3ea30fdf55b3ea8ce20d5 \
     (https://github.com/cslib-community/cslib-frontier/pull/25573#independent-source-check)."
   scope := "Open probability simplex with one dependent mass."
 
@@ -754,7 +754,7 @@ register_result "location-fisher-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    8c3c738c0d4946e2e0485b69e7805271105e1bfd \
+    37cd9345f38e5cf1acb3ea30fdf55b3ea8ce20d5 \
     (https://github.com/cslib-community/cslib-frontier/pull/25573#independent-source-check)."
   scope := "The location identity uses totalized derivatives and integrals. The Hessian \
     identity requires differentiability and integrability for integration by parts."

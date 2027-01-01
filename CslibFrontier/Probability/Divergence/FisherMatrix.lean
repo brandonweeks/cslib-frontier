@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
