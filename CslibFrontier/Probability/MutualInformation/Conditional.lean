@@ -16,6 +16,7 @@ import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.MutualInformation.Projection
+import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.Basic
 
 /-!
@@ -244,5 +245,44 @@ theorem measureMutualInfo_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
     change measureMutualInfo (P.map fun ω => ((g ω, F ω (Fin.last n)), h ω)) = _
     rw [measureMutualInfo_chain_map hg hm hh, ih g hg]
     rfl
+
+-- In Theorem 3.7(c) take X = Y = (U,V) and Z = U for independent standard Gaussians.
+-- Both information values are infinite, yet V is not independent of itself given U.
+private example :
+    ∃ (P : Measure (ℝ × ℝ)) (_ : IsProbabilityMeasure P),
+      Prod.fst ⟂ᵢ[id, measurable_id; P] id ∧
+      measureMutualInfo (P.map fun w => (w.1, w)) =
+        measureMutualInfo (P.map fun w => (w, w)) ∧
+      ¬ id ⟂ᵢ[Prod.fst, measurable_fst; P] id := by
+  let γ := gaussianReal 0 1
+  let P := γ.prod γ
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  have hcopy (f : ℝ × ℝ → ℝ) (hf : Measurable f) (he : P.map f = γ) :
+      measureMutualInfo (P.map fun w => (f w, w)) = ⊤ := by
+    have ha : Measurable (fun w => (f w, w)) := hf.prodMk measurable_id
+    have : IsProbabilityMeasure (P.map fun w => (f w, w)) :=
+      (Measure.isProbabilityMeasure_map_iff ha.aemeasurable).mpr inferInstance
+    have h := measureMutualInfo_map_le (P.map fun w => (f w, w)) measurable_id hf
+    rw [Measure.map_map (measurable_id.prodMap hf) ha] at h
+    have hd := (measureMutualInfo_diagonal γ).2
+    rw [← he, Measure.map_map (by fun_prop) hf] at hd
+    exact top_unique (hd.symm.trans_le h)
+  have hi := condIndepFun_self_right (μ := P) measurable_fst measurable_id
+  refine ⟨P, inferInstance, hi, ?_, ?_⟩
+  · have ht := hcopy Prod.fst measurable_fst Measure.fst_prod
+    exact le_antisymm (measureMutualInfo_dataProcessing measurable_fst measurable_id
+      measurable_id hi).1 (le_top.trans_eq ht.symm)
+  intro hr
+  have hz := (measureCondMutualInfo_eq_zero_iff_condIndepFun measurable_fst
+    measurable_snd measurable_snd).mpr (hr.comp measurable_snd measurable_snd)
+  have hc := measureMutualInfo_chain_map (P := P) measurable_fst measurable_snd measurable_snd
+  have hs := measureMutualInfo_swap (P.map fun w => (w.2, w))
+  rw [Measure.map_map measurable_swap
+      (show Measurable (fun w : ℝ × ℝ => (w.2, w)) by fun_prop),
+    hcopy Prod.snd measurable_snd Measure.snd_prod] at hs
+  have hp : measureMutualInfo P = 0 := by
+    rw [measureMutualInfo_eq_zero_iff, Measure.fst_prod, Measure.snd_prod]
+  simp only [Prod.mk.eta, ← Function.id_def, Measure.map_id, hp, hz, add_zero] at hc
+  exact ENNReal.zero_ne_top (hc.symm.trans hs)
 
 end Cslib.Probability
