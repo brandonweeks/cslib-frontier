@@ -8,11 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.Measure
-public import CslibFrontier.Probability.MutualInformation.SaddlePoint
+import CslibFrontier.Probability.MutualInformation.SaddlePoint
 import CslibFrontier.Probability.MutualInformation.MixtureContinuity
+import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.ChangeOfMeasure
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # Capacity for finite inputs and arbitrary outputs
