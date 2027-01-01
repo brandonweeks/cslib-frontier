@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous

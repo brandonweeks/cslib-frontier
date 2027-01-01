@@ -17,6 +17,7 @@ import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.Divergence.Quantization
+import CslibFrontier.Probability.Entropy.BinaryGaussian
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Kernel
@@ -344,6 +345,29 @@ register_result "kl-simple-tests" where
   scope := "Real simple tests in nats. Negative objectives are clipped at zero, \
     attained by the zero test. Includes infinite divergence."
 
+register_result "binary-gaussian-equivocation" where
+  title := "Equivocation of a bit in Gaussian noise"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.4(2)",
+      locator := "CUP prepublication 2024-08-16, p. 10 (PDF p. 35)" }
+  ]
+  theorems := [
+    Cslib.Probability.binaryGaussian_comp_uniform,
+    Cslib.Probability.posterior_binaryGaussian_true,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.monotone_kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_atTop
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    c6a4ff0ce6dd83abe962701c2d323a8a7570b398 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25487#independent-source-check)."
+  scope := "Monotonicity for finite priors. Posterior almost everywhere and limits for a fair bit."
+
+
 register_result "mixture-divergence-derivatives" where
   title := "Right derivatives of divergence along probability mixtures"
   topic := "probability"
@@ -559,7 +583,7 @@ register_result "measure-mutual-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Nats. Deterministic processing with equality for measurable embeddings."
 
@@ -575,7 +599,7 @@ register_result "mutual-information-atomless-copy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Measurable diagonal and atomless law. Includes the standard Gaussian."
 
@@ -596,7 +620,7 @@ register_result "mutual-information-golden-formula" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Disintegration uses nonempty standard Borel output. The kernel identity uses \
     countable input or countably generated output."
@@ -615,7 +639,7 @@ register_result "mutual-information-product-minimizers" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e881c741f1c98c6fa93b738c8915debe7d727c80 \
+    173ea33d4b07adf9ee1354bff205e3b1ef8bcc20 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
   scope := "Every product minimizes at infinity. Only the marginals minimize otherwise."
 
