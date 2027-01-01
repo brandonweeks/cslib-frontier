@@ -761,7 +761,8 @@ theorem exists_symplectic_identity_xor_zmodTwo_rank_le (d m : ℕ) (hd : 2 ≤ d
           ((Matrix.rank_le_card_width _).trans_eq (Fintype.card_fin _))
     have hpow_rk := rank_hadamardPow_charP_le_prod_digits (p := 2) (k := 2 ^ m - 1) Wmat
     simp only [ForMathlib.Nat.digits_pow_sub_one le_rfl m, List.map_replicate,
-      List.prod_replicate, show 2 - 1 = 1 from rfl, Nat.add_sub_cancel, Nat.choose_one_right] at hpow_rk
+      List.prod_replicate, show 2 - 1 = 1 from rfl, Nat.add_sub_cancel,
+      Nat.choose_one_right] at hpow_rk
     rw [hAE_eq]
     exact (Cslib.ForMathlib.Matrix.rank_add_le J _).trans
       (Nat.add_le_add (rank_allOnes_le_one E N) (hpow_rk.trans (Nat.pow_le_pow_left hWrank m)))
