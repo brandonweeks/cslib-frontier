@@ -34,6 +34,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal NNReal
 
 private lemma gaussian_projection {μ : Measure ℝ} [IsProbabilityMeasure μ]
