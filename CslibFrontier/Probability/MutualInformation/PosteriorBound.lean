@@ -108,7 +108,9 @@ theorem posteriorLogScore_le (hk : ∀ᵐ y ∂P.fst, κ y ≪ P.snd) :
   · simp [h]
   rw [posteriorLogScore_eq_sub P κ h hk]
   rw [sub_eq_add_neg]
-  exact add_le_of_nonpos_right (EReal.neg_nonpos.mpr (EReal.coe_ennreal_nonneg _))
+  apply add_le_of_nonpos_right
+  simpa only [neg_zero] using EReal.neg_le_neg_iff.mpr
+    (EReal.coe_ennreal_nonneg (klDiv P (P.fst ⊗ₘ κ)))
 
 /-- The supremum in (4.7) is attained by the conditional kernel. -/
 theorem isGreatest_posteriorLogScore [StandardBorelSpace X] [Nonempty X]
