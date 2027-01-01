@@ -72,6 +72,29 @@ theorem kernelConditionalEntropy_eq_extendedConditionalEntropy
   refine tsum_congr fun y => ?_
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton y), mul_comm]
 
+/-- The conditional entropy of a countable kernel is the discrete conditional
+entropy of its joint law. No choice of conditional law on null atoms matters. -/
+theorem kernelConditionalEntropy_compProd [Countable Y] [MeasurableSingletonClass Y]
+    [IsProbabilityMeasure μ] :
+    kernelConditionalEntropy μ κ = PMF.extendedConditionalEntropy (μ ⊗ₘ κ).toPMF := by
+  let p := (μ ⊗ₘ κ).toPMF
+  have hf : (p.map Prod.fst).toMeasure = μ := by
+    rw [← PMF.toMeasure_map _ _ measurable_fst, show p.toMeasure = μ ⊗ₘ κ from
+      Measure.toPMF_toMeasure _]
+    exact Measure.fst_compProd _ _
+  have ha (y) : (p.map Prod.fst) y = μ {y} := by
+    rw [← PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), hf]
+  rw [← kernelConditionalEntropy_eq_extendedConditionalEntropy κ p, hf]
+  rw [hf, ae_iff_of_countable]
+  intro y hy
+  ext x
+  have hs : y ∈ (p.map Prod.fst).support := by rwa [PMF.mem_support_iff, ha]
+  rw [PMF.conditionalSnd_apply p y hs, ha, Measure.toPMF_apply]
+  unfold p
+  rw [Measure.toPMF_apply, ← Set.singleton_prod_singleton,
+    Measure.compProd_apply_prod (measurableSet_singleton _) (measurableSet_singleton _),
+    lintegral_singleton, ENNReal.mul_div_cancel_right hy (measure_ne_top _ _)]
+
 /-- Conditional entropy is the expectation of posterior information content under the joint
 law. The value of the logarithm on zero posterior mass does not affect the integral. -/
 theorem kernelConditionalEntropy_eq_lintegral [SFinite μ] :
