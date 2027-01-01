@@ -57,35 +57,39 @@ theorem cost_schoolbook_matrixChainWeight [Zero S] (d : ℕ → ℕ) (i k j : �
   ring
 
 /-- At every split, accumulating into zero doubles the interval DP charge. -/
-theorem ijkUpdate_matrixChainWeight [Semiring S] (d : ℕ → ℕ) (i k j : ℕ)
+theorem ijkUpdate_matrixChainWeight [Semiring S] (o : {ι : Type} → FlopQuery S ι → ι)
+    (d : ℕ → ℕ) (i k j : ℕ)
     (X : Matrix (Fin (d i)) (Fin (d k)) S) (Y : Matrix (Fin (d k)) (Fin (d j)) S) :
     let t := ijkUpdate X Y 0 (d i) le_rfl
-    t.muls + t.adds = 2 * matrixChainWeight d i k j := by
-  simp only [ijkUpdate_eq, matrixChainWeight]
+    t.cost o (FlopQuery.weight 1 1 1) = 2 * matrixChainWeight d i k j := by
+  simp only [ijkUpdate_cost, matrixChainWeight]
   ring
 
 /-- Exact total flop counts, including the tie case. -/
-theorem ijkUpdate_assoc_cost [Semiring S] :
+theorem ijkUpdate_assoc_cost [Semiring S] (o : {ι : Type} → FlopQuery S ι → ι) :
     let ab := ijkUpdate A B 0 m le_rfl
     let abc := ijkUpdate (A * B) C 0 m le_rfl
     let bc := ijkUpdate B C 0 n le_rfl
     let ac := ijkUpdate A (B * C) 0 m le_rfl
-    ab.muls + ab.adds + (abc.muls + abc.adds) = 2 * (m * p * (n + q)) ∧
-    bc.muls + bc.adds + (ac.muls + ac.adds) = 2 * (n * q * (m + p)) := by
-  simp only [ijkUpdate_eq]
+    ab.cost o (FlopQuery.weight 1 1 1) + (abc.cost o (FlopQuery.weight 1 1 1)) =
+      2 * (m * p * (n + q)) ∧
+    bc.cost o (FlopQuery.weight 1 1 1) + (ac.cost o (FlopQuery.weight 1 1 1)) =
+      2 * (n * q * (m + p)) := by
+  simp only [ijkUpdate_cost]
   constructor <;> ring
 
 /-- Strict preference for the left association under the update convention.
 The product form avoids division even for zero dimensions. -/
-theorem ijkUpdate_assoc_lt_iff [Semiring S] :
+theorem ijkUpdate_assoc_lt_iff [Semiring S] (o : {ι : Type} → FlopQuery S ι → ι) :
     let ab := ijkUpdate A B 0 m le_rfl
     let abc := ijkUpdate (A * B) C 0 m le_rfl
     let bc := ijkUpdate B C 0 n le_rfl
     let ac := ijkUpdate A (B * C) 0 m le_rfl
-    ab.muls + ab.adds + (abc.muls + abc.adds) < bc.muls + bc.adds + (ac.muls + ac.adds) ↔
+    ab.cost o (FlopQuery.weight 1 1 1) + (abc.cost o (FlopQuery.weight 1 1 1)) <
+      bc.cost o (FlopQuery.weight 1 1 1) + (ac.cost o (FlopQuery.weight 1 1 1)) ↔
       m * p * (n + q) < n * q * (m + p) := by
   dsimp only
-  rw [(ijkUpdate_assoc_cost A B C).1, (ijkUpdate_assoc_cost A B C).2]
+  rw [(ijkUpdate_assoc_cost A B C o).1, (ijkUpdate_assoc_cost A B C o).2]
   omega
 
 end Cslib.Query

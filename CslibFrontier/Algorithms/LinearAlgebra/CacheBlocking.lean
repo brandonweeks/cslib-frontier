@@ -141,20 +141,20 @@ theorem printed_block_capacity {n : ℝ} (hn : 0 < n) (hm : 0 < M) :
 
 /-- The continuous relaxation bounds the actual scalar work of an integer
 tile update when its three matrices fit in M scalar slots. -/
-theorem ijkUpdate_work_le {F : Type*} [Semiring F] {m n r M : ℕ}
+theorem ijkUpdate_work_le {F : Type} (o : {ι : Type} → Query.FlopQuery F ι → ι)
+    {m n r M : ℕ}
     (A : Matrix (Fin m) (Fin r) F) (B : Matrix (Fin r) (Fin n) F)
     (C : Matrix (Fin m) (Fin n) F) (h : m * n + m * r + n * r ≤ M) :
     let s := ijkUpdate A B C m le_rfl
-    ((s.muls + s.adds : ℕ) : ℝ) ≤ 2 * √((M : ℝ) / 3) ^ 3 := by
+    ((s.cost o (Query.FlopQuery.weight 1 1 1) : ℕ) : ℝ) ≤ 2 * √((M : ℝ) / 3) ^ 3 := by
   dsimp only
-  rw [ijkUpdate_eq]
-  dsimp only
+  rw [ijkUpdate_cost]
   rcases Nat.eq_zero_or_pos m with hm | hm
-  · simp only [hm, zero_mul, add_zero, Nat.cast_zero]; positivity
+  · simp only [hm, zero_mul, Nat.cast_zero]; positivity
   rcases Nat.eq_zero_or_pos n with hn | hn
-  · simp only [hn, zero_mul, mul_zero, add_zero, Nat.cast_zero]; positivity
+  · simp only [hn, zero_mul, mul_zero, Nat.cast_zero]; positivity
   rcases Nat.eq_zero_or_pos r with hr | hr
-  · simp only [hr, mul_zero, add_zero, Nat.cast_zero]; positivity
+  · simp only [hr, mul_zero, zero_mul, Nat.cast_zero]; positivity
   have hc : (m : ℝ) * n + m * r + n * r ≤ (M : ℝ) := by exact_mod_cast h
   push_cast
   convert cacheTile_work_le (by positivity) (by positivity) (by positivity) hc using 1
