@@ -27,10 +27,11 @@ Lemma 3.15, p. 60.
 
 public section
 
-namespace ProbabilityTheory
+namespace Cslib.ForMathlib.ProbabilityTheory
+
+open _root_.ProbabilityTheory
 
 open MeasureTheory InnerProductSpace
-open Cslib.ForMathlib.ProbabilityTheory (gaussianWeight_le_one)
 open scoped RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -222,4 +223,4 @@ theorem norm_gradient_log_gaussianEvidence_le (hs : 0 < s)
   simpa only [Pi.add_apply, Pi.sub_apply, integral_add hi.norm (integrable_const ‖y‖),
     integral_const, probReal_univ, one_smul] using h
 
-end ProbabilityTheory
+end Cslib.ForMathlib.ProbabilityTheory
