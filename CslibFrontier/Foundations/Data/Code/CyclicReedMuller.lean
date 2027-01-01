@@ -13,15 +13,17 @@ public import CslibFrontier.Foundations.Data.Code.ReedMuller
 public import CslibFrontier.Init
 import CslibFrontier.Foundations.Data.Code.Duality
 import CslibFrontier.Foundations.Data.Code.ReedMullerDual
+import CslibFrontier.Foundations.Data.Nat.DigitSum
 import CslibFrontier.Foundations.Data.Nat.Radix
 import CslibFrontier.Foundations.FieldTheory.Finite.ElementOrder
+import CslibFrontier.Foundations.FieldTheory.Finite.PrimitiveElementPowers
 import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.FieldTheory.Finite.Extension
 
 /-!
 # Shortened Reed–Muller codes are cyclic
 
-Identify the points of `F ^ m` with an extension field of degree `m` by a basis, and list the
+Identify the points of `F ^ m` with an extension field of degree `m` by a linear map, and list the
 nonzero points as the powers of a primitive element `α`. Deleting the zero point from a Reed–Muller
 code by shortening then gives a cyclic code of length `q ^ m - 1`. Its roots are the powers `α ^ s`
 for which the base-`q` digits of `s` have a sum bounded by the degree of the dual code.
@@ -168,18 +170,18 @@ private theorem card_filter_sum_digits {q : ℕ} (hq : 1 < q) (m d : ℕ) :
   · rintro ⟨a, ha, rfl⟩
     exact ⟨(finFunctionFinEquiv a).isLt, (hs a).trans_le ha⟩
 
-/-- All digits of `q ^ m - 1` are `q - 1`. -/
-private theorem sum_digits_pow_sub_one {q : ℕ} (hq : 1 < q) (m : ℕ) :
-    (Nat.digits q (q ^ m - 1)).sum = m * (q - 1) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have h : q ^ (m + 1) - 1 = (q - 1) + q * (q ^ m - 1) := by
-      have h1 : q ≤ q * q ^ m := Nat.le_mul_of_pos_right _ (by positivity)
-      rw [pow_succ', Nat.mul_sub, mul_one]
-      omega
-    rw [h, Nat.digits_add q hq _ _ (by omega) (Or.inl (by omega)), List.sum_cons, ih]
-    ring
+/-- The exponents with digit sum at most `d` form a union of cyclotomic cosets, so the roots in
+`shortenLinear_reedMuller_eq_cyclicCodeOfGen` are all the roots ([Roth2006], Problem 8.13(4)). -/
+theorem cosetClosure_filter_sum_digits (q m d : ℕ) :
+    cosetClosure q (q ^ m - 1) {s ∈ range (q ^ m - 1) | (Nat.digits q s).sum ≤ d} =
+      {s ∈ range (q ^ m - 1) | (Nat.digits q s).sum ≤ d} := by
+  refine Subset.antisymm (fun s hs => ?_) (subset_cosetClosure fun s hs =>
+    mem_range.mp (mem_filter.mp hs).1)
+  refine mem_filter.mpr ⟨mem_range.mpr (lt_of_mem_cosetClosure hs), ?_⟩
+  obtain ⟨t, ht, i, hi, rfl⟩ := mem_cosetClosure.mp hs
+  have hq : 0 < q := Nat.pos_of_ne_zero (by rintro rfl; cases m <;> simp at hi)
+  exact (ForMathlib.Nat.sum_digits_mod_pow_sub_one_le q m _).trans
+    ((Nat.sum_digits_mul_pow hq t i).trans_le (mem_filter.mp ht).2)
 
 /-! ### The cyclic form -/
 
@@ -187,21 +189,20 @@ variable [Fintype F] {E : Type*} [Field E] [Algebra F E] {α : E}
 
 /-- A Reed–Muller word is orthogonal to the powers with digit sum at most the degree of the dual
 code. -/
-private theorem sum_mul_pow_eq_zero (b : Module.Basis (Fin m) F E) {d s : ℕ}
+private theorem sum_mul_pow_eq_zero (b : Fin m → E) {d s : ℕ}
     (hd : d < m * (Fintype.card F - 1)) (hs : (Nat.digits (Fintype.card F) s).sum ≤ d)
     {x : (Fin m → F) → F} (hx : x ∈ reedMuller F m (m * (Fintype.card F - 1) - d - 1)) :
     ∑ p, algebraMap F E (x p) * (∑ k, p k • b k) ^ s = 0 := by
-  refine b.equivFun.injective (funext fun k => ?_)
+  refine (Module.forall_dual_apply_eq_zero_iff F _).mp fun φ => ?_
   rw [← orthogonal_reedMuller hd] at hx
   have h0 := mem_orthogonal.mp hx _
-    (reedMuller_mono hs (apply_sum_smul_pow_mem_reedMuller b (b.coord k) s))
-  rw [map_zero, Pi.zero_apply, ← h0, map_sum, Finset.sum_apply]
+    (reedMuller_mono hs (apply_sum_smul_pow_mem_reedMuller b φ s))
+  rw [← h0, map_sum]
   refine sum_congr rfl fun i _ => ?_
-  rw [← Algebra.smul_def, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
-  rfl
+  rw [← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
 
 /-- An enumeration of points by the powers of `α` reaches exactly the nonzero points. -/
-private theorem map_univ_eq [DecidableEq F] (b : Module.Basis (Fin m) F E) (h0 : α ≠ 0)
+private theorem map_univ_eq [DecidableEq F] (b : Fin m → E) (h0 : α ≠ 0)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
     (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) : univ.map emb = univ.erase 0 := by
   refine eq_of_subset_of_card_le (fun p hp => ?_) (by simp [card_erase_of_mem])
@@ -210,50 +211,46 @@ private theorem map_univ_eq [DecidableEq F] (b : Module.Basis (Fin m) F E) (h0 :
   simp [← hemb, h]
 
 /-- A sum over all points, split into the point zero and the powers of `α`. -/
-private theorem sum_eq_add_sum_emb (b : Module.Basis (Fin m) F E) (h0 : α ≠ 0)
+private theorem sum_eq_add_sum_emb (b : Fin m → E) (h0 : α ≠ 0)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
     (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) (f : (Fin m → F) → E) :
     ∑ p, f p = f 0 + ∑ j, f (emb j) := by
   classical
   rw [← add_sum_erase _ _ (mem_univ 0), ← map_univ_eq b h0 hemb, sum_map]
 
-omit [Algebra F E] in
-private theorem ne_zero_of_orderOf (hm : 0 < m) (hα : orderOf α = Fintype.card F ^ m - 1) :
-    α ≠ 0 := by
-  rintro rfl
-  have := Nat.one_lt_pow hm.ne' (Fintype.one_lt_card (α := F))
-  rw [orderOf_zero] at hα
-  omega
-
 /-- The word of a shortened code vanishes at the powers of `α` with small digit sum. -/
-private theorem sum_mul_pow_eq_zero_of_mem_shortenLinear (b : Module.Basis (Fin m) F E)
-    (hα : orderOf α = Fintype.card F ^ m - 1)
+private theorem sum_mul_pow_eq_zero_of_mem_shortenLinear (b : Fin m → E) (h0 : α ≠ 0)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
     (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d s : ℕ} (hd : d < m * (Fintype.card F - 1))
     (hs : (Nat.digits (Fintype.card F) s).sum ≤ d) {c : Fin (Fintype.card F ^ m - 1) → F}
     (hc : c ∈ shortenLinear (reedMuller F m (m * (Fintype.card F - 1) - d - 1)) emb) :
     ∑ j, algebraMap F E (c j) * (α ^ s) ^ j.val = 0 := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hd)
-  have h0 := ne_zero_of_orderOf hm hα
   have h := sum_mul_pow_eq_zero b hd hs ((mem_shortenLinear _ _ _).mp hc)
   rw [sum_eq_add_sum_emb b h0 hemb, extend_of_notMem emb c fun j hj => pow_ne_zero j.val h0 (by
     simp [← hemb, hj])] at h
   simpa [hemb, extend_emb, pow_right_comm] using h
 
-/-- The two inclusions of `shortenLinear_reedMuller_eq_cyclicCodeOfGen` and
-`cosetClosure_filter_sum_digits`, which follow from one count. -/
-private theorem shorten_eq_and_closure_eq [DecidableEq E] (b : Module.Basis (Fin m) F E)
+/-- **Shortened Reed–Muller codes are cyclic** ([Roth2006], Problem 8.13(4)–(5), p. 261, for the
+binary field). Let `α` have order `q ^ m - 1` in an extension field, and let `emb` list the nonzero
+points of `F ^ m` so that the linear map `p ↦ ∑ k, p k • b k` sends them to the powers of `α`.
+Shortening the dual of the Reed–Muller code of degree `d` gives the
+cyclic code whose roots are the `α ^ s` such that the base-`q` digits of `s` have sum at most
+`d`. -/
+theorem shortenLinear_reedMuller_eq_cyclicCodeOfGen [DecidableEq E] (b : Fin m → E)
     (hα : orderOf α = Fintype.card F ^ m - 1)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
-    (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d : ℕ} (hd : d < m * (Fintype.card F - 1))
-    {S : Finset ℕ}
-    (hS : S = {s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d}) :
+    (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d : ℕ} (hd : d < m * (Fintype.card F - 1)) :
     shortenLinear (reedMuller F m (m * (Fintype.card F - 1) - d - 1)) emb =
-        cyclicCodeOfGen (Fintype.card F ^ m - 1) (rootGenerator F (S.image (α ^ ·))) ∧
-      cosetClosure (Fintype.card F) (Fintype.card F ^ m - 1) S = S := by
+      cyclicCodeOfGen (Fintype.card F ^ m - 1) (rootGenerator F
+        ({s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d}.image
+          (α ^ ·))) := by
   have hq : 1 < Fintype.card F := Fintype.one_lt_card
   have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hd)
   have hpos := Nat.one_lt_pow hm.ne' hq
+  have h0 := (isOfFinOrder_of_orderOf_eq_card_pow_sub_one hm hα).isUnit.ne_zero
+  have hcl := cosetClosure_filter_sum_digits (Fintype.card F) m d
+  set S : Finset ℕ :=
+    {s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d} with hS
   have hcard : #S = Module.finrank F (reedMuller F m d) := by
     rw [finrank_reedMuller, ← card_filter_sum_digits hq, hS]
     congr 1
@@ -261,43 +258,18 @@ private theorem shorten_eq_and_closure_eq [DecidableEq E] (b : Module.Basis (Fin
     simp only [mem_filter, mem_range, and_congr_left_iff]
     refine fun hs => ⟨fun h => by omega, fun h => lt_of_le_of_ne (by omega) ?_⟩
     rintro rfl
-    rw [sum_digits_pow_sub_one hq] at hs
+    rw [ForMathlib.Nat.sum_digits_pow_sub_one] at hs
     omega
-  have hle : shortenLinear (reedMuller F m (m * (Fintype.card F - 1) - d - 1)) emb ≤
-      cyclicCodeOfGen (Fintype.card F ^ m - 1) (rootGenerator F (S.image (α ^ ·))) := by
-    intro c hc
-    rw [mem_cyclicCodeOfGen_rootGenerator_iff]
-    exact fun s hs => sum_mul_pow_eq_zero_of_mem_shortenLinear b hα hemb hd
-      (mem_filter.mp (hS.subset hs)).2 hc
-  have hsub := subset_cosetClosure (q := Fintype.card F) (S := S) fun s hs =>
-    mem_range.mp (mem_filter.mp (hS.subset hs)).1
-  -- Both inclusions are equalities by the count of the dimension.
+  -- One inclusion, and the count of the dimension.
+  refine Submodule.eq_of_le_of_finrank_le (fun c hc => ?_) ?_
+  · rw [mem_cyclicCodeOfGen_rootGenerator_iff]
+    exact fun s hs => sum_mul_pow_eq_zero_of_mem_shortenLinear b h0 hemb hd (mem_filter.mp hs).2 hc
   have h1 := finrank_orthogonal_add_finrank (punctureLinear (reedMuller F m d) emb)
   rw [orthogonal_punctureLinear, orthogonal_reedMuller hd, Fintype.card_fin] at h1
   have h2 := finrank_punctureLinear_le (reedMuller F m d) emb
   have h3 := finrank_cyclicCodeOfGen_rootGenerator F hα S
-  have h4 := card_le_card hsub
-  have h5 := Submodule.finrank_mono hle
-  have h6 : #(cosetClosure (Fintype.card F) (Fintype.card F ^ m - 1) S) ≤
-      Fintype.card F ^ m - 1 := by
-    simpa using card_le_card fun s hs => mem_range.mpr (lt_of_mem_cosetClosure hs)
-  exact ⟨Submodule.eq_of_le_of_finrank_le hle (by omega),
-    (eq_of_subset_of_card_le hsub (by omega)).symm⟩
-
-/-- **Shortened Reed–Muller codes are cyclic** ([Roth2006], Problem 8.13(4)–(5), p. 261, for the
-binary field). Let `emb` list the nonzero points of `F ^ m` as the powers of a primitive element `α`
-of the extension of degree `m`. Shortening the dual of the Reed–Muller code of degree `d` gives the
-cyclic code whose roots are the `α ^ s` such that the base-`q` digits of `s` have sum at most
-`d`. -/
-theorem shortenLinear_reedMuller_eq_cyclicCodeOfGen [DecidableEq E] (b : Module.Basis (Fin m) F E)
-    (hα : orderOf α = Fintype.card F ^ m - 1)
-    {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
-    (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d : ℕ} (hd : d < m * (Fintype.card F - 1)) :
-    shortenLinear (reedMuller F m (m * (Fintype.card F - 1) - d - 1)) emb =
-      cyclicCodeOfGen (Fintype.card F ^ m - 1) (rootGenerator F
-        ({s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d}.image
-          (α ^ ·))) :=
-  (shorten_eq_and_closure_eq b hα hemb hd rfl).1
+  rw [hcl] at h3
+  omega
 
 /-- A primitive element of the extension of degree `m`, with a basis and the enumeration of the
 nonzero points by its powers. -/
@@ -320,26 +292,6 @@ private theorem exists_basis_enumeration (F : Type*) [Field F] [Fintype F] {m : 
   exact pow_injOn_Iio_orderOf (i.isLt.trans_eq hα.symm) (j.isLt.trans_eq hα.symm)
     (b.equivFun.injective h)
 
-/-- The exponents with digit sum at most `d` form a union of cyclotomic cosets, so the roots in
-`shortenLinear_reedMuller_eq_cyclicCodeOfGen` are all the roots ([Roth2006], Problem 8.13(4)). -/
-theorem cosetClosure_filter_sum_digits (F : Type*) [Field F] [Fintype F] (m d : ℕ) :
-    cosetClosure (Fintype.card F) (Fintype.card F ^ m - 1)
-        {s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d} =
-      {s ∈ range (Fintype.card F ^ m - 1) | (Nat.digits (Fintype.card F) s).sum ≤ d} := by
-  classical
-  by_cases hd : d < m * (Fintype.card F - 1)
-  · have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hd)
-    obtain ⟨E, _, _, b, α, emb, hα, hemb⟩ := exists_basis_enumeration F hm
-    exact (shorten_eq_and_closure_eq b hα hemb hd rfl).2
-  -- Otherwise every exponent is in the set.
-  refine Subset.antisymm (fun s hs => ?_) (subset_cosetClosure fun s hs =>
-    mem_range.mp (mem_filter.mp hs).1)
-  have hlt := lt_of_mem_cosetClosure hs
-  refine mem_filter.mpr ⟨mem_range.mpr hlt, ?_⟩
-  by_contra! h
-  have := succ_mul_pow_le_of_le_sum_digits (Fintype.one_lt_card (α := F)) m s 0 (by omega)
-  omega
-
 /-- **Every Reed–Muller code, shortened at zero, is cyclic**, for one order of the nonzero points
 that serves all degrees ([Roth2006], Problem 8.13, pp. 260–261, for the binary field). -/
 theorem exists_isCyclicSubmodule_shortenLinear_reedMuller (F : Type*) [Field F] [Fintype F]
@@ -353,7 +305,8 @@ theorem exists_isCyclicSubmodule_shortenLinear_reedMuller (F : Type*) [Field F] 
     rwa [Subsingleton.elim (cyclicShiftWord c) c]
   obtain ⟨E, _, _, b, α, emb, hα, hemb⟩ := exists_basis_enumeration F hm
   have hr : Set.range emb = {0}ᶜ := by
-    rw [← Set.image_univ, ← coe_univ, ← coe_map, map_univ_eq b (ne_zero_of_orderOf hm hα) hemb]
+    rw [← Set.image_univ, ← coe_univ, ← coe_map, map_univ_eq b
+      (isOfFinOrder_of_orderOf_eq_card_pow_sub_one hm hα).isUnit.ne_zero hemb]
     simp [Set.compl_eq_univ_sdiff]
   refine ⟨emb, hr, fun e => ?_⟩
   by_cases he : e < m * (Fintype.card F - 1)
@@ -366,13 +319,12 @@ theorem exists_isCyclicSubmodule_shortenLinear_reedMuller (F : Type*) [Field F] 
 
 /-! ### Containment in BCH codes -/
 
-/-- The shortened Reed–Muller code is a subcode of the primitive BCH code with first root `1` and
-designed distance `(v + 1) * q ^ u`, where `u * (q - 1) + v = d + 1` ([Roth2006], Problem 8.13(6),
-p. 262). The distance is largest for `v < q`. For `q = 2` the choice `u = d + 1`, `v = 0` gives
-`2 ^ (d + 1)`; the book has `2 ^ d`. If `d + 1 = m * (q - 1)`, the choice `u = m`, `v = 0` gives one
-more than the length, and the code is zero. -/
-theorem shortenLinear_reedMuller_le_bchCode (b : Module.Basis (Fin m) F E)
-    (hα : orderOf α = Fintype.card F ^ m - 1)
+/-- The shortened Reed–Muller code is a subcode of the BCH code of length `q ^ m - 1` with first
+root `1` and designed distance `(v + 1) * q ^ u`, where `u * (q - 1) + v = d + 1` ([Roth2006],
+Problem 8.13(6), p. 262). The distance is largest for `v < q`. For `q = 2` the choice `u = d + 1`,
+`v = 0` gives `2 ^ (d + 1)`; the book has `2 ^ d`. If `d + 1 = m * (q - 1)`, the choice `u = m`,
+`v = 0` gives one more than the length, and the shortened code is zero. -/
+theorem shortenLinear_reedMuller_le_bchCode (b : Fin m → E) (h0 : α ≠ 0)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
     (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d u v : ℕ}
     (hd : d < m * (Fintype.card F - 1))
@@ -387,13 +339,12 @@ theorem shortenLinear_reedMuller_le_bchCode (b : Module.Basis (Fin m) F E)
     have := succ_mul_pow_le_of_le_sum_digits Fintype.one_lt_card u _ v (huv.trans_le h)
     omega
   simpa [wordToPolyF, Polynomial.aeval_monomial] using
-    sum_mul_pow_eq_zero_of_mem_shortenLinear b hα hemb hd hs hc
+    sum_mul_pow_eq_zero_of_mem_shortenLinear b h0 hemb hd hs hc
 
 /-- The Reed–Muller code is a subcode of an extended primitive BCH code ([Roth2006],
 Problem 8.13(6), p. 262): the symbols at the nonzero points form a word of the narrow-sense code,
 and the symbol at zero is the parity symbol. -/
-theorem comp_mem_bchCode_of_mem_reedMuller (b : Module.Basis (Fin m) F E)
-    (hα : orderOf α = Fintype.card F ^ m - 1)
+theorem comp_mem_bchCode_of_mem_reedMuller (b : Fin m → E) (h0 : α ≠ 0)
     {emb : Fin (Fintype.card F ^ m - 1) ↪ (Fin m → F)}
     (hemb : ∀ j, ∑ k, emb j k • b k = α ^ j.val) {d u v : ℕ}
     (hd : d < m * (Fintype.card F - 1))
@@ -401,8 +352,6 @@ theorem comp_mem_bchCode_of_mem_reedMuller (b : Module.Basis (Fin m) F E)
     {x : (Fin m → F) → F} (hx : x ∈ reedMuller F m (m * (Fintype.card F - 1) - d - 1)) :
     x ∘ emb ∈ bchCode F (Fintype.card F ^ m - 1) α 1 ((v + 1) * Fintype.card F ^ u - 1) ∧
       x 0 + ∑ j, x (emb j) = 0 := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hd)
-  have h0 := ne_zero_of_orderOf hm hα
   constructor
   · rw [mem_bchCode_iff]
     intro j hj

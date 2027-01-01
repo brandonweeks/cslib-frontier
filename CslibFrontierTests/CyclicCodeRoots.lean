@@ -23,6 +23,7 @@ import CslibFrontier.Foundations.FieldTheory.Finite.InverseConjugates
 import CslibFrontier.Foundations.FieldTheory.Finite.LegendreTraceSequence
 import CslibFrontier.Foundations.FieldTheory.Finite.CyclotomicCosets
 import CslibFrontier.Foundations.FieldTheory.Finite.PolynomialExponent
+import CslibFrontier.Foundations.FieldTheory.Finite.PrimitiveElementPowers
 import CslibFrontier.Foundations.FieldTheory.Finite.RootOrderDegree
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.RootsOfUnity.Minpoly
@@ -401,9 +402,10 @@ example : shortenLinear (reedMuller F m (m - r - 1)) emb ≤
     bchCode F (Fintype.card F ^ m - 1) α 0 (2 ^ (r + 1)) ∧
       shortenLinear (reedMuller F m (m - r - 1)) emb ≤
         bchCode F (Fintype.card F ^ m - 1) α 0 (2 ^ r) := by
+  have h0 := (isOfFinOrder_of_orderOf_eq_card_pow_sub_one (by omega) hα).isUnit.ne_zero
   have h : shortenLinear (reedMuller F m (m - r - 1)) emb ≤
       bchCode F (Fintype.card F ^ m - 1) α 0 (2 ^ (r + 1)) := by
-    simpa [hF] using shortenLinear_reedMuller_le_bchCode b hα hemb (d := r) (u := r + 1) (v := 0)
+    simpa [hF] using shortenLinear_reedMuller_le_bchCode b h0 hemb (d := r) (u := r + 1) (v := 0)
       (by simpa [hF]) (by simp [hF])
   refine ⟨h, h.trans fun x hx => ?_⟩
   rw [mem_bchCode_iff] at hx ⊢
@@ -415,7 +417,8 @@ designed distance `2 ^ (r + 1) - 1`, extended by a parity symbol at zero. -/
 example {x : (Fin m → F) → F} (hx : x ∈ reedMuller F m (m - r - 1)) :
     x ∘ emb ∈ bchCode F (Fintype.card F ^ m - 1) α 1 (2 ^ (r + 1) - 1) ∧
       x 0 + ∑ j, x (emb j) = 0 := by
-  simpa [hF] using comp_mem_bchCode_of_mem_reedMuller b hα hemb (d := r) (u := r + 1) (v := 0)
+  have h0 := (isOfFinOrder_of_orderOf_eq_card_pow_sub_one (by omega) hα).isUnit.ne_zero
+  simpa [hF] using comp_mem_bchCode_of_mem_reedMuller b h0 hemb (d := r) (u := r + 1) (v := 0)
     (by simpa [hF]) (by simp [hF]) (by simpa [hF] using hx)
 
 end Binary

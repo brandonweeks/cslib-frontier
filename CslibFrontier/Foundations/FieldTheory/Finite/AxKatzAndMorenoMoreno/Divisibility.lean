@@ -109,13 +109,13 @@ private theorem mul_sub_one_le_sum_digits_of_pow_sub_one_dvd {p f : ℕ} (hp : 2
     intro hu hdvd
     by_cases hlt : u < p ^ f
     · have hge := Nat.le_of_dvd hu hdvd
-      rw [show u = p ^ f - 1 by omega, sum_digits_pow_sub_one hp f]
+      rw [show u = p ^ f - 1 by omega, ForMathlib.Nat.sum_digits_pow_sub_one]
     · set b := u % p ^ f
       set a := u / p ^ f
       have hb_lt : b < p ^ f := Nat.mod_lt u (by omega)
       have ha_pos : 0 < a := Nat.div_pos (by omega) (by omega)
       have hu_eq : b + p ^ f * a = u := Nat.mod_add_div u (p ^ f)
-      rw [← hu_eq, sum_digits_add_mul_pow hp f a b hb_lt]
+      rw [← hu_eq, ForMathlib.Nat.sum_digits_add_mul_pow p f a b hb_lt]
       have hu'_lt : b + a < u := by
         have := Nat.mul_le_mul_right a hpf2
         omega
@@ -234,7 +234,7 @@ private theorem sum_redExp_mul_pow_eq {p f : ℕ} (hp : 2 ≤ p) (hf : 1 ≤ f)
       have hterm (ℓ : Fin f) : redExp (p ^ f) (p ^ ℓ.val * m) = m :=
         redExp_eq_of_le_of_mod_eq (by omega) le_rfl
           (Nat.mul_pos (Nat.pow_pos (by omega)) (by omega)) (by rw [Nat.mul_mod_left, Nat.mod_self])
-      simp only [hterm, sum_const, card_fin, smul_eq_mul, m, sum_digits_pow_sub_one hp f]
+      simp only [hterm, sum_const, card_fin, smul_eq_mul, m, ForMathlib.Nat.sum_digits_pow_sub_one]
       ring
     · obtain ⟨ha_eq, ha_ds⟩ := base_p_decomp hp f a ha
       let c (t : Fin f) : ℕ := (a / p ^ t.val) % p
@@ -312,7 +312,8 @@ private theorem sum_houWeight_eq {p f : ℕ} (hp : 2 ≤ p) (hf : 1 ≤ f) :
         ih (k / p ^ f) (Nat.div_lt_self hk (by omega)), ← mul_add]
       congr 1
       conv_rhs => rw [← Nat.mod_add_div k (p ^ f)]
-      exact (sum_digits_add_mul_pow hp f (k / p ^ f) (k % p ^ f) (Nat.mod_lt k (by omega))).symm
+      exact (ForMathlib.Nat.sum_digits_add_mul_pow p f (k / p ^ f) (k % p ^ f)
+        (Nat.mod_lt k (by omega))).symm
 
 /-! ### Combinatorial double-counting and complement-counting helpers -/
 

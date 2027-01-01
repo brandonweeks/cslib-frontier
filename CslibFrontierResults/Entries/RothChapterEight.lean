@@ -206,19 +206,20 @@ register_result "roth-shortened-reed-muller-cyclic" where
     statements and checked them by brute force for fields with 2, 3, 4, 5 and 8 elements and \
     small m, including the larger designed distance. Six-point record: \
     https://github.com/cslib-community/cslib-frontier/pull/25477#issuecomment-8273007549"
-  scope := "The book takes the binary field and the basis of powers of one element. Here the \
-    field has q elements, the binary weight of an exponent becomes the sum of its base-q \
-    digits, and the extension has any given basis. The nonzero points of F^m are listed as \
-    the powers of an element α of order q^m − 1 in the extension. For d < m(q − 1) the code \
-    of degree m(q − 1) − d − 1, shortened at zero, is the cyclic code whose roots are the \
-    α^s with digit sum at most d. That set of exponents is closed, so these are all the \
-    roots. One order of the nonzero points makes the shortened codes of all degrees cyclic. \
-    Codes are spaces of evaluation tables of polynomials of bounded total degree, where the \
-    book uses a generator matrix of monomials. The shortened code lies in the BCH code with \
-    first root 1 and designed distance D = (v + 1)q^u, where u(q − 1) + v = d + 1. The full \
-    code lies in the narrow-sense BCH code of designed distance D − 1, extended by a parity \
-    symbol. For q = 2 and d = r one can take D = 2^(r+1); the book has 2^r. The binary form \
-    of each part is in CslibFrontierTests."
+  scope := "The book takes the binary field and the basis of powers of one element. Here \
+    the field has q elements, the binary weight of an exponent becomes the sum of its base-q \
+    digits, and any linear map may send F^m to the extension field. The nonzero points of \
+    F^m are listed so that their images are the powers of an element α of order q^m − 1. For \
+    d < m(q − 1) the code of degree m(q − 1) − d − 1, shortened at zero, is the cyclic code \
+    whose roots are the α^s with digit sum at most d. That set of exponents is closed, for \
+    every natural number q, so these are all the roots. One order of the nonzero points \
+    makes the shortened codes of all degrees cyclic. Codes are spaces of evaluation tables \
+    of polynomials of bounded total degree, where the book uses a generator matrix of \
+    monomials. The shortened code lies in the BCH code with first root 1 and designed \
+    distance D = (v + 1)q^u, where u(q − 1) + v = d + 1. The full code lies in the \
+    narrow-sense BCH code of designed distance D − 1, extended by a parity symbol. These two \
+    containments need only α ≠ 0. For q = 2 and d = r one can take D = 2^(r+1); the book has \
+    2^r. The binary form of each part is in CslibFrontierTests."
 
 register_result "roth-cyclic-mds-length-q-add-one" where
   title := "Cyclic MDS codes of length q + 1"
