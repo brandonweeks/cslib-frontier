@@ -13,7 +13,6 @@ public import Mathlib.Order.LiminfLimsup
 import CslibFrontier.Foundations.Combinatorics.Expander.AlonBoppana
 import CslibFrontier.Foundations.Combinatorics.SimpleGraph.Metric
 import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.LiminfLimsup
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Order.LiminfLimsup
