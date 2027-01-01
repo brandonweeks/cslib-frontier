@@ -425,3 +425,9 @@ For Algorithm 4.1.1 on printed p. 158, reusing the scaled row across the diagona
 Each previous column contributes one multiplication to that row, and every strict lower entry in the active column uses one division.
 The recurrence rejects an intermediate zero pivot even on symmetric singular inputs admitting an LU factorization.
 The converse success criterion uses reconstruction from the returned entries and the checked LU criterion.
+
+Equation (2.6.13) and the Oettli–Prager formula in §2.6.5, printed p. 92, prescribe independent entrywise perturbation budgets.
+The construction distributes each signed residual across its row and the corresponding right-hand side using the same signed ratio.
+A satisfied zero-scale row contributes zero to the maximum.
+An unsatisfied one makes every finite perturbation budget infeasible.
+The proof extends to rectangular real systems and states the maximum for a nonempty set of rows.

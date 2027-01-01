@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.StructuredBackwardError
 import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
 import CslibFrontier.Algorithms.Lean.Query.Arith.HermitianAction
@@ -545,3 +546,19 @@ register_result "gvl-symmetric-band-gaxpy" where
   scope := "A symmetric matrix of lower bandwidth p uses n columns of p+1 slots. \
     Each active matrix position costs one multiplication and one addition. \
     The count excludes packing, indexing and data movement."
+
+register_result "gvl-structured-error" where
+  title := "Least componentwise perturbation for a prescribed solution"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.13) and Oettli–Prager formula",
+      locator := "Fourth edition, §2.6.5, p. 92" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.hasComponentwisePerturbation_iff,
+    Cslib.ForMathlib.Matrix.isLeast_componentwisePerturbation,
+    Cslib.ForMathlib.Matrix.no_componentwisePerturbation_iff,
+    Cslib.ForMathlib.Matrix.hasComponentwisePerturbation_zero_iff]
+  review := .recorded
+  scope := "Exact real rectangular systems. The largest scaled residual is attainable when \
+    every zero-scale row is satisfied. An inconsistent zero-scale row rules out \
+    every finite budget."
