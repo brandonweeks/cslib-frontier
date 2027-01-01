@@ -206,15 +206,14 @@ register_result "measurable-conditional-divergence" where
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Finite measures. Countable inputs or countably generated outputs."
 
-register_result "divergence-full-chain" where
-  title := "Full divergence chain rule and decomposition against product laws"
+register_result "divergence-product-decomposition" where
+  title := "Divergence decomposition against product laws"
   topic := "probability"
   sources := [
     { paper := PolyanskiyWu2025, theorem := "Theorem 2.16(c), corrected equality criterion",
-      locator := "CUP prepublication 2024-08-16, p. 33 (PDF p. 58), (2.26)–(2.27)" }
+      locator := "CUP prepublication 2024-08-16, p. 33 (PDF p. 58), (2.27)" }
   ]
   theorems := [
-    Cslib.Probability.klDiv_eq_sum_conditional,
     Cslib.Probability.klDiv_pi_eq_add_sum,
     Cslib.Probability.klDiv_pi_eq_sum_iff
   ]
@@ -222,9 +221,7 @@ register_result "divergence-full-chain" where
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     f77d47a90f19fce94968881f9f004fb033485517 \
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
-  scope := "Arbitrary measurable factors in (2.27), including equality at infinite marginal sum. \
-    For (2.26), supplied conditional versions and, at each step, a countable prefix space or \
-    a countably generated next coordinate."
+  scope := "Arbitrary measurable factors in (2.27), including equality at infinite marginal sum."
 
 register_result "divergence-conditioning-equality" where
   title := "Equality in convexity of divergence for mixtures"
