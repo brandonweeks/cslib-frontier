@@ -13,7 +13,6 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import CslibFrontier.Foundations.BooleanAnalysis.CentralLimit
-import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Discontinuity of divergence under weak convergence
