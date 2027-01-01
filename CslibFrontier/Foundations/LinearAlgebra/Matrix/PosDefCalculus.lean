@@ -39,8 +39,8 @@ index types `ι`:
   `Cslib.ForMathlib.Matrix.PosDef.log_det_eq_trace_sub_card_iff`,
   `Matrix.PosDef.log_det_sub_log_det_le_trace`,
   `Matrix.PosDef.log_det_sub_log_det_eq_trace_iff`, `Matrix.PosDef.log_det_le_of_le`,
-* Minkowski’s determinant inequality (`Matrix.PosDef.det_rpow_add_le`).
   `Matrix.PosDef.log_det_concave`, `Matrix.PosDef.log_det_strictConcave`).
+* Minkowski’s determinant inequality (`Matrix.PosDef.det_rpow_add_le`).
 -/
 
 open Finset Filter Topology
