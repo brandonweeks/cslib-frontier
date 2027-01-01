@@ -9,6 +9,7 @@ module
 
 import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
 import CslibFrontier.Algorithms.LinearAlgebra.CholeskyNorm
+import CslibFrontier.Algorithms.LinearAlgebra.CholeskySuccess
 import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholesky
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
@@ -120,3 +121,16 @@ register_result "gvl-cholesky-size" where
   scope := "Squared stored factor entries are bounded by the input diagonal via row \
     sums of squares. The extracted lower triangle has squared spectral norm equal to \
     the input spectral norm. Both statements concern exact arithmetic."
+
+register_result "gvl-cholesky-success" where
+  title := "Exact Cholesky completion characterizes positive definiteness"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Converse following Algorithm 4.2.1",
+      locator := "Fourth edition, §4.2.6, pp. 164–165" }]
+  theorems := [Cslib.LinearAlgebra.gaxpyCholesky_reconstruct,
+    Cslib.LinearAlgebra.gaxpyCholesky_isSome_iff,
+    Cslib.LinearAlgebra.gaxpyCholesky_eq_none_of_nonpos]
+  review := .recorded
+  scope := "On symmetric real matrices the checked process completes precisely for \
+    positive definite input. A nonpositive active radicand forces failure."

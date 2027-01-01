@@ -384,3 +384,7 @@ The bounds in §4.2.6, printed p. 165, apply to the lower factor extracted from 
 Its squared row norms equal the diagonal entries of the input.
 The spectral norm identity follows from the L2 operator norm of the factor times its transpose.
 The subsequent rounding-error and completion estimates remain open.
+
+The converse at the start of §4.2.6, printed pp. 164–165, assumes a symmetric input.
+Successful exact updates determine the lower triangle of the product, and symmetry gives the remaining entries.
+Changing only the strict upper triangle can destroy symmetry without affecting the checks.
