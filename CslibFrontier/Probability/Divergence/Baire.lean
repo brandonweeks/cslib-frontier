@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence.Continuous
 import CslibFrontier.Probability.Divergence.AlgebraDense
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
 /-!
 # Relative entropy on the Baire σ-algebra
