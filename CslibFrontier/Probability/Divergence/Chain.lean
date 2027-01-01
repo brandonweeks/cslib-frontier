@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
+import CslibFrontier.Probability.PMF.Coin
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!
@@ -192,8 +193,11 @@ private def splitLast (α : Fin (n + 1) → Type*) [∀ i, MeasurableSpace (α i
 
 /-- Full divergence chain rule (2.26) for arbitrary versions of the conditional
 laws of each coordinate given the preceding coordinates. The two factorization
-hypotheses express precisely that the kernels disintegrate the prefix laws. -/
-theorem klDiv_eq_sum_conditional [∀ i, MeasurableSpace.CountablyGenerated (α i)]
+hypotheses express precisely that the kernels disintegrate the prefix laws. Each
+step needs a countable prefix space or a countably generated next coordinate. -/
+theorem klDiv_eq_sum_conditional
+    [hc : ∀ i : Fin n, MeasurableSpace.CountableOrCountablyGenerated
+      (∀ j : Fin i.val, α (Fin.castLE i.isLt.le j)) (α i)]
     (P Q : Measure (∀ i, α i))
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (K L : ∀ i : Fin n, Kernel (∀ j : Fin i.val, α (Fin.castLE i.isLt.le j)) (α i))
@@ -222,6 +226,11 @@ theorem klDiv_eq_sum_conditional [∀ i, MeasurableSpace.CountablyGenerated (α 
       (Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr inferInstance
     have ht (i : Fin n) : Measurable (Fin.take (α := fun j : Fin n => α j.castSucc)
         i.val i.isLt.le) := Measurable.of_eval fun _ => measurable_pi_apply _
+    have : ∀ i : Fin n, MeasurableSpace.CountableOrCountablyGenerated
+        (∀ j : Fin i.val, α (Fin.castLE i.isLt.le j).castSucc) (α i.castSucc) :=
+      fun i => hc i.castSucc
+    have : MeasurableSpace.CountableOrCountablyGenerated (∀ j : Fin n, α j.castSucc)
+        (α (Fin.last n)) := hc (Fin.last n)
     have hs := ih (α := fun j : Fin n => α j.castSucc) (P.map g) (Q.map g)
       (fun i => K i.castSucc) (fun i => L i.castSucc)
       (fun i => by
@@ -239,5 +248,44 @@ theorem klDiv_eq_sum_conditional [∀ i, MeasurableSpace.CountablyGenerated (α 
     intro i _
     rw [Measure.map_map (ht i) hg]
     rfl
+
+-- A fair bit copied twice is dependent. Both divergences in (2.27) are infinite
+-- against a product concentrated at the all-false tuple.
+private example :
+    ∃ P : Measure (Fin 2 → Bool), IsProbabilityMeasure P ∧
+      klDiv P (Measure.pi fun _ => Measure.dirac false) =
+        (∑ i, klDiv (P.map (Function.eval i)) (Measure.dirac false)) ∧
+      P ≠ Measure.pi (fun i => P.map (Function.eval i)) := by
+  let π := (PMF.coin ⟨1 / 2, by constructor <;> norm_num⟩).toMeasure
+  have hp (b : Bool) : π {b} ≠ 0 := by
+    unfold π
+    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.coin_apply]
+    cases b <;> norm_num
+  let g := fun b : Bool => fun _ : Fin 2 => b
+  have hg : Measurable g := by fun_prop
+  let P := π.map g
+  have : IsProbabilityMeasure P := (Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr
+    inferInstance
+  have he (i : Fin 2) : P.map (Function.eval i) = π := by
+    rw [show P = π.map g from rfl, Measure.map_map (measurable_pi_apply i) hg]
+    exact Measure.map_id
+  refine ⟨P, inferInstance, (klDiv_pi_eq_sum_iff P (fun _ => Measure.dirac false)).mpr
+    (Or.inl ?_), ?_⟩
+  · have hn : ¬ π ≪ Measure.dirac false :=
+      fun h => hp true (h (by simp : Measure.dirac false {true} = 0))
+    simp [he, klDiv_of_not_ac hn]
+  · simp_rw [he]
+    intro h
+    let y : Fin 2 → Bool := ![false, true]
+    have hz : g ⁻¹' {y} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun b hb => by
+      change g b = y at hb
+      have h0 : b = false := congrFun hb 0
+      have h1 : b = true := congrFun hb 1
+      exact Bool.false_ne_true (h0.symm.trans h1)
+    have ha := congrArg (fun μ : Measure (Fin 2 → Bool) => μ {y}) h
+    change π.map g {y} = _ at ha
+    rw [Measure.map_apply hg (measurableSet_singleton _), hz, measure_empty] at ha
+    exact (Finset.prod_ne_zero_iff.mpr (fun i _ => hp (y i)))
+      ((Measure.pi_singleton _ _).symm.trans ha.symm)
 
 end Cslib.Probability
