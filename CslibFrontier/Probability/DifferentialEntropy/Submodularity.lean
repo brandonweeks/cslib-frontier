@@ -59,7 +59,7 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- Differential entropy of the coordinates selected by a finite set, relative to
 the product of the given reference measures. Intended for finite entropies. -/
-noncomputable def restrictionDiffEntropy (P : Measure (ι → α)) (μ : Measure α)
+@[expose] noncomputable def restrictionDiffEntropy (P : Measure (ι → α)) (μ : Measure α)
     (s : Finset ι) : ℝ :=
   let V := Measure.pi fun _ : s => μ
   diffEntropy V fun x => ((P.map s.restrict).rnDeriv V x).toReal
