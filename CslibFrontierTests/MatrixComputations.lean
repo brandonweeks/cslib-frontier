@@ -11,6 +11,8 @@ public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 public meta import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
+public import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
+public meta import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 
 /-!
 # Execution checks for dense linear algebra
@@ -77,3 +79,10 @@ open Cslib.LinearAlgebra
 #guard
   let s := outerUpdate (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 !![9] 0 le_rfl
   s.value == #v[#v[9]] && s.muls == 0 && s.adds == 0
+
+#guard
+  let A := !![(1 : ℕ), 2; 3, 4]
+  let x := #v[2, 3]
+  let y := #v[5, 6]
+  Id.run ((registerGaxpy A x y).run 0) == (#v[13, 24], 5) &&
+    Id.run ((registerRankOne A x y).run 0) == (#v[#v[11, 15], #v[17, 22]], 6)
