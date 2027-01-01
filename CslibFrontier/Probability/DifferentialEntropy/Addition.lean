@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import CslibFrontier.Probability.Entropy.Infinite
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
 # A density whose entropy becomes infinite under addition
@@ -27,8 +28,6 @@ discrete entropy to the entropy of the sum.
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 27, warning after Example 2.4.
 -/
-
-public section
 
 namespace Cslib.Probability
 
@@ -192,7 +191,8 @@ private lemma entropy_sum_infinite (hp : PMF.extendedEntropy p = ⊤)
     exact ENNReal.ofReal_eq_zero.mpr (log_nonpos ENNReal.toReal_nonneg
       (ENNReal.toReal_le_of_le_ofReal (by norm_num) (by simpa using hx.2)))
   have hi : (∫⁻ z, r z) ≠ ⊤ := by
-    simp [Measure.lintegral_rnDeriv ha]
+    rw [Measure.lintegral_rnDeriv ha, measure_univ]
+    exact ENNReal.one_ne_top
   have hg : ∀ᵐ y ∂Q, ∀ᵐ x ∂P, 0 < r (y + x) ∧ r (y + x) ≤ 1 :=
     Measure.ae_ae_of_ae_prod (ae_of_ae_map measurable_add.aemeasurable hq)
   have ht : (∫⁻ z, ENNReal.ofReal (-log (r z).toReal) ∂R) = ⊤ := by
@@ -214,7 +214,7 @@ open EntropySum in
 /-- The warning after [PolyanskiyWu2025, Example 2.4]. A law of entropy zero
 whose convolution with any absolutely continuous law has entropy positive infinity.
 The second law need not have a well-defined entropy. -/
-theorem exists_extendedDiffEntropy_conv_eq_top :
+public theorem exists_extendedDiffEntropy_conv_eq_top :
     ∃ P : Measure ℝ, IsProbabilityMeasure P ∧ P ≪ volume ∧
       extendedDiffEntropy P volume = some 0 ∧
       ∀ Q : Measure ℝ, IsProbabilityMeasure Q → Q ≪ volume →
