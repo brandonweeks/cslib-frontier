@@ -77,14 +77,8 @@ theorem existsUnique_minimax_crossEntropy {S : Set (PMF X)} (hne : S.Nonempty)
 omit [MeasurableSpace X] [Countable X] [MeasurableSingletonClass X] in
 /-- Every entropy maximizer equals a model achieving the minimax identity.
 The final sentence of Corollary 5.10 also asserts attainment from membership
-alone. This fails on countably infinite alphabets.
-
-For example, assign mass `2⁻ⁿ` uniformly to each block of `2^(n²)` atoms,
-`n ≥ 1`. This model has entropy 8 bits. Take all laws of cross entropy at most
-9 bits against it. Mix the model with the uniform law on block `n ≥ 3` with
-weight `t = 1/(n²+n-8)` on the latter. The loss is 9 and concavity bounds
-entropy below by `9 - n t`. Entropies approach 9, so the model belongs to
-the family and is minimax but does not maximize entropy. -/
+alone. This fails on countably infinite alphabets, as shown by the block
+construction in the companion Nonattainment module. -/
 theorem eq_minimax_of_isMaxOn_extendedEntropy {S : Set (PMF X)} {p q : PMF X}
     (hp : p ∈ S) (hc : (⨆ r ∈ S, extendedEntropy r) ≠ ⊤)
     (he : (⨆ r ∈ S, crossEntropy r q) = ⨆ r ∈ S, extendedEntropy r)
