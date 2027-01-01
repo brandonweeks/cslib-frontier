@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.ChangeOfMeasure
+import CslibFrontier.Probability.Divergence.Mixture
+import Mathlib.Probability.Distributions.Geometric
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 
@@ -137,5 +139,79 @@ public theorem convexOn_log_integral_exp (μ : Measure α) [NeZero μ] :
   rw [hfe, hge, mul_one, mul_one, hab] at h
   simp_rw [mul_sub, sub_add_sub_comm, exp_sub, integral_div] at h
   exact (log_le_iff_le_exp (integral_exp_pos hi)).mpr ((div_le_one (exp_pos _)).mp h)
+
+/-- A one-sided exponential moment does not suffice for expectation convergence in
+[PolyanskiyWu2025, Remark 4.4(1)]. In this counterexample, moving weight 2⁻ⁿ to n
+costs vanishing divergence but contributes −1 to the mean. -/
+public theorem exists_tendsto_klDiv_zero_integral_sub_one :
+    ∃ (Q : Measure ℕ) (P : ℕ → Measure ℕ) (f : ℕ → ℝ), IsProbabilityMeasure Q ∧
+      (∀ n, IsProbabilityMeasure (P n)) ∧ Integrable f Q ∧ (∀ n, Integrable f (P n)) ∧
+      Integrable (fun i => exp (f i)) Q ∧ Tendsto (fun n => klDiv (P n) Q) atTop (𝓝 0) ∧
+      Tendsto (fun n => ∫ i, f i ∂P n) atTop (𝓝 ((∫ i, f i ∂Q) - 1)) := by
+  let p : unitInterval := ⟨3 / 4, by norm_num⟩
+  have hp : p ≠ 0 := by intro h; have := congrArg Subtype.val h; norm_num [p] at this
+  let Q := geometricMeasure p
+  let f (n : ℕ) := -(2 ^ n : ℝ)
+  let w (n : ℕ) := (1 / 2 : ℝ) ^ n
+  let a (n : ℕ) := ENNReal.ofReal (w n)
+  let b (n : ℕ) := ENNReal.ofReal (1 - w n)
+  let P (n : ℕ) := a n • Measure.dirac n + b n • Q
+  have hw (n) : 0 ≤ w n := by unfold w; positivity
+  have hb (n) : 0 ≤ 1 - w n := sub_nonneg.mpr (pow_le_one₀ (by norm_num) (by norm_num))
+  have hab (n) : a n + b n = 1 := by
+    rw [show a n + b n = _ from (ENNReal.ofReal_add (hw n) (hb n)).symm]
+    simp
+  have hi : Integrable f Q := by
+    unfold Q
+    rw [geometricMeasure_eq hp, integrable_sum_dirac_iff (by simp)]
+    refine ((summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+      (by norm_num)).mul_right (3 / 4)).congr fun n => ?_
+    simp only [p, f, norm_neg, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (2 : ℝ) ^ n)]
+    rw [ENNReal.toReal_ofReal (by exact mul_nonneg (pow_nonneg (by norm_num) _) (by norm_num)),
+      mul_right_comm, ← mul_pow]
+    norm_num
+  have hd (n) : Integrable f (a n • Measure.dirac n) :=
+    (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
+  have hq (n) : Integrable f (b n • Q) := hi.smul_measure ENNReal.ofReal_ne_top
+  refine ⟨Q, P, f, inferInstance, fun n => ⟨by simp [P, hab]⟩, hi,
+    fun n => (hd n).add_measure (hq n), ?_, ?_, ?_⟩
+  · exact (integrable_const (μ := Q) (1 : ℝ)).mono_nonneg
+      (measurable_of_countable _).aestronglyMeasurable (ae_of_all _ fun i => (exp_pos _).le)
+      (ae_of_all _ fun i => exp_le_one_iff.mpr (by unfold f; simp))
+  · have hs := summable_pow_mul_geometric_of_norm_lt_one 1
+      (r := (1 / 2 : ℝ)) (by norm_num)
+    have ht := ((hs.mul_left (-log (1 / 4))).add
+      ((summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+        (by norm_num)).mul_left (-log (3 / 4)))).tendsto_atTop_zero
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa only [ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal ht)
+      (fun _ => bot_le) ?_
+    intro n
+    have h := klDiv_smul_add_smul_le (Measure.dirac n) Q Q Q (hab n)
+    rw [← add_smul, hab, one_smul, klDiv_self, mul_zero, add_zero] at h
+    refine h.trans (le_of_eq ?_)
+    have he : Q.real {n} = (1 / 4) ^ n * (3 / 4) := by
+      rw [geometricMeasure_real_singleton hp]; norm_num [p]
+    have hn : Q {n} ≠ 0 := by
+      have ht' : 0 < Q.real {n} := by rw [he]; positivity
+      exact fun hz => by simp [Measure.real, hz] at ht'
+    rw [← ENNReal.ofReal_toReal (klDiv_dirac_ne_top hn), toReal_klDiv_dirac hn, he,
+      Real.log_mul (by positivity) (by norm_num), Real.log_pow]
+    unfold a w
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  · have ht := tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+      (by norm_num)
+    refine (show Tendsto (fun n => -1 + (1 - w n) * ∫ i, f i ∂Q) atTop
+      (𝓝 ((∫ i, f i ∂Q) - 1)) from by
+        simpa [w, sub_eq_add_neg, add_comm] using
+          (((tendsto_const_nhds (x := (1 : ℝ))).sub ht).mul_const
+            (∫ i, f i ∂Q)).const_add (-1)).congr fun n => ?_
+    rw [integral_add_measure (hd n) (hq n), integral_smul_measure, integral_smul_measure,
+      integral_dirac, smul_eq_mul, smul_eq_mul]
+    unfold a b
+    rw [ENNReal.toReal_ofReal (hw n), ENNReal.toReal_ofReal (hb n)]
+    simp [w, f]
 
 end Cslib.Probability
