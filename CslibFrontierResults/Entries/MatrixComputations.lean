@@ -413,3 +413,16 @@ register_result "gvl-unit-triangular" where
     Ordinary triangular closure uses Mathlib's BlockTriangular.mul and \
     blockTriangular_inv_of_blockTriangular with invertibility. Unit diagonal gives \
     invertibility over commutative rings."
+
+register_result "gvl-rectangular-upper-solve" where
+  title := "Consistency and free coordinates in rectangular upper triangular systems"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Nonsquare upper triangular systems",
+      locator := "Fourth edition, §3.1.6, pp. 109–110 (upper cases left to the reader)" }]
+  theorems := [Cslib.LinearAlgebra.solveTallUpper_eq_some_iff,
+    Cslib.LinearAlgebra.solveWideUpper_eq_some_iff, Cslib.LinearAlgebra.solveWideUpper_isSome]
+  review := .recorded
+  scope := "For an invertible upper triangular leading block over an exact field with \
+    decidable equality, tall systems require zero extra right-hand sides. Every free \
+    tail gives exactly one solution of a wide system, including in dimension zero."

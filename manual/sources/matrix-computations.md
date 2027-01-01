@@ -40,6 +40,9 @@ For a tall system the lower rows must agree with the candidate from the nonsingu
 In the wide case the trailing columns vanish and the authors allow an arbitrary tail.
 Applying forward substitution here also requires a nonsingular leading block.
 Otherwise a zero leading block and a nonzero right-hand side can make the system inconsistent.
+The upper triangular cases are left to the reader on p. 110.
+In the tall case the additional rows vanish, so the corresponding right-hand side entries must be zero.
+In the wide case subtract the image of the chosen tail before applying back substitution.
 
 Problems P2.7.1 and P2.7.4 on printed p. 102 concern the self dot product and the Euclidean norm.
 The first asks for relative error with leading term n u, using the summation (2.7.8) on p. 98.
