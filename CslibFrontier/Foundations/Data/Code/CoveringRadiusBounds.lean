@@ -114,17 +114,20 @@ theorem minDist_eq_two_mul_add_one_iff_isPerfectCode {A : Type*} [DecidableEq A]
       (le_minDist_iff.mpr fun x hx y hy hxy => Nat.cast_le.mpr
         (TietavainenGolay.minDist_of_isPerfectCode hperfect hx hy hxy))
 
-/-- A code with at least two words and minimum distance at least `2 * t + 1`, whose size attains the
-Hamming bound, is perfect and has minimum distance exactly `2 * t + 1`. -/
-theorem minDist_eq_and_isPerfectCode_of_card_mul_eq {A : Type*} [Fintype A] [DecidableEq A]
+/-- A code with at least two words and minimum distance at least `2 * t + 1`, whose size is at
+least the Hamming bound, is perfect and has minimum distance exactly `2 * t + 1`. -/
+theorem minDist_eq_and_isPerfectCode_of_le_card_mul {A : Type*} [Fintype A] [DecidableEq A]
     {n t : ℕ} {C : Finset (Fin n → A)} (hC : 1 < C.card)
     (hd : ((2 * t + 1 : ℕ) : ℕ∞) ≤ minDist (C : Set (Fin n → A)))
-    (hv : C.card * ∑ j ∈ Finset.range (t + 1), n.choose j * (Fintype.card A - 1) ^ j =
-      Fintype.card A ^ n) :
+    (hv : Fintype.card A ^ n ≤
+      C.card * ∑ j ∈ Finset.range (t + 1), n.choose j * (Fintype.card A - 1) ^ j) :
     minDist (C : Set (Fin n → A)) = (2 * t + 1 : ℕ) ∧ TietavainenGolay.IsPerfectCode t C := by
-  have hp : TietavainenGolay.IsPerfectCode t C :=
-    TietavainenGolay.isPerfectCode_of_minDist_of_card (fun x hx y hy hxy => by
-      exact_mod_cast le_minDist_iff.mp hd x hx y hy hxy) hv
+  have hlt : 2 * (t : ℕ∞) < minDist (C : Set (Fin n → A)) :=
+    lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self (2 * t)) hd
+  have hp : TietavainenGolay.IsPerfectCode t C := by
+    refine TietavainenGolay.isPerfectCode_of_minDist_of_card (fun x hx y hy hxy => by
+      exact_mod_cast le_minDist_iff.mp hd x hx y hy hxy) (le_antisymm ?_ hv)
+    simpa using card_mul_sum_choose_le_of_two_mul_lt_minDist (fun _ => rfl) hlt
   obtain ⟨x, hx, y, hy, hxy⟩ := TietavainenGolay.exists_codeWordDist_eq_of_isPerfectCode hp hC
   have hne : x ≠ y := by
     rintro rfl

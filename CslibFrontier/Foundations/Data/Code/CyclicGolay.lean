@@ -39,7 +39,7 @@ public section
 
 namespace Cslib.Code
 
-open BerlekampMasseyBCHForney Polynomial Finset Module
+open BerlekampMasseyBCHForney Finset Module
 
 variable {F E : Type*} [Field F] [Field E] [Algebra F E] {n : ℕ} {α : E}
 
@@ -227,7 +227,7 @@ private theorem minDist_eq_and_isPerfectCode {k t : ℕ} (C : Submodule F (Fin n
     have hc : D.card = Fintype.card F ^ k := by
       rw [← hk, ← TietavainenGolay.card_finset_of_submodule]
       exact congrArg card (by ext; simp [hD])
-    refine minDist_eq_and_isPerfectCode_of_card_mul_eq ?_ ?_ (by rw [hc, hv])
+    refine minDist_eq_and_isPerfectCode_of_le_card_mul ?_ ?_ (by rw [hc, hv])
     · rw [hc]
       exact Nat.one_lt_pow hk0.ne' Fintype.one_lt_card
     · rw [hDC]
