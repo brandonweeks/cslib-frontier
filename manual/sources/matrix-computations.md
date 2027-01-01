@@ -200,3 +200,11 @@ P3.1.2, §3.1, printed p. 110, asks for the inverse series and a Frobenius norm.
 The strict lower triangular hypothesis on N is expressed by strict upper triangularity of its transpose.
 With ones below the diagonal the inverse has entries 2^(d−1) at positive distance d below the diagonal.
 Our closed form for the squared norm is (4^n + 6n − 1)/9, equal to zero at order zero and one at order one.
+
+P3.1.7, §3.1, printed p. 110, asks for a solution of LXK = B with both factors lower triangular.
+Solvability for every right-hand side requires nonsingular factors.
+Taking L zero and B nonzero already rules out a solution.
+Conversely, L equal to the identity and K and B both zero allow every candidate solution.
+The checked solver rejects both singular cases.
+It solves LY = B by columns and XK = Y by transposing and reversing both indices.
+In dimension zero both factors have determinant one and the empty solution is unique.

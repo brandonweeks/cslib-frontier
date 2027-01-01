@@ -9,6 +9,8 @@ module
 
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitLowerInverse
 import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
+
+import CslibFrontier.Algorithms.LinearAlgebra.TwoSidedSolve
 import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
@@ -328,3 +330,16 @@ register_result "gvl-unit-lower-inverse" where
   scope := "Finite inverse series over commutative rings. For real N with ones strictly \
     below the diagonal and zeros elsewhere, the Frobenius norm of the inverse \
     of I − N is √((4^n + 6n − 1)/9), including order zero."
+
+register_result "gvl-two-sided-solve" where
+  title := "Two-sided lower triangular systems"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.7",
+      locator := "Fourth edition, §3.1, p. 110" }]
+  theorems := [Cslib.LinearAlgebra.solveTwoSided_spec,
+    Cslib.LinearAlgebra.solveTwoSided_eq_none_iff]
+  review := .recorded
+  scope := "Over exact fields with decidable equality, two lower triangular factors \
+    give a unique solution to LXK = B when both are nonsingular. The algorithm \
+    rejects exactly singular factors, including consistent nonunique systems."
