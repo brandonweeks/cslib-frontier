@@ -30,7 +30,7 @@ The index covers selected equations only and omits unnumbered results.
 
 ## Shared results and direct solvers
 
-- **Kernels (§§1.1–1.6).** [Dot and saxpy loops](../CslibFrontier/Algorithms/LinearAlgebra/Gaxpy.lean) give exact row and column schedules and scalar counts for Algorithms 1.1.1–4. Extend to rank-one updates and blocked multiplication.
+- **Kernels (§§1.1–1.6).** [Dot and saxpy loops](../CslibFrontier/Algorithms/LinearAlgebra/Gaxpy.lean) give exact row and column schedules and scalar counts for Algorithms 1.1.1–4. Algorithms 1.1.5–8 compute the same exact matrix update. The [dot-product query program](../CslibFrontier/Algorithms/Lean/Query/Arith/MatMul.lean) separately charges the final addition. Extend to blocked multiplication.
   Prove equivalence over exact scalars and give separate rounding bounds for each accumulation order.
   For structured, parallel and cache-aware variants, specify the layout and cost model before bounding work, communication or memory transfers.
 - **Dense kernel roundoff (§2.7.8).** [Finite bounds](../CslibFrontier/Algorithms/LinearAlgebra/KernelRoundoff.lean) cover saxpy, a rank-one update and dot-product multiplication. The separate update estimate allows nonzero initial outputs. Verify the other loop orders.

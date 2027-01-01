@@ -118,3 +118,9 @@ Algorithms 1.1.3–1.1.4 in §1.1.6, p. 5, interchange the loops of the matrix-v
 The row loop starts the dot product at the current output entry.
 The column loop performs a saxpy per column, using commutativity to reverse the scalar factors.
 These counts include addition into zero in Algorithm 1.1.1, unlike the direct first product stored in (2.7.9).
+
+Algorithms 1.1.5–1.1.8 in §§1.1.11–14, printed pp. 8, 10 and 11, update a matrix by a product.
+The ijk loop starts at the original entry and adds products from left to right.
+For the dot-product variant, the existing schoolbook query program uses right-associated sums and a separate final addition.
+The saxpy loop updates a column at a time and the outer-product loop updates the whole output per inner index.
+These schedules have different intermediate states and may round differently.

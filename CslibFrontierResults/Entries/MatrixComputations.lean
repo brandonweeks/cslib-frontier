@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -90,3 +91,34 @@ register_result "gvl-gaxpy" where
   scope := "For an m by n matrix over a commutative semiring both schedules \
     update the output vector with mn products and mn additions. Indexing, \
     memory traffic, runtime and rounding are outside these counts."
+
+register_result "gvl-matrix-updates" where
+  title := "Scalar, saxpy and outer-product matrix updates"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithms 1.1.5, 1.1.7 and 1.1.8",
+      locator := "Fourth edition, §§1.1.11, 1.1.13–14, pp. 8 and 11" }]
+  theorems := [
+    Cslib.LinearAlgebra.ijkUpdate_eq,
+    Cslib.LinearAlgebra.saxpyUpdate_eq,
+    Cslib.LinearAlgebra.outerUpdate_eq,
+    Cslib.LinearAlgebra.outerUpdate_eq_ijkUpdate,
+    Cslib.LinearAlgebra.saxpyUpdate_entry]
+  review := .recorded
+  scope := "Updating C by AB with inner dimension r costs mnr additions and mnr products. \
+    The column schedule uses commutativity. The others work over arbitrary semirings. \
+    The counts describe scalar arithmetic only."
+
+register_result "gvl-query-matrix-update" where
+  title := "Adding a separately computed dot product per matrix entry"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.1.6",
+      locator := "Fourth edition, §1.1.12, p. 10" }]
+  theorems := [
+    Cslib.Query.eval_schoolbookMatMulUpdate,
+    Cslib.Query.cost_schoolbookMatMulUpdate]
+  review := .recorded
+  scope := "The arithmetic query program computes C + AB for exact addition and \
+    multiplication. Each dot uses right-associated addition. Even at inner dimension \
+    zero, adding the dot product to C costs one addition per entry."

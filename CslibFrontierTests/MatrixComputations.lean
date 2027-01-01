@@ -62,3 +62,18 @@ open Cslib.LinearAlgebra
 
 #guard (rowGaxpy (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 #v[7] 1 le_rfl).value == #v[7]
 #guard (columnGaxpy (0 : Matrix (Fin 0) (Fin 2) ℕ) 0 #v[] 2 le_rfl).adds == 0
+
+#guard
+  let A := !![1, 2; 3, 4]
+  let B := !![5, 6, 7; 8, 9, 10]
+  let C := !![1, 1, 1; 2, 2, 2]
+  let rows := ijkUpdate A B C 2 le_rfl
+  let cols := saxpyUpdate A B C 3 le_rfl
+  let outer := outerUpdate A B C 2 le_rfl
+  rows.value == #v[#v[22, 25, 28], #v[49, 56, 63]] && outer.value == rows.value &&
+    cols.value == #v[#v[22, 49], #v[25, 56], #v[28, 63]] && cols.muls == 12 &&
+    rows.adds == 12 && outer.muls == 12
+
+#guard
+  let s := outerUpdate (0 : Matrix (Fin 1) (Fin 0) ℕ) 0 !![9] 0 le_rfl
+  s.value == #v[#v[9]] && s.muls == 0 && s.adds == 0
