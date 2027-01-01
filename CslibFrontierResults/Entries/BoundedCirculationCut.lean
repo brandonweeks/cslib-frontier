@@ -29,7 +29,7 @@ register_result "schrijver-integral-bounded-circulation-cut" where
   reviewNote := "Independent agent va-scout-a6e51b checked commit \
     148c569daaf9c47b2532e2455811675a1fbe37a7 against extracted text from the electronic \
     edition in the locator. The six-point check and its definition locators are in \
-    results/schrijver-bounded-circulation-cut.md."
+    manual/sources/schrijver-bounded-circulation-cut.md."
   scope := "This is the integral specialization of (11.4). It assumes compatible signed integer \
     bounds on a finite arc index type over finite ambient vertices and concludes existence of an \
     integer circulation. Entering and leaving sums use the corresponding ordered endpoint \
@@ -51,7 +51,7 @@ register_result "schrijver-circulation-floor-ceil" where
   reviewNote := "Independent agent va-scout-a6e51b checked commit \
     148c569daaf9c47b2532e2455811675a1fbe37a7 against extracted text from the electronic \
     edition in the locator. The six-point check and its definition locators are in \
-    results/schrijver-bounded-circulation-cut.md."
+    manual/sources/schrijver-bounded-circulation-cut.md."
   scope := "For a real circulation on a finite indexed digraph, the integer circulation lies \
     between the input's floor and ceiling on every original arc. The proof instantiates the \
     integral specialization of (11.4) with those bounds and derives its cut inequalities from \
