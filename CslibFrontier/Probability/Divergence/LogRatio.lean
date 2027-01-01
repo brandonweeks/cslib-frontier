@@ -211,7 +211,8 @@ theorem lintegral_logRatioPos_difference (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     ((∫⁻ x, logRatioPos R Q μ x ∂P) ≠ ⊤ ∨ (∫⁻ x, logRatioPos Q R μ x ∂P) ≠ ⊤) ∧
     (∫⁻ x, logRatioPos R Q μ x ∂P) + klDiv P R =
       (∫⁻ x, logRatioPos Q R μ x ∂P) + klDiv P Q := by
-  refine ⟨h.imp (lintegral_reverse_ne_top (Q := R) hp hq) (lintegral_reverse_ne_top (Q := Q) hp hr), ?_⟩
+  refine ⟨h.imp (lintegral_reverse_ne_top (Q := R) hp hq)
+    (lintegral_reverse_ne_top (Q := Q) hp hr), ?_⟩
   have hc : (fun x => logRatioPos R Q μ x + logRatioPos P R μ x + logRatioPos Q P μ x)
       =ᵐ[P] fun x => logRatioPos Q R μ x + logRatioPos P Q μ x + logRatioPos R P μ x := by
     filter_upwards [Measure.rnDeriv_pos hp, hp.ae_le (Measure.rnDeriv_ne_top P μ),
