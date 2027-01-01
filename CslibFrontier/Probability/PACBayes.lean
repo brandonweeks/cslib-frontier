@@ -13,7 +13,7 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
-import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
 /-!
 # PAC-Bayes for measurable scores
