@@ -221,11 +221,31 @@ theorem panelLU_spec (A : Matrix (Fin r) (Fin r) F) (C : Matrix (Fin s) (Fin r) 
   change fromRows (packedLower P) X * packedUpper P = _
   rw [fromRows_mul, he, hs.2]
 
-/-- Use the computed tall panel in the assembly step of Algorithm 3.2.3.
-A triangular solve and the recursive trailing factorization remain as inputs. -/
+/-- The unit diagonal guarantees the upper-right solve succeeds after panel elimination. -/
+theorem panelLU_upper_solve (Q : Matrix (Fin r ⊕ Fin s) (Fin r) F)
+    (h : panelLU A C = some Q) (B : Matrix (Fin r) (Fin s) F) :
+    let L := packedLower (Q.submatrix Sum.inl id)
+    ∃ Y, forwardSubstituteMany L B = some Y ∧ L * Y = B := by
+  obtain ⟨hp, _, _⟩ := panelLU_spec A C Q h
+  obtain ⟨hl, hd, _, _⟩ := packedLU_spec A _ hp
+  let L := packedLower (Q.submatrix Sum.inl id)
+  have hs := forwardSubstituteMany_spec L B hl
+  cases hy : forwardSubstituteMany L B with
+  | none =>
+    rw [hy] at hs
+    have hn : L.det ≠ 0 := hl.det_ne_zero_iff.mpr fun i => by
+      rw [diag_apply, hd]
+      exact one_ne_zero
+    exact (hn hs.2).elim
+  | some Y =>
+    rw [hy] at hs
+    exact ⟨Y, hy, (hs.2 Y).mpr rfl⟩
+
+/-- Use the computed panel and upper-right solve in Algorithm 3.2.3.
+The recursive trailing factorization remains an input. -/
 theorem blockLU_of_panelLU (Q : Matrix (Fin r ⊕ Fin s) (Fin r) F)
     (h : panelLU A C = some Q) (hs : s ≠ 0)
-    (hy : packedLower (Q.submatrix Sum.inl id) * Y = B)
+    (hy : forwardSubstituteMany (packedLower (Q.submatrix Sum.inl id)) B = some Y)
     (ht : M * V = D - Q.submatrix Sum.inr id * Y)
     (hm : M.IsLowerTriangular) (he : ∀ i, M i i = 1) (hv : V.IsUpperTriangular) :
     let P := Q.submatrix Sum.inl id
@@ -239,8 +259,11 @@ theorem blockLU_of_panelLU (Q : Matrix (Fin r ⊕ Fin s) (Fin r) F)
   obtain ⟨hp, hx, _⟩ := panelLU_spec A C Q h
   obtain ⟨hl, hd, hu, hlu⟩ := packedLU_spec A _ hp
   have ha := ((panelLU_isSome_iff A C).mp (by simp [h])).2 hs
-  rw [schur_update_of_panel D ha hlu hx hy] at ht
-  exact blockLU_of_panel ha hlu hx hy ht hl hd hu hm he hv
+  obtain ⟨Z, hz, hsolve⟩ := panelLU_upper_solve Q h B
+  rw [hy] at hz
+  cases hz
+  rw [schur_update_of_panel D ha hlu hx hsolve] at ht
+  exact blockLU_of_panel ha hlu hx hsolve ht hl hd hu hm he hv
 
 example : (panelLU (0 : Matrix (Fin 0) (Fin 0) ℚ) (0 : Matrix (Fin 3) (Fin 0) ℚ)).isSome := by
   rw [panelLU_isSome_iff]

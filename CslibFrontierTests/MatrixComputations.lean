@@ -31,3 +31,10 @@ open Cslib.LinearAlgebra
 #guard (panelLU !![(1 : ℚ), 2; 3, 6] !![1, 1]).isNone
 #guard (gaxpyColumns !![(1 : ℚ), 2; 3, 6] 2 le_rfl).isSome
 #guard (gaxpyColumns !![(0 : ℚ), 1; 1, 0] 2 le_rfl).isNone
+
+#guard match forwardSubstituteMany !![(2 : ℚ), 0; 3, 1] !![4, 6; 8, 10] with
+  | none => false
+  | some X => X 0 0 == 2 && X 1 0 == 2 && X 0 1 == 3 && X 1 1 == 1
+
+#guard (forwardSubstituteMany !![(0 : ℚ)] (0 : Matrix (Fin 1) (Fin 0) ℚ)).isSome
+#guard (forwardSubstituteMany !![(0 : ℚ)] !![0]).isNone

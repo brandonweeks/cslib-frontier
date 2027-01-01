@@ -117,9 +117,10 @@ register_result "gvl-tall-lu" where
   theorems := [
     Cslib.LinearAlgebra.panelLU_isSome_iff,
     Cslib.LinearAlgebra.panelLU_spec,
+    Cslib.LinearAlgebra.panelLU_upper_solve,
     Cslib.LinearAlgebra.blockLU_of_panelLU]
   review := .recorded
   scope := "The square top is computed before propagating its upper rows through the \
     lower rectangle. Proper leading minors must be nonzero, and the leading square \
-    block must also be invertible if extra rows remain. The upper-right solve and \
-    recursive trailing factorization are inputs to the assembly corollary."
+    block must also be invertible if extra rows remain. The upper-right solve is computed. The \
+    recursive trailing factorization is an input to the assembly corollary."

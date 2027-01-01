@@ -101,3 +101,8 @@ Section 3.2.10, printed p. 118, gives the rectangular elimination loop (3.2.8) f
 The square top block is independent of the extra rows, so the Lean algorithm finishes it first.
 The extra rows then use each stored pivot row to scale a column and update the trailing rectangle.
 This preserves exact arithmetic but changes the schedule and makes no claim about storage or costs.
+
+Section 3.1.4, printed p. 108, reduces a lower triangular system with several right-hand sides to independent column solves.
+The case of zero right-hand sides succeeds even for a singular coefficient matrix.
+Algorithm 3.2.3 on p. 119 uses this operation to compute the upper-right block.
+The level-3 block update in (3.1.4) on p. 109 remains separate.

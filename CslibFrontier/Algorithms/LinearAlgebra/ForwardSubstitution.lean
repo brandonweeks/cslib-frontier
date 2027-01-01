@@ -152,13 +152,20 @@ singularity and the presence of at least one right-hand side. -/
 theorem forwardSubstituteMany_spec (hl : L.IsLowerTriangular) :
     match forwardSubstituteMany L B with
     | none => q ≠ 0 ∧ L.det = 0
-    | some X => ∀ Y, L * Y = B ↔ Y = X := by
+    | some X => (q ≠ 0 → L.det ≠ 0) ∧ ∀ Y, L * Y = B ↔ Y = X := by
   unfold forwardSubstituteMany
   simp only [Vector.getElem_ofFn]
   by_cases h : ∀ j, (forwardSubstitute L (B.col j)).isSome
   · rw [ite_eq_left h]
-    intro Y
     have hc (j : Fin q) := forwardSubstitute_spec L (B.col j) hl
+    constructor
+    · intro hq
+      let j : Fin q := ⟨0, Nat.pos_of_ne_zero hq⟩
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp (h j)
+      specialize hc j
+      rw [hx] at hc
+      exact hc.1
+    intro Y
     have hs (j : Fin q) : L *ᵥ Y.col j = B.col j ↔
         Y.col j = (forwardSubstitute L (B.col j)).getD 0 := by
       obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp (h j)

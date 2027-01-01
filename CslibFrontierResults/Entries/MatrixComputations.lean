@@ -48,3 +48,15 @@ register_result "gvl-rectangular-lower-solve" where
   review := .recorded
   scope := "Over exact fields with decidable equality and invertible leading triangular block. \
     Tall systems check the remaining equations. Wide systems allow an arbitrary prescribed tail."
+
+register_result "gvl-multiple-triangular-systems" where
+  title := "Forward substitution with several right-hand sides"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Independent triangular solves",
+      locator := "Fourth edition, §3.1.4, p. 108" }]
+  theorems := [Cslib.LinearAlgebra.forwardSubstituteMany_spec]
+  review := .recorded
+  scope := "On lower triangular input the column loop rejects exactly a singular \
+    coefficient matrix with at least one right-hand side. Otherwise it returns the \
+    unique solution matrix. Block updates (3.1.3)–(3.1.4) remain open."
