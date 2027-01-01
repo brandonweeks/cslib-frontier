@@ -106,3 +106,19 @@ open Cslib.LinearAlgebra
 
 #guard (tridiagonalGaxpy #v[] #v[3] #v[] #v[4] #v[5]).value == #v[17]
 #guard (tridiagonalGaxpy #v[] (#v[] : Vector ℕ 0) #v[] #v[] #v[]).muls == 0
+
+#guard
+  let a : Matrix (Fin 1) (Fin 3) ℕ := 0
+  let b : Matrix (Fin 3) (Fin 1) ℕ := 0
+  let c : Matrix (Fin 1) (Fin 3) ℕ := 0
+  let ab := ijkUpdate a b 0 1 le_rfl
+  let bc := ijkUpdate b c 0 3 le_rfl
+  let abc := ijkUpdate (a * b) c 0 1 le_rfl
+  let ac := ijkUpdate a (b * c) 0 1 le_rfl
+  ab.muls + ab.adds + abc.muls + abc.adds == 12 &&
+    bc.muls + bc.adds + ac.muls + ac.adds == 36
+
+#guard
+  let a : Matrix (Fin 2) (Fin 0) ℕ := 0
+  let b : Matrix (Fin 0) (Fin 2) ℕ := 0
+  (ijkUpdate a b 0 2 le_rfl).adds == 0

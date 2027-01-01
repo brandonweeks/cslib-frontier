@@ -12,6 +12,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
+import CslibFrontier.Algorithms.Lean.Query.Arith.MatrixChain
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -190,3 +191,17 @@ register_result "gvl-tridiagonal-gaxpy" where
   scope := "The compact three-pass update agrees with the dense tridiagonal action. \
     Each stored coefficient costs one multiplication and one addition, including \
     for empty and singleton matrices. No vector throughput assumption."
+
+register_result "gvl-triple-product" where
+  title := "Order of evaluation for three rectangular factors"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.1.4",
+      locator := "Fourth edition, §1.1, p. 13" }]
+  theorems := [Cslib.Query.eval_schoolbook_assoc, Cslib.Query.cost_schoolbook_assoc,
+    Cslib.Query.cost_schoolbook_matrixChainWeight, Cslib.Query.ijkUpdate_matrixChainWeight,
+    Cslib.Query.ijkUpdate_assoc_cost, Cslib.Query.ijkUpdate_assoc_lt_iff]
+  review := .recorded
+  scope := "Exact semiring products agree. Both weighted query costs and accumulator \
+    costs cover zero dimensions. The interval recurrence counts scalar products \
+    of entries. No rounded associativity or timing guarantee."

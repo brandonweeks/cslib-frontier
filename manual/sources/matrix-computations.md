@@ -144,3 +144,9 @@ The stride comparison in §1.5.3, pp. 45–46, concerns addresses and does not i
 Problem P1.5.1, printed p. 48, stores a tridiagonal matrix in three vectors.
 The upper vector begins at the book’s second column and the lower vector begins at its second row.
 The implementation updates the diagonal first, then the upper and lower terms.
+
+P1.1.4, §1.1, printed p. 13, compares two associations of a real triple product.
+Using Algorithm 1.1.5 with zero accumulators as in Table 1.1.2 (p. 12), the costs are 2mp(n+q) and 2nq(m+p).
+The product comparison remains valid when dimensions vanish.
+The interval recurrence minimizes multiplication count, hence also the doubled accumulator cost.
+The schoolbook query implementation saves one addition per nonempty dot, so the same recurrence need not minimize its total query count.
