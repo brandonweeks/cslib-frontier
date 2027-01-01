@@ -26,9 +26,9 @@ register_result "gvl-packed-outer-product-lu" where
     Cslib.LinearAlgebra.packedLU_pivot_ne_zero,
     Cslib.LinearAlgebra.packedLU_factorization]
   review := .agentReviewed
-  reviewNote := "Independent non-author Codex source check at 2d285ec912, issue #25307, \
-    issuecomment-8269550955. Fourth edition pp. 114 and 116. Verified proper leading \
-    minors, packed storage semantics, reconstruction, determinant and uniqueness."
+  reviewNote := "Independent non-author Codex source check at 26338e3afd, issue #25307, \
+    Fourth edition pp. 114 and 116. Verified proper leading \
+    minors, packed layout, reconstruction, determinant and uniqueness at a zero last pivot."
   scope := "The exact field algorithm succeeds precisely for nonzero proper leading minors. \
     The packed matrix yields unit lower and upper factors, unique even at a zero last pivot. \
     The determinant formula also covers singular inputs. Physical storage, cost and \
