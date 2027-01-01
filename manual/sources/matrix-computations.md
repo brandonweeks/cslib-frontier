@@ -238,3 +238,11 @@ Mathlib supplies BlockTriangular.mul and blockTriangular_inv_of_blockTriangular 
 The existing IsUnitUpperTriangular.mul handles products with unit diagonal.
 For standard matrix inversion the determinant is one, and the product with the inverse determines its diagonal.
 The dual order gives the corresponding lower triangular statements used in lu_unique.
+
+The column stacking rule in (1.3.6), §1.3.7, printed p. 28, gives a general fallback for P3.1.7, printed p. 110.
+The printed dimensions of X are n₁ by m₂, but the product CXBᵀ requires n₂ rows and n₁ columns.
+The formal statement uses the dimensions forced by multiplication.
+Mathlib uses paired indices.
+The finite equivalence flattens each pair with the row varying fastest.
+The solver applies field elimination to the Kronecker product of the transposed right factor and the left factor.
+This application is our extension for consistent singular inputs and also detects inconsistency.

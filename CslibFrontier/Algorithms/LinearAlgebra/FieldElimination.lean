@@ -41,7 +41,7 @@ private def pivotRow (A : Matrix (Fin m) (Fin (n + 1)) F) :=
 
 /-- Back-substitute pivot variables, assigning the supplied values to free variables.
 On inconsistent systems the result is an unchecked candidate. -/
-noncomputable def eliminationCandidate : {n : ℕ} → Matrix (Fin m) (Fin n) F → (Fin m → F) →
+def eliminationCandidate : {n : ℕ} → Matrix (Fin m) (Fin n) F → (Fin m → F) →
     (Fin n → F) → (Fin n → F)
   | 0, _, _, _ => Fin.elim0
   | _ + 1, A, b, free =>
@@ -116,7 +116,7 @@ theorem eliminationCandidate_spec (A : Matrix (Fin m) (Fin n) F) (b : Fin m → 
         rw [hr, h0, Fin.cons_self_tail]
 
 /-- Solve, returning failure exactly for inconsistent systems. -/
-noncomputable def solveField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
+def solveField (A : Matrix (Fin m) (Fin n) F) (b : Fin m → F) : Option (Fin n → F) :=
   let x := eliminationCandidate A b 0
   if A *ᵥ x = b then some x else none
 

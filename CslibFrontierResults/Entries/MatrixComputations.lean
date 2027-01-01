@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
 import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
 import CslibFrontier.Algorithms.LinearAlgebra.BlockSolveCost
@@ -426,3 +427,15 @@ register_result "gvl-rectangular-upper-solve" where
   scope := "For an invertible upper triangular leading block over an exact field with \
     decidable equality, tall systems require zero extra right-hand sides. Every free \
     tail gives exactly one solution of a wide system, including in dimension zero."
+
+register_result "gvl-vectorized-consistency" where
+  title := "Solving two-sided equations with singular factors"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Equation (1.3.6) and P3.1.7",
+      locator := "Fourth edition, §1.3.7, p. 28 and §3.1, p. 110" }]
+  theorems := [Cslib.LinearAlgebra.vectorizedSystem_iff, Cslib.LinearAlgebra.solveVectorized_spec]
+  review := .recorded
+  scope := "Over exact fields with decidable equality, column stacking reduces LXK = B \
+    to elimination even for rectangular or singular factors. Rejection means no solution. \
+    Uniqueness and efficiency are not required for this fallback."

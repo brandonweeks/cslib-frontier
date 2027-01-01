@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
 public meta import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
@@ -322,3 +324,12 @@ example :
 #guard match solveWideUpper (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0 ![7] with
   | some x => x (.inr 0) == 7
   | none => false
+
+#guard
+  match solveVectorized !![(0 : ℚ), 2] !![3; 0] !![12] with
+  | some x => x 1 0 == 2
+  | none => false
+
+#guard (solveVectorized !![(0 : ℚ)] !![0] !![0]).isSome
+#guard (solveVectorized !![(0 : ℚ)] !![0] !![1]).isNone
+#guard (solveVectorized (0 : Matrix (Fin 0) (Fin 0) ℚ) !![1] 0).isSome

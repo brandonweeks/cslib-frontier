@@ -123,7 +123,7 @@ Hardware-specific benchmark observations without a mathematical or operational m
   For P3.1.2 the [finite inverse series](../CslibFrontier/Foundations/LinearAlgebra/Matrix/UnitLowerInverse.lean) comes with a closed form for the Frobenius norm.
 - **Products (p. 110).** The [two-factor solver](../CslibFrontier/Algorithms/LinearAlgebra/ShiftedPair.lean) retains the intermediate image for quadratic work (P3.1.5). The [general chain solver](../CslibFrontier/Algorithms/LinearAlgebra/ShiftedChain.lean) handles any positive number p of factors in O(p n²) arithmetic work (P3.1.6).
   For P3.1.7 the [two-sided solver](../CslibFrontier/Algorithms/LinearAlgebra/TwoSidedSolve.lean) solves LXK = B for nonsingular lower triangular factors.
-  It rejects singular factors. Finding solutions for consistent singular systems remains open.
+  For singular factors, [column stacking and elimination](../CslibFrontier/Algorithms/LinearAlgebra/VectorizedSolve.lean) finds a solution or proves inconsistency.
 
 ## Completion criteria for each direction
 
