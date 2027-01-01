@@ -9,8 +9,10 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Probability.BinaryEntropy
+import CslibFrontier.Probability.AdditiveChannel.Reverse
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.MixtureDerivative
+import CslibFrontier.Probability.Entropy.BinaryGaussian
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Submodularity
@@ -111,6 +113,65 @@ register_result "discrete-cross-entropy-minimum" where
     (https://github.com/cslib-community/cslib-frontier/pull/25264#independent-source-check)."
   scope := "Discrete laws with expected loss in bits. The minimizer is unique at finite entropy. \
     At infinite entropy all models incur infinite loss."
+
+register_result "kernel-conditional-entropy" where
+  title := "Conditional entropy given an arbitrary observation"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Definition 1.3 and Theorem 1.4(d)",
+      locator := "CUP prepublication 2024-08-16, pp. 10–11 (PDF pp. 35–36)" }
+  ]
+  theorems := [
+    Cslib.Probability.kernelConditionalEntropy_eq_lintegral,
+    Cslib.Probability.kernelConditionalEntropy_eq_extendedConditionalEntropy,
+    Cslib.Probability.kernelConditionalEntropy_le,
+    Cslib.Probability.kernelConditionalEntropy_eq_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    ded100425b77d217a35840c8b1d55b1b4f3e84bf \
+    (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
+  scope := "Countable outcome. Equality also holds for infinite conditional entropy."
+
+register_result "binary-gaussian-equivocation" where
+  title := "Equivocation of a bit in Gaussian noise"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.4(2)",
+      locator := "CUP prepublication 2024-08-16, p. 10 (PDF p. 35)" }
+  ]
+  theorems := [
+    Cslib.Probability.binaryGaussian_comp_uniform,
+    Cslib.Probability.posterior_binaryGaussian_true,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.monotone_kernelConditionalEntropy_binaryGaussian,
+    Cslib.Probability.kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_zero,
+    Cslib.Probability.tendsto_kernelConditionalEntropy_binaryGaussian_atTop
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    ded100425b77d217a35840c8b1d55b1b4f3e84bf \
+    (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
+  scope := "Monotonicity for all priors. Posterior almost everywhere and limits for a fair bit."
+
+register_result "xor-equivocation" where
+  title := "Posterior and equivocation under XOR noise"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Example 1.4(1)",
+      locator := "CUP prepublication 2024-08-16, p. 10 (PDF p. 35)" }
+  ]
+  theorems := [
+    Cslib.Probability.PMF.channelJoint_additiveChannel_swap,
+    Cslib.Probability.PMF.conditionalSnd_xor,
+    Cslib.Probability.PMF.conditionalEntropy_additiveChannel_swap
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    ffaef7beb87362f7593eadabc234629b9e026185 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25396#independent-source-check)."
+  scope := "Uniform input. The flip probability is the disagreement probability."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
