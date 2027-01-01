@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.GershgorinAndMMatrix
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
 import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Tactic.Linarith
@@ -22,7 +23,7 @@ import Mathlib.Tactic.Ring
 [GolubVanLoan2013], §3.2, Theorem 3.2.1 and Algorithm 3.2.1, pp. 114 and 116.
 Store the strict lower part of the unit lower factor below the diagonal of the
 upper factor. A zero last pivot requires no division and is accepted.
-`packedLUCounted_eq` relates vector tabulation to this exact recurrence, and
+`packedLUCounted_eq` relates query tabulation to this exact recurrence, and
 `packedLUCounted_flops` derives the finite scalar operation count on success.
 -/
 
@@ -303,62 +304,70 @@ example :
     · norm_num [packedLU, trailing, Fin.castLE]
     · norm_num [packedLU, trailing]
 
-/-! ## Materialized arithmetic schedule
+/-! ## Arithmetic query schedule
 
-Each cell records the scalar operations that produced it. Tabulation saves the computed
-cells before reading their values and counters. Index arithmetic, allocations, copies,
-tests and the cost of reading an input entry are outside the scalar arithmetic model.
+Tabulate the multipliers once and reuse them in the trailing block and packed output.
+Index arithmetic, allocations, copies, tests and input reads are outside the scalar model.
 -/
 
-private def tabulate {α : Type*} (f : Fin n → FlopCount α) : FlopCount (Vector α n) :=
-  let v := Vector.ofFn f
-  ⟨v.map FlopCount.value, ∑ i : Fin n, v[i].muls, ∑ i : Fin n, v[i].adds,
-    ∑ i : Fin n, v[i].divs⟩
+section
+open Query FlopQuery
 
-/-- Outer-product LU with the multipliers and updated trailing matrix saved as vectors.
-The strict lower output reads the same multipliers that formed the trailing matrix.
-Only successful runs report counts. -/
-def packedLUCounted : {m : ℕ} → Matrix (Fin m) (Fin m) F →
-    Option (FlopCount (Matrix (Fin m) (Fin m) F))
-  | 0, A => some ⟨A, 0, 0, 0⟩
+/-- Outer-product elimination issuing every scalar operation as a query. -/
+def packedLUCounted {K : Type} [Zero K] [DecidableEq K] :
+    {m : ℕ} → Matrix (Fin m) (Fin m) K → FreeM (FlopQuery K) (Option (Matrix (Fin m) (Fin m) K))
+  | 0, A => pure (some A)
   | m + 1, A => do
-    if m ≠ 0 ∧ A 0 0 = 0 then none
-    else
-      let c := tabulate fun i : Fin m => ⟨A i.succ 0 / A 0 0, 0, 0, 1⟩
-      let B := tabulate fun i : Fin m => tabulate fun j : Fin m =>
-        ⟨A i.succ j.succ - c.value[i] * A 0 j.succ, 1, 1, 0⟩
-      let p ← packedLUCounted (Matrix.of fun i j : Fin m => B.value[i][j])
-      return ⟨packColumn (A 0) (fun i => c.value[i]) p.value,
-        p.muls + c.muls + B.muls, p.adds + c.adds + B.adds, p.divs + c.divs + B.divs⟩
+    if m ≠ 0 ∧ A 0 0 = 0 then return none
+    let c ← FreeM.tabulate m fun i => FreeM.lift (FlopQuery.div (A i.succ 0) (A 0 0))
+    let B ← FreeM.tabulateMatrix m m fun i j => do
+      let p ← FreeM.lift (FlopQuery.arith (.mul (c i) (A 0 j.succ)))
+      FreeM.lift (.arith (.sub (A i.succ j.succ) p))
+    return (← packedLUCounted B).map (packColumn (A 0) c)
 
-/-- Materialization preserves both pivot failures and the exact packed matrix.
-At each successful pivot with a tail of length `k` there are `k` divisions,
-`k²` multiplications and `k²` subtractions. -/
-theorem packedLUCounted_eq (A : Matrix (Fin n) (Fin n) F) :
-    packedLUCounted A = (packedLU A).map (fun P =>
-      ⟨P, ∑ k ∈ Finset.range n, k ^ 2, ∑ k ∈ Finset.range n, k ^ 2,
-        ∑ k ∈ Finset.range n, k⟩) := by
+/-- At each successful pivot with a tail of length k there are k divisions,
+k² multiplications and k² subtractions, independently of oracle answers. -/
+theorem packedLUCounted_cost {K : Type} [Zero K] [DecidableEq K]
+    (A : Matrix (Fin n) (Fin n) K) (o : {ι : Type} → FlopQuery K ι → ι) (a m d : ℕ)
+    (h : ((packedLUCounted A).eval o).isSome) :
+    (packedLUCounted A).cost o (weight a m d) =
+      (∑ k ∈ Finset.range n, k ^ 2) * (a + m) + (∑ k ∈ Finset.range n, k) * d := by
+  induction n with
+  | zero => simp [packedLUCounted]
+  | succ n ih =>
+    rw [packedLUCounted] at h ⊢
+    split_ifs at h ⊢
+    · simp at h
+    simp only [FreeM.eval_bind, FreeM.eval_pure, Option.isSome_map] at h
+    simp only [FreeM.cost_bind, FreeM.cost_pure, add_zero, FreeM.cost_tabulate,
+      FreeM.cost_tabulateMatrix, FreeM.cost_lift, weight, ArithQuery.weight,
+      Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, ih _ h,
+      Finset.sum_range_succ]
+    ring
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+/-- Honest evaluation preserves both pivot failures and the exact packed matrix. -/
+theorem packedLUCounted_eq (A : Matrix (Fin n) (Fin n) K) :
+    (packedLUCounted A).eval honest = packedLU A := by
   induction n with
   | zero => simp [packedLUCounted, packedLU]
   | succ n ih =>
     rw [packedLUCounted, packedLU]
     split_ifs
     · rfl
-    simp only [tabulate, Fin.getElem_fin, Vector.getElem_map, Vector.getElem_ofFn, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one, mul_zero, add_zero,
-      Finset.sum_range_succ, sq, Fin.eta]
-    rw [ih, show (Matrix.of fun i j : Fin n =>
-      A i.succ j.succ - A i.succ 0 / A 0 0 * A 0 j.succ) = trailing A from rfl]
-    cases packedLU (trailing A) <;> simp [sq, pack]
+    simp only [FreeM.eval_bind, FreeM.eval_pure, FreeM.eval_tabulate,
+      FreeM.eval_tabulateMatrix, FreeM.eval_lift, honest, ArithQuery.honest, ih]
+    rfl
 
 /-- Exact operation counts for the computed factors, including a singular last pivot.
 The polynomial identity makes the leading term `2n³/3` on p. 116 precise. -/
-theorem packedLUCounted_flops (A : Matrix (Fin n) (Fin n) F)
+theorem packedLUCounted_flops (A : Matrix (Fin n) (Fin n) K)
     (h : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) :
-    ∃ s, packedLUCounted A = some s ∧ packedLower s.value * packedUpper s.value = A ∧
-      s.muls = n * (n - 1) * (2 * n - 1) / 6 ∧ s.adds = s.muls ∧
-      s.divs = n * (n - 1) / 2 ∧
-      6 * (s.muls + s.adds + s.divs) + 3 * n ^ 2 + n = 4 * n ^ 3 := by
+    ∃ P, (packedLUCounted A).eval honest = some P ∧ packedLower P * packedUpper P = A ∧
+      (∀ a m d, (packedLUCounted A).cost honest (weight a m d) =
+        n * (n - 1) * (2 * n - 1) / 6 * (a + m) + n * (n - 1) / 2 * d) ∧
+      6 * (packedLUCounted A).cost honest (weight 1 1 1) + 3 * n ^ 2 + n = 4 * n ^ 3 := by
   have hs (m : ℕ) :
       6 * (∑ k ∈ Finset.range m, k ^ 2) + 3 * m ^ 2 = 2 * m ^ 3 + m := by
     induction m with
@@ -368,8 +377,11 @@ theorem packedLUCounted_flops (A : Matrix (Fin n) (Fin n) F)
       linarith
   obtain ⟨P, hp, _, _, _, he, _⟩ := packedLU_factorization A h
   rw [packedLUCounted_eq, hp]
-  refine ⟨_, rfl, he, ?_, rfl, Finset.sum_range_id n, ?_⟩
-  · change ∑ k ∈ Finset.range n, k ^ 2 = _
+  have hc (a m d : ℕ) := packedLUCounted_cost A honest a m d (by rw [packedLUCounted_eq, hp]; rfl)
+  refine ⟨_, rfl, he, ?_, ?_⟩
+  · intro a m d
+    rw [hc, Finset.sum_range_id]
+    suffices (∑ k ∈ Finset.range n, k ^ 2) = n * (n - 1) * (2 * n - 1) / 6 by rw [this]
     have ht : n * (n - 1) * (2 * n - 1) + 3 * n ^ 2 = 2 * n ^ 3 + n := by
       cases n with
       | zero => rfl
@@ -378,8 +390,7 @@ theorem packedLUCounted_flops (A : Matrix (Fin n) (Fin n) F)
         ring
     have := hs n
     omega
-  · change 6 * ((∑ k ∈ Finset.range n, k ^ 2) + (∑ k ∈ Finset.range n, k ^ 2) +
-      ∑ k ∈ Finset.range n, k) + 3 * n ^ 2 + n = 4 * n ^ 3
+  · rw [hc, Nat.mul_one, Nat.mul_two]
     have hd : (∑ k ∈ Finset.range n, k) * 2 + n = n ^ 2 := by
       rw [Finset.sum_range_id_mul_two, sq]
       cases n with
@@ -388,15 +399,16 @@ theorem packedLUCounted_flops (A : Matrix (Fin n) (Fin n) F)
     have := hs n
     omega
 
-private example : (packedLUCounted !![(1 : ℚ), 2; 3, 6]).map
-    (fun s => s.muls + s.adds + s.divs) = some 3 := by
+private example : (packedLUCounted !![(1 : ℚ), 2; 3, 6]).cost honest (weight 1 1 1) = 3 := by
   decide +kernel
 
-private example : (packedLUCounted !![(0 : ℚ), 1; 1, 0]).isNone := by decide +kernel
-
-private example : (packedLUCounted (0 : Matrix (Fin 0) (Fin 0) ℚ)).map
-    (fun s => s.muls + s.adds + s.divs) = some 0 := by
+private example : (packedLUCounted !![(0 : ℚ), 1; 1, 0]).eval honest = none := by
   decide +kernel
+
+private example : (packedLUCounted (0 : Matrix (Fin 0) (Fin 0) ℚ)).cost honest (weight 1 1 1) = 0 :=
+  by decide +kernel
+
+end
 
 private example : (packedLU !![(1 : ℚ), 2; 3, 6]).isSome := by decide +kernel
 
