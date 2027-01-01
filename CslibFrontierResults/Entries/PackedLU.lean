@@ -106,7 +106,7 @@ register_result "gvl-block-lu-assembly" where
   review := .recorded
   scope := "Given a solved panel with invertible leading block and triangular factors \
     for the Schur complement, assembly yields unit lower and upper factors of the input. \
-    The recursive algorithm, admissible block sizes and costs remain open."
+    The separate recursive result discharges the factorization inputs."
 
 register_result "gvl-tall-lu" where
   title := "Elimination for a tall panel with checked divisors"
@@ -124,3 +124,19 @@ register_result "gvl-tall-lu" where
     lower rectangle. Proper leading minors must be nonzero, and the leading square \
     block must also be invertible if extra rows remain. The upper-right solve is computed. The \
     recursive trailing factorization is an input to the assembly corollary."
+
+register_result "gvl-recursive-lu" where
+  title := "Recursive block LU with an exact breakdown criterion"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 3.2.3",
+      locator := "Fourth edition, §3.2.11, p. 119" }]
+  theorems := [
+    Cslib.LinearAlgebra.schur_leadingMinor,
+    Cslib.LinearAlgebra.schur_proper,
+    Cslib.LinearAlgebra.blockLU_spec]
+  review := .recorded
+  scope := "Every positive width succeeds exactly when all proper leading minors \
+    are nonzero. The computed unit lower and upper factors reconstruct the input. \
+    LU existence alone permits breakdown. Necessity of the proper-minor condition \
+    is original for this implementation. Counts, traffic and rounding are open."

@@ -17,11 +17,12 @@ import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
-# Block LU assembly
+# Recursive block LU
 
 [GolubVanLoan2013], §3.2.11, pp. 118–119. Equation (3.2.9) and the
-assembly step of Algorithm 3.2.3. The panel and trailing factorizations
-and the triangular solve are inputs to this step.
+assembly step of Algorithm 3.2.3.
+The full algorithm computes the panel, solves for the upper-right block, and
+recurses on the Schur complement. A positive width ensures termination.
 -/
 
 public section
@@ -311,5 +312,161 @@ example : (panelLU (0 : Matrix (Fin 0) (Fin 0) ℚ) (0 : Matrix (Fin 3) (Fin 0) 
 example : (panelLU !![(0 : ℚ)] !![1]).isNone := by
   rw [Option.isNone_iff_eq_none, ← Option.not_isSome_iff_eq_none, panelLU_isSome_iff]
   simp
+
+/-- The two full factors returned by recursive block LU. -/
+structure LUFactors (F : Type*) (n : ℕ) where
+  /-- Unit lower triangular factor. -/
+  lower : Matrix (Fin n) (Fin n) F
+  /-- Upper triangular factor. -/
+  upper : Matrix (Fin n) (Fin n) F
+
+private def blockStep (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F)
+    (recLU : Matrix (Fin s) (Fin s) F → Option (LUFactors F s)) :
+    Option (LUFactors F (r + s)) := do
+  let Q ← panelLU A C
+  let P := Q.submatrix Sum.inl id
+  let X := Q.submatrix Sum.inr id
+  let Y ← forwardSubstituteMany (packedLower P) B
+  let T ← recLU (D - X * Y)
+  return ⟨(fromBlocks (packedLower P) 0 X T.lower).submatrix
+      finSumFinEquiv.symm finSumFinEquiv.symm,
+    (fromBlocks (packedUpper P) Y 0 T.upper).submatrix finSumFinEquiv.symm finSumFinEquiv.symm⟩
+
+private def splitStep {n : ℕ} (hn : n = r + s) (A : Matrix (Fin n) (Fin n) F)
+    (recLU : Matrix (Fin s) (Fin s) F → Option (LUFactors F s)) :
+    Option (LUFactors F n) := by
+  subst n
+  let W := A.submatrix (finSumFinEquiv (m := r) (n := s)) finSumFinEquiv
+  exact blockStep W.toBlocks₁₁ W.toBlocks₁₂ W.toBlocks₂₁ W.toBlocks₂₂ recLU
+
+/-- Algorithm 3.2.3. At positive block width b, each recursive call
+eliminates b more columns. The base case uses outer-product LU. -/
+def blockLU (b : ℕ) (hb : 0 < b) {n : ℕ} (A : Matrix (Fin n) (Fin n) F) :
+    Option (LUFactors F n) :=
+  if h : n ≤ b then
+    (packedLU A).map fun P => ⟨packedLower P, packedUpper P⟩
+  else
+    splitStep (r := b) (s := n - b) (by omega) A (fun T => blockLU b hb T)
+termination_by n
+decreasing_by omega
+
+omit [DecidableEq F] in
+private theorem leading_castAdd (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F) (k : Fin r) :
+    sylvesterLeadingMinor A k = sylvesterLeadingMinor
+      ((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) (k.castAdd s) := by
+  let W := (fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
+  have he (i j : Fin r) : W (Fin.castAdd s i) (Fin.castAdd s j) = A i j := by simp [W]
+  unfold sylvesterLeadingMinor
+  congr 1
+  ext i j
+  exact (he ⟨i.val, by omega⟩ ⟨j.val, by omega⟩).symm
+
+private theorem panel_ready (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F) (hs : 0 < s)
+    (h : ∀ k : Fin (r + s), k.val + 1 < r + s →
+      sylvesterLeadingMinor
+        ((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) k ≠ 0) :
+    (panelLU A C).isSome := by
+  have hall (k : Fin r) : sylvesterLeadingMinor A k ≠ 0 := by
+    rw [leading_castAdd A B C D k]
+    exact h (k.castAdd s) (by simp; omega)
+  rw [panelLU_isSome_iff]
+  refine ⟨fun k _ => hall k, fun _ => ?_⟩
+  cases r with
+  | zero => simp
+  | succ m => exact hall (Fin.last m)
+
+private def blockSpec {n : ℕ} (A : Matrix (Fin n) (Fin n) F) (out : Option (LUFactors F n)) :
+    Prop :=
+  match out with
+  | none => ¬∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0
+  | some T => (∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) ∧
+      T.lower.IsLowerTriangular ∧ (∀ i, T.lower i i = 1) ∧
+      T.upper.IsUpperTriangular ∧ T.lower * T.upper = A
+
+private theorem blockStep_spec (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F) (hs : 0 < s)
+    (recLU : Matrix (Fin s) (Fin s) F → Option (LUFactors F s))
+    (ih : ∀ T, blockSpec T (recLU T)) :
+    blockSpec ((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm)
+      (blockStep A B C D recLU) := by
+  unfold blockStep
+  cases hq : panelLU A C with
+  | none =>
+    intro h
+    have hp := panel_ready A B C D hs h
+    simp [hq] at hp
+  | some Q =>
+    obtain ⟨Y, hy, hY⟩ := panelLU_upper_solve Q hq B
+    simp only [bind, Option.bind, hy]
+    let X := Q.submatrix Sum.inr id
+    obtain ⟨hp, hx, _⟩ := panelLU_spec A C Q hq
+    have hlu := (packedLU_spec A _ hp).2.2.2
+    obtain ⟨hgA, hdet⟩ := (panelLU_isSome_iff A C).mp (by simp [hq])
+    have ha := hdet hs.ne'
+    have eq : D - X * Y = D - C * A⁻¹ * B := schur_update_of_panel D ha hlu hx hY
+    specialize ih (D - X * Y)
+    cases ht : recLU (D - X * Y) with
+    | none =>
+      rw [ht] at ih
+      intro h
+      rw [eq] at ih
+      exact ih (schur_proper A B C D ha h)
+    | some T =>
+      rw [ht] at ih
+      obtain ⟨hg, hm, he, hv, hmul⟩ := ih
+      refine ⟨?_, blockLU_of_panelLU Q hq hs.ne' hy hmul hm he hv⟩
+      rw [eq] at hg
+      intro k hk
+      cases k using Fin.addCases with
+      | left k =>
+        rw [← leading_castAdd]
+        by_cases hi : k.val + 1 < r
+        · exact hgA k hi
+        · have hr : r = k.val + 1 := by omega
+          have e : sylvesterLeadingMinor A k = A.det :=
+            det_submatrix_equiv_self (finCongr hr.symm) A
+          rwa [e]
+      | right k =>
+        rw [schur_leadingMinor A B C D ha]
+        exact mul_ne_zero ha (hg k (by simp at hk; omega))
+
+private theorem splitStep_spec {n : ℕ} (hn : n = r + s) (A : Matrix (Fin n) (Fin n) F)
+    (hs : 0 < s) (recLU : Matrix (Fin s) (Fin s) F → Option (LUFactors F s))
+    (ih : ∀ T, blockSpec T (recLU T)) :
+    blockSpec A (splitStep hn A recLU) := by
+  subst n
+  let W := A.submatrix (finSumFinEquiv (m := r) (n := s)) finSumFinEquiv
+  have h := blockStep_spec W.toBlocks₁₁ W.toBlocks₁₂ W.toBlocks₂₁ W.toBlocks₂₂ hs recLU ih
+  rw [fromBlocks_toBlocks] at h
+  have he : W.submatrix finSumFinEquiv.symm finSumFinEquiv.symm = A := by
+    ext i j
+    simp [W]
+  rw [he] at h
+  exact h
+
+/-- Correctness of recursive block LU at any positive width. Failure implies a
+singular proper leading block. A singular last pivot need not cause failure. -/
+theorem blockLU_spec (b : ℕ) (hb : 0 < b) {n : ℕ} (A : Matrix (Fin n) (Fin n) F) :
+    match blockLU b hb A with
+    | none => ¬∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0
+    | some T => (∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) ∧
+      T.lower.IsLowerTriangular ∧ (∀ i, T.lower i i = 1) ∧
+      T.upper.IsUpperTriangular ∧ T.lower * T.upper = A := by
+  change blockSpec A (blockLU b hb A)
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rw [blockLU]
+    split
+    · cases hp : packedLU A with
+      | none =>
+        intro h
+        have hs := (packedLU_isSome_iff A).mpr h
+        simp [hp] at hs
+      | some P =>
+        exact ⟨(packedLU_isSome_iff A).mp (by simp [hp]), packedLU_spec A P hp⟩
+    · exact splitStep_spec _ _ (by omega) _ (ih (n - b) (by omega))
 
 end Cslib.LinearAlgebra

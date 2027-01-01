@@ -38,3 +38,13 @@ open Cslib.LinearAlgebra
 
 #guard (forwardSubstituteMany !![(0 : ℚ)] (0 : Matrix (Fin 1) (Fin 0) ℚ)).isSome
 #guard (forwardSubstituteMany !![(0 : ℚ)] !![0]).isNone
+
+-- Width two followed by a one-row base case. The trailing pivot is zero.
+#guard match blockLU 2 (by decide) !![(2 : ℚ), 1, 1; 4, 5, 5; 6, 15, 15] with
+  | none => false
+  | some T => T.lower 2 1 == 4 && T.upper 1 2 == 3 && T.upper 2 2 == 0
+
+#guard (blockLU 1 (by decide) !![(1 : ℚ), 2, 3; 2, 4, 7; 3, 5, 3]).isNone
+#guard (blockLU 1 (by decide) (0 : Matrix (Fin 0) (Fin 0) ℚ)).isSome
+-- Even though 0 = I * 0, a proper zero pivot prevents a panel division.
+#guard (blockLU 1 (by decide) (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone

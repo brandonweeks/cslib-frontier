@@ -106,3 +106,9 @@ Section 3.1.4, printed p. 108, reduces a lower triangular system with several ri
 The case of zero right-hand sides succeeds even for a singular coefficient matrix.
 Algorithm 3.2.3 on p. 119 uses this operation to compute the upper-right block.
 The level-3 block update in (3.1.4) on p. 109 remains separate.
+
+Algorithm 3.2.3, printed p. 119, states the existence of LU factors as an input condition.
+For the specified unpivoted implementation this alone does not exclude a zero divisor.
+For example, the two-by-two zero matrix factors as identity times zero but fails at width one.
+The checked procedure instead characterizes success exactly by the proper leading minors, using Theorem 3.2.1 on p. 114.
+The leading-minor identity for the recursive Schur update is an auxiliary derivation by block determinants.
