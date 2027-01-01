@@ -301,3 +301,10 @@ A maximum over the nonnegative row sums gives the induced infinity norm.
 The query count omits absolute values and comparisons.
 For P3.3.2(b), dot-product multiplication gives the stronger factor 1 + nu + (nu)² under nu ≤ 0.01.
 That estimate concerns the explicitly formed product.
+
+P3.3.1, §3.3, printed p. 125 (PDF page 149), asks to account for rounding the input in (3.3.2).
+Our componentwise relative input bound contributes one additional factor of 1+u.
+For n ≥ 2 the exponent 2(n−1)+1 is at most 3(n−1), giving the requested leading coefficient.
+For t = 3(n−1)u ≤ 0.01 the finite coefficient is bounded by t + t².
+At order one the model permits replacing 1 by 1+u with no subsequent arithmetic error.
+The resulting residual u rules out the proposed zero first-order term in this case.

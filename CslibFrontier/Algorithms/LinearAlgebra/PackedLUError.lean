@@ -217,4 +217,79 @@ private example :
     norm_num
   · norm_num [roundedLU, schurStep, multiplier, suffix]
 
+/-! ## Input rounding (P3.3.1, printed p. 125) -/
+
+variable (A B P : Matrix (Fin n) (Fin n) ℝ) (e : LUErrors n)
+
+/-- One componentwise input rounding adds one factor of 1 + u. The run
+uses B, while its residual and the bound are relative to the original A. -/
+theorem roundedLU_input_backward (hu : 0 ≤ u)
+    (hin : ∀ i j, |B i j - A i j| ≤ u * |A i j|) (he : e.Bounded u)
+    (h : roundedLU B e = some P) (i j : Fin n) :
+    |(packedLower P * packedUpper P) i j - A i j| ≤
+      ((1 + u) ^ (2 * (n - 1) + 1) - 1) *
+        (|A i j| + ∑ l, |packedLower P i l * packedUpper P l j|) := by
+  let z := ∑ l, |packedLower P i l * packedUpper P l j|
+  have hz : 0 ≤ z := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hb : |B i j| + z ≤ (1 + u) * (|A i j| + z) := by
+    have ht := abs_add_le (B i j - A i j) (A i j)
+    rw [sub_add_cancel] at ht
+    linarith only [ht, hin i j, mul_nonneg hu hz]
+  have ht := (roundedLU_backward B P e hu he h i j).trans
+    (mul_le_mul_of_nonneg_left hb (sub_nonneg.mpr (one_le_pow₀ (le_add_of_nonneg_right hu))))
+  apply (abs_sub_le _ (B i j) _).trans
+  rw [pow_succ]
+  linarith only [ht, hin i j, mul_nonneg hu hz]
+
+/-- The exponent in the input bound is at most 3(n−1) from order two onward. -/
+theorem roundedLU_input_three (hn : 2 ≤ n) (hu : 0 ≤ u)
+    (hin : ∀ i j, |B i j - A i j| ≤ u * |A i j|) (he : e.Bounded u)
+    (h : roundedLU B e = some P) (i j : Fin n) :
+    |(packedLower P * packedUpper P) i j - A i j| ≤
+      ((1 + u) ^ (3 * (n - 1)) - 1) *
+        (|A i j| + ∑ l, |packedLower P i l * packedUpper P l j|) := by
+  apply (roundedLU_input_backward A B P e hu hin he h i j).trans
+  exact mul_le_mul_of_nonneg_right (sub_le_sub_right
+    (pow_le_pow_right₀ (le_add_of_nonneg_right hu) (by omega)) _)
+    (add_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ => abs_nonneg _))
+
+/-- P3.3.1 with a finite quadratic remainder under a small-error hypothesis. -/
+theorem roundedLU_input_quadratic (hn : 2 ≤ n) (hu : 0 ≤ u)
+    (hin : ∀ i j, |B i j - A i j| ≤ u * |A i j|) (he : e.Bounded u)
+    (h : roundedLU B e = some P) (hs : ((3 * (n - 1) : ℕ) : ℝ) * u ≤ 0.01)
+    (i j : Fin n) :
+    let t := ((3 * (n - 1) : ℕ) : ℝ) * u
+    |(packedLower P * packedUpper P) i j - A i j| ≤
+      (t + t ^ 2) * (|A i j| + ∑ l, |packedLower P i l * packedUpper P l j|) := by
+  refine (roundedLU_input_three A B P e hn hu hin he h i j).trans
+    (mul_le_mul_of_nonneg_right ?_ (add_nonneg (abs_nonneg _) (Finset.sum_nonneg fun _ _ =>
+      abs_nonneg _)))
+  have hb := relativeError_prod_quadratic (fun _ : Fin (3 * (n - 1)) => u)
+    (fun _ => (abs_of_nonneg hu).le) hs
+  simpa using (le_abs_self _).trans hb
+
+-- At order one the input error alone can equal u, while 3(n−1)u vanishes.
+private example (hu : 0 < u) :
+    let B : Matrix (Fin 1) (Fin 1) ℝ := !![1 + u]
+    (∀ i j, |B i j - (1 : ℝ)| ≤ u * |(1 : ℝ)|) ∧
+      (LUErrors.mk (n := 1) 0 0 0).Bounded u ∧
+      roundedLU B ⟨0, 0, 0⟩ = some B ∧
+      |(packedLower B * packedUpper B) 0 0 - 1| = u := by
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro i j
+    rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
+    simp [abs_of_pos hu]
+  · intro k i h
+    omega
+  · rw [roundedLU, ite_eq_right (by simp), roundedLU, Option.map_some]
+    congr 1
+    ext i j
+    rw [show i = 0 by omega]
+    rfl
+  · simp [packedLower, packedUpper, Matrix.mul_apply, abs_of_pos hu]
+
+private example (e : LUErrors 0) :
+    roundedLU (0 : Matrix (Fin 0) (Fin 0) ℝ) e = some 0 := roundedLU_zero _ _
+
 end Cslib.LinearAlgebra
