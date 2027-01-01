@@ -26,14 +26,15 @@ namespace Cslib.LinearAlgebra
 open Matrix GershgorinAndMMatrix
 open Cslib.ForMathlib.Matrix
 
-variable {F : Type*} [Field F] {n : ℕ} {A L U : Matrix (Fin n) (Fin n) F}
+variable {ι R : Type*} [LinearOrder ι] [Fintype ι] [DecidableEq ι] [CommRing R]
+  {L U : Matrix ι ι R}
 
 /-- For a symmetric product, the upper factor is the row-scaled transpose
 of the unit lower factor. This identity needs no nonzero pivots. -/
 theorem upper_eq_diagonal_mul_transpose (hs : (L * U).IsSymm)
     (hl : L.IsLowerTriangular) (hd : ∀ i, L i i = 1) (hu : U.IsUpperTriangular) :
     U = diagonal U.diag * Lᵀ := by
-  have h : IsUnitUpperTriangular (V := (Fin n)ᵒᵈ) L :=
+  have h : IsUnitUpperTriangular (V := ιᵒᵈ) L :=
     isUnitUpperTriangular_iff.mpr ⟨hl, hd⟩
   let := (Matrix.isUnit_of_isLowerTriangular hl hd).invertible
   have ht : (L⁻¹)ᵀ.IsUpperTriangular := fun i j hij =>
@@ -55,6 +56,8 @@ theorem upper_eq_diagonal_mul_transpose (hs : (L * U).IsSymm)
     · rw [hz hij, diagonal_apply_ne _ hij.ne']
   rw [← hh, Matrix.mul_assoc, ← transpose_mul, mul_inv_of_invertible, transpose_one,
     Matrix.mul_one]
+
+variable {F : Type*} [Field F] {n : ℕ} {A : Matrix (Fin n) (Fin n) F}
 
 /-- Theorem 4.1.3. The checked packed output gives the unique unit lower
 and diagonal factors whenever the proper leading minors are nonzero. -/
