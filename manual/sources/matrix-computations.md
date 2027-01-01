@@ -337,3 +337,8 @@ First-maximum selection keeps the diagonal pivot when all active magnitudes tie.
 Elimination doubles the constant final column in the trailing block.
 For order n+1 the last pivot is therefore 2^n, including 8 in the printed example.
 This establishes an exact entry value and leaves the general normalized growth bound open.
+
+Section 3.4.3, printed p. 129 (PDF page 153), solves Ly = Pb and Ux = y after Algorithm 3.4.1.
+We apply the reconstructed swaps to b and share the triangular solver with unpivoted LU.
+The first example has one-based pivots [3, 3], represented by [2, 2] in the test.
+The exact ordered-field result rejects singular inputs and leaves the separate three-digit example open.

@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
 public meta import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
+public import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 public import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 public import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
@@ -496,3 +498,12 @@ open Cslib.Query in
   let t := partialPivotLU (0 : Matrix (Fin 0) (Fin 0) ℚ)
   (t.eval FlopQuery.honest).comparisons == 0 &&
     t.cost FlopQuery.honest (FlopQuery.weight 0 0 1) == 0
+
+-- Printed p. 129 with a right-hand side chosen for the solution (1, 2, 3).
+#guard
+  let A := !![(3 : ℚ), 17, 10; 2, 4, -2; 6, 18, -12]
+  let P := (partialPivotLU A).eval FlopQuery.honest
+  pivotVector P.rows == #v[2, 2] && P.packed 2 2 == 6 &&
+    match solvePartialPivot A ![67, 4, 6] with
+    | some x => x 0 == 1 && x 1 == 2 && x 2 == 3
+    | none => false

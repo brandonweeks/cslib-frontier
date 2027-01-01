@@ -13,6 +13,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
 import CslibFrontier.Algorithms.LinearAlgebra.PivotGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
+import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -50,7 +51,7 @@ register_result "gvl-unpivoted-lu-solve" where
   sources := [
     { paper := GolubVanLoan2013, theorem := "Equation (3.2.1)",
       locator := "Fourth edition, §3.2, p. 111" }]
-  theorems := [Cslib.LinearAlgebra.solvePackedLU_spec]
+  theorems := [Cslib.LinearAlgebra.solveLUFactors_spec, Cslib.LinearAlgebra.solvePackedLU_spec]
   review := .recorded
   scope := "The checked solve succeeds for precisely the matrices with all nonempty \
     leading principal blocks nonsingular. Both substitutions use checked pivots. \
@@ -240,3 +241,16 @@ register_result "gvl-pivot-growth" where
   scope := "On the order n+1 family with final column one, exact partial pivoting \
     returns the identity permutation and final pivot 2^n. The general normalized \
     growth bound and rounding analysis remain open."
+
+register_result "gvl-pivot-solve" where
+  title := "Unique solution by partial pivoting and triangular solves"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Solve after Algorithm 3.4.1",
+      locator := "Fourth edition, §3.4.3, p. 129" }]
+  theorems := [
+    Cslib.LinearAlgebra.solvePartialPivot_spec, Cslib.LinearAlgebra.solvePartialPivot_isSome_iff]
+  review := .recorded
+  scope := "Over exact ordered fields the pivoted solve succeeds precisely for nonsingular \
+    matrices and returns the unique solution. It reconstructs the swaps from the final \
+    permutation. Rounded solves and physical overwrite remain open."

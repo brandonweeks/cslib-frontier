@@ -59,7 +59,8 @@ theorem solvePartialPivot_spec :
     (partialPivotLU_spec A).1
   have he : (replayPivots (pivotVector t.rows) (Vector.ofFn b)).get = b ∘ t.rows := by
     funext i
-    simp [replayPivots_pivotVector, Vector.get]
+    simp only [Vector.get, replayPivots_pivotVector, Vector.toArray_ofFn, Array.getElem_ofFn,
+      Fin.val_cast, Fin.eta, Function.comp_apply]
     rfl
   change match solveLUFactors t.packed (replayPivots (pivotVector t.rows) (Vector.ofFn b)).get with
     | none => A.det = 0
