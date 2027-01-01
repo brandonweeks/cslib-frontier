@@ -280,7 +280,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 15,§3.2,Exercise,3.2.7,121,145,Checked,Missing,"Extend gaxpy LU to tall matrices. The last column can have a nonempty tail, requiring its pivot to be nonzero before division.",
 15,§3.2,Exercise,3.2.8,121,145,Checked,Missing,Refine gaxpy LU to one overwritten array. Fix a memory layout and verify the unit-stride accesses of the three loops.,
 15,§3.2,Exercise,3.2.9,121,145,Checked,Missing,Specify a dot-product inner loop for unpivoted elimination and prove its factorization invariant.,
-16,§3.3,Theorem,3.3.1,122,146,Checked,Missing,"For floating inputs and no pivot breakdown, establish (3.3.1)–(3.3.2) for actual computed factors with leading coefficient 2(n−1)u on |A| + |L̂||Û|.",
+16,§3.3,Theorem,3.3.1,122,146,Checked,Partial,roundedLU_backward_quadratic on fork for active relative errors. Format and gaxpy open.,25391
 16,§3.3,Theorem,3.3.2,124,148,Checked,Partial,"Fork roundedForward_backward covers the lower solve. Combine rounded LU and both solves, excluding zero pivots, to recover (3.3.14) with coefficients 2 and 4 and a finite remainder.",25286
 16,§3.3,Exercise,3.3.1,125,149,Checked,Missing,Include initial input rounding and derive the requested coefficient 3 in (3.3.2). Check n = 1 separately since a term proportional to n−1 cannot cover a nonzero input conversion error.,
 16,§3.3,Exercise,3.3.2,125,149,Checked,Partial,Compute the infinity norm of the product of absolute factors with an explicit flop count. Fork roundedMul_error_le addresses the dot-product inequality in part (b) under smallness assumptions.,25290
