@@ -246,3 +246,9 @@ Mathlib uses paired indices.
 The finite equivalence flattens each pair with the row varying fastest.
 The solver applies field elimination to the Kronecker product of the transposed right factor and the left factor.
 This application is our extension for consistent singular inputs and also detects inconsistency.
+
+Equation (1.2.2), printed p. 18, packs the lower triangle by columns, starting each column on the diagonal.
+With zero-based row i and column j the position is nj+i−j(j+1)/2 for i≥j.
+Algorithm 1.2.3, printed p. 19, reads the reflected entry strictly above the diagonal.
+The existing column loop uses a single lookup view to implement the two adjacent row ranges and counts the diagonal once.
+The arithmetic count excludes packing, slot arithmetic and data movement.

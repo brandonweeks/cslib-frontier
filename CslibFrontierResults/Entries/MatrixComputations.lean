@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
 import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
@@ -439,3 +440,17 @@ register_result "gvl-vectorized-consistency" where
   scope := "Over exact fields with decidable equality, column stacking reduces LXK = B \
     to elimination even for rectangular or singular factors. Rejection means no solution. \
     Uniqueness and efficiency are not required for this fallback."
+
+register_result "gvl-symmetric-gaxpy" where
+  title := "Column updates from a packed symmetric matrix"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.3 and (1.2.2)",
+      locator := "Fourth edition, §1.2.7, pp. 18–19" }]
+  theorems := [Cslib.LinearAlgebra.packLower_get, Cslib.LinearAlgebra.lowerSlot_surjective,
+    Cslib.LinearAlgebra.symmetricView_packLower, Cslib.LinearAlgebra.packLower_symmetricView,
+    Cslib.LinearAlgebra.columnGaxpy_packLower]
+  review := .recorded
+  scope := "Column stacking uses n(n+1)/2 slots. Reflecting the upper positions gives \
+    the original symmetric matrix. The gaxpy schedule takes n² products and n² sums \
+    over commutative semirings, excluding packing and indexing costs."

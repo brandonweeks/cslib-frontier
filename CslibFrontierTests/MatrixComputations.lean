@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
+public meta import CslibFrontier.Algorithms.LinearAlgebra.SymmetricStorage
 public import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 public meta import CslibFrontier.Algorithms.LinearAlgebra.VectorizedSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -333,3 +335,11 @@ example :
 #guard (solveVectorized !![(0 : ℚ)] !![0] !![0]).isSome
 #guard (solveVectorized !![(0 : ℚ)] !![0] !![1]).isNone
 #guard (solveVectorized (0 : Matrix (Fin 0) (Fin 0) ℚ) !![1] 0).isSome
+
+#guard
+  let a := !![(1 : ℕ), 2, 3; 2, 4, 5; 3, 5, 6]
+  let v := packLower a
+  let t := columnGaxpy (symmetricView (n := 3) v) ![1, 2, 3] #v[1, 1, 1] 3 le_rfl
+  v == #v[1, 2, 3, 4, 5, 6] && t.value == #v[15, 26, 32] && t.muls + t.adds == 18
+
+#guard (packLower (0 : Matrix (Fin 0) (Fin 0) ℕ)).size == 0

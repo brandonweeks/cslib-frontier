@@ -23,7 +23,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
   The [query program](../CslibFrontier/Algorithms/Lean/Query/Arith/TriangularProduct.lean) counts exactly one multiply and add per ordered triple.
 - Algorithm 1.2.2 and P1.2.4 share [rectangular band storage](../CslibFrontier/Algorithms/LinearAlgebra/BandGaxpy.lean).
   Clipped column segments avoid unused padding, including columns entirely beyond the output rows.
-- Algorithm 1.2.3 still needs a packed symmetric representation and a proof that diagonal contributions are counted once.
+- Algorithm 1.2.3 uses a [packed lower triangle](../CslibFrontier/Algorithms/LinearAlgebra/SymmetricStorage.lean) with a reflected lookup and counts the diagonal once.
 
 
 ## First milestone — a triangular solve (§§1.1, 2.7, 3.1)
