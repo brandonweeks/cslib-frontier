@@ -35,10 +35,13 @@ open scoped ENNReal
 
 variable {Θ X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
+-- Both instances restrict the domain. Without them a zero forward kernel makes
+-- both joints vanish, so the equation alone would allow a vacuous statistic.
 /-- For a family of probability laws, a Markov kernel is a sufficient statistic
 if one conditional law of the input given the statistic works for every
 parameter [PolyanskiyWu2025, Definition 3.8]. -/
-@[expose] def IsSufficientStatistic (P : Θ → Measure X) [∀ θ, IsProbabilityMeasure (P θ)]
+@[expose, nolint unusedArguments]
+def IsSufficientStatistic (P : Θ → Measure X) [∀ θ, IsProbabilityMeasure (P θ)]
     (K : Kernel X T) [IsMarkovKernel K] : Prop :=
   ∃ R : Kernel T X, IsMarkovKernel R ∧
     ∀ θ, (K ∘ₘ P θ) ⊗ₘ R = (P θ ⊗ₘ K).map Prod.swap
