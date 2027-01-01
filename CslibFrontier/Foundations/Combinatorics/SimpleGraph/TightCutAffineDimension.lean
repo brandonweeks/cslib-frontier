@@ -68,6 +68,31 @@ noncomputable def contractedPerfectMatchingVectors (G : SimpleGraph V) (S : Set 
   Set.range fun F : {F // IsContractedPerfectMatching G S F} =>
     fun e => if e.val ∈ F.val then 1 else 0
 
+open Classical in
+/-- Membership in the vector set is witnessed by a perfect matching of the graph. -/
+theorem mem_perfectMatchingVectors_iff {x : G.edgeSet → ℝ} :
+    x ∈ perfectMatchingVectors G ↔
+      ∃ M : G.Subgraph, M.IsPerfectMatching ∧
+        (fun e : G.edgeSet => if e.val ∈ M.edgeSet then 1 else 0) = x := by
+  constructor
+  · rintro ⟨⟨M, hM⟩, rfl⟩
+    exact ⟨M, hM, rfl⟩
+  · rintro ⟨M, hM, rfl⟩
+    exact ⟨⟨M, hM⟩, rfl⟩
+
+open Classical in
+/-- Membership in the contracted vector set is witnessed by the surviving edge IDs of a
+perfect matching of the contraction. -/
+theorem mem_contractedPerfectMatchingVectors_iff {x : (contractShore G S).edgeSet → ℝ} :
+    x ∈ contractedPerfectMatchingVectors G S ↔
+      ∃ F : Set (Sym2 V), IsContractedPerfectMatching G S F ∧
+        (fun e : (contractShore G S).edgeSet => if e.val ∈ F then 1 else 0) = x := by
+  constructor
+  · rintro ⟨⟨F, hF⟩, rfl⟩
+    exact ⟨F, hF, rfl⟩
+  · rintro ⟨F, hF, rfl⟩
+    exact ⟨⟨F, hF⟩, rfl⟩
+
 /-- The shared surviving edge IDs are exactly the edges crossing the shore. -/
 theorem mem_matchingCutEdges_iff {e : Sym2 V} :
     e ∈ matchingCutEdges G S ↔ ∃ a ∈ S, ∃ b ∉ S, G.Adj a b ∧ e = s(a, b) := by
@@ -267,7 +292,8 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
         (edgeRestriction (contractShore_edgeSet_subset (G := G) (S := T)))
             (fun e => if e.val ∈ M.edgeSet then 1 else 0) ∈
           contractedPerfectMatchingVectors G T := by
-      refine ⟨⟨_, isContractedPerfectMatching_inter_edgeSet hM (fun _ => hT M hM)⟩, ?_⟩
+      refine mem_contractedPerfectMatchingVectors_iff.mpr
+        ⟨_, isContractedPerfectMatching_inter_edgeSet hM (fun _ => hT M hM), ?_⟩
       funext e
       exact (restrict_incidence M.edgeSet _ rfl e).symm
     exact ⟨hproj ht, hproj (isTightCut_compl ht), rfl⟩
@@ -281,7 +307,7 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
     have hleft := union_inter_contractShore_edgeSet hF.1 hH heF heH
     have hF' : IsContractedPerfectMatching G Sᶜᶜ F := by rwa [compl_compl]
     have hright := union_inter_contractShore_edgeSet hH.1 hF' heH heF
-    refine ⟨_, ⟨⟨M, hM⟩, rfl⟩, Prod.ext ?_ ?_⟩
+    refine ⟨_, mem_perfectMatchingVectors_iff.mpr ⟨M, hM, rfl⟩, Prod.ext ?_ ?_⟩
     · funext e
       exact restrict_incidence M.edgeSet F (by rw [hE, Set.union_comm H F, hleft]) e
     · funext e
@@ -396,7 +422,8 @@ private example :
     (show (matchingCutEdges G S).Nonempty by rw [he]; exact Set.singleton_nonempty _)
   rw [hc] at hd
   have hsub : perfectMatchingVectors G ⊆ {fun _ => (1 : ℝ)} := by
-    rintro _ ⟨⟨M, hM⟩, rfl⟩
+    intro _ hx
+    obtain ⟨M, hM, rfl⟩ := mem_perfectMatchingVectors_iff.mp hx
     obtain ⟨b, hb, _⟩ := Subgraph.isPerfectMatching_iff.mp hM false
     have hb' : b = true := by
       cases b
@@ -562,7 +589,8 @@ private example :
   rw [show _ = common from map_span_direction hB, hcommon] at hr
   let p (F : Finset (Sym2 (Fin 6))) (e : G.edgeSet) : ℝ := if e.val ∈ F then 1 else 0
   have hsub : perfectMatchingVectors G ⊆ {p cycleSixFirst, p cycleSixSecond} := by
-    rintro _ ⟨⟨M, hM⟩, rfl⟩
+    intro _ hx
+    obtain ⟨M, hM, rfl⟩ := mem_perfectMatchingVectors_iff.mp hx
     rcases cycleSix_matchings M hM with h | h <;> simp [h, p]
   have hu := Submodule.finrank_mono (direction_le (affineSpan_mono ℝ hsub))
   rw [direction_affineSpan, direction_affineSpan, vectorSpan_pair] at hu
