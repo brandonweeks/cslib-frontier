@@ -1,0 +1,44 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.SymmetricPart
+import CslibFrontierResults.Registry
+
+/-!
+# Positive quadratic forms without matrix symmetry
+-/
+
+register_result "gvl-positive-congruence" where
+  title := "Full-rank congruence preserves positive quadratic forms"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.2.1 and Corollary 4.2.2",
+      locator := "Fourth edition, §4.2.1, p. 160" }]
+  theorems := [Cslib.ForMathlib.Matrix.toQuadraticForm'_posDef_congr,
+    Cslib.ForMathlib.Matrix.toQuadraticForm'_posDef_submatrix,
+    Cslib.ForMathlib.Matrix.diag_pos_of_toQuadraticForm'_posDef,
+    Cslib.ForMathlib.Matrix.det_ne_zero_of_toQuadraticForm'_posDef]
+  review := .recorded
+  scope := "Positive quadratic evaluation on nonzero vectors implies nonsingularity and \
+    positive diagonal entries. Full column rank and injective principal restrictions \
+    preserve positivity even when the original matrix is nonsymmetric."
+
+register_result "gvl-positive-spectrum" where
+  title := "Quadratic positivity and the eigenvalues of the symmetric part"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.2.3",
+      locator := "Fourth edition, §4.2.1, p. 160" }]
+  theorems := [Cslib.ForMathlib.Matrix.dotProduct_mulVec_symmPart,
+    Cslib.ForMathlib.Matrix.isHermitian_symmPart,
+    Cslib.ForMathlib.Matrix.toQuadraticForm'_posDef_iff_symmPart_eigenvalues_pos]
+  review := .recorded
+  scope := "For real square matrices the quadratic form is positive definite exactly \
+    when every eigenvalue of the symmetric part is positive."

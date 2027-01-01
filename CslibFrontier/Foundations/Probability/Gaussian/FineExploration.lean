@@ -311,7 +311,7 @@ theorem abs_half_second_deriv_sub_le_of_probeSet [DecidableEq ι] [DecidableEq �
   have hquad' (u : Matrix ι κ ℝ) :
       1 / 2 * iteratedDeriv 2 (fun t : ℝ => (aG - aU) (t • u)) 0 =
         Function.uncurry u ⬝ᵥ ((1 / 2 : ℝ) • (E + Eᵀ)) *ᵥ Function.uncurry u :=
-    (hquad u).trans (dotProduct_mulVec_symmPart E _).symm
+    (hquad u).trans (Cslib.ForMathlib.Matrix.dotProduct_mulVec_symmPart E _).symm
   have h0 : |aG 0 - aU 0| ≤ δ := hclose 0 (zero_mem_probeSet J)
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans h0
   have hat_unit : ∀ p q : ι × κ,

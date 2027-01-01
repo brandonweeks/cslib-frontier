@@ -354,9 +354,9 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 20,§4.1,Exercise,4.1.1,158,182,Checked,Already formalized,Strict row dominance implies nonsingularity by GershgorinAndMMatrix.levy_desplanques_isUnit.,
 20,§4.1,Exercise,4.1.2,158,182,Checked,Missing,Row-margin inverse infinity-norm bound by transposing Theorem 4.1.2.,
 20,§4.1,Exercise,4.1.3,158,182,Checked,Missing,Symmetric column dominance. Bound entries of L and D and optimize the one-norm bound on L. Continues p. 159.,
-21,§4.2,Theorem,4.2.1,160,184,Checked,Partial,Full-rank congruence preserves positive quadratic forms. Mathlib PosDef.conjTranspose_mul_mul_same requires Hermitian input.,
-21,§4.2,Corollary,4.2.2,160,184,Checked,Partial,Principal restrictions and positive diagonal. Extend Mathlib PosDef results to nonsymmetric quadratic positivity.,
-21,§4.2,Theorem,4.2.3,160,184,Checked,Partial,Positive quadratic form iff the symmetric part has positive spectrum. Reuse Mathlib Hermitian spectral theory.,
+21,§4.2,Theorem,4.2.1,160,184,Checked,Formalized on fork,toQuadraticForm'_posDef_congr preserves positivity for full column rank.,25407
+21,§4.2,Corollary,4.2.2,160,184,Checked,Formalized on fork,PositiveQuadraticForm proves positivity of principal restrictions and diagonal entries and nonsingularity.,25407
+21,§4.2,Theorem,4.2.3,160,184,Checked,Formalized on fork,toQuadraticForm'_posDef_iff_symmPart_eigenvalues_pos with shared Gaussian probe identity.,25408
 21,§4.2,Corollary,4.2.4,161,185,Checked,Partial,Positive quadratic form gives LU with positive pivots. packedLU needs the leading-minor bridge.,
 21,§4.2,Unnumbered,4.2.1,161,185,Checked,Formalized on fork,packedLU_skew_pair corrects printed final pivot. packedLU_unbounded_of_quadratic_pos gives arbitrarily large multiplier and pivot under unit input entry bound.,25409
 21,§4.2,Theorem,4.2.5,161,185,Checked,Missing,One-step elimination preserves positive symmetric part and gives explicit skew and symmetric updates through (4.2.4) on p. 162.,

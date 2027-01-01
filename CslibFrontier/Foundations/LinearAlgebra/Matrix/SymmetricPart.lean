@@ -22,16 +22,18 @@ The textbook uses positivity of the quadratic form without requiring symmetry of
 
 public section
 
-namespace Matrix
+namespace Cslib.ForMathlib.Matrix
+
+open _root_.Matrix
 
 variable {ι : Type*}
 
 /-- Passing to the symmetric part preserves every quadratic evaluation. -/
 theorem dotProduct_mulVec_symmPart [Fintype ι] (E : Matrix ι ι ℝ) (w : ι → ℝ) :
     w ⬝ᵥ ((1 / 2 : ℝ) • (E + Eᵀ)) *ᵥ w = w ⬝ᵥ E *ᵥ w := by
-  simp only [Matrix.smul_mulVec, Matrix.add_mulVec, dotProduct_smul, dotProduct_add,
-    Matrix.mulVec_transpose, smul_eq_mul]
-  rw [dotProduct_comm w (w ᵥ* E), ← Matrix.dotProduct_mulVec]
+  simp only [smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add,
+    mulVec_transpose, smul_eq_mul]
+  rw [dotProduct_comm w (w ᵥ* E), ← dotProduct_mulVec]
   ring
 
 /-- The average with the transpose is Hermitian over the reals. -/
@@ -73,4 +75,4 @@ private example :
     rw [he]
     exact PosDef.one
 
-end Matrix
+end Cslib.ForMathlib.Matrix

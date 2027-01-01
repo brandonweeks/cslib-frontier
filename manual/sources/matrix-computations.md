@@ -354,3 +354,10 @@ Multiplying the displayed factors gives 1 in the lower-right corner, whereas ε 
 The exact algorithm gives ε + m²/ε as the final pivot.
 The case ε = 2 and m = 1 witnesses the discrepancy.
 With m = 1 and ε = 1/(M + 1) for M ≥ 0, all input magnitudes are at most one while the multiplier magnitude and final pivot both exceed M.
+
+Section 4.2.1, printed p. 160 (PDF page 184), uses positivity of the quadratic form on nonzero vectors without requiring symmetry.
+Theorem 4.2.1 assumes full column rank in the congruence.
+Corollary 4.2.2 selects principal submatrices in increasing index order.
+An injective selection suffices, and the algebraic proofs extend to fields with a partial order.
+Theorem 4.2.3 uses the symmetric part (A + Aᵀ)/2 over the reals.
+The identity preserving quadratic evaluation also serves the Gaussian probe-set argument in FineExploration.
