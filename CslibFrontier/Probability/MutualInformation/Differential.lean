@@ -13,6 +13,8 @@ public import CslibFrontier.Probability.DifferentialEntropy.Extended
 import CslibFrontier.Probability.DifferentialEntropy.Chain
 import CslibFrontier.Probability.DifferentialEntropy.Conditioning
 import CslibFrontier.Probability.Divergence.LogRatio
+import CslibFrontier.Probability.Entropy.Infinite
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Mutual information from differential entropies
@@ -155,9 +157,176 @@ theorem measureMutualInfo_eq_sub_conditionalDiffEntropy {P : Measure (α × β)}
       apply lintegral_congr_ae
       filter_upwards [P.snd.rnDeriv_self] with z h using by simp [h, hf]
     simp only [hz Neg.neg neg_zero, hz (fun x => x) rfl, ENNReal.zero_ne_top,
-      false_and,
-      ↓reduceIte, EReal.coe_ennreal_zero, sub_zero]
+      false_and, ↓reduceIte, EReal.coe_ennreal_zero, sub_zero]
   simpa only [add_zero] using measureMutualInfo_eq_entropy_deficit h hx hs hj hx'
     (by simp) hj'
+
+section Rectangles
+
+open Set Function
+
+private lemma intervals_of_length (w : ℕ → ℝ) :
+    ∃ A : ℕ → Set ℝ, (∀ n, MeasurableSet (A n)) ∧ Pairwise (Disjoint on A) ∧
+      ∀ n, volume (A n) = ENNReal.ofReal (w n) := by
+  let s := fun n => ∑ i ∈ Finset.range n, max (w i) 0
+  have hm : Monotone s := monotone_nat_of_le_succ fun n => by
+    simp [s, Finset.sum_range_succ]
+  refine ⟨fun n => Ico (s n) (s (n + 1)), fun _ => measurableSet_Ico, ?_, ?_⟩
+  · intro i j h
+    apply Ico_disjoint_Ico.mpr
+    rcases h.lt_or_gt with h | h
+    · exact (min_le_left _ _).trans ((hm h).trans (le_max_right _ _))
+    exact (min_le_right _ _).trans ((hm h).trans (le_max_left _ _))
+  intro n
+  simp [Real.volume_Ico, s, Finset.sum_range_succ]
+
+private lemma rectangle_moment {A B : ℕ → Set ℝ} (ha : ∀ n, MeasurableSet (A n))
+    (hb : ∀ n, MeasurableSet (B n)) (hd : Pairwise (Disjoint on A))
+    (g : ℝ≥0∞ → ℝ≥0∞) (hg : Measurable g) :
+    let P := (volume.prod volume).restrict (⋃ n, A n ×ˢ B n)
+    ∫⁻ x, g (P.fst.rnDeriv volume x) ∂P.fst =
+      ∑' n, g (volume (B n)) * (volume (A n) * volume (B n)) := by
+  intro P
+  let S := ⋃ n, A n ×ˢ B n
+  have hs : MeasurableSet S := MeasurableSet.iUnion fun n => (ha n).prod (hb n)
+  let f := fun x => volume (Prod.mk x ⁻¹' S)
+  have hf : Measurable f := measurable_measure_prodMk_left hs
+  have he : P.fst = volume.withDensity f := by
+    ext t ht
+    rw [Measure.fst_apply ht, withDensity_apply _ ht, ← lintegral_indicator ht]
+    unfold P
+    rw [Measure.restrict_apply (measurable_fst ht),
+      Measure.prod_apply ((measurable_fst ht).inter hs)]
+    refine lintegral_congr fun x => ?_
+    by_cases hx : x ∈ t <;> simp [hx, f, S, preimage]
+  have hder : P.fst.rnDeriv volume =ᵐ[P.fst] f := by
+    rw [he]
+    exact (withDensity_absolutelyContinuous _ _).ae_le (Measure.rnDeriv_withDensity _ hf)
+  rw [lintegral_congr_ae (hder.mono fun _ h => congrArg g h), Measure.fst,
+    lintegral_map (show Measurable (fun x => g (f x)) from hg.comp hf) measurable_fst]
+  have hdis : Pairwise (Disjoint on fun n => A n ×ˢ B n) :=
+    fun _ _ hij => disjoint_left.mpr fun _ hx hy => disjoint_left.mp (hd hij) hx.1 hy.1
+  unfold P
+  rw [lintegral_iUnion (fun n => (ha n).prod (hb n)) hdis]
+  refine tsum_congr fun n => ?_
+  have hsec (z : ℝ × ℝ) (hz : z ∈ A n ×ˢ B n) : Prod.mk z.1 ⁻¹' S = B n := by
+    ext y
+    simp only [S, mem_preimage, mem_iUnion, mem_prod]
+    constructor
+    · rintro ⟨k, hk, hy⟩
+      have he : k = n := Classical.byContradiction fun h => disjoint_left.mp (hd h) hk hz.1
+      exact he ▸ hy
+    exact fun h => ⟨n, hz.1, h⟩
+  rw [← Measure.prod_prod, ← setLIntegral_const]
+  exact setLIntegral_congr_fun ((ha n).prod (hb n)) fun z hz => by
+    simp [f, hsec z hz]
+
+/-- Original counterexample to the finiteness proviso of Theorem 3.4(d).
+A uniform density on disjoint rectangles of side lengths `p n ^ 2` and
+`(p n)⁻¹` has joint entropy zero but opposite infinite marginal entropies.
+The rectangle areas form a discrete law of infinite Shannon entropy. -/
+theorem exists_opposite_marginal_entropies :
+    ∃ (P : Measure (ℝ × ℝ)) (_ : IsProbabilityMeasure P),
+      P ≪ volume.prod volume ∧ extendedDiffEntropy P (volume.prod volume) = some 0 ∧
+      extendedDiffEntropy P.fst volume = some ⊥ ∧ extendedDiffEntropy P.snd volume = some ⊤ := by
+  obtain ⟨p, _, _, _, hp⟩ := PMF.exists_logTail_extendedEntropy_eq_top
+  obtain ⟨A, ha, da, wa⟩ := intervals_of_length fun n => (p n).toReal ^ 2
+  obtain ⟨B, hb, db, wb⟩ := intervals_of_length fun n => (p n).toReal⁻¹
+  have hw (n : ℕ) : volume (A n) * volume (B n) = p n := by
+    by_cases h : p n = 0
+    · simp [wa, wb, h]
+    rw [wa, wb, ← ENNReal.ofReal_mul (sq_nonneg _), sq, mul_assoc,
+      mul_inv_cancel₀ (ENNReal.toReal_ne_zero.mpr ⟨h, p.apply_ne_top _⟩), mul_one,
+      ENNReal.ofReal_toReal (p.apply_ne_top n)]
+  let S := ⋃ n, A n ×ˢ B n
+  let P := (volume.prod volume).restrict S
+  have hs : MeasurableSet S := MeasurableSet.iUnion fun n => (ha n).prod (hb n)
+  have hac : P ≪ volume.prod volume := Measure.restrict_le_self.absolutelyContinuous
+  have hprob : IsProbabilityMeasure P := by
+    constructor
+    rw [Measure.restrict_apply_univ, measure_iUnion _ (fun n => (ha n).prod (hb n))]
+    · simp only [Measure.prod_prod, hw, PMF.tsum_coe]
+    exact fun _ _ h => disjoint_left.mpr fun _ hx hy => disjoint_left.mp (da h) hx.1 hy.1
+  refine ⟨P, hprob, hac, ?_, ?_⟩
+  · have he : P.rnDeriv (volume.prod volume) =ᵐ[P] 1 := by
+      filter_upwards [hac.ae_le (Measure.rnDeriv_restrict_self _ hs),
+        ae_restrict_mem hs] with z hz hm
+      exact hz.trans (indicator_of_mem hm _)
+    rw [extendedDiffEntropy_eq_expectation hac]
+    simp [lintegral_congr_ae (μ := P) (f := fun z =>
+      ENNReal.ofReal (-Real.log (P.rnDeriv (volume.prod volume) z).toReal))
+      (g := fun _ => 0) (he.mono fun z h => by simp [h]),
+      lintegral_congr_ae (μ := P) (f := fun z =>
+      ENNReal.ofReal (Real.log (P.rnDeriv (volume.prod volume) z).toReal))
+      (g := fun _ => 0) (he.mono fun z h => by simp [h])]
+  have hsum (c : ℝ) :
+      (∑' n, ENNReal.ofReal (c * -Real.log (p n).toReal) * p n) =
+        ENNReal.ofReal (c * Real.log 2) * ⊤ := by
+    rw [← hp, PMF.extendedEntropy_eq_tsum, ← ENNReal.tsum_mul_left]
+    refine tsum_congr fun n => ?_
+    rw [mul_left_comm, ← ENNReal.ofReal_mul' (PMF.surprisal_nonneg _ _),
+      PMF.surprisal, Real.logb, mul_assoc, mul_neg (Real.log 2),
+      mul_div_cancel₀ _ (Real.log_pos one_lt_two).ne', mul_comm]
+  have hrev : (volume.prod volume).restrict (⋃ n, B n ×ˢ A n) = P.map Prod.swap := by
+    conv_rhs =>
+      unfold P
+      rw [show S = Prod.swap ⁻¹' (⋃ n, B n ×ˢ A n) by ext; simp [S]]
+      rw [← Measure.restrict_map measurable_swap
+        (MeasurableSet.iUnion fun n => (hb n).prod (ha n)), Measure.prod_swap]
+  have hpos := hsum 1
+  have hneg := hsum (-1)
+  have htwo := hsum 2
+  have hnegTwo := hsum (-2)
+  have hl := Real.log_pos one_lt_two
+  have hf : P.fst ≪ volume :=
+    (hac.map measurable_fst).trans Measure.quasiMeasurePreserving_fst.absolutelyContinuous
+  have ht : P.snd ≪ volume :=
+    (hac.map measurable_snd).trans Measure.quasiMeasurePreserving_snd.absolutelyContinuous
+  constructor
+  · rw [extendedDiffEntropy_eq_expectation hf]
+    have h₁ := rectangle_moment ha hb da (fun t => ENNReal.ofReal (-Real.log t.toReal))
+      (by fun_prop)
+    have h₂ := rectangle_moment ha hb da (fun t => ENNReal.ofReal (Real.log t.toReal))
+      (by fun_prop)
+    simp only [hw] at h₁ h₂
+    simp only [wb, ENNReal.toReal_ofReal (inv_nonneg.mpr ENNReal.toReal_nonneg),
+      Real.log_inv, neg_neg, neg_mul, one_mul] at h₁ h₂ hpos hneg
+    rw [h₁, h₂, hpos, hneg]
+    rw [ENNReal.ofReal_of_nonpos (neg_nonpos.mpr hl.le),
+      ENNReal.mul_top (ENNReal.ofReal_pos.mpr hl).ne']
+    simp
+  rw [extendedDiffEntropy_eq_expectation ht]
+  have h₁ := rectangle_moment hb ha db (fun t => ENNReal.ofReal (-Real.log t.toReal))
+    (by fun_prop)
+  have h₂ := rectangle_moment hb ha db (fun t => ENNReal.ofReal (Real.log t.toReal))
+    (by fun_prop)
+  have hw' (n : ℕ) := (mul_comm _ _).trans (hw n)
+  simp only [hrev, Measure.fst_map_swap, hw'] at h₁ h₂
+  simp only [wa, ENNReal.toReal_ofReal (sq_nonneg _),
+    Real.log_pow, Nat.cast_ofNat, neg_mul, mul_neg, neg_neg] at h₁ h₂ htwo hnegTwo
+  rw [h₁, h₂, htwo, hnegTwo]
+  have hl₂ : 0 < 2 * Real.log 2 := by positivity
+  rw [ENNReal.ofReal_of_nonpos (neg_nonpos.mpr hl₂.le),
+    ENNReal.mul_top (ENNReal.ofReal_pos.mpr hl₂).ne']
+  simp
+
+/-- Original counterexample to the conditional proviso in Theorem 3.4(d).
+An independent observation leaves both entropies at negative infinity,
+so their difference is undefined even though the information is zero. -/
+theorem exists_independent_bot_conditionalDiffEntropy :
+    ∃ (P : Measure (ℝ × ℝ)) (_ : IsProbabilityMeasure P),
+      P ≪ volume.prod P.snd ∧ measureMutualInfo P = 0 ∧
+      extendedDiffEntropy P.fst volume = some ⊥ ∧ conditionalDiffEntropy P volume = some ⊥ := by
+  obtain ⟨P, hP, hac, _, hx, _⟩ := exists_opposite_marginal_entropies
+  have hf : P.fst ≪ volume :=
+    (hac.map measurable_fst).trans Measure.quasiMeasurePreserving_fst.absolutelyContinuous
+  refine ⟨P.fst.prod P.snd, inferInstance, ?_, ?_, ?_, ?_⟩
+  · rw [Measure.snd_prod]
+    exact hf.prod .rfl
+  · simp [measureMutualInfo_eq_zero_iff]
+  · simpa only [Measure.fst_prod] using hx
+  rwa [conditionalDiffEntropy_prod]
+
+end Rectangles
 
 end Cslib.Probability
