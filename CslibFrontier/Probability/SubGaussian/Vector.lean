@@ -135,7 +135,7 @@ private theorem optimize_tail {a b c y : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc 
     rw [show 2 * b * c = 2 ^ 2 * (c * (b / 2)) by ring, sqrt_mul (by positivity),
       sqrt_sq (by norm_num)]]
   refine Cslib.ForMathlib.Real.le_two_mul_sqrt_of_forall_le hc (by positivity) fun t ht => ?_
-  rw [div_add' _ _ _ ht.ne', le_div_iff₀ ht]
+  rw [← sub_le_iff_le_add, le_div_iff₀ ht]
   linarith [h₁ t ht]
 
 /-- Norm concentration under the directional subgaussian moment bound of
