@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import CslibFrontier.Foundations.Probability.Gaussian.LipschitzConcentration
 import CslibFrontier.Foundations.Probability.Gaussian.Standard
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
 import CslibFrontier.Probability.DifferentialEntropy.Affine
@@ -198,10 +197,8 @@ theorem gaussian_max_entropy_second_moment (E : Type*) [NormedAddCommGroup E]
     (hd : 0 < finrank ℝ E) {a : ℝ} (ha : 0 < a) :
     let d : ℝ := finrank ℝ E
     let Q := (stdGaussian E).map (fun x => √(a / d) • x)
-    letI : IsProbabilityMeasure Q :=
-      (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
     let M := d / 2 * log (2 * π * exp 1 * a / d)
-    (∫ x, ‖x‖ ^ 2 ∂Q) = a ∧ extendedDiffEntropy Q volume = some (M : EReal) ∧
+    IsProbabilityMeasure Q ∧ (∫ x, ‖x‖ ^ 2 ∂Q) = a ∧ extendedDiffEntropy Q volume = some (M : EReal) ∧
     ∀ P : Measure E, ∀ [IsProbabilityMeasure P], Integrable (fun x => ‖x‖ ^ 2) P →
       (∫ x, ‖x‖ ^ 2 ∂P) ≤ a →
       ∃ h : EReal, extendedDiffEntropy P volume = some h ∧ h ≤ M := by
@@ -221,7 +218,7 @@ theorem gaussian_max_entropy_second_moment (E : Type*) [NormedAddCommGroup E]
     unfold d
     ring
   rw [hM]
-  refine ⟨?_, gaussian_attainment A rfl, ?_⟩
+  refine ⟨inferInstance, ?_, gaussian_attainment A rfl, ?_⟩
   · unfold Q
     rw [integral_map (by fun_prop) (by fun_prop)]
     simp_rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, sq_sqrt (show 0 ≤ a / d by positivity)]
