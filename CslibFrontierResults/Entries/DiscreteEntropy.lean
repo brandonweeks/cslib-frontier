@@ -359,7 +359,9 @@ register_result "conditional-information-chain" where
     775aa5454be3e2207e852b09d7e10a79e7a1d437 \
     (https://github.com/cslib-community/cslib-frontier/pull/25529#independent-source-check)."
   scope := "Kernels use countable input or countably generated outputs. Conditional \
-    distributions use standard Borel targets. Part (f) uses measurable embeddings. \
+    distributions use standard Borel targets. The conditional independence criterion and \
+    both data-processing bounds also use a standard Borel sample space. Part (f) uses \
+    measurable embeddings. \
     Infinite retained information also gives equality in (3.12)."
 
 register_result "conditional-information-projection" where
