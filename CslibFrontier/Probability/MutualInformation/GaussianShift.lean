@@ -64,6 +64,7 @@ theorem integral_gaussianShift_posterior (hs : 0 < s) {f : E × E → ℝ}
     (hi : Integrable (fun p => f (p.1 + (s / Real.sqrt (2 * Real.pi)) • p.2, p.1))
       (μ.prod (stdGaussian E))) :
     let σ := s / Real.sqrt (2 * Real.pi)
+    Integrable (fun y => ∫ x, f (y, x) ∂gaussianPosterior μ s y) (gaussianShift σ ∘ₘ μ) ∧
     (∫ p, f (p.1 + σ • p.2, p.1) ∂μ.prod (stdGaussian E)) =
       ∫ y, ∫ x, f (y, x) ∂gaussianPosterior μ s y ∂(gaussianShift σ ∘ₘ μ) := by
   intro σ
@@ -76,7 +77,8 @@ theorem integral_gaussianShift_posterior (hs : 0 < s) {f : E × E → ℝ}
     exact hi
   have h := Measure.integral_compProd hint
   rw [he, integral_map hg.aemeasurable hf.aestronglyMeasurable] at h
-  exact h
+  rw [Measure.compProd] at hint
+  exact ⟨by simpa using hint.integral_compProd, h⟩
 
 omit [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Bound the second moment about a fixed point using the moment about zero. -/

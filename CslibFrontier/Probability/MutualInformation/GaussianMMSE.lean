@@ -78,7 +78,7 @@ private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
         ⟪q.1.1 - q.2, q.1.2 - q.2⟫) := by fun_prop
     exact h.integral_kernel_prod_right' (κ := R.comap Prod.fst measurable_fst)
   obtain ⟨hi', hd⟩ := hasDerivAt_measureMutualInfo_gaussianShift_path hi hs
-  have h := integral_gaussianShift_posterior hs hf hi'
+  have h := (integral_gaussianShift_posterior hs hf hi').2
   convert hd using 1
   congr 1
   refine Eq.trans ?_ h.symm

@@ -333,6 +333,7 @@ private lemma error_width (hi : Integrable id μ) (hs : 0 < s) {ι : Type*} [Fin
     (b : OrthonormalBasis ι ℝ E) :
     let W := Real.sqrt (2 * Real.pi)
     let C := fun y => covarianceBilin (gaussianPosterior μ s y)
+    Integrable (fun y => ∑ i, ∑ j, C y (b i) (b j) ^ 2) (gaussianShift (s / W) ∘ₘ μ) ∧
     HasDerivAt (fun t : ℝ => ∫ y, ∫ x, errorSq μ t (y, x) ∂gaussianPosterior μ t y
       ∂(gaussianShift (t / W) ∘ₘ μ))
       (4 * Real.pi / s ^ 3 * ∫ y, ∑ i, ∑ j, C y (b i) (b j) ^ 2
@@ -342,10 +343,13 @@ private lemma error_width (hi : Integrable id μ) (hs : 0 < s) {ι : Type*} [Fin
   have hne : -(4 * Real.pi / s ^ 3) ≠ 0 := neg_ne_zero.mpr (by positivity)
   have hint := (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hne)
     (fun p : E × E => errorTerm μ s (observation s p, p.1))).mp hg
-  have he := integral_gaussianShift_posterior hs (errorTerm_measurable μ s) hint
+  obtain ⟨hint', he⟩ := integral_gaussianShift_posterior hs (errorTerm_measurable μ s) hint
   have ha (y : E) : (∫ x, errorTerm μ s (y, x) ∂gaussianPosterior μ s y) =
       -(∑ i, ∑ j, C y (b i) (b j) ^ 2) :=
     error_average (memLp_four_gaussianPosterior μ hs y) y b
+  refine ⟨?_, ?_⟩
+  · simp_rw [ha] at hint'
+    simpa [W] using hint'.neg
   dsimp only [observation] at hd
   rw [integral_const_mul, he] at hd
   simp_rw [ha] at hd
@@ -353,7 +357,16 @@ private lemma error_width (hi : Integrable id μ) (hs : 0 < s) {ι : Type*} [Fin
   apply hd.congr_of_eventuallyEq
   filter_upwards [lt_mem_nhds hs] with t ht
   exact (integral_gaussianShift_posterior ht (errorSq_measurable μ t)
-    (errorSq_integrable μ ht)).symm
+    (errorSq_integrable μ ht)).2.symm
+
+/-- The squared Frobenius norm of the posterior covariance has finite expectation
+at every positive width. Only a first moment of the input is needed. -/
+theorem integrable_gaussianPosterior_covariance_sq (hi : Integrable id μ) (hs : 0 < s)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
+    let C := fun y => covarianceBilin (gaussianPosterior μ s y)
+    Integrable (fun y => ∑ i, ∑ j, C y (b i) (b j) ^ 2)
+      (gaussianShift (s / Real.sqrt (2 * Real.pi)) ∘ₘ μ) :=
+  (error_width hi hs b).1
 
 /-- The I-MMSE second derivative, [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 3.14, equation (3.23), p. 59. For independent input
@@ -376,7 +389,7 @@ theorem hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add (hi : MemLp id 2 μ)
   have hs : 0 < s := div_pos hw (Real.sqrt_pos.mpr hγ)
   have he (t : ℝ) : W / Real.sqrt t / W = (Real.sqrt t)⁻¹ := by
     rw [div_right_comm, div_self hw.ne', one_div]
-  have h := (error_width (hi.integrable (by norm_num)) hs b).const_mul (1 / 2)
+  have h := (error_width (hi.integrable (by norm_num)) hs b).2.const_mul (1 / 2)
   rw [← mul_assoc, show 1 / 2 * (4 * Real.pi / s ^ 3) = 2 * Real.pi / s ^ 3 by ring,
     show s / W = (Real.sqrt γ)⁻¹ from he γ] at h
   apply (hasDerivAt_gaussianWidth_comp hγ h).congr_of_eventuallyEq
