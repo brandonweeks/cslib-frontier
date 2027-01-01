@@ -13,6 +13,7 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Probability.Gaussian.Moments
 import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Probability.MutualInformation.Entropy
+import CslibFrontier.Probability.MutualInformation.Gaussian
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
@@ -197,5 +198,43 @@ theorem log_le_measureMutualInfo_binaryAntipodal_add {v : ℝ≥0} (hv : v ≠ 0
   apply ENNReal.ofReal_le_ofReal
   change log (1 + s) / 2 - s ^ 2 / 2 ≤ _
   linarith [log_le_sub_one_of_pos (show 0 < 1 + s by unfold s; positivity)]
+
+/-- At positive noise variance every antipodal prior falls strictly below the unit-power
+Gaussian benchmark in Figure 3.2 of [PolyanskiyWu2025, Example 3.4]. -/
+theorem measureMutualInfo_binaryAntipodal_lt (prior : Measure Bool) [IsProbabilityMeasure prior]
+    {v : ℝ≥0} (hv : v ≠ 0) :
+    measureMutualInfo (prior ⊗ₘ K v) < ENNReal.ofReal (log (1 + 1 / (v : ℝ)) / 2) := by
+  let f (b : Bool) : ℝ := if b then 1 else -1
+  have hf : MeasurableEmbedding f :=
+    ⟨by intro a b; cases a <;> cases b <;> norm_num [f],
+      measurable_of_countable _, fun s _ => (Set.to_countable _).image f |>.measurableSet⟩
+  have hj : (prior ⊗ₘ K v).map (Prod.map f id) = prior.map f ⊗ₘ gaussianNoise v := by
+    ext s hs
+    have hm := hf.measurable.prodMap (measurable_id (α := ℝ))
+    rw [Measure.map_apply hm hs, Measure.compProd_apply (hm hs), Measure.compProd_apply hs,
+      lintegral_map (Kernel.measurable_kernel_prodMk_left hs) hf.measurable]
+    refine lintegral_congr fun b => ?_
+    rw [gaussianNoise_apply]
+    cases b <;> rfl
+  have hi : MemLp id 2 (prior.map f) := by
+    rw [memLp_map_measure_iff measurable_id.aestronglyMeasurable hf.measurable.aemeasurable]
+    exact MemLp.of_bound hf.measurable.aestronglyMeasurable 1
+      (ae_of_all _ fun b => by cases b <;> simp [f])
+  have hs : Var[id; prior.map f] ≤ ((1 : ℝ≥0) : ℝ) := by
+    refine (variance_le_expectation_sq measurable_id.aestronglyMeasurable).trans ?_
+    rw [integral_map hf.measurable.aemeasurable (by fun_prop)]
+    simp [show ∀ b, f b ^ 2 = (1 : ℝ) by
+      intro b; cases b <;> norm_num [f]]
+  rw [← measureMutualInfo_map _ hf MeasurableEmbedding.id, hj]
+  obtain ⟨hle, he⟩ := gaussianNoise_optimal hv hi hs
+  rw [NNReal.coe_one] at hle he
+  refine lt_of_le_of_ne hle fun h => ?_
+  have hu := congrArg (fun μ : Measure ℝ => μ (Set.range f)) (he.mp h)
+  have : NullSingletonClass (gaussianReal (∫ x, x ∂prior.map f) 1) :=
+    nullSingletonClass_gaussianReal one_ne_zero
+  change prior.map f (Set.range f) = gaussianReal _ _ (Set.range f) at hu
+  rw [Measure.map_apply hf.measurable (Set.countable_range f).measurableSet,
+    Set.preimage_range, measure_univ, (Set.countable_range f).measure_zero] at hu
+  exact one_ne_zero hu
 
 end Cslib.Probability
