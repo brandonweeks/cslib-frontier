@@ -156,5 +156,5 @@ At exponent zero the program returns the identity without arithmetic queries.
 For k ≥ 1, the identity (xyᵀ)ᵏ = x((yᵀx)ᵏ⁻¹y)ᵀ reduces the problem to one scalar power.
 Our binary schedule charges three multiplications per bit of k−1, with zero bits for zero.
 It also charges n² + 2n multiplications and max(n−1, 0) additions for the dot product, scaling and output.
-Thus n² bits suffice as a condition for a 7n² arithmetic bound, including fixed k for sufficiently large n.
+Thus n² bits suffice as a condition for a 7n² arithmetic bound, which holds eventually for any fixed exponent.
 This query model excludes digit extraction, storage and finite-precision effects.
