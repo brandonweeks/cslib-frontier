@@ -23,43 +23,45 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Matrix
+open Query FlopQuery Matrix
 
-variable {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
+variable {F : Type} [Field F] [DecidableEq F] {n : ℕ}
   (U : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
 
 /-- Solve the leading triangular system, then append the constant −1. -/
-def upperKernelCandidate : Option (FlopCount (Fin (n + 1) → F)) :=
-  (checkedBackSubstitute (U.submatrix Fin.castSucc Fin.castSucc)
-    (fun i => U i.castSucc (Fin.last n))).map fun s =>
-      { s with value := Fin.snoc s.value (-1 : F) }
+def upperKernelCandidate {K : Type} [Zero K] [DecidableEq K] [One K] [Neg K]
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) K) :=
+  Option.map (fun (s : Fin n → K) => Fin.snoc (α := fun _ => K) s (-1 : K)) <$>
+    (checkedBackSubstitute (A.submatrix Fin.castSucc Fin.castSucc)
+      (fun i => A i.castSucc (Fin.last n)))
 
 /-- If only the last pivot vanishes, the candidate is a nonzero null vector.
 The leading solve costs n² scalar operations. Appending a constant costs no arithmetic. -/
 theorem upperKernelCandidate_spec (hu : U.IsUpperTriangular)
     (hd : ∀ i : Fin n, U i.castSucc i.castSucc ≠ 0)
     (hz : U (Fin.last n) (Fin.last n) = 0) :
-    ∃ s, upperKernelCandidate U = some s ∧ s.value (Fin.last n) = -1 ∧
-      s.value ≠ 0 ∧ U *ᵥ s.value = 0 ∧ s.muls + s.adds + s.divs = n ^ 2 := by
+    ∃ s, (upperKernelCandidate U).eval honest = some s ∧ s (Fin.last n) = -1 ∧
+      s ≠ 0 ∧ U *ᵥ s = 0 ∧
+        (upperKernelCandidate U).cost honest (weight 1 1 1) = n ^ 2 := by
   let T := U.submatrix Fin.castSucc Fin.castSucc
   let b := fun i : Fin n => U i.castSucc (Fin.last n)
   have ht : T.IsUpperTriangular := by
     intro i j h
     exact hu (i := i.castSucc) (j := j.castSucc) (Fin.castSucc_lt_castSucc_iff.mpr h)
   have h := checkedBackSubstitute_spec T b ht
-  unfold upperKernelCandidate
-  cases he : checkedBackSubstitute T b with
+  simp only [upperKernelCandidate, FreeM.eval_map, FreeM.cost_map]
+  cases he : (checkedBackSubstitute T b).eval honest with
   | none =>
     rw [he] at h
     exact (ht.det_ne_zero_iff.mpr hd h).elim
   | some s =>
     rw [he] at h
-    refine ⟨{ s with value := Fin.snoc s.value (-1 : F) }, ?_, ?_, ?_, ?_, h.2.2⟩
+    refine ⟨Fin.snoc (α := fun _ => F) s (-1 : F), ?_, ?_, ?_, ?_, h.2.2⟩
     · rfl
     · simp
     · intro hv
       simpa using congrFun hv (Fin.last n)
-    · have hs : T *ᵥ s.value = b := h.2.1.symm ▸ mulVec_backSubstitute T b ht hd
+    · have hs : T *ᵥ s = b := h.2.1.symm ▸ mulVec_backSubstitute T b ht hd
       funext i
       rw [Matrix.mulVec, dotProduct, Fin.sum_univ_castSucc]
       cases i using Fin.lastCases with

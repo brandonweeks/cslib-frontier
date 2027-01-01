@@ -26,9 +26,9 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Matrix
+open Matrix Query FlopQuery
 
-variable {n : ℕ} {F : Type*} [Field F] (U : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
+variable {n : ℕ} {F : Type} [Field F] (U : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
 
 private theorem reverse_lower (h : U.IsUpperTriangular) :
     (U.submatrix Fin.revPerm Fin.revPerm).IsLowerTriangular := by
@@ -43,29 +43,24 @@ private theorem reverse_solution (x : Fin n → F)
   change (U *ᵥ (x ∘ Fin.rev)) ∘ Fin.rev = b ∘ Fin.rev at h
   simpa only [Function.comp_apply, Fin.rev_rev] using congrFun h i.rev
 
+/-- Check pivots in reverse order, issuing all arithmetic as queries. -/
+@[expose] def checkedBackSubstitute {K : Type} [Zero K] [DecidableEq K]
+    (A : Matrix (Fin n) (Fin n) K) (c : Fin n → K) :=
+  Option.map (fun x => x ∘ Fin.rev) <$>
+    forwardSubstituteCounted (A.submatrix Fin.revPerm Fin.revPerm) (c ∘ Fin.rev) n le_rfl
+
 variable [DecidableEq F]
-
-/-- Check pivots from the last row to the first, with exact arithmetic counts. -/
-def checkedBackSubstitute : Option (FlopCount (Fin n → F)) :=
-  (forwardSubstituteCounted (U.submatrix Fin.revPerm Fin.revPerm) (b ∘ Fin.rev)
-    n le_rfl).map fun s => { s with value := s.value ∘ Fin.rev }
-
-theorem checkedBackSubstitute_eq_reverse :
-    checkedBackSubstitute U b =
-      (forwardSubstituteCounted (U.submatrix Fin.revPerm Fin.revPerm) (b ∘ Fin.rev)
-        n le_rfl).map fun s => { s with value := s.value ∘ Fin.rev } := by
-  rw [checkedBackSubstitute]
 
 /-- On upper triangular inputs the checked procedure rejects singular matrices.
 Otherwise it agrees with the existing recursive upper solver and uses n² flops. -/
 theorem checkedBackSubstitute_spec (hU : U.IsUpperTriangular) :
-    match checkedBackSubstitute U b with
+    match (checkedBackSubstitute U b).eval honest with
     | none => U.det = 0
-    | some s => U.det ≠ 0 ∧ s.value = backSubstitute U b ∧
-        s.muls + s.adds + s.divs = n ^ 2 := by
+    | some s => U.det ≠ 0 ∧ s = backSubstitute U b ∧
+        (checkedBackSubstitute U b).cost honest (weight 1 1 1) = n ^ 2 := by
   have hl := reverse_lower U hU
   have hd := det_submatrix_equiv_self Fin.revPerm U
-  unfold checkedBackSubstitute
+  simp only [checkedBackSubstitute, FreeM.eval_map, FreeM.cost_map]
   by_cases hu : U.det = 0
   · rw [forwardSubstituteCounted_eq]
     have h := forwardSubstituteRows_spec _ (b ∘ Fin.rev) hl n le_rfl
@@ -75,12 +70,12 @@ theorem checkedBackSubstitute_spec (hU : U.IsUpperTriangular) :
     | some x =>
       rw [hx] at h
       exact (hl.det_ne_zero_iff.mpr (fun i => (h.1 i i.isLt).1) (hd.trans hu)).elim
-  · obtain ⟨s, hs, he, _, _, _, hc⟩ := forwardSubstituteCounted_flops _
+  · obtain ⟨s, hs, he, hc⟩ := forwardSubstituteCounted_flops _
       (b ∘ Fin.rev) hl (hd.symm ▸ hu)
     rw [hs, Option.map_some]
     have hi := U.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hu)
     refine ⟨hu, mulVec_injective_of_isUnit hi ?_, hc⟩
-    exact (reverse_solution U b s.value he).trans
+    exact (reverse_solution U b s he).trans
       (mulVec_backSubstitute U b hU (hU.det_ne_zero_iff.mp hu)).symm
 
 section

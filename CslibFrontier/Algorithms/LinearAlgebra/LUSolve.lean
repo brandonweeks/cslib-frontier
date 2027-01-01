@@ -25,9 +25,9 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Matrix GershgorinAndMMatrix
+open Query FlopQuery Matrix GershgorinAndMMatrix
 
-variable {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
+variable {F : Type} [Field F] [DecidableEq F] {n : ℕ}
   (A : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
 
 /-- Factor once, solve the unit lower system, then the upper system.
@@ -35,8 +35,7 @@ The guards use pivots only, without computing any determinants. -/
 def solvePackedLU : Option (Fin n → F) := do
   let P ← packedLU A
   let y ← forwardSubstitute (packedLower P) b
-  let s ← checkedBackSubstitute (packedUpper P) y
-  return s.value
+  (checkedBackSubstitute (packedUpper P) y).eval honest
 
 /-- The solve succeeds exactly under the proper leading-minor conditions and
 nonsingularity of the whole matrix. On success its output uniquely solves the
@@ -66,14 +65,14 @@ theorem solvePackedLU_spec :
       rw [hy] at hs
       have ht := checkedBackSubstitute_spec (packedUpper P) y hu
       rw [Option.bind_some]
-      cases hz : checkedBackSubstitute (packedUpper P) y with
+      cases hz : (checkedBackSubstitute (packedUpper P) y).eval honest with
       | none =>
         rw [hz] at ht
         exact fun h => (hiff.mp h.2) ht
       | some s =>
         rw [hz] at ht
         have hdet := hiff.mpr ht.1
-        have hx : A *ᵥ s.value = b := by
+        have hx : A *ᵥ s = b := by
           rw [← he, ← mulVec_mulVec, ht.2.1,
             mulVec_backSubstitute _ _ hu (hu.det_ne_zero_iff.mp ht.1)]
           exact (hs.2 y).mpr rfl
