@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.MachineLearning.PACBayes.Basic
 public import CslibFrontier.Probability.SubGaussian
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Distributions.Geometric
 
 /-!
 # A PAC-Bayes bound for sub-Gaussian losses
@@ -123,5 +124,47 @@ theorem measure_pi_exists_integral_risk_gt_polyanskiyWu
   convert hasSubgaussianMGF_of_mem_Icc hi.aemeasurable (ae_of_all D (hℓ01 i)) using 1
   rw [sub_zero, nnNorm_one]
   norm_num
+
+-- Why the sub-Gaussian clause uses the gap. With a geometric prior and the
+-- same posterior, alternating offsets have infinite positive and negative
+-- integrals. Nevertheless every centered loss and every sample gap vanishes.
+private example :
+    ∃ (P : Measure ℕ) (L : ℕ → Unit → ℝ), IsProbabilityMeasure P ∧ klDiv P P = 0 ∧
+      Measurable (Function.uncurry L) ∧
+      (∀ i, HasSubgaussianMGF (fun z => L i z - trueRisk L (Measure.dirac ()) i)
+        (1 / 4) (Measure.dirac ())) ∧
+      (∀ S : Fin 1 → Unit, empiricalRisk L S = trueRisk L (Measure.dirac ())) ∧
+      (∫⁻ i, ENNReal.ofReal (trueRisk L (Measure.dirac ()) i) ∂P) = ⊤ ∧
+      (∫⁻ i, ENNReal.ofReal (-trueRisk L (Measure.dirac ()) i) ∂P) = ⊤ := by
+  let p : unitInterval := ⟨1 / 2, by norm_num⟩
+  have h0 : p ≠ 0 := by intro h; have := congrArg Subtype.val h; norm_num [p] at this
+  have h1 : p ≠ 1 := by intro h; have := congrArg Subtype.val h; norm_num [p] at this
+  let P := geometricMeasure p
+  let a (n : ℕ) := (P.real {n})⁻¹
+  let L (n : ℕ) (_ : Unit) := if n % 2 = 0 then a n else -a n
+  have hr (n : ℕ) : trueRisk L (Measure.dirac ()) n = L n () := by
+    rw [trueRisk_def, integral_dirac]
+  have hd (f : ℕ → ℝ) (j : ℕ) (h : ∀ n, f (2 * n + j) = a (2 * n + j)) :
+      (∫⁻ i, ENNReal.ofReal (f i) ∂P) = ⊤ := by
+    rw [lintegral_countable', eq_top_iff]
+    refine le_trans ?_ (tsum_comp_le_tsum_of_injective
+      (show Function.Injective (fun n : ℕ => 2 * n + j) by intro x y he; dsimp at he; omega) _)
+    have he (i : ℕ) : ENNReal.ofReal (a i) * P {i} = 1 := by
+      have hp : 0 < P.real {i} := geometricMeasure_real_singleton_pos h0 h1 i
+      unfold a
+      rw [ENNReal.ofReal_inv_of_pos hp,
+        Measure.real, ENNReal.ofReal_toReal (measure_ne_top _ _), ENNReal.inv_mul_cancel]
+      · exact fun hz => by simp [Measure.real, hz] at hp
+      · exact measure_ne_top _ _
+    simp only [h, he, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero, le_refl]
+  refine ⟨P, L, inferInstance, klDiv_self _, measurable_of_countable _, ?_, ?_,
+    hd _ 0 (by intro n; simp [hr, L]), hd _ 1 (by intro n; simp [hr, L])⟩
+  · intro i
+    simp only [hr, L, sub_self]
+    refine ⟨fun t => by simp, fun t => ?_⟩
+    simp [mgf, show 0 ≤ (4 : ℝ)⁻¹ * t ^ 2 / 2 by positivity]
+  · intro S
+    funext i
+    simp [hr, empiricalRisk_eq_sum_div, L]
 
 end Cslib.MachineLearning.PACBayes
