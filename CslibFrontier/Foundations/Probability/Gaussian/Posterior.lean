@@ -48,7 +48,7 @@ private lemma measurable_weight (s : ℝ) :
 
 /-- An everywhere-defined version of the conditional law of the input
 given the observation, obtained by weighting the prior by the likelihood. -/
-noncomputable def gaussianPosterior (s : ℝ) : Kernel E E :=
+@[expose] noncomputable def gaussianPosterior (s : ℝ) : Kernel E E :=
   (Kernel.const E μ).withDensity fun y x =>
     ENNReal.ofReal (gaussianWeight s (y - x) / gaussianEvidence μ s y)
 
