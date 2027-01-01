@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Regular
 import CslibFrontier.Probability.Divergence.Continuous
 import CslibFrontier.Probability.Divergence.Quantization
 
@@ -24,7 +25,7 @@ namespace Cslib.Probability
 open MeasureTheory InformationTheory Filter
 open scoped ENNReal Topology BoundedContinuousFunction
 
-variable {X ι : Type*} [MeasurableSpace X] {l : Filter ι} [l.NeBot]
+variable {X ι : Type*} [MeasurableSpace X] {l : Filter ι}
   {P Q : ProbabilityMeasure X} {p q : ι → ProbabilityMeasure X}
 
 private lemma test_le_liminf {f : X → ℝ}
@@ -36,11 +37,12 @@ private lemma test_le_liminf {f : X → ℝ}
       Real.log (∫ x, Real.exp (f x) ∂(q i : Measure X))) ≤
       klDiv (p i : Measure X) (q i : Measure X)) :
     ENNReal.ofReal ((∫ x, f x ∂(P : Measure X)) - Real.log (∫ x, Real.exp (f x) ∂(Q : Measure X))) ≤
-      liminf (fun i => klDiv (p i : Measure X) (q i : Measure X)) l :=
-  (ENNReal.tendsto_ofReal (hp.sub (hq.log (integral_exp_pos hi).ne'))).liminf_eq.ge.trans
+      liminf (fun i => klDiv (p i : Measure X) (q i : Measure X)) l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact (ENNReal.tendsto_ofReal (hp.sub (hq.log (integral_exp_pos hi).ne'))).liminf_eq.ge.trans
     (liminf_le_liminf (Eventually.of_forall h))
 
-omit [l.NeBot] in
 private lemma tendsto_simple_integral
     (hp : ∀ s, MeasurableSet s → Tendsto (fun i => (p i : Measure X) s) l
       (𝓝 ((P : Measure X) s))) (f : SimpleFunc X ℝ) :
@@ -68,7 +70,8 @@ theorem klDiv_le_liminf_of_setwise
 
 /-- Weak convergence version of [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 4.9, p. 78, equation (4.19). Both laws may vary. -/
-theorem klDiv_le_liminf_of_tendsto [MetricSpace X] [BorelSpace X]
+theorem klDiv_le_liminf_of_tendsto [TopologicalSpace X] [BorelSpace X] [NormalSpace X]
+    [((P : Measure X) + (Q : Measure X)).WeaklyRegular]
     (hp : Tendsto p l (𝓝 P)) (hq : Tendsto q l (𝓝 Q)) :
     klDiv (P : Measure X) (Q : Measure X) ≤
       liminf (fun i => klDiv (p i : Measure X) (q i : Measure X)) l := by
@@ -80,8 +83,6 @@ theorem klDiv_le_liminf_of_tendsto [MetricSpace X] [BorelSpace X]
       exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x))
   refine test_le_liminf (f := f) (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hp f)
     (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hq g) (g.integrable (Q : Measure X))
-    fun i => ?_
-  rw [klDiv_eq_iSup_boundedContinuous]
-  exact le_iSup_of_le f le_rfl
+    fun i => boundedContinuousTest_le_klDiv _ _ f
 
 end Cslib.Probability

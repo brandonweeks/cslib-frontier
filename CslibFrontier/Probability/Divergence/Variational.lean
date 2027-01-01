@@ -31,7 +31,7 @@ variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 2024-08-16, Theorem 4.6, p. 72. A finite exponential moment suffices even
 when it vanishes. Only the negative part may have infinite integral. -/
 theorem lintegral_posPart_ne_top_of_klDiv_ne_top (h : klDiv P Q ≠ ⊤)
-    (hm : Measurable f) (ht : ∀ x, f x ≠ ⊤) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤) :
+    (hm : Measurable f) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤) :
     ∫⁻ x, (f x).toENNReal ∂P ≠ ⊤ := by
   let g := fun x => (f x).toENNReal.toReal
   have hg : ∀ x, 0 ≤ g x := fun _ => ENNReal.toReal_nonneg
@@ -51,7 +51,11 @@ theorem lintegral_posPart_ne_top_of_klDiv_ne_top (h : klDiv P Q ≠ ⊤)
         exact le_add_self
       simp [ENNReal.ofReal_of_nonpos (le_of_not_ge hr)]
   have hl := (hasFiniteIntegral_iff_ofReal (ae_of_all _ hg)).mp hi.hasFiniteIntegral
-  simpa only [g, ENNReal.ofReal_toReal (EReal.toENNReal_ne_top_iff.mpr (ht _))] using hl.ne
+  have ht := (klDiv_ne_top_iff.mp h).1.ae_le (ae_lt_top hm.ereal_exp hz)
+  refine ne_top_of_le_ne_top hl.ne (lintegral_mono_ae ?_)
+  filter_upwards [ht] with x hx
+  exact (ENNReal.ofReal_toReal (EReal.toENNReal_ne_top_iff.mpr
+    (EReal.exp_lt_top_iff.mp hx).ne)).symm.le
 
 private lemma real_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
     (ht : ∀ x, f x ≠ ⊤) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤)
@@ -94,7 +98,7 @@ private lemma extended_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
     (hz₀ : 0 < ∫⁻ x, (f x).exp ∂Q) :
     ((↑(∫⁻ x, (f x).toENNReal ∂P) : EReal) - ↑(∫⁻ x, (-f x).toENNReal ∂P) -
       ENNReal.log (∫⁻ x, (f x).exp ∂Q)).toENNReal ≤ klDiv P Q := by
-  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top h hm ht hz
+  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top h hm hz
   have hz' := ENNReal.log_ofReal_of_pos (ENNReal.toReal_pos hz₀.ne' hz)
   rw [ENNReal.ofReal_toReal hz] at hz'
   rw [hz', ← EReal.coe_ennreal_toReal hp]
