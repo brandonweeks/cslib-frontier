@@ -26,7 +26,7 @@ For uniform rank two it gives the distinct-label quartet inequality in Lemma 4.3
 The separation formula for two attachments is a library consequence of the median coordinates.
 The book permits zero edge lengths on p. 172.
 [RemovablePair.lean](../../CslibFrontier/Algorithms/Lean/TreeReconstruction/RemovablePair.lean) implements the maximizing triple search in the induction step on p. 173 for rational tables.
-It recovers both nonnegative limb lengths and the deleted distance row.
+It recovers both nonnegative limb lengths and the off-diagonal entries of the deleted row.
 An additional bound for every pair of remaining outside labels avoids identifying an arbitrary three-point limb with the length of the first edge of a realizing tree.
 Zero-edge contraction and the full converse remain open.
 

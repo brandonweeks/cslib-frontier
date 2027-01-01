@@ -10,7 +10,7 @@ import CslibFrontierResults.Registry
 import CslibFrontier.Algorithms.Lean.TreeReconstruction.RemovablePair
 
 register_result "tree-removable-pair" where
-  title := "A maximizing triple recovers two limb lengths and the deleted distance row"
+  title := "A maximizing triple recovers both limbs and all distances to other labels"
   topic := "metric geometry"
   sources := [
     { paper := MaclaganSturmfels2014,
