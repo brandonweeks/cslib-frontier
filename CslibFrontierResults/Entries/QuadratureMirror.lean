@@ -31,9 +31,9 @@ register_result "quadrature-mirror-reconstruction" where
     Cslib.DiscreteTime.qmf_synthesis
   ]
   review := .agentReviewed
-  reviewNote := "Independent Codex agent qmf_check verified the statements and diagrams at \
-    089ba9504d against the third edition MIT OCW PDF. Evidence \
-    https://github.com/cslib-community/cslib-frontier/pull/25418#issuecomment-8270876183"
+  reviewNote := "Independent Codex agent qmf_fresh verified the statements and diagrams at \
+    3772f1d161 against the third edition MIT OCW PDF. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25418#issuecomment-8271412166"
   scope := "Absolute summability of the prototype and input for the spectral formula. \
     The reconstruction criterion is necessary and sufficient on this class. Delays are \
     integral and necessarily odd. Two taps on opposite phases with product 1/4 suffice \
