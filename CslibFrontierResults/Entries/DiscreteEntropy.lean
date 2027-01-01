@@ -256,7 +256,7 @@ register_result "binary-gaussian-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    3a20ddfdf3cd87f7163c927ad6318a0837b01d64 \
+    c6a4ff0ce6dd83abe962701c2d323a8a7570b398 \
     (https://github.com/cslib-community/cslib-frontier/pull/25487#independent-source-check)."
   scope := "Monotonicity for finite priors. Posterior almost everywhere and limits for a fair bit."
 
