@@ -83,8 +83,7 @@ theorem klDiv_add_extendedEntropy (p q : PMF X) :
       q.toMeasure)
   apply (ENNReal.add_right_inj hn).mp
   rw [← add_assoc, add_comm _ (klDiv _ _),
-    ← lintegral_logRatioPos_eq (absolutelyContinuous_count p.toMeasure)
-      (absolutelyContinuous_count q.toMeasure),
+    ← lintegral_logRatioPos_eq (Q := q.toMeasure) (absolutelyContinuous_count p.toMeasure),
     extendedEntropy_eq_tsum, crossEntropy, lintegral_countable', lintegral_countable']
   simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
     ← ENNReal.tsum_mul_right, ← tsum_add]

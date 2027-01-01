@@ -84,10 +84,10 @@ register_result "expected-log-density-ratio" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    4234f91141efb594ecafff073eda3c19a5d0bb92 \
+    3e8713aec68b37a4f6c989d76052cd572ec1ea15 \
     (https://github.com/cslib-community/cslib-frontier/pull/25546#independent-source-check)."
-  scope := "Common reference admitting densities. The 1/e bound in nats applies only to the \
-    negative part of log(fP/fQ) under P, not the three-law comparison."
+  scope := "Lebesgue decompositions with dominated data law. Comparison laws may have singular \
+    parts. The 1/e bound in nats concerns the negative part of log(fP/fQ) under P."
 
 register_result "binary-divergence-event" where
   title := "Divergence of event probabilities"
@@ -333,9 +333,10 @@ register_result "density-divergence-integral" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    eac9321ce5971f87c159b0d1ff7749d552a9d009 \
-    (https://github.com/cslib-community/cslib-frontier/pull/25502#independent-source-check)."
-  scope := "Common reference admitting both densities. Units are nats."
+    3e8713aec68b37a4f6c989d76052cd572ec1ea15 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25546#independent-source-check)."
+  scope := "Lebesgue decompositions with dominated data law. The reference law may have a \
+    singular part. Units are nats."
 
 register_result "extended-log-ratio" where
   title := "Extended log ratios at zero and under rescaling"
