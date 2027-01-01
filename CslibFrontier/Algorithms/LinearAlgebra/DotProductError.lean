@@ -31,14 +31,14 @@ variable {n : ℕ} {u : ℝ}
 
 /-- Lemma 2.7.1. Accumulating bounded relative errors costs at most 1.01 times
 the sum of their uniform budgets when that sum is at most 0.01. -/
-theorem relativeError_prod_le (δ : Fin n → ℝ) (hu : 0 ≤ u)
+theorem relativeError_prod_le (δ : Fin n → ℝ)
     (hδ : ∀ i, |δ i| ≤ u) (hn : n * u ≤ 0.01) :
     |(∏ i, (1 + δ i)) - 1| ≤ 1.01 * (n * u) := by
   have hp := univ.norm_prod_one_add_sub_one_le δ
   simp only [Real.norm_eq_abs] at hp
   have hs : ∑ i, |δ i| ≤ n * u := by
     simpa using sum_le_sum (s := univ) (fun i _ => hδ i)
-  have hnu : 0 ≤ n * u := by positivity
+  have hnu : 0 ≤ n * u := (sum_nonneg fun i _ => abs_nonneg (δ i)).trans hs
   have he := Real.abs_exp_sub_one_sub_id_le (x := n * u)
     (by rw [abs_of_nonneg hnu]; linarith)
   exact hp.trans (by linarith [Real.exp_le_exp.mpr hs,
@@ -53,6 +53,17 @@ noncomputable def roundedDot : {m : ℕ} → (Fin m → ℝ) → (Fin m → ℝ)
     let i := Fin.last m
     (roundedDot (x ∘ Fin.castSucc) (y ∘ Fin.castSucc) (δ ∘ Fin.castSucc)
       (ε ∘ Fin.castSucc) + x i * y i * (1 + δ i)) * (1 + if m = 0 then 0 else ε i)
+
+/-- Empty accumulation has no local operations. -/
+theorem roundedDot_empty (x y δ ε : Fin 0 → ℝ) : roundedDot x y δ ε = 0 := by rw [roundedDot]
+
+/-- Append a rounded product, skipping addition rounding on the first step. -/
+theorem roundedDot_succ (x y δ ε : Fin (n + 1) → ℝ) :
+    roundedDot x y δ ε =
+      (roundedDot (x ∘ Fin.castSucc) (y ∘ Fin.castSucc) (δ ∘ Fin.castSucc)
+        (ε ∘ Fin.castSucc) + x (Fin.last n) * y (Fin.last n) * (1 + δ (Fin.last n))) *
+        (1 + if n = 0 then 0 else ε (Fin.last n)) := by
+  rw [roundedDot]
 
 private def err (δ ε : Fin n → ℝ) (i j : Fin n) : ℝ :=
   if j.val = 0 then δ i else if i ≤ j then ε j else 0
@@ -79,8 +90,8 @@ private theorem expandDot (x y δ ε : Fin n → ℝ) :
 
 /-- Equation (2.7.11). The absolute error depends on the sum of magnitudes
 even when cancellation makes the exact dot product zero. -/
-theorem roundedDot_error_le (x y δ ε : Fin n → ℝ) (hu : 0 ≤ u)
-    (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (hn : n * u ≤ 0.01) :
+theorem roundedDot_error_le (x y δ ε : Fin n → ℝ)
+    (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, i.val ≠ 0 → |ε i| ≤ u) (hn : n * u ≤ 0.01) :
     |roundedDot x y δ ε - ∑ i, x i * y i| ≤
       1.01 * (n * u) * ∑ i, |x i| * |y i| := by
   rw [expandDot, ← sum_sub_distrib, Finset.mul_sum]
@@ -90,14 +101,13 @@ theorem roundedDot_error_le (x y δ ε : Fin n → ℝ) (hu : 0 ≤ u)
     unfold err
     split_ifs
     · exact hδ i
-    · exact hε j
-    · rwa [abs_zero]
+    · exact hε j (by assumption)
+    · rw [abs_zero]
+      exact (abs_nonneg _).trans (hδ i)
   rw [← mul_sub_one, abs_mul, abs_mul, mul_comm (|x i| * |y i|)]
-  exact mul_le_mul_of_nonneg_right (relativeError_prod_le _ hu hb hn) (by positivity)
+  exact mul_le_mul_of_nonneg_right (relativeError_prod_le _ hb hn) (by positivity)
 
-private example : roundedDot ![1, 1] ![1, -1] ![0, 0] ![0, 1/1000] = 0 := by
+private example : roundedDot ![1, 1] ![1, -1] ![1/1000, 0] ![42, 0] = 1/1000 := by
   norm_num [roundedDot, Fin.last, Fin.castSucc, Matrix.cons_val]
-
-private example : roundedDot (m := 0) 0 0 0 0 = 0 := rfl
 
 end Cslib.LinearAlgebra
