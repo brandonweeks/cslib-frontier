@@ -10,6 +10,9 @@ module
 import CslibFrontierResults.Registry
 import CslibFrontier.Foundations.Probability.BinaryEntropy
 import CslibFrontier.Probability.Divergence
+import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Probability.Divergence.Mixture
+import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.Entropy.Submodularity
 import CslibFrontier.Probability.Shearer
@@ -74,6 +77,91 @@ register_result "finite-entropy-uniform-maximum" where
   scope := "A PMF on a finite type supported in a nonempty set s has entropy at most \
     log₂ |s|, with equality exactly for the uniform law on s. Taking s to be the full \
     alphabet gives the stated bound and equality criterion."
+
+register_result "measurable-conditional-divergence" where
+  title := "Measurability and the integral chain rule for divergence"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Lemma 2.13, Definition 2.14 and Theorem 2.15",
+      locator := "CUP prepublication 2024-08-16, pp. 31–32 (PDF pp. 56–57), (2.24)" }
+  ]
+  theorems := [
+    Cslib.Probability.measurable_klDiv_kernel,
+    Cslib.Probability.klDiv_compProd_right_eq_lintegral,
+    Cslib.Probability.klDiv_compProd_eq_add_lintegral
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    b835094b06bf2ba5b417b1a93ea78bb52b7b2ebf \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "Finite measures. Countable inputs or countably generated outputs."
+
+register_result "divergence-full-chain" where
+  title := "Full divergence chain rule and decomposition against product laws"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.16(c), corrected equality criterion",
+      locator := "CUP prepublication 2024-08-16, p. 33 (PDF p. 58), (2.26)–(2.27)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_eq_sum_conditional,
+    Cslib.Probability.klDiv_pi_eq_add_sum,
+    Cslib.Probability.klDiv_pi_eq_sum_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    33484d195254ec27a7ddedb17495e29e20462fbb \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "Standard Borel spaces. An infinite marginal sum also gives equality."
+
+register_result "divergence-conditioning-equality" where
+  title := "Equality in convexity of divergence for mixtures"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.16(e), corrected equality criterion",
+      locator := "CUP prepublication 2024-08-16, pp. 33–34 (PDF pp. 58–59)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_comp_le_lintegral,
+    Cslib.Probability.klDiv_comp_eq_lintegral_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    33484d195254ec27a7ddedb17495e29e20462fbb \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "The output divergence can be infinite. Reverse versions are arbitrary."
+
+register_result "divergence-processing-equality" where
+  title := "Equality in data processing for a common channel"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 2.17, corrected equality criterion",
+      locator := "CUP prepublication 2024-08-16, pp. 34–35 (PDF pp. 59–60), (2.28)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_comp_right_eq_iff
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7251d573fd272e18dae879a17ff7fcedd2546d48 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "Infinite output divergence or vanishing reverse conditional divergence."
+
+register_result "divergence-embedding" where
+  title := "Divergence is invariant under measurable embeddings"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Corollary 2.18",
+      locator := "CUP prepublication 2024-08-16, p. 35 (PDF p. 60)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_map_measurableEmbedding
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    7251d573fd272e18dae879a17ff7fcedd2546d48 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
+  scope := "Includes measurable injections between standard Borel spaces."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
