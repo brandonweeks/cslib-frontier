@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2027 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: local-only (result registry collection)
+
+import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Data.Code.ExtendedGRSCode
+import CslibFrontier.Foundations.Data.Code.GRSThreshold
+import CslibFrontier.Foundations.Data.Code.MDSLength
+import CslibFrontier.Foundations.Data.Code.MDSProjection
+import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSSystematic
+import CslibFrontier.Foundations.Data.Code.SegreMDS
+import CslibFrontier.Foundations.Data.Matrix.ExtendedCauchy
+
+/-!
+# MDS codes in Roth’s Chapter 11
+
+Criteria for MDS codes, the greatest length of a linear MDS code, and conditions under which every
+linear MDS code is an extended generalized Reed–Solomon code.
+-/
+
+register_result "roth-mds-criteria" where
+  title := "Criteria for MDS codes and extended Cauchy matrices"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Lemma 11.1, Propositions 11.3–11.5 and Problems 11.8 and \
+        11.13",
+      locator := "Ch. 11, §§11.1–11.2, pp. 333–336, and Problems, pp. 356 and 359" }
+  ]
+  theorems := [
+    Cslib.Code.isLeast_injOn_restrict,
+    Cslib.Code.le_minDist_iff_bijective_restrict]
+  corollaries := [
+    Cslib.Code.MacWilliamsGleason.isMDSCode_tfae,
+    Cslib.ForMathlib.Matrix.isExtendedCauchy_iff_minors,
+    Cslib.Code.isExtendedGRS_range_fromCols_one_iff,
+    Cslib.ForMathlib.Matrix.isExtendedCauchy_option_iff,
+    Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions]
+  scope := "The criteria by projections are for codes that need not be linear. The criterion for \
+    extended Cauchy matrices by minors of order two and three has a corrected range: as printed \
+    it fails for a single row or column when the length exceeds q + 1. A systematic generator \
+    matrix gives an extended generalized Reed–Solomon code exactly when its other block is an \
+    extended Cauchy matrix. Problem 11.13 is for matrices with at least two rows."
+
+register_result "roth-mds-length" where
+  title := "Greatest length of a linear MDS code"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Proposition 11.6, Lemmas 11.7–11.14, Proposition 11.15 and \
+        Problem 11.12",
+      locator := "Ch. 11, §11.3, pp. 338–341, and Problems, p. 359" }
+  ]
+  theorems := [
+    Cslib.Code.mdsMaxLength_two,
+    Cslib.Code.mdsMaxLength_three_of_odd,
+    Cslib.Code.mdsMaxLength_three_of_even,
+    Cslib.Code.mdsMaxLength_card_sub_one_of_odd,
+    Cslib.Code.mdsMaxLength_of_card_le]
+  corollaries := [
+    Cslib.Code.card_add_one_le_mdsMaxLength,
+    Cslib.Code.card_add_two_le_mdsMaxLength,
+    Cslib.Code.mdsMaxLength_succ_le,
+    Cslib.Code.image_div_eq_compl,
+    Cslib.Code.mdsMaxLength_le,
+    Cslib.Code.mdsMaxLength_le_of_odd,
+    Cslib.Code.mdsMaxLength_sub_add_one_le,
+    Cslib.Code.natCast_le_mdsMaxLength_sub_iff,
+    Cslib.Code.mdsConjecture_iff]
+  scope := "The greatest length for dimension k over a field with q elements is a value in ℕ∞. It \
+    is q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 for k = 3 with \
+    q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition for 2 ≤ k ≤ q − \
+    1 and is not proved; the last corollary lists the cases that remain open."
+
+register_result "roth-grs-threshold" where
+  title := "Lengths above which MDS codes are extended Reed–Solomon codes"
+  topic := "coding theory"
+  sources := [
+    { paper := Roth2006, theorem := "Lemmas 11.17–11.23, Propositions 11.24–11.26 and Problems \
+        11.14–11.16",
+      locator := "Ch. 11, §§11.4–11.5, pp. 342–350, and Problems, pp. 359–360" }
+  ]
+  theorems := [
+    Cslib.Code.IsExtendedGRS.of_two_punctureLinear,
+    Cslib.Code.IsExtendedGRS.of_two_shortenLinear,
+    Cslib.Code.grsThreshold_le_of_mem_intervals,
+    Cslib.Code.mdsMaxLength_eq_of_mem_intervals]
+  corollaries := [
+    Cslib.Code.isExtendedGRS_of_finrank_eq_three_of_odd,
+    Cslib.Code.mdsMaxLength_four_of_odd,
+    Cslib.Code.mdsMaxLength_card_sub_two_of_odd,
+    Cslib.Code.exists_not_isExtendedGRS_of_punctureLinear,
+    Cslib.Code.exists_not_isExtendedGRS_of_shortenLinear,
+    Cslib.Code.mdsMaxLength_eq_of_grsThreshold_le,
+    Cslib.Code.grsThreshold_two,
+    Cslib.Code.grsThreshold_le_of_forall,
+    Cslib.Code.grsThreshold_succ_le,
+    Cslib.Code.grsThreshold_sub_le,
+    Cslib.Code.le_grsThreshold_sub_sub_one,
+    Cslib.Code.grsThreshold_three_le_of_odd]
+  scope := "If two codes obtained from a linear MDS code by puncturing one coordinate are \
+    extended generalized Reed–Solomon codes, then so is the code, for dimension at least 2; the \
+    same holds for shortening when the length exceeds the dimension by at least 2. Two \
+    corollaries show that these added hypotheses are needed. For odd q ≥ 5 every linear MDS code \
+    of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre), and \
+    the greatest length is q + 1 for dimensions 4 and q − 2. The threshold is capped at q + 2. \
+    Proposition 11.27 and Corollary 11.28 are not included."
