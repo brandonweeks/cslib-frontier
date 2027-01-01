@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
+public meta import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
 public import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 public meta import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 
@@ -266,3 +268,13 @@ example :
   dsimp only
   rw [solveTwoSided_eq_none_iff _ _ _ Matrix.blockTriangular_one Matrix.BlockTriangular.zero]
   simp
+
+#guard
+  match solveShiftedPair 1 !![(2 : ℚ), 3; 0, 4] !![1, 2; 0, 1] ![15, 6] with
+  | some s => s.value.solution 0 == 1 && s.value.solution 1 == 2 &&
+    s.value.image 0 == 5 && s.muls + s.adds + s.divs == 20
+  | none => false
+
+#guard (solveShiftedPair 2 !![(1 : ℚ)] !![2] ![1]).isNone
+#guard (solveShiftedPair 1 !![(0 : ℚ)] !![0] ![1]).isSome
+#guard (solveShiftedPair 0 (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0).isSome

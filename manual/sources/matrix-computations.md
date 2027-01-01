@@ -208,3 +208,9 @@ Conversely, L equal to the identity and K and B both zero allow every candidate 
 The checked solver rejects both singular cases.
 It solves LY = B by columns and XK = Y by transposing and reversing both indices.
 In dimension zero both factors have determinant one and the empty solution is unique.
+
+P3.1.5, §3.1, printed p. 110, asks for quadratic work to solve a shifted product of two upper triangular matrices.
+The recursion keeps both the solution tail and its image under the trailing block of the second factor.
+It reuses the contraction of the first row of T with the solution tail when computing the new image entry.
+With k solved entries, two zero-initialized dot products cost 4k operations and the scalar combinations cost eight more.
+The resulting 2n² + 6n count is our analysis of the arithmetic schedule.

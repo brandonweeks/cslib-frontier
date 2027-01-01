@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.ShiftedPair
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitLowerInverse
 import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 
@@ -343,3 +344,16 @@ register_result "gvl-two-sided-solve" where
   scope := "Over exact fields with decidable equality, two lower triangular factors \
     give a unique solution to LXK = B when both are nonsingular. The algorithm \
     rejects exactly singular factors, including consistent nonunique systems."
+
+register_result "gvl-shifted-triangular-pair" where
+  title := "Quadratic solution of a shifted triangular product"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.5",
+      locator := "Fourth edition, §3.1, p. 110" }]
+  theorems := [Cslib.LinearAlgebra.solveShiftedPair_success,
+    Cslib.LinearAlgebra.solveShiftedPair_spec]
+  review := .recorded
+  scope := "For upper triangular S,T the solve succeeds exactly when ST − zI is nonsingular. \
+    Retaining the tail image avoids forming ST. The scalar schedule costs 2n² + 6n \
+    including both dot products initialized at zero. No elapsed time or rounding claim."
