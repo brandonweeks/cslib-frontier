@@ -224,7 +224,7 @@ theorem exists_factorization_not_sufficient :
       ¬ IsSufficientStatistic P K := by
   classical
   intro B K
-  obtain ⟨S, ha, hS⟩ := exists_analyticSet_not_measurableSet
+  obtain ⟨S, ha, hS⟩ := Cslib.ForMathlib.MeasureTheory.exists_analyticSet_not_measurableSet
   let P := fun t => Measure.dirac (t, decide (t ∈ S))
   refine ⟨P, Measure.sum P, fun t => inferInstanceAs (IsProbabilityMeasure (Measure.dirac _)),
     fun t => ?_, ?_, ?_⟩
@@ -241,7 +241,8 @@ theorem exists_factorization_not_sufficient :
       (Measurable.ite (measurableSet_toMeasurable π S) measurable_const measurable_const)
     let Q := Kernel.deterministic g hg
     refine ⟨Q, inferInstance, ?_, Q, inferInstance, fun t => ?_⟩
-    · filter_upwards [(ha.nullMeasurableSet π).toMeasurable_ae_eq] with t ht
+    · have hm := Cslib.ForMathlib.MeasureTheory.AnalyticSet.nullMeasurableSet ha π
+      filter_upwards [hm.toMeasurable_ae_eq] with t ht
       change t ∈ U ↔ t ∈ S at ht
       simp [Q, Kernel.deterministic_apply, P, g, ht]
     simp [Q, K, Kernel.deterministic_apply, Measure.deterministic_comp_eq_map,

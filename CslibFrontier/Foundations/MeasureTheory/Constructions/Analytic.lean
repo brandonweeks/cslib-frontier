@@ -24,7 +24,7 @@ public section
 
 open PolishSpace Set MeasureTheory PiNat TopologicalSpace Filter
 
-namespace MeasureTheory
+namespace Cslib.ForMathlib.MeasureTheory
 
 private theorem analytic_cases {X : Type*} [TopologicalSpace X] {s : Set X}
     (hs : AnalyticSet s) :
@@ -134,4 +134,4 @@ theorem exists_analyticSet_not_measurableSet :
     simp only [mem_image, Prod.exists, exists_and_right, exists_eq_right, diag]
   exact iff_not_self h
 
-end MeasureTheory
+end Cslib.ForMathlib.MeasureTheory
