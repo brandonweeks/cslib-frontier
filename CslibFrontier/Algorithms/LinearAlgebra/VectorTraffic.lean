@@ -17,7 +17,7 @@ import Mathlib.Tactic.Ring
 # Vector-register traffic
 
 [GolubVanLoan2013], §1.5.2, printed p. 45. One full vector fits in one
-register. The state counts whole-vector loads and stores. Register arithmetic
+register. Queries count whole-vector loads and stores. Register arithmetic
 and register-to-register transfers incur no memory traffic in this model.
 The matrix starts in column storage. Initial tabulation describes this memory
 image and carries no register transfers. At dimension zero the model still
@@ -32,80 +32,106 @@ open Matrix
 
 variable {F : Type} {n : ℕ}
 
-private def transfer (v : Vector F n) : StateM ℕ (Vector F n) :=
-  fun c => (v, c + 1)
+/-- Whole-vector transfers between memory and registers. -/
+inductive VectorTransfer (F : Type) (n : ℕ) : Type → Type where
+  /-- Read one memory vector into a register. -/
+  | load (v : Vector F n) : VectorTransfer F n (Vector F n)
+  /-- Write a register to memory and return the stored vector. -/
+  | store (v : Vector F n) : VectorTransfer F n (Vector F n)
+
+namespace VectorTransfer
+
+/-- Transfers preserve the vector contents. -/
+@[expose] def honest {ι : Type} : VectorTransfer F n ι → ι
+  | .load v => v
+  | .store v => v
+
+/-- Charge each memory direction independently. -/
+@[expose] def weight (r w : ℕ) {ι : Type} : VectorTransfer F n ι → ℕ
+  | .load _ => r
+  | .store _ => w
+
+end VectorTransfer
+
+open VectorTransfer
 
 variable [CommSemiring F] [Sub F] [Div F]
 
 private def gaxpySteps (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    (k : ℕ) → k ≤ n → StateM ℕ (Vector F n)
+    (k : ℕ) → k ≤ n → FreeM (VectorTransfer F n) (Vector F n)
   | 0, _ => pure y
   | k + 1, h => do
     let z ← gaxpySteps A x y k (by omega)
-    let a ← transfer (Vector.ofFn (A.col ⟨k, h⟩))
+    let a ← FreeM.lift <| VectorTransfer.load (Vector.ofFn (A.col ⟨k, h⟩))
     return (saxpyPrefix (x.get ⟨k, h⟩) a.get z n le_rfl).eval Query.FlopQuery.honest
 
 /-- Load the input and accumulator once, then store the final accumulator. -/
 def registerGaxpy (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    StateM ℕ (Vector F n) := do
-  let rx ← transfer x
-  let ry ← transfer y
+    FreeM (VectorTransfer F n) (Vector F n) := do
+  let rx ← FreeM.lift <| VectorTransfer.load x
+  let ry ← FreeM.lift <| VectorTransfer.load y
   let z ← gaxpySteps A rx ry n le_rfl
-  transfer z
+  FreeM.lift (.store z)
 
 private theorem gaxpySteps_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n)
-    (k : ℕ) (h : k ≤ n) (c : ℕ) :
-    (gaxpySteps A x y k h).run c =
-      ((columnGaxpy A x.get y k h).eval Query.FlopQuery.honest, c + k) := by
+    (k : ℕ) (h : k ≤ n) :
+    (gaxpySteps A x y k h).eval honest =
+      (columnGaxpy A x.get y k h).eval Query.FlopQuery.honest := by
   induction k with
   | zero =>
     rw [columnGaxpy_eq]
-    simp [gaxpySteps, Vector.get, pure, StateT.pure, StateT.run]
+    simp [gaxpySteps, Vector.get]
   | succ k ih =>
-    rw [gaxpySteps, StateT.run_bind, ih]
     have he : (Vector.ofFn (A.col ⟨k, h⟩)).get = A.col ⟨k, h⟩ :=
       funext fun i => Vector.getElem_ofFn i.isLt
-    conv_rhs => rw [columnGaxpy_step, ← he]
-    rfl
+    simp only [gaxpySteps, FreeM.eval_bind, FreeM.eval_lift, honest, FreeM.eval_pure,
+      ih, he, columnGaxpy_step]
 
-/-- Full-vector transfer count and value of the register gaxpy. -/
+/-- Value of the register gaxpy. -/
 theorem registerGaxpy_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    (registerGaxpy A x y).run 0 = (Vector.ofFn (y.get + A *ᵥ x.get), n + 3) := by
-  have h := gaxpySteps_eq A x y n le_rfl 2
-  change (do let z ← gaxpySteps A x y n le_rfl; transfer z : StateM ℕ _).run 2 = _
-  rw [StateT.run_bind, h, (gaxpy_eq A x.get y).1, (gaxpy_eq A x.get y).2]
-  rw [Nat.add_comm 2]
-  rfl
+    (registerGaxpy A x y).eval honest = Vector.ofFn (y.get + A *ᵥ x.get) := by
+  simp only [registerGaxpy, FreeM.eval_bind, FreeM.eval_lift, honest, gaxpySteps_eq,
+    (gaxpy_eq A x.get y).1, (gaxpy_eq A x.get y).2]
+
+/-- Read two inputs and n columns, then write the result once. -/
+theorem registerGaxpy_cost (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n)
+    (o : {ι : Type} → VectorTransfer F n ι → ι) (r w : ℕ) :
+    (registerGaxpy A x y).cost o (weight r w) = (n + 2) * r + w := by
+  have hc (u v : Vector F n) (k : ℕ) (h : k ≤ n) :
+      (gaxpySteps A u v k h).cost o (weight r w) = k * r := by
+    induction k with
+    | zero => simp [gaxpySteps]
+    | succ k ih => simp [gaxpySteps, ih, weight, Nat.succ_mul]
+  simp only [registerGaxpy, FreeM.cost_bind, FreeM.cost_lift, weight, hc]
+  ring
 
 private def rankOneSteps (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    (k : ℕ) → k ≤ n → StateM ℕ (Vector (Vector F n) n)
+    (k : ℕ) → k ≤ n → FreeM (VectorTransfer F n) (Vector (Vector F n) n)
   | 0, _ => pure (Vector.ofFn fun j => Vector.ofFn (A.col j))
   | k + 1, h => do
     let cols ← rankOneSteps A x y k (by omega)
-    let a ← transfer (cols.get ⟨k, h⟩)
-    let b ← transfer ((saxpyPrefix (x.get ⟨k, h⟩) y.get a n le_rfl).eval Query.FlopQuery.honest)
+    let a ← FreeM.lift <| VectorTransfer.load (cols.get ⟨k, h⟩)
+    let b ← FreeM.lift <| VectorTransfer.store
+      ((saxpyPrefix (x.get ⟨k, h⟩) y.get a n le_rfl).eval Query.FlopQuery.honest)
     return cols.set k b h
 
 /-- Keep both vectors resident and transfer each column into and out of a register. -/
 def registerRankOne (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    StateM ℕ (Vector (Vector F n) n) := do
-  let rx ← transfer x
-  let ry ← transfer y
+    FreeM (VectorTransfer F n) (Vector (Vector F n) n) := do
+  let rx ← FreeM.lift <| VectorTransfer.load x
+  let ry ← FreeM.lift <| VectorTransfer.load y
   rankOneSteps A rx ry n le_rfl
 
 private theorem rankOneSteps_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n)
-    (k : ℕ) (h : k ≤ n) (c : ℕ) :
-    (rankOneSteps A x y k h).run c =
-      (Vector.ofFn (fun j => Vector.ofFn fun i =>
-        if j.val < k then A i j + x.get j * y.get i else A i j), c + 2 * k) := by
+    (k : ℕ) (h : k ≤ n) :
+    (rankOneSteps A x y k h).eval honest =
+      Vector.ofFn (fun j => Vector.ofFn fun i =>
+        if j.val < k then A i j + x.get j * y.get i else A i j) := by
   induction k with
-  | zero => simp [rankOneSteps, pure, StateT.pure, StateT.run,
-      show ∀ j, A.col j = fun i => A i j from fun _ => rfl]
+  | zero => simp [rankOneSteps, show ∀ j, A.col j = fun i => A i j from fun _ => rfl]
   | succ k ih =>
-    rw [rankOneSteps, StateT.run_bind, ih]
-    simp only [bind, pure, StateT.run, StateT.bind, StateT.pure,
-      transfer, saxpyPrefix_eq, Fin.is_lt, ite_true, Nat.mul_succ, Nat.add_assoc]
-    congr 1
+    simp only [rankOneSteps, FreeM.eval_bind, FreeM.eval_lift, honest, FreeM.eval_pure,
+      ih, saxpyPrefix_eq, Fin.is_lt, ite_true]
     ext j hj i hi
     by_cases he : k = j
     · subst j
@@ -117,19 +143,29 @@ private theorem rankOneSteps_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n
 
 /-- Rank-one update in column storage. Each of the n columns is transferred twice. -/
 theorem registerRankOne_eq (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n) :
-    (registerRankOne A x y).run 0 =
-      (Vector.ofFn fun j => Vector.ofFn fun i => A i j + y.get i * x.get j, 2 + 2 * n) := by
-  change (rankOneSteps A x y n le_rfl).run 2 = _
-  rw [rankOneSteps_eq]
-  simp [mul_comm]
+    (registerRankOne A x y).eval honest =
+      Vector.ofFn fun j => Vector.ofFn fun i => A i j + y.get i * x.get j := by
+  simp [registerRankOne, honest, rankOneSteps_eq, mul_comm]
+
+/-- Read two inputs, then load and store each column. -/
+theorem registerRankOne_cost (A : Matrix (Fin n) (Fin n) F) (x y : Vector F n)
+    (o : {ι : Type} → VectorTransfer F n ι → ι) (r w : ℕ) :
+    (registerRankOne A x y).cost o (weight r w) = (n + 2) * r + n * w := by
+  have hc (u v : Vector F n) (k : ℕ) (h : k ≤ n) :
+      (rankOneSteps A u v k h).cost o (weight r w) = k * (r + w) := by
+    induction k with
+    | zero => simp [rankOneSteps]
+    | succ k ih => simp [rankOneSteps, ih, weight, Nat.succ_mul]
+  simp only [registerRankOne, FreeM.cost_bind, FreeM.cost_lift, weight, hc]
+  ring
 
 /-- At finite positive dimension the outer product uses exactly n−1 more
 full-vector transfers than gaxpy, including equality at dimension one. -/
 theorem registerTraffic_gap (hn : 0 < n) (A : Matrix (Fin n) (Fin n) F)
     (x y : Vector F n) :
-    ((registerRankOne A x y).run 0).2 = ((registerGaxpy A x y).run 0).2 + (n - 1) := by
-  rw [registerRankOne_eq, registerGaxpy_eq]
-  dsimp only
+    (registerRankOne A x y).cost honest (weight 1 1) =
+      (registerGaxpy A x y).cost honest (weight 1 1) + (n - 1) := by
+  rw [registerRankOne_cost, registerGaxpy_cost]
   omega
 
 open Filter Topology
