@@ -5,7 +5,7 @@ Authors: Brandon Weeks
 -/
 
 module
--- upstream: candidate
+-- upstream: candidate (Mathlib, Mathlib/Analysis/Matrix/Normed.lean)
 
 public import CslibFrontier.Init
 public import Mathlib.Analysis.Matrix.Normed
@@ -31,6 +31,31 @@ open _root_.Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {A E : Matrix ι ι ℝ} {x y b f : ι → ℝ} {ε : ℝ}
 
+private theorem norm_le_inv_mul (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (ha : IsUnit A) (z : ι → ℝ) : v z ≤ m A⁻¹ * v (A *ᵥ z) := by
+  simpa only [mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp ha),
+    one_mulVec] using hc A⁻¹ (A *ᵥ z)
+
+/-- The nonsingularity assertion of Lemma 2.6.1 needs only the matrix perturbation.
+It applies before choosing either right-hand side. -/
+theorem isUnit_add_of_relative_error
+    (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (ha : IsUnit A) (he : m E ≤ ε * m A) (hr : ε * (m A * m A⁻¹) < 1) :
+    IsUnit (A + E) := by
+  apply mulVec_injective_iff_isUnit.mp
+  intro s t h
+  by_contra hst
+  have hz : A *ᵥ (s - t) = -(E *ᵥ (s - t)) := by
+    rw [eq_neg_iff_add_eq_zero, ← add_mulVec, mulVec_sub, h, sub_self]
+  have hz' := norm_le_inv_mul v m hc ha (s - t)
+  rw [hz, map_neg_eq_map] at hz'
+  apply (mul_lt_mul_of_pos_right hr (map_pos_of_ne_zero v (sub_ne_zero.mpr hst))).not_ge
+  rw [one_mul]
+  have hE := (hc E (s - t)).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v _))
+  exact hz'.trans ((mul_le_mul_of_nonneg_left hE (apply_nonneg m _)).trans_eq (by ring))
+
 /-- Lemma 2.6.1 and (2.6.10) for any compatible pair of norms.
 The proof only needs their additive norm properties. -/
 theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
@@ -42,22 +67,9 @@ theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Mat
     IsUnit (A + E) ∧ v y ≤ (1 + r) / (1 - r) * v x ∧
       v (y - x) ≤ 2 * r / (1 - r) * v x := by
   intro r
-  have hi (z : ι → ℝ) : v z ≤ m A⁻¹ * v (A *ᵥ z) := by
-    simpa only [mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp ha),
-      one_mulVec] using hc A⁻¹ (A *ᵥ z)
-  have hE (z : ι → ℝ) : v (E *ᵥ z) ≤ ε * m A * v z :=
-    (hc E z).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v z))
-  have hu : IsUnit (A + E) := by
-    apply mulVec_injective_iff_isUnit.mp
-    intro s t h
-    by_contra hst
-    have hz : A *ᵥ (s - t) = -(E *ᵥ (s - t)) := by
-      rw [eq_neg_iff_add_eq_zero, ← add_mulVec, mulVec_sub, h, sub_self]
-    have hz' := hi (s - t)
-    rw [hz, map_neg_eq_map] at hz'
-    apply (mul_lt_mul_of_pos_right hr (map_pos_of_ne_zero v (sub_ne_zero.mpr hst))).not_ge
-    rw [one_mul]
-    exact hz'.trans ((mul_le_mul_of_nonneg_left (hE _) (apply_nonneg m _)).trans_eq (by ring))
+  have hi := norm_le_inv_mul v m hc ha
+  have hE := (hc E y).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v _))
+  have hu := isUnit_add_of_relative_error v m hc ha he hr
   have hd : A *ᵥ (y - x) = f - E *ᵥ y := by
     rw [add_mulVec] at hy
     rw [mulVec_sub, hx, eq_sub_iff_add_eq, add_comm, ← add_sub_assoc, add_comm (E *ᵥ y), hy]
@@ -67,7 +79,7 @@ theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Mat
     refine (hi _).trans ?_
     rw [hd]
     refine (mul_le_mul_of_nonneg_left
-      ((map_sub_le_add v _ _).trans (add_le_add hb (hE y))) (apply_nonneg m _)).trans_eq ?_
+      ((map_sub_le_add v _ _).trans (add_le_add hb hE)) (apply_nonneg m _)).trans_eq ?_
     unfold r
     ring
   have hsum := map_add_le_add v (y - x) x
