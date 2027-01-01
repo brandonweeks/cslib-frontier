@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
 import CslibFrontier.Foundations.Analysis.Normed.Ring.PowSub
-import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.Normed
 
 /-!
 # Perturbation of powers of substochastic matrices
@@ -45,7 +45,8 @@ open _root_.Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 open scoped _root_.Matrix.Norms.Operator in
-private theorem linfty_opNorm_le_iff {A : Matrix ι ι ℝ} {δ : ℝ} (hδ : 0 ≤ δ) :
+/-- A nonnegative bound for the infinity operator norm is equivalent to a uniform row bound. -/
+theorem linfty_opNorm_le_iff {A : Matrix ι ι ℝ} {δ : ℝ} (hδ : 0 ≤ δ) :
     ‖A‖ ≤ δ ↔ ∀ i, ∑ j, |A i j| ≤ δ := by
   rw [linfty_opNorm_def]
   lift δ to NNReal using hδ
