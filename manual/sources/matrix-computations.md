@@ -361,3 +361,9 @@ Corollary 4.2.2 selects principal submatrices in increasing index order.
 An injective selection suffices, and the algebraic proofs extend to fields with a partial order.
 Theorem 4.2.3 uses the symmetric part (A + Aᵀ)/2 over the reals.
 The identity preserving quadratic evaluation also serves the Gaussian probe-set argument in FineExploration.
+
+Corollary 4.2.4, §4.2.1, printed p. 161, derives positive pivots by congruence with the inverse transpose of the unit lower factor.
+The principal restrictions ensure the packed algorithm succeeds even without symmetry.
+Theorem 4.2.7, §4.2.3, printed p. 163 (PDF page 187), requires a symmetric positive definite real matrix.
+The proof scales each column of the unit lower LDLᵀ factor by the square root of its corresponding pivot.
+Our uniqueness proof reverses that scaling and invokes uniqueness of unit lower and upper factors.

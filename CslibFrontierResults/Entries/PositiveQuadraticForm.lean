@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
+import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SymmetricPart
 import CslibFrontierResults.Registry
@@ -42,3 +44,25 @@ register_result "gvl-positive-spectrum" where
   review := .recorded
   scope := "For real square matrices the quadratic form is positive definite exactly \
     when every eigenvalue of the symmetric part is positive."
+
+register_result "gvl-positive-lu" where
+  title := "Positive pivots in unpivoted elimination"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Corollary 4.2.4",
+      locator := "Fourth edition, §4.2.1, p. 161" }]
+  theorems := [Cslib.LinearAlgebra.lu_diag_pos, Cslib.LinearAlgebra.packedLU_of_posDef]
+  review := .recorded
+  scope := "Positive quadratic evaluation on nonzero vectors guarantees successful \
+    packed LU with every pivot positive. This exact result permits nonsymmetric inputs."
+
+register_result "gvl-cholesky" where
+  title := "Existence and uniqueness of the positive-diagonal Cholesky factor"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.2.7",
+      locator := "Fourth edition, §4.2.3, p. 163" }]
+  theorems := [Cslib.LinearAlgebra.cholesky_unique, Cslib.LinearAlgebra.existsUnique_cholesky]
+  review := .recorded
+  scope := "A real symmetric positive definite matrix has a unique lower triangular G \
+    with positive diagonal satisfying A = GGᵀ. Gaxpy execution and rounding remain open."
