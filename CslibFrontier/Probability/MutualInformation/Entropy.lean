@@ -80,7 +80,7 @@ theorem klDiv_add_extendedEntropy (p q : PMF X) :
       crossEntropy p q * ENNReal.ofReal (Real.log 2) := by
   have hn := ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (lintegral_logRatioPos_reverse_le_exp_neg_one (absolutelyContinuous_count p.toMeasure)
-      (absolutelyContinuous_count q.toMeasure))
+      q.toMeasure)
   apply (ENNReal.add_right_inj hn).mp
   rw [← add_assoc, add_comm _ (klDiv _ _),
     ← lintegral_logRatioPos_eq (absolutelyContinuous_count p.toMeasure)
