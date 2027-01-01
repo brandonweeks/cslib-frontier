@@ -11,8 +11,6 @@ public import CslibFrontier.Probability.MutualInformation.GaussianShift
 import CslibFrontier.Foundations.Probability.Gaussian.WeightMoments
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableIntegral
 
