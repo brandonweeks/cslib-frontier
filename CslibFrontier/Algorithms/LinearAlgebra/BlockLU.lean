@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Logic.Equiv.Fin.Basic
 import CslibFrontier.Algorithms.LinearAlgebra.LUUniqueness
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Block LU assembly
@@ -47,6 +48,44 @@ theorem schur_update_of_panel (D : Matrix (Fin s) (Fin s) F)
       Matrix.mul_one, Matrix.one_mul]
   rw [← hx, ← hy, Matrix.mul_assoc X, Matrix.mul_assoc X, ← Matrix.mul_assoc _ L, hi,
     Matrix.one_mul]
+
+open GershgorinAndMMatrix
+
+/-- Each leading minor extending the panel factors through the corresponding
+leading minor of the Schur complement. -/
+theorem schur_leadingMinor (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F) (ha : A.det ≠ 0) (k : Fin s) :
+    sylvesterLeadingMinor ((fromBlocks A B C D).submatrix finSumFinEquiv.symm
+      finSumFinEquiv.symm) (k.natAdd r) = A.det * sylvesterLeadingMinor (D - C * A⁻¹ * B) k := by
+  let := A.invertibleOfIsUnitDet (isUnit_iff_ne_zero.mpr ha)
+  let f : Fin (k.val + 1) → Fin s := Fin.castLE k.isLt
+  let e := finSumFinEquiv (m := r) (n := k.val + 1)
+  let g : Fin (r + (k.val + 1)) → Fin (r + s) := Fin.castLE (Nat.add_le_add_left k.isLt r)
+  have h (i) : finSumFinEquiv.symm (g (e i)) = Sum.map id f i := by
+    apply finSumFinEquiv.injective
+    rw [Equiv.apply_symm_apply]
+    cases i <;> rfl
+  have ht : (((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm).submatrix
+      g g).submatrix e e =
+      fromBlocks A (B.submatrix id f) (C.submatrix f id) (D.submatrix f f) := by
+    ext i j
+    simp only [submatrix_apply, h]
+    cases i <;> cases j <;> rfl
+  change (((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm).submatrix
+    g g).det = _
+  rw [← det_submatrix_equiv_self e, ht, det_fromBlocks₁₁]
+  rfl
+
+/-- Nonzero proper leading minors persist in the recursive Schur solve. -/
+theorem schur_proper (A : Matrix (Fin r) (Fin r) F) (B : Matrix (Fin r) (Fin s) F)
+    (C : Matrix (Fin s) (Fin r) F) (D : Matrix (Fin s) (Fin s) F) (ha : A.det ≠ 0)
+    (h : ∀ k : Fin (r + s), k.val + 1 < r + s → sylvesterLeadingMinor
+      ((fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) k ≠ 0) :
+    ∀ k : Fin s, k.val + 1 < s → sylvesterLeadingMinor (D - C * A⁻¹ * B) k ≠ 0 := by
+  intro k hk
+  have hm := h (k.natAdd r) (Nat.add_lt_add_left hk r)
+  rw [schur_leadingMinor A B C D ha] at hm
+  exact right_ne_zero_of_mul hm
 
 private theorem lower_append (X : Matrix (Fin s) (Fin r) F)
     (hl : L.IsLowerTriangular) (hm : M.IsLowerTriangular) :
