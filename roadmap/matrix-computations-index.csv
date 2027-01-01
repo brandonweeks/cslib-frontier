@@ -37,7 +37,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 3,§3.1,Algorithm,3.1.4,108,132,Checked,Missing,Column updates require a residual invariant.,
 3,§3.1,Unnumbered,3.1.4,108,132,Checked,Formalized on fork,forwardSubstituteMany_spec for independent right-hand sides.,25331
 3,§3.1,Section,3.1.6,109,133,Checked,Partial,Lower tall consistency and wide free tails on the fork. Upper variants remain open.,25304
-3,§3.1,Exercise,3.1.1,110,134,Checked,Partial,checkedBackSubstitute_spec covers the leading block. Witness open.,25358
+3,§3.1,Exercise,3.1.1,110,134,Checked,Formalized on fork,upperKernelCandidate_spec constructs a nonzero null vector.,25358
 3,§3.1,Exercise,3.1.2,110,134,Checked,Missing,Finite inverse series and explicit Frobenius norm.,
 3,§3.1,Exercise,3.1.3,110,134,Checked,Partial,forwardSubstituteMany_spec covers independent columns. Short final block open.,
 3,§3.1,Exercise,3.1.4,110,134,Checked,Partial,Mathlib BlockTriangular.mul. Check remaining §3.1.7 facts.,
@@ -78,7 +78,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 5,§1.3,Unnumbered,1.3.4,25,49,Checked,Partial,Fork Gaxpy.lean supplies scalar schedules. Prove variable-width row and column blocking.,
 5,§1.3,Unnumbered,1.3.5,26,50,Checked,Partial,Schoolbook update in Query.Arith.MatMul supplies kernel. Need blocked and outer variants.,
 5,§1.3,Unnumbered,1.3.6,27,51,Checked,Partial,Mathlib Matrix.mul_kronecker_mul and kronecker_assoc support the product identities.,
-5,§1.3,Unnumbered,1.3.7,28,52,Checked,Already formalized,Matrix.kronecker_mulVec_vec gives (1.3.6) with paired indices.,
+5,§1.3,Equation,1.3.6,28,52,Checked,Already formalized,Matrix.kronecker_mulVec_vec gives (1.3.6) with paired indices.,
 5,§1.3,Unnumbered,1.3.8,28,52,Checked,Missing,Repeated factor application by reshape.,
 5,§1.3,Unnumbered,1.3.9,29,53,Checked,Partial,Fork ComplexMatrix.lean covers three-product complex multiplication. Compare alternative costs.,
 5,§1.3,Unnumbered,1.3.10,29,53,Checked,Missing,Hamiltonian and symplectic block identities.,
@@ -1277,7 +1277,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 60,§10.2,Unnumbered,10.2.4,560,584,Checked,Missing,Lanczos coefficients from orthogonal polynomials for the spectral measure.,
 60,§10.2,Unnumbered,10.2.5,560,584,Checked,Missing,Fix one endpoint by modifying the last Jacobi coefficient.,
 60,§10.2,Unnumbered,10.2.6,561,585,Checked,Missing,Stop using upper and lower quadrature estimates.,
-60,§10.2,Exercise,10.2.1,561,585,Checked,Already formalized,Polynomial.Chebyshev.roots_T_real in Mathlib RootsExtrema gives all first-kind zeros. Normalizing by nonzero factors preserves zeros.,
+60,§10.2,Exercise,10.2.1,561,585,Checked,Partial,Polynomial.Chebyshev.roots_T_real handles standard zeros. Check normalization at degrees zero and one before applying the recurrence.,
 60,§10.2,Exercise,10.2.2,561,585,Checked,Missing,Other Radau endpoint and Lobatto rule construction.,
 61,§10.3,Unnumbered,10.3.1,562,586,Checked,Missing,Recurrence workspace and matrix-vector cost.,
 61,§10.3,Unnumbered,10.3.2,563,587,Checked,Missing,Paige perturbation and orthogonality loss.,
