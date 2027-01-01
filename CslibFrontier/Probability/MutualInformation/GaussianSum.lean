@@ -8,6 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
+public import Mathlib.Analysis.Convex.Function
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Probability.Kernel.MeasurableIntegral
 
@@ -267,5 +269,72 @@ public theorem norm_deriv_gaussianChannelInfo_le (hp : MemLp id 2 P) {t : ℝ} (
   have hb : mmse P s ≤ ∫ x, ‖x‖ ^ 2 ∂P :=
     h.symm ▸ le_add_of_nonneg_right (integral_nonneg fun _ => sq_nonneg _)
   linarith
+
+private theorem mmse_le_of_le (hp : MemLp id 2 P) {u : ℝ} (hs : 0 < s) (hu : s ≤ u) :
+    mmse P s ≤ mmse P u := by
+  have hu' := hs.trans_le hu
+  let c := s / u
+  let d := √(1 - c ^ 2)
+  have hc : c ≤ 1 := (div_le_one hu').mpr hu
+  have hc' : 0 < c := div_pos hs hu'
+  have hcd : c ^ 2 + d ^ 2 = 1 := by
+    rw [show d ^ 2 = 1 - c ^ 2 from sq_sqrt (by nlinarith)]
+    ring
+  let Z := stdGaussian E
+  let M := (P.prod Z).prod Z
+  let F := fun p : (E × E) × E => (p.1.1, c • p.1.2 + d • p.2)
+  have hF : Measurable F := by unfold F; fun_prop
+  have he : M.map F = P.prod Z := by
+    have h := Measure.map_prod_map P (Z.prod Z) measurable_id
+      (show Measurable (fun p : E × E => c • p.1 + d • p.2) by fun_prop)
+    unfold Z at h
+    rw [Measure.map_id, map_sum_stdGaussian E hcd, ← Measure.prodAssoc_prod,
+      Measure.map_map (by fun_prop) (by fun_prop)] at h
+    exact h.symm
+  let W := √(2 * π)
+  let L := fun p : E × E => ‖p.1 - est P u (p.1 + (u / W) • p.2)‖ ^ 2
+  have hm := est_meas P u
+  have hL : StronglyMeasurable L := by unfold L; fun_prop
+  obtain ⟨hi, hv⟩ := est_loss hp hu'
+  have hk : Integrable L (M.map F) := by rw [he]; exact hi
+  have hi' := hk.comp_measurable hF
+  have hv' : (∫ p, L (F p) ∂M) = mmse P u := by
+    rw [← integral_map hF.aemeasurable hL.aestronglyMeasurable, he]
+    exact hv
+  have hle : ∀ᵐ z ∂Z, mmse P s ≤ ∫ p, L (F (p, z)) ∂P.prod Z := by
+    filter_upwards [hi'.prod_left_ae] with z hz
+    let v := fun y => -est P u (y + (u / W * d) • z)
+    have hm' : Measurable v := by unfold v; fun_prop
+    have h (p : E × E) : L (F (p, z)) = ‖(1 : ℝ) • p.1 + v (p.1 + (s / W) • p.2)‖ ^ 2 := by
+      unfold F L v
+      simp only [one_smul, smul_add, smul_smul, sub_eq_add_neg,
+        show u / W * c = s / W by unfold c; field_simp, add_assoc]
+    simp_rw [h]
+    have hh := (obs_split hp hs 1 hm' (hz.congr (Filter.Eventually.of_forall h))).2
+    rw [hh, one_pow, one_mul]
+    exact le_add_of_nonneg_right (integral_nonneg fun _ => sq_nonneg _)
+  have hh := integral_mono_ae (integrable_const _) hi'.integral_prod_right hle
+  erw [integral_const, probReal_univ, one_smul, ← integral_prod_symm _ hi'] at hh
+  exact hh.trans_eq hv'
+
+/-- Gaussian channel information is concave in the signal-to-noise parameter.
+Only the first I-MMSE derivative is needed. The observation with larger noise
+is simulated by adding independent Gaussian noise to the more accurate one. -/
+public theorem concaveOn_gaussianChannelInfo (hp : MemLp id 2 P) :
+    ConcaveOn ℝ (Set.Ioi 0) (gaussianChannelInfo P) := by
+  have hd (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ (gaussianChannelInfo P) r :=
+    (hasDerivAt_measureMutualInfo_sqrt_smul_add hp hr).differentiableAt
+  refine AntitoneOn.concaveOn_of_deriv (convex_Ioi _)
+    (fun r hr => (hd r hr).continuousAt.continuousWithinAt) ?_ ?_
+  all_goals rw [isOpen_Ioi.interior_eq]
+  · exact fun r hr => (hd r hr).differentiableWithinAt
+  intro x hx y hy hxy
+  change 0 < x at hx
+  change 0 < y at hy
+  unfold gaussianChannelInfo
+  rw [info_deriv hp hx, info_deriv hp hy]
+  exact mul_le_mul_of_nonneg_left (mmse_le_of_le hp (by positivity)
+    (div_le_div_of_nonneg_left (by positivity) (by positivity) (sqrt_le_sqrt hxy)))
+    (by norm_num)
 
 end Cslib.Probability

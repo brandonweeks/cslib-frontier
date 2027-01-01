@@ -10,8 +10,6 @@ module
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
 public import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.Convex.Deriv
-import CslibFrontier.Probability.MutualInformation.GaussianError
 import CslibFrontier.Probability.DifferentialEntropy.Smoothing
 import CslibFrontier.Probability.MutualInformation.GaussianSum
 import CslibFrontier.Probability.Divergence.Mixture
@@ -321,26 +319,6 @@ public theorem gaussianSideJoint_map_statistic {X : Type*} [MeasurableSpace X]
     lintegral_map (by fun_prop) (by fun_prop), lintegral_map (by fun_prop) (by fun_prop)]
   rfl
 
-omit [Nontrivial E] in
-private theorem info_concave {P : Measure E} [IsProbabilityMeasure P] (hi : MemLp id 2 P) :
-    ConcaveOn ℝ (Set.Ioi 0) (gaussianChannelInfo P) := by
-  let b := stdOrthonormalBasis ℝ E
-  have hd (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ (gaussianChannelInfo P) r :=
-    (hasDerivAt_measureMutualInfo_sqrt_smul_add hi hr).differentiableAt
-  refine concaveOn_of_deriv2_nonpos (convex_Ioi _)
-    (fun r hr => (hd r hr).continuousAt.continuousWithinAt) ?_ ?_ ?_
-  all_goals rw [isOpen_Ioi.interior_eq]
-  · exact fun r hr => (hd r hr).differentiableWithinAt
-  · exact fun r hr => (hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi hr b).differentiableAt
-      |>.differentiableWithinAt
-  intro r hr
-  change deriv (deriv (gaussianChannelInfo P)) r ≤ 0
-  unfold gaussianChannelInfo
-  rw [(hasDerivAt_deriv_measureMutualInfo_sqrt_smul_add hi hr b).deriv]
-  exact mul_nonpos_of_nonpos_of_nonneg (by norm_num)
-    (integral_nonneg fun _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
-      sq_nonneg _)
-
 omit [IsProbabilityMeasure μ] in
 /-- Conditional information in the Gaussian channel is concave in its signal-to-noise
 parameter. This also applies to a scalar channel with the other coordinates held fixed. -/
@@ -362,7 +340,7 @@ public theorem concaveOn_measureCondMutualInfo_gaussianChannelJoint
   refine integral_mono_ae (((cond_info hi hx).1.smul a).add ((cond_info hi hy).1.smul b))
     (cond_info hi hxy).1 ?_
   filter_upwards [(fiber_moments hi).1] with s hs
-  exact (info_concave hs).2 hx hy ha hb hab
+  exact (concaveOn_gaussianChannelInfo hs).2 hx hy ha hb hab
 
 /-- Varying the gain of the last channel preserves concavity with the other
 observations fixed. If the side observation already has infinite information,
