@@ -15,8 +15,6 @@ import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Quantization
 import CslibFrontier.Probability.MutualInformation.Projection
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.Kernel.Composition.Lemmas
-import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 import Mathlib.Probability.Independence.ZeroOne
 
 /-!
