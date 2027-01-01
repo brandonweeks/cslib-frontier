@@ -13,10 +13,15 @@ import CslibFrontier.Probability.AdditiveChannel.Reverse
 import CslibFrontier.Probability.Divergence
 import CslibFrontier.Probability.Divergence.Chain
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.Continuous
+import CslibFrontier.Probability.Divergence.Dieudonne
+import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.Divergence.Quantization
+import CslibFrontier.Probability.Divergence.Sierpinski
+import CslibFrontier.Probability.Divergence.Variational
 import CslibFrontier.Probability.Entropy.BinaryGaussian
 import CslibFrontier.Probability.Entropy.CrossEntropy
 import CslibFrontier.Probability.Entropy.Infinite
@@ -293,6 +298,61 @@ register_result "divergence-full-chain" where
     (https://github.com/cslib-community/cslib-frontier/pull/25348#independent-source-check)."
   scope := "Given conditional versions. Each step requires a countable prefix space or a \
     countably generated next coordinate."
+
+register_result "relative-entropy-extended-potentials" where
+  title := "Donsker–Varadhan formula for extended potentials"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.6, (4.11)",
+      locator := "CUP prepublication 2024-08-16, pp. 72–73 (PDF pp. 97–98)" }
+  ]
+  theorems := [
+    Cslib.Probability.lintegral_posPart_ne_top_of_klDiv_ne_top,
+    Cslib.Probability.klDiv_eq_iSup_ereal
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
+  scope := "Measurable potentials with defined expectation and positive finite exponential moment."
+
+register_result "relative-entropy-continuous-potentials" where
+  title := "Continuous tests for relative entropy and limits of normality"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.6, (4.12) and corrected (4.14)",
+      locator := "CUP prepublication 2024-08-16, pp. 72–73 (PDF pp. 97–98)" }
+  ]
+  theorems := [
+    Cslib.Probability.exists_tendsto_indicator_integral_exp,
+    Cslib.Probability.klDiv_eq_iSup_boundedContinuous
+  ]
+  corollaries := [
+    Cslib.Probability.sierpinski_klDiv_continuous_tests,
+    Cslib.Probability.exists_normal_infinite_klDiv_zero_continuous_tests
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
+  scope := "Normal Borel space and weakly regular sum. Normality alone fails without T₁."
+
+register_result "relative-entropy-lower-semicontinuity" where
+  title := "Lower semicontinuity of relative entropy"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Theorem 4.9, (4.19)",
+      locator := "CUP prepublication 2024-08-16, p. 78 (PDF p. 103)" }
+  ]
+  theorems := [
+    Cslib.Probability.klDiv_le_liminf_of_setwise,
+    Cslib.Probability.klDiv_le_liminf_of_tendsto
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    4cf774e783ceda2df7abb7c0411953b0e87ab715 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25615#independent-source-check)."
+  scope := "Weak convergence on metric Borel spaces. Setwise convergence on measurable spaces."
 
 register_result "geometric-entropy" where
   title := "Entropy of the number of failures before a success"
