@@ -33,6 +33,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal NNReal
 
 /-- Information in nats from a Gaussian input through independent additive
