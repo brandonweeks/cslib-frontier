@@ -36,5 +36,6 @@ register_result "quadrature-mirror-reconstruction" where
     https://github.com/cslib-community/cslib-frontier/pull/25418#issuecomment-8270876183"
   scope := "Absolute summability of the prototype and input for the spectral formula. \
     The reconstruction criterion is necessary and sufficient on this class. Delays are \
-    integral and necessarily odd. Two taps on opposite phases with product 1/4 suffice. \
-    Sharing requires summability of the displayed branch series, automatic for FIR filters."
+    integral and necessarily odd. Two taps on opposite phases with product 1/4 suffice \
+    for arbitrary bilateral inputs. Sharing requires summability of the displayed branch series, \
+    automatic for FIR filters."

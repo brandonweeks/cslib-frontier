@@ -90,47 +90,9 @@ theorem qmf_delay_iff (ha : Summable a) (m : ℤ) :
         dtft_add_intCast, dtft_add_intCast,
         (qmf_coeff a f).2]
 
-/-- A quadrature mirror bank can only reconstruct with an odd delay. -/
-theorem qmf_odd (ha : Summable a) (m : ℤ)
-    (he : ∀ x : ℤ → ℂ, Summable x → qmf a x = fun n => x (n - m)) : Odd m := by
-  by_contra hn
-  obtain ⟨k, hk⟩ := Int.not_odd_iff_even.mp hn
-  have h0 := (qmf_delay_iff ha m).mp he 0
-  have h1 := (qmf_delay_iff ha m).mp he (1 / 2)
-  rw [hk, show -(((k + k : ℤ) : ℝ) * (1 / 2)) = ((-k : ℤ) : ℝ) by push_cast; ring,
-    coe_fourierChar_intCast, sub_self] at h1
-  rw [show (0 : ℝ) - 1 / 2 = 1 / 2 + ((-1 : ℤ) : ℝ) by norm_num, dtft_add_intCast,
-    mul_zero, neg_zero] at h0
-  simp only [AddChar.map_zero_eq_one, Circle.coe_one] at h0 h1
-  have : (1 : ℂ) = 0 := by linear_combination -(h0 + h1) / 2
-  exact one_ne_zero this
-
 private theorem half_char : (𝐞 (1 / 2) : ℂ) = -1 := by
   rw [Real.fourierChar_apply, show 2 * Real.pi * (1 / 2) = Real.pi by ring,
     Complex.exp_pi_mul_I]
-
-/-- Two taps on opposite phases reconstruct with delay the sum of their positions.
-The two-point moving average (4.116a) takes both weights equal to one half. -/
-theorem qmf_pair (p q : ℤ) (c d : ℂ) (hc : c * d = 1 / 4) :
-    let w : ℤ → ℂ := Pi.single (2 * p) c + Pi.single (2 * q + 1) d
-    ∀ x : ℤ → ℂ, Summable x → qmf w x = fun n => x (n - (2 * p + (2 * q + 1))) := by
-  intro w
-  have hn : 2 * p ≠ 2 * q + 1 := by omega
-  have hs : ∀ n ∉ ({2 * p, 2 * q + 1} : Finset ℤ), w n = 0 := by
-    intro n h
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at h
-    simp [w, h.1, h.2]
-  apply (qmf_delay_iff (summable_of_ne_finset_zero hs) _).mpr
-  intro f
-  rw [dtft_eq_sum hs, dtft_eq_sum hs]
-  simp only [Finset.sum_pair hn, w, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hn,
-    Pi.single_eq_of_ne hn.symm, add_zero, zero_add]
-  push_cast
-  rw [show -(2 * (p : ℝ) * (f - 1 / 2)) = -(2 * p * f) + p by ring,
-    show -((2 * (q : ℝ) + 1) * (f - 1 / 2)) = -((2 * q + 1) * f) + q + 1 / 2 by ring,
-    show -((2 * (p : ℝ) + (2 * q + 1)) * f) = -(2 * p * f) + -((2 * q + 1) * f) by ring]
-  simp only [coe_fourierChar_add, coe_fourierChar_intCast, half_char, mul_one]
-  linear_combination 4 * (𝐞 (-(2 * p * f)) : ℂ) * 𝐞 (-((2 * q + 1) * f)) * hc
 
 private theorem mod_even (a : ℤ → ℂ) :
     polyphase 2 (modulate (1 / 2) a) 0 = polyphase 2 a 0 := by
@@ -165,6 +127,12 @@ theorem qmf_analysis (hs : ∀ n : ℤ, Summable fun j => a j * x (2 * n - j)) :
   funext n
   simp [tsum_neg]
 
+private theorem phase_add (w z : ℤ → ℂ) (k : Fin 2) :
+    polyphase 2 (w + z) k = polyphase 2 w k + polyphase 2 z k := rfl
+
+private theorem phase_smul (r : ℂ) (w : ℤ → ℂ) (k : Fin 2) :
+    polyphase 2 (r • w) k = r • polyphase 2 w k := rfl
+
 /-- Figure 4.46. Subtract before the even filter and add before the odd filter. -/
 theorem qmf_synthesis {u v : ℤ → ℂ}
     (hu : ∀ k n, Summable fun j => 2 * polyphase 2 a k j * u (n - j))
@@ -173,14 +141,8 @@ theorem qmf_synthesis {u v : ℤ → ℂ}
       ((-2 : ℂ) • modulate (1 / 2) a ⋆ᵣ₊ expand 2 v)
     polyphase 2 y 0 = (2 : ℂ) • polyphase 2 a 0 ⋆ᵣ₊ (u - v) ∧
       polyphase 2 y 1 = (2 : ℂ) • polyphase 2 a 1 ⋆ᵣ₊ (u + v) := by
-  have hlin (w z : ℤ → ℂ) (k : Fin 2) :
-      polyphase 2 (w + z) k = polyphase 2 w k + polyphase 2 z k := by
-    funext n; simp only [polyphase, Pi.add_apply]
-  have hsc (r : ℂ) (w : ℤ → ℂ) (k : Fin 2) :
-      polyphase 2 (r • w) k = r • polyphase 2 w k := by
-    funext n; simp only [polyphase, Pi.smul_apply]
   dsimp only
-  simp only [hlin, polyphase_interpolate, hsc, mod_even, mod_odd]
+  simp only [phase_add, polyphase_interpolate, phase_smul, mod_even, mod_odd]
   constructor
   · funext n
     simp only [Pi.add_apply, convolution_apply, Pi.smul_apply, smul_eq_mul, Pi.sub_apply,
@@ -194,4 +156,91 @@ theorem qmf_synthesis {u v : ℤ → ℂ}
     simpa only [mul_add, Pi.smul_apply, smul_eq_mul] using
       ((hu 1 n).tsum_add
         (hv 1 n)).symm
+
+/-- An impulse cannot be reproduced at an even index, even for a nonsummable prototype. -/
+theorem qmf_odd (m : ℤ)
+    (he : ∀ x : ℤ → ℂ, Summable x → qmf a x = fun n => x (n - m)) : Odd m := by
+  by_contra hn
+  obtain ⟨k, hk⟩ := Int.not_odd_iff_even.mp hn
+  let δ : ℤ → ℂ := Pi.single 0 1
+  have hd : Summable δ := summable_of_ne_finset_zero (s := {0}) (by simp [δ])
+  have hu : decimate 2 (modulate (1 / 2) a ⋆ᵣ₊ δ) = decimate 2 (a ⋆ᵣ₊ δ) := by
+    funext i
+    have h := congrFun (mod_even a) i
+    simp only [polyphase, Fin.val_zero, Nat.cast_zero, add_zero, Nat.cast_ofNat] at h
+    unfold decimate δ
+    rw [convolution_single, convolution_single, sub_zero, Nat.cast_ofNat, mul_comm]
+    exact h
+  have hz : polyphase 2 (qmf a δ) 0 = 0 := by
+    simp only [qmf, filterBank, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hu]
+    rw [phase_add, polyphase_interpolate, polyphase_interpolate, phase_smul, phase_smul, mod_even]
+    funext n
+    simp [tsum_neg]
+  rw [he δ hd] at hz
+  have h := congrFun hz k
+  simp [polyphase, δ, hk, mul_two] at h
+
+private theorem scaled_tap (r c : ℂ) (p : ℤ) (x : ℤ → ℂ) (n : ℤ) :
+    (r • (Pi.single p c : ℤ → ℂ) ⋆ᵣ₊ x) n = r * c * x (n - p) := by
+  rw [convolution_apply, tsum_eq_single p]
+  · simp
+  intro i hi
+  simp [hi]
+
+/-- Two taps on opposite phases reconstruct every bilateral input with delay the sum of
+their positions. The two-point moving average (4.116a) takes both weights equal to one half. -/
+theorem qmf_pair (p q : ℤ) (c d : ℂ) (hc : c * d = 1 / 4) :
+    let w : ℤ → ℂ := Pi.single (2 * p) c + Pi.single (2 * q + 1) d
+    ∀ x : ℤ → ℂ, qmf w x = fun n => x (n - (2 * p + (2 * q + 1))) := by
+  intro w x
+  have he : polyphase 2 w 0 = Pi.single p c := by
+    funext n
+    simp only [polyphase, w, Pi.add_apply, Pi.single_apply, Fin.val_zero,
+      Nat.cast_ofNat, Nat.cast_zero, add_zero]
+    split_ifs <;> first | omega | simp
+  have ho : polyphase 2 w 1 = Pi.single q d := by
+    funext n
+    simp only [polyphase, w, Pi.add_apply, Pi.single_apply, Fin.val_one,
+      Nat.cast_ofNat, Nat.cast_one]
+    split_ifs <;> first | omega | simp
+  have hs (n : ℤ) : Summable fun j => w j * x (2 * n - j) := by
+    apply summable_of_ne_finset_zero (s := {2 * p, 2 * q + 1})
+    intro i hi
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+    simp [w, hi.1, hi.2]
+  have ht (u : ℤ → ℂ) (k : Fin 2) (n : ℤ) :
+      Summable fun j => 2 * polyphase 2 w k j * u (n - j) := by
+    apply summable_of_ne_finset_zero (s := {p, q})
+    intro i hi
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+    fin_cases k <;> simp [he, ho, hi.1, hi.2]
+  obtain ⟨hu, hv⟩ := qmf_analysis hs
+  obtain ⟨h₀, h₁⟩ := qmf_synthesis (ht (decimate 2 (w ⋆ᵣ₊ x)))
+    (ht (decimate 2 (modulate (1 / 2) w ⋆ᵣ₊ x)))
+  simp only [hu, hv, he, ho] at h₀ h₁
+  have hsingle (a : ℂ) (m : ℤ) (y : ℤ → ℂ) (n : ℤ) :
+      ((Pi.single m a : ℤ → ℂ) ⋆ᵣ₊ y) n = a * y (n - m) := by
+    simpa only [one_smul, one_mul] using scaled_tap 1 a m y n
+  suffices ∀ k : Fin 2, polyphase 2 (qmf w x) k =
+      polyphase 2 (fun n => x (n - (2 * p + (2 * q + 1)))) k by
+    funext n
+    exact (polyphase_reconstruct 2 _ n).symm.trans
+      ((congrFun (this _) _).trans (polyphase_reconstruct 2 _ n))
+  intro k
+  simp only [qmf, filterBank, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+    hu, hv, he, ho]
+  fin_cases k
+  · erw [h₀]
+    funext n
+    simp only [scaled_tap, Pi.sub_apply, Pi.add_apply, hsingle, decimate, polyphase]
+    push_cast
+    rw [show n * 2 + 0 - (2 * p + (2 * q + 1)) = 2 * (n - p - q) - 1 by ring]
+    linear_combination 4 * x (2 * (n - p - q) - 1) * hc
+  · erw [h₁]
+    funext n
+    simp only [scaled_tap, Pi.sub_apply, Pi.add_apply, hsingle, decimate, polyphase]
+    push_cast
+    rw [show n * 2 + 1 - (2 * p + (2 * q + 1)) = 2 * (n - q - p) by ring]
+    linear_combination 4 * x (2 * (n - q - p)) * hc
+
 end Cslib.DiscreteTime
