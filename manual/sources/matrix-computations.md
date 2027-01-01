@@ -372,3 +372,7 @@ Theorem 4.2.5 in §4.2.2, printed pp. 161–162 (PDF pages 185–186), gives the
 Equations (4.2.2) and (4.2.3) specify the updated symmetric and skew-symmetric parts.
 In (4.2.4) the symmetric correction subtracts the square from v and adds the square from w, each divided by the pivot.
 The leading block uses a singleton index, allowing the trailing index type to be empty.
+
+Immediately after Theorem 4.2.7, printed p. 163, the authors solve Gy = b and then Gᵀx = y.
+The exact solver accepts any lower triangular factor over a field and rejects a zero diagonal entry.
+The shared triangular pair routine handles the non-unit lower factor here and the unit lower factor in packed LU.

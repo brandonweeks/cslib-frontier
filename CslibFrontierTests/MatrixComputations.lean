@@ -507,3 +507,11 @@ open Cslib.Query in
     match solvePartialPivot A ![67, 4, 6] with
     | some x => x 0 == 1 && x 1 == 2 && x 2 == 3
     | none => false
+
+#guard
+  match solveCholesky !![(2 : ℚ), 0; 1, 3] ![8, 22] with
+  | some x => x 0 == 1 && x 1 == 2
+  | none => false
+
+#guard (solveCholesky !![(2 : ℚ), 0; 1, 0] ![8, 4]).isNone
+#guard (solveCholesky (0 : Matrix (Fin 0) (Fin 0) ℚ) 0).isSome

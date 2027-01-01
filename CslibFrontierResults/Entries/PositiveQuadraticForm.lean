@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
+import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SymmetricPart
@@ -79,3 +80,16 @@ register_result "gvl-skew-schur" where
   scope := "A single elimination step on a positive real quadratic form gives a positive \
     pivot and explicit trailing symmetric positive definite and skew-symmetric blocks. \
     The quadratic identity holds for all nonzero trailing vectors."
+
+register_result "gvl-cholesky-solve" where
+  title := "Solve with a supplied Cholesky factor"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Triangular solves following Theorem 4.2.7",
+      locator := "Fourth edition, §4.2.3, p. 163" }]
+  theorems := [Cslib.LinearAlgebra.solveTriangularPair_spec,
+    Cslib.LinearAlgebra.solveCholesky_spec]
+  review := .recorded
+  scope := "Given a lower triangular G with A = GGᵀ, the exact solve returns the unique \
+    solution precisely when all diagonal entries are nonzero. Factor computation and \
+    rounding are separate."
