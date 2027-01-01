@@ -13,9 +13,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.Combinatorics.SimpleGraph.CycleGraph
-import Mathlib.Data.Set.Card
+-- This companion import reuses `contractShore_edgeSet_subset`, `contractShore_inc_none`,
+-- `contractShore_inc_none_of_mem_both`, `isTightCut_compl`, `union_inter_contractShore_edgeSet`,
+-- `singleton_isTightCut`, and `exists_perfectMatching_of_finset`. It also unfolds
+-- `contractShore` and `collapse`.
 import all CslibFrontier.Foundations.Combinatorics.SimpleGraph.TightCutMatching
 
 /-!
@@ -74,17 +75,8 @@ noncomputable def contractedPerfectMatchingVectors (G : SimpleGraph V) (S : Set 
 theorem mem_matchingCutEdges_iff {e : Sym2 V} :
     e ∈ matchingCutEdges G S ↔ ∃ a ∈ S, ∃ b ∉ S, G.Adj a b ∧ e = s(a, b) := by
   constructor
-  · intro he
-    rcases he with ⟨h₁, h₂⟩
-    induction e using Sym2.ind with
-    | _ a b =>
-      obtain ⟨hab, hout⟩ := (contractShore_mem_edgeSet_iff a b).mp h₁
-      have hin : a ∈ S ∨ b ∈ S := by
-        simpa only [Set.mem_compl_iff, not_not] using
-          ((contractShore_mem_edgeSet_iff a b).mp h₂).2
-      by_cases ha : a ∈ S
-      · exact ⟨a, ha, b, hout.resolve_left (not_not.mpr ha), hab, rfl⟩
-      · exact ⟨b, hin.resolve_left ha, a, ha, hab.symm, Sym2.eq_swap⟩
+  · rintro ⟨h₁, h₂⟩
+    exact (contractShore_inc_none e).mp (contractShore_inc_none_of_mem_both h₁ h₂)
   · rintro ⟨a, ha, b, hb, hab, rfl⟩
     exact ⟨(contractShore_crossing_link ha hb hab).edge_mem,
       Sym2.eq_swap ▸
@@ -137,21 +129,6 @@ private abbrev cutDifference {X Y Z : Type*} [AddCommGroup X] [Module ℝ X]
     (f : X →ₗ[ℝ] Z) (g : Y →ₗ[ℝ] Z) : X × Y →ₗ[ℝ] Z :=
   f.comp (LinearMap.fst ℝ X Y) - g.comp (LinearMap.snd ℝ X Y)
 
-private noncomputable abbrev coordinateUnit {ι : Type*} (i : ι) : ι → ℝ := by
-  classical
-  exact fun j => if j = i then 1 else 0
-
-private theorem basisFun_eq_coordinateUnit {ι : Type*} [Finite ι] :
-    ⇑(Pi.basisFun ℝ ι) = coordinateUnit := by
-  classical
-  funext i j
-  rw [Pi.basisFun_apply]
-  by_cases h : j = i
-  · subst j
-    simp [coordinateUnit]
-  · rw [Pi.single_eq_of_ne h]
-    simp [coordinateUnit, h]
-
 section Affine
 
 variable {X Y ι : Type*} [AddCommGroup X] [Module ℝ X] [AddCommGroup Y] [Module ℝ Y]
@@ -167,12 +144,11 @@ private theorem map_mem_span {W : Type*} [AddCommGroup W] [Module ℝ W]
   exact hle ⟨t, ht, rfl⟩
 
 private theorem affineSpan_compatible [Finite ι]
-    (hA : f '' A = Set.range (coordinateUnit (ι := ι)))
-    (hB : g '' B = Set.range (coordinateUnit (ι := ι))) :
+    (hA : f '' A = Set.range (Pi.basisFun ℝ ι))
+    (hB : g '' B = Set.range (Pi.basisFun ℝ ι)) :
     affineSpan ℝ {p : X × Y | p.1 ∈ A ∧ p.2 ∈ B ∧ f p.1 = g p.2} =
       ((affineSpan ℝ A).prod (affineSpan ℝ B)) ⊓
         (LinearMap.ker (cutDifference f g)).toAffineSubspace := by
-  rw [← basisFun_eq_coordinateUnit] at hA hB
   let basis := Pi.basisFun ℝ ι
   let P : AffineSubspace ℝ (X × Y) :=
     affineSpan ℝ {p : X × Y | p.1 ∈ A ∧ p.2 ∈ B ∧ f p.1 = g p.2}
@@ -183,14 +159,8 @@ private theorem affineSpan_compatible [Finite ι]
   refine le_antisymm (affineSpan_le.mpr ?_) ?_
   · rintro p ⟨hx, hy, hp⟩
     exact ⟨⟨subset_affineSpan ℝ A hx, subset_affineSpan ℝ B hy⟩, (hker p).mpr hp⟩
-  have ha' (i : ι) : ∃ a ∈ A, f a = basis i := by
-    change basis i ∈ f '' A
-    rw [hA]
-    exact Set.mem_range_self i
-  have hb' (i : ι) : ∃ b ∈ B, g b = basis i := by
-    change basis i ∈ g '' B
-    rw [hB]
-    exact Set.mem_range_self i
+  have ha' (i : ι) : basis i ∈ f '' A := hA.symm ▸ Set.mem_range_self i
+  have hb' (i : ι) : basis i ∈ g '' B := hB.symm ▸ Set.mem_range_self i
   choose a ha hfa using ha'
   choose b hb hgb using hb'
   -- Extend one chosen generator on each side per crossing label to linear sections.
@@ -204,19 +174,13 @@ private theorem affineSpan_compatible [Finite ι]
   rintro ⟨x, y⟩ ⟨⟨hx, hy⟩, hp⟩
   have hxy : f x = g y := (hker (x, y)).mp hp
   have hx' : liftA x ∈ P := map_mem_span liftA (T := A) (fun w hw => by
-    have hw' : f w ∈ Set.range basis := by
-      rw [← hA]
-      exact Set.mem_image_of_mem f hw
-    obtain ⟨i, hi⟩ := hw'
+    obtain ⟨i, hi⟩ : f w ∈ Set.range basis := hA ▸ Set.mem_image_of_mem f hw
     apply subset_affineSpan ℝ
     change w ∈ A ∧ σB (f w) ∈ B ∧ f w = g (σB (f w))
     rw [← hi, hσB, hgb]
     exact ⟨hw, hb i, rfl⟩) hx
   have hy' : liftB y ∈ P := map_mem_span liftB (T := B) (fun w hw => by
-    have hw' : g w ∈ Set.range basis := by
-      rw [← hB]
-      exact Set.mem_image_of_mem g hw
-    obtain ⟨i, hi⟩ := hw'
+    obtain ⟨i, hi⟩ : g w ∈ Set.range basis := hB ▸ Set.mem_image_of_mem g hw
     apply subset_affineSpan ℝ
     change σA (g w) ∈ A ∧ w ∈ B ∧ f (σA (g w)) = g w
     rw [← hi, hσA, hfa]
@@ -254,13 +218,12 @@ private theorem map_span_direction {P Q : Type*}
 
 private theorem finrank_compatible [Module.Finite ℝ X] [Module.Finite ℝ Y]
     [Fintype ι] [Nonempty ι]
-    (hA : f '' A = Set.range (coordinateUnit (ι := ι)))
-    (hB : g '' B = Set.range (coordinateUnit (ι := ι))) :
+    (hA : f '' A = Set.range (Pi.basisFun ℝ ι))
+    (hB : g '' B = Set.range (Pi.basisFun ℝ ι)) :
     let Q := ((affineSpan ℝ A).prod (affineSpan ℝ B)) ⊓
       (LinearMap.ker (cutDifference f g)).toAffineSubspace
     finrank ℝ Q.direction + Fintype.card ι =
       finrank ℝ (affineSpan ℝ A).direction + finrank ℝ (affineSpan ℝ B).direction + 1 := by
-  rw [← basisFun_eq_coordinateUnit] at hA hB
   let basis := Pi.basisFun ℝ ι
   let U := affineSpan ℝ A
   let W := affineSpan ℝ B
@@ -332,6 +295,12 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
         p.2 ∈ contractedPerfectMatchingVectors G Sᶜ ∧
         cutLeft G S p.1 = cutRight G S p.2} := by
   classical
+  have restrict_incidence {T : Set V} (E F : Set (Sym2 V))
+      (h : E ∩ (contractShore G T).edgeSet = F) (e : (contractShore G T).edgeSet) :
+      (if e.val ∈ E then (1 : ℝ) else 0) = (if e.val ∈ F then 1 else 0) := by
+    have he : e.val ∈ E ↔ e.val ∈ F := by
+      simp only [← h, Set.mem_inter_iff, e.property, and_true]
+    simp only [he]
   ext z
   constructor
   · rintro ⟨_, ⟨⟨M, hM⟩, rfl⟩, rfl⟩
@@ -341,8 +310,7 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
           contractedPerfectMatchingVectors G T := by
       refine ⟨⟨_, isContractedPerfectMatching_inter_edgeSet hM (fun _ => hT M hM)⟩, ?_⟩
       funext e
-      simp only [edgeRestriction, LinearMap.funLeft_apply, Set.mem_inter_iff,
-        e.property, and_true]
+      exact (restrict_incidence M.edgeSet _ rfl e).symm
     exact ⟨hproj ht, hproj (isTightCut_compl ht), rfl⟩
   · obtain ⟨x, y⟩ := z
     rintro ⟨⟨⟨F, hF⟩, rfl⟩, ⟨⟨H, hH⟩, rfl⟩, hcompat⟩
@@ -357,43 +325,29 @@ private theorem restrictPair_image (ht : IsTightCut G S) (hcut : (matchingCutEdg
     have hF' : IsContractedPerfectMatching G Sᶜᶜ F := by rwa [compl_compl]
     have hright := union_inter_contractShore_edgeSet hH hF' heH heF
     refine ⟨_, ⟨⟨M, hM⟩, rfl⟩, Prod.ext ?_ ?_⟩
-    · funext p
-      change (if p.val ∈ M.edgeSet then (1 : ℝ) else 0) = (if p.val ∈ F then 1 else 0)
-      rw [hE, Set.union_comm]
-      have hp : p.val ∈ F ∪ H ↔ p.val ∈ F := by
-        calc
-          p.val ∈ F ∪ H ↔ p.val ∈ (F ∪ H) ∩ (contractShore G S).edgeSet :=
-            ⟨fun h => ⟨h, p.property⟩, fun h => h.1⟩
-          _ ↔ p.val ∈ F := by rw [hleft]
-      simp [hp]
-    · funext p
-      change (if p.val ∈ M.edgeSet then (1 : ℝ) else 0) = (if p.val ∈ H then 1 else 0)
-      rw [hE]
-      have hp : p.val ∈ H ∪ F ↔ p.val ∈ H := by
-        calc
-          p.val ∈ H ∪ F ↔ p.val ∈ (H ∪ F) ∩ (contractShore G Sᶜ).edgeSet :=
-            ⟨fun h => ⟨h, p.property⟩, fun h => h.1⟩
-          _ ↔ p.val ∈ H := by rw [hright]
-      simp [hp]
+    · funext e
+      exact restrict_incidence M.edgeSet F (by rw [hE, Set.union_comm H F, hleft]) e
+    · funext e
+      exact restrict_incidence M.edgeSet H (by rw [hE, hright]) e
 
-private theorem cut_image {T : Set V}
+private theorem cut_image [Finite (matchingCutEdges G S)] {T : Set V}
     (hsub : matchingCutEdges G S ⊆ (contractShore G T).edgeSet)
     (hcut : ∀ F, IsContractedPerfectMatching G T F → ∃! e : matchingCutEdges G S, e.val ∈ F)
     (hcover : ∀ e ∈ (contractShore G T).edgeSet,
       ∃ F, IsContractedPerfectMatching G T F ∧ e ∈ F) :
     edgeRestriction hsub '' contractedPerfectMatchingVectors G T =
-      Set.range (coordinateUnit (ι := matchingCutEdges G S)) := by
+      Set.range (Pi.basisFun ℝ (matchingCutEdges G S)) := by
   classical
   have hi {F : Set (Sym2 V)} {i : matchingCutEdges G S}
       (hunique : ∀ j : matchingCutEdges G S, j.val ∈ F ↔ j = i) :
       (fun j : matchingCutEdges G S => if j.val ∈ F then (1 : ℝ) else 0) =
-        coordinateUnit i := by
+        Pi.basisFun ℝ (matchingCutEdges G S) i := by
+    rw [Pi.basisFun_apply]
     funext j
-    dsimp only [coordinateUnit]
     by_cases h : j = i
     · subst j
       simp [(hunique i).mpr rfl]
-    · simp [(hunique j).not.mpr h, h]
+    · simp [(hunique j).not.mpr h, Pi.single_eq_of_ne h]
   ext z
   constructor
   · rintro ⟨_, ⟨⟨F, hF⟩, rfl⟩, rfl⟩
@@ -406,13 +360,13 @@ private theorem cut_image {T : Set V}
       hi (fun k => ⟨fun hk => ?_, fun e => e.symm ▸ hiF⟩)⟩
     exact (hu k hk).trans (hu i hiF).symm
 
-private theorem cut_images (ht : IsTightCut G S)
+private theorem cut_images [Finite (matchingCutEdges G S)] (ht : IsTightCut G S)
     (hcut : (matchingCutEdges G S).Nonempty)
     (hcover : ∀ e ∈ G.edgeSet, ∃ M : G.Subgraph, M.IsPerfectMatching ∧ e ∈ M.edgeSet) :
     cutLeft G S '' contractedPerfectMatchingVectors G S =
-        Set.range (coordinateUnit (ι := matchingCutEdges G S)) ∧
+        Set.range (Pi.basisFun ℝ (matchingCutEdges G S)) ∧
       cutRight G S '' contractedPerfectMatchingVectors G Sᶜ =
-        Set.range (coordinateUnit (ι := matchingCutEdges G S)) := by
+        Set.range (Pi.basisFun ℝ (matchingCutEdges G S)) := by
   obtain ⟨hS, hSc⟩ := cut_shores_nonempty hcut
   obtain ⟨hleft, hright⟩ := (edge_coverage_iff_of_isTightCut ht).mp hcover
   refine ⟨cut_image Set.inter_subset_left (fun _ => contracted_cut_unique hS) hleft,
@@ -423,9 +377,9 @@ private theorem cut_images (ht : IsTightCut G S)
 private theorem map_perfectMatchingSpan [Finite (matchingCutEdges G S)] (ht : IsTightCut G S)
     (hcut : (matchingCutEdges G S).Nonempty)
     (hA : cutLeft G S '' contractedPerfectMatchingVectors G S =
-      Set.range (coordinateUnit (ι := matchingCutEdges G S)))
+      Set.range (Pi.basisFun ℝ (matchingCutEdges G S)))
     (hB : cutRight G S '' contractedPerfectMatchingVectors G Sᶜ =
-      Set.range (coordinateUnit (ι := matchingCutEdges G S))) :
+      Set.range (Pi.basisFun ℝ (matchingCutEdges G S))) :
     (affineSpan ℝ (perfectMatchingVectors G)).map (restrictPair G S).toAffineMap =
       ((affineSpan ℝ (contractedPerfectMatchingVectors G S)).prod
         (affineSpan ℝ (contractedPerfectMatchingVectors G Sᶜ))) ⊓
@@ -648,11 +602,11 @@ private example :
   let : Nonempty (matchingCutEdges G S) := hcut.to_subtype
   let : Fintype (contractShore G S).edgeSet := Fintype.ofFinite _
   let : Fintype (contractShore G Sᶜ).edgeSet := Fintype.ofFinite _
-  let common := (affineSpan ℝ (Set.range (coordinateUnit (ι := matchingCutEdges G S)))).direction
+  let common := (affineSpan ℝ (Set.range (Pi.basisFun ℝ (matchingCutEdges G S)))).direction
   have hcommon : finrank ℝ common = 1 := by
     have hi := (Pi.basisFun ℝ (matchingCutEdges G S)).linearIndependent.affineIndependent
     have hr := hi.finrank_vectorSpan_add_one
-    rw [basisFun_eq_coordinateUnit, ← direction_affineSpan, ← Nat.card_eq_fintype_card, hc] at hr
+    rw [← direction_affineSpan, ← Nat.card_eq_fintype_card, hc] at hr
     change finrank ℝ common + 1 = 2 at hr
     omega
   obtain ⟨hA, hB⟩ := cut_images cycleSix_tight hcut cycleSix_coverage
