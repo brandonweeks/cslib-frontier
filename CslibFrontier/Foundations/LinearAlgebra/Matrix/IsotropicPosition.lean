@@ -8,13 +8,13 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Order.Filter.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import CslibFrontier.Foundations.Data.Finset.Update
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -97,16 +97,6 @@ theorem sum_smul_vecMulVec_eq_transpose_mul_diagonal_mul {R : Type*} [CommSemiri
     mul_comm (W _ j)]
 
 variable [DecidableEq n]
-
-/-- **Matrix determinant lemma** for a rank-one update written with `vecMulVec`:
-`det (B + c • u vᵀ) = det B · (1 + c · vᵀ B⁻¹ u)` for invertible `B`. -/
-theorem det_add_smul_vecMulVec {R : Type*} [CommRing R] {B : Matrix n n R} (hB : IsUnit B.det)
-    (c : R) (u v : n → R) :
-    (B + c • vecMulVec u v).det = B.det * (1 + c * (v ⬝ᵥ (B⁻¹ *ᵥ u))) := by
-  rw [show c • vecMulVec u v = replicateCol (Fin 1) (c • u) * replicateRow (Fin 1) v from
-      ext fun _ _ => by simp [vecMulVec_apply, Matrix.mul_apply, mul_assoc]]
-  refine (det_add_replicateCol_mul_replicateRow hB (c • u) v).trans ?_
-  simp [Matrix.mul_assoc, Matrix.mul_apply, dotProduct, mulVec, mul_sum]
 
 omit [DecidableEq n] in
 /-- A positive combination of the rank-one matrices `vᵢ vᵢᵀ` is positive definite when the `vᵢ`

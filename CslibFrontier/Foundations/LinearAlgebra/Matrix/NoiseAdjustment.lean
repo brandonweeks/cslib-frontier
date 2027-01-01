@@ -14,7 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.GramLeverage
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.IsotropicPosition
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosDefCalculus
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Spectral
 import Mathlib.Tactic.FieldSimp

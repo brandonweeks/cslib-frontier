@@ -13,7 +13,7 @@ public import CslibFrontier.Foundations.LinearAlgebra.Matrix.GramLeverage
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import CslibFrontier.Foundations.Analysis.Convex.FirstOrder
 import CslibFrontier.Foundations.Analysis.Convex.PolyhedralKKT
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.IsotropicPosition
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosDefCalculus
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Spectral
 import Mathlib.Tactic.FieldSimp

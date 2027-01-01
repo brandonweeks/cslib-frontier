@@ -16,7 +16,7 @@ import CslibFrontier.Foundations.Analysis.Convex.JohnEllipsoid
 import CslibFrontier.Foundations.Data.Finset.Holder
 import CslibFrontier.Foundations.Data.Finset.SumAveraging
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.CauchyBinet
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.IsotropicPosition
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosDefCalculus
 import Mathlib.Data.Sym.Card
 import Mathlib.Tactic.FieldSimp

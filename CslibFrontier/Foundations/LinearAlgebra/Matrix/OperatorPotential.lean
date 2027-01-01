@@ -14,7 +14,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Matrix.Vec
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.CauchyInterlacing
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.IsotropicPosition
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Order
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosDefCalculus
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
