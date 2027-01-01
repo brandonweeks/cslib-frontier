@@ -93,9 +93,8 @@ private lemma tendsto_cells (μ : Measure X) [IsProbabilityMeasure μ]
 
 /-- Dense subalgebra clause of [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 4.11, p. 80, (4.23). Inclusion is explicit because the approximation
-condition in footnote 4 alone only gives the reverse inequality. For opposite
-point masses on Bool the full algebra approximates every trivial event
-exactly, yet its divergence is infinite and the trivial algebra gives zero. -/
+condition in footnote 4 alone only gives the reverse inequality. See
+`exists_dense_algebraKL_top_zero` for a counterexample. -/
 theorem algebraKL_eq_of_dense (hA : IsSetAlgebra A) (hab : A ⊆ B)
     (hB : ∀ s ∈ B, MeasurableSet s)
     (hd : ∀ s ∈ B, ∀ ε : ℝ≥0∞, ε ≠ 0 → ∃ t ∈ A, (P + Q) (s ∆ t) ≤ ε) :
@@ -193,6 +192,37 @@ theorem algebraKL_comap (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilit
   simpa only [EReal.toENNReal_coe] using EReal.toENNReal_le_toENNReal
     (hb n (f ∘ u) fun i => (hf.comp hu') (measurableSet_singleton i))
 
+private lemma measurableSet_algebra {Y : Type*} (m : MeasurableSpace Y) :
+    IsSetAlgebra {s | MeasurableSet[m] s} :=
+  ⟨@MeasurableSet.empty _ m, fun s hs => @MeasurableSet.compl _ s m hs,
+    fun s t hs ht => @MeasurableSet.union _ m s t hs ht⟩
+
+/-- Counterexample to (4.23) of [PolyanskiyWu2025], CUP prepublication 2024-08-16,
+Theorem 4.11, p. 80, if density means only the approximation condition in footnote 4.
+Opposite point masses are distinguishable on the full algebra and identical on the
+trivial algebra. All events on the Boolean space are measurable. -/
+theorem exists_dense_algebraKL_top_zero :
+    ∃ (A B : Set (Set Bool)) (P Q : Measure Bool),
+      IsSetAlgebra A ∧ IsSetAlgebra B ∧ IsProbabilityMeasure P ∧ IsProbabilityMeasure Q ∧
+      (∀ s ∈ B, ∀ ε : ℝ≥0∞, ε ≠ 0 → ∃ t ∈ A, (P + Q) (s ∆ t) ≤ ε) ∧
+      algebraKL (fun s => (P s).toNNReal) (fun s => (Q s).toNNReal) A = ⊤ ∧
+      algebraKL (fun s => (P s).toNNReal) (fun s => (Q s).toNNReal) B = 0 := by
+  let P := Measure.dirac true
+  let Q := Measure.dirac false
+  let u := fun _ : Bool => ()
+  refine ⟨_, _, P, Q, measurableSet_algebra inferInstance,
+    measurableSet_algebra ((inferInstance : MeasurableSpace Unit).comap u),
+    inferInstance, inferInstance, ?_, ?_, ?_⟩
+  · intro s hs ε _
+    exact ⟨s, (Set.toFinite s).measurableSet, by simp⟩
+  · have ha : ¬P ≪ Q := fun he => by
+      have hz := he (show Q {true} = 0 by simp [Q])
+      simp [P] at hz
+    rw [algebraKL_measurableSet, klDiv_of_not_ac ha, EReal.coe_ennreal_top]
+  · have hm : Measurable u := measurable_const
+    rw [algebraKL_comap P Q hm]
+    simp [P, Q, u]
+
 /-- Divergence of increasing observations tends to the full divergence
 when the observations jointly generate all measurable events. -/
 theorem tendsto_klDiv_map_of_iSup (P Q : Measure X) [IsProbabilityMeasure P]
@@ -204,9 +234,7 @@ theorem tendsto_klDiv_map_of_iSup (P Q : Measure X) [IsProbabilityMeasure P]
   have hm (k : ℕ) : Measurable (u k) :=
     Measurable.of_comap_le ((le_iSup M k).trans_eq he.symm)
   let F := fun k => {s | MeasurableSet[M k] s}
-  have hf (k : ℕ) : IsSetAlgebra (F k) := by
-    exact ⟨@MeasurableSet.empty X (M k), fun s hs => @MeasurableSet.compl X s (M k) hs,
-      fun s t hs ht => @MeasurableSet.union X (M k) s t hs ht⟩
+  have hf (k : ℕ) : IsSetAlgebra (F k) := measurableSet_algebra (M k)
   have ht := tendsto_algebraKL_of_generateFrom P Q hf (fun _ _ hij => h hij)
     (he.trans (MeasurableSpace.generateFrom_iUnion_measurableSet M).symm)
   simp only [F, M, algebraKL_comap P Q (hm _)] at ht
