@@ -278,10 +278,10 @@ register_result "gvl-band-gaxpy" where
   title := "Column updates from compact band storage"
   topic := "matrix analysis"
   sources := [
-    { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.2",
-      locator := "Fourth edition, §1.2.5, pp. 17–18, (1.2.1)" }]
+    { paper := GolubVanLoan2013, theorem := "Algorithm 1.2.2 and P1.2.4",
+      locator := "Fourth edition, §1.2, pp. 17–18 and 21, (1.2.1)" }]
   theorems := [Cslib.LinearAlgebra.bandGaxpy_eq, Cslib.LinearAlgebra.bandGaxpy_value,
     Cslib.LinearAlgebra.bandGaxpy_work_le]
   review := .recorded
-  scope := "Each active slot contributes one multiplication and one addition. Padding is \
-    arbitrary. Boundary clipping makes 2n(p+q+1) an upper bound on scalar work."
+  scope := "Each active slot of a rectangular band matrix costs one multiply and one add. \
+    Padding is arbitrary. Boundary clipping makes 2n(p+q+1) an upper bound on scalar work."

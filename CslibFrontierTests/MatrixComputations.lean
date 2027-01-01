@@ -205,3 +205,13 @@ open Cslib.Query in
 
 #guard (bandGaxpy 0 0 #v[#v[2]] #v[4] #v[5] 1 le_rfl).value == #v[13]
 #guard (bandGaxpy 2 3 #v[] (#v[] : Vector ℕ 0) #v[] 0 le_rfl).muls == 0
+
+#guard
+  let t := bandGaxpy 0 0 #v[#v[4], #v[99], #v[99]] #v[2, 3, 4] #v[1] 3 le_rfl
+  t.value == #v[9] && t.muls == 1
+
+#guard
+  let t := bandGaxpy 1 0 #v[#v[2, 3]] #v[4] #v[1, 2, 3] 1 le_rfl
+  t.value == #v[9, 14, 3] && t.adds == 2
+
+#guard (bandGaxpy 0 0 #v[#v[99]] #v[2] #v[] 1 le_rfl).muls == 0

@@ -183,3 +183,5 @@ Algorithm 1.2.2 and (1.2.1), §1.2.5, printed pp. 17–18, use p+q+1 storage slo
 In zero-based indices the first row is max(0,j−q) and its storage slot is max(0,q−j).
 The end is exclusive at min(n,j+p+1).
 The sum of these segment lengths determines the exact count, while the full rectangular storage size gives an upper bound.
+P1.2.4 (p. 21) allows m rows and n columns, so the upper endpoint becomes min(m,j+p+1) with n storage columns.
+When the starting row lies past the last output row the segment length is zero by truncated subtraction.
