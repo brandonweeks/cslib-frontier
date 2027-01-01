@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import CslibFrontier.Probability.MutualInformation.Projection
+import CslibFrontier.Probability.Divergence.Mixture
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
@@ -87,9 +88,8 @@ private lemma continuous_output_klDiv (R : ι → Measure Y) [∀ i, IsProbabili
     ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top (hw1 t i)) (hy i).ne
 
 /-- Continuity in the mixture coefficients in [PolyanskiyWu2025], CUP prepublication
-2024-08-16, Proposition 4.13(c), pp. 81–82. The kernel integral identity uses countable
-input or countably generated output. The coefficients need not be identifiable. -/
-theorem continuous_measureMutualInfo_mixture [MeasurableSpace.CountableOrCountablyGenerated X Y]
+2024-08-16, Proposition 4.13(c), pp. 81–82. The coefficients need not be identifiable. -/
+theorem continuous_measureMutualInfo_mixture
     (P : ι → Measure X) [∀ i, IsProbabilityMeasure (P i)]
     (κ : Kernel X Y) [IsMarkovKernel κ] (hP : ∀ i, measureMutualInfo (P i ⊗ₘ κ) ≠ ⊤)
     (w : T → ι → ℝ≥0∞) (hw : ∀ i, Continuous fun t => w t i)
@@ -109,17 +109,33 @@ theorem continuous_measureMutualInfo_mixture [MeasurableSpace.CountableOrCountab
     rw [← Measure.sum_fintype, Measure.bind_sum _ _ κ.aemeasurable, Measure.sum_fintype]
     simp_rw [Measure.comp_smul]
   obtain ⟨hc, hf⟩ := continuous_output_klDiv R w hw hw1
-  have hi (i : ι) : (∫⁻ x, klDiv (κ x) ν ∂P i) ≠ ⊤ := by
-    rw [lintegral_klDiv_eq_measureMutualInfo_add]
+  let D := fun A : Measure X => klDiv (A ⊗ₘ κ) (A ⊗ₘ Kernel.const X ν)
+  have golden (A : Measure X) [IsProbabilityMeasure A] :
+      D A = measureMutualInfo (A ⊗ₘ κ) + klDiv (κ ∘ₘ A) ν := by
+    have h := klDiv_fst_prod_eq_measureMutualInfo_add (A ⊗ₘ κ) ν
+    rw [Measure.fst_compProd, Measure.snd_compProd, ← Measure.compProd_const] at h
+    exact h
+  have hi (i : ι) : D (P i) ≠ ⊤ := by
+    rw [golden]
     refine ENNReal.add_ne_top.mpr ⟨hP i, ?_⟩
     have h := (continuous_output_klDiv R (fun (_ : Unit) j => if j = i then 1 else 0)
       (fun j => continuous_const) (fun t j => by split <;> simp)).2 ()
     simpa [ν, ite_smul] using h
   have he (t : T) : measureMutualInfo (μ t ⊗ₘ κ) =
-      (∑ i, w t i * ∫⁻ x, klDiv (κ x) ν ∂P i) - klDiv (∑ i, w t i • R i) ν := by
-    have hn : klDiv (κ ∘ₘ μ t) ν ≠ ⊤ := by rw [ho]; exact hf t
-    rw [measureMutualInfo_eq_lintegral_klDiv_sub (μ t) ν κ hn, ho]
-    simp only [μ, lintegral_finsetSum_measure, lintegral_smul_measure, smul_eq_mul]
+      (∑ i, w t i * D (P i)) - klDiv (∑ i, w t i • R i) ν := by
+    have hwf (i : ι) := ne_top_of_le_ne_top ENNReal.one_ne_top (hw1 t i)
+    have (i : ι) : IsFiniteMeasure (w t i • P i) := (P i).smul_finite (hwf i)
+    have hd (s : Finset ι) : D (∑ i ∈ s, w t i • P i) = ∑ i ∈ s, w t i * D (P i) := by
+      induction s using Finset.induction_on with
+      | empty => simp [D]
+      | @insert i s h ih =>
+        unfold D at ih ⊢
+        rw [Finset.sum_insert h, Finset.sum_insert h, klDiv_compProd_add_left,
+          klDiv_compProd_smul_left (hwf i), ih]
+    have hv := golden (μ t)
+    rw [ho] at hv
+    rw [← hd Finset.univ, show ∑ i, w t i • P i = μ t from rfl, hv,
+      ENNReal.add_sub_cancel_right (hf t)]
   change Continuous fun t => measureMutualInfo (μ t ⊗ₘ κ)
   simp only [he]
   apply ENNReal.continuousOn_sub.comp_continuous
@@ -151,7 +167,7 @@ theorem continuous_measureMutualInfo_finite_input [Finite X] [MeasurableSingleto
 Continuity on the hull itself, for any Hausdorff topology making finite mixtures
 continuous in their weights. The compact simplex maps onto the hull by a quotient
 map. Unlike the printed argument, this does not require affine independence. -/
-theorem continuousOn_measureMutualInfo_hull [MeasurableSpace.CountableOrCountablyGenerated X Y]
+theorem continuousOn_measureMutualInfo_hull
     [TopologicalSpace (Measure X)] [T2Space (Measure X)]
     (P : ι → Measure X) [∀ i, IsProbabilityMeasure (P i)]
     (κ : Kernel X Y) [IsMarkovKernel κ] (hP : ∀ i, measureMutualInfo (P i ⊗ₘ κ) ≠ ⊤)
