@@ -365,10 +365,10 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 21,§4.2,Theorem,4.2.7,163,187,Checked,Formalized on fork,existsUnique_cholesky via positive LDL and triangular rescaling.,25413
 21,§4.2,Unnumbered,4.2.3,163,187,Checked,Formalized on fork,solveCholesky_spec gives unique solution with supplied triangular factor and characterizes failure.,25416
 21,§4.2,Unnumbered,4.2.4,163,187,Checked,Partial,Recover the symmetric square root from an SVD of the Cholesky factor. Reuse Mathlib positive square roots.,
-21,§4.2,Equation,4.2.9,164,188,Checked,Prerequisite,Column residual and positive radicand invariant for gaxpy Cholesky.,
-21,§4.2,Algorithm,4.2.1,164,188,Checked,Missing,In-place lower-triangle gaxpy Cholesky and leading n³/3 scalar work.,
-21,§4.2,Unnumbered,4.2.6,164,188,Checked,Missing,Successful Cholesky with strictly positive roots characterizes symmetric positive definiteness. Continues p. 165.,
-21,§4.2,Unnumbered,4.2.6,165,189,Checked,Missing,Bound factor entries and operator norm. Quantify Wilkinson backward error and completion condition with explicit dimension constants.,
+21,§4.2,Equation,4.2.9,164,188,Checked,Formalized on fork,cholesky_column proves the full column formula. Active suffix radicands are positive.,25414
+21,§4.2,Algorithm,4.2.1,164,188,Checked,Partial,gaxpyCholesky_full proves the checked exact recurrence with lower overwrite and preserved upper entries. Work and physical storage open.,25414
+21,§4.2,Unnumbered,4.2.6,164,188,Checked,Formalized on fork,gaxpyCholesky_isSome_iff characterizes positive definiteness on symmetric inputs.,25419
+21,§4.2,Unnumbered,4.2.6,165,189,Checked,Partial,gaxpyCholesky_bounds proves the entry and spectral norm bounds. Wilkinson backward error and rounded completion open.,25420
 21,§4.2,Unnumbered,4.2.7,165,189,Checked,Partial,Symmetric diagonal pivoting preserves positivity and orders the pivots. Reuse positive congruence.,
 21,§4.2,Algorithm,4.2.2,166,190,Checked,Partial,Symmetrically pivoted outer-product LDLᵀ. Use positive definite inputs for strictly positive pivots or stop at rank for semidefinite inputs.,
 21,§4.2,Unnumbered,4.2.7,166,190,Checked,Partial,Permuted LDLᵀ solve and lower-triangle storage. Reuse exact triangular solvers.,
