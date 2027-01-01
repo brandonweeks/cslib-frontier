@@ -553,7 +553,6 @@ register_result "measure-mutual-information" where
   theorems := [
     Cslib.Probability.measureMutualInfo_swap,
     Cslib.Probability.measureMutualInfo_eq_zero_iff,
-    Cslib.Probability.measureMutualInfo_eq_lintegral,
     Cslib.Probability.measureMutualInfo_map_le,
     Cslib.Probability.measureMutualInfo_map,
     Cslib.Probability.absolutelyContinuous_prod_marginals_of_countable
@@ -562,7 +561,7 @@ register_result "measure-mutual-information" where
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     e881c741f1c98c6fa93b738c8915debe7d727c80 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
-  scope := "Nats. The conditional form uses a nonempty standard Borel second space."
+  scope := "Nats. Deterministic processing with equality for measurable embeddings."
 
 register_result "mutual-information-atomless-copy" where
   title := "Infinite information in a noiseless atomless copy"
@@ -584,10 +583,11 @@ register_result "mutual-information-golden-formula" where
   title := "Golden formula and minimum mean divergence"
   topic := "probability"
   sources := [
-    { paper := PolyanskiyWu2025, theorem := "Theorem 4.1 and Corollary 4.2",
-      locator := "CUP prepublication 2024-08-16, pp. 67–68 (PDF pp. 92–93), (4.2), (4.3), (4.5)" }
+    { paper := PolyanskiyWu2025, theorem := "Theorems 3.2(a), 4.1 and Corollary 4.2",
+      locator := "CUP prepublication 2024-08-16, pp. 42, 67–68 (PDF pp. 67, 92–93)" }
   ]
   theorems := [
+    Cslib.Probability.measureMutualInfo_eq_lintegral,
     Cslib.Probability.klDiv_fst_prod_eq_measureMutualInfo_add,
     Cslib.Probability.lintegral_klDiv_eq_measureMutualInfo_add,
     Cslib.Probability.measureMutualInfo_eq_lintegral_klDiv_sub,
@@ -598,7 +598,8 @@ register_result "mutual-information-golden-formula" where
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     e881c741f1c98c6fa93b738c8915debe7d727c80 \
     (https://github.com/cslib-community/cslib-frontier/pull/25499#independent-source-check)."
-  scope := "The integral form uses countable input or countably generated output."
+  scope := "Disintegration uses nonempty standard Borel output. The kernel identity uses \
+    countable input or countably generated output."
 
 register_result "mutual-information-product-minimizers" where
   title := "Nearest product laws and the infinite-information exception"
