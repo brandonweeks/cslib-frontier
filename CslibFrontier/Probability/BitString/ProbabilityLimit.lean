@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.BitString.CoinFlips
 public import Mathlib.Topology.ContinuousMap.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Baire.BaireMeasurable
 
 /-!
