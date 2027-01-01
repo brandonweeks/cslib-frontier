@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+import CslibFrontier.Foundations.MeasureTheory.Measure.Count
 import CslibFrontier.Probability.Divergence
 import Mathlib.Probability.Kernel.RadonNikodym
 
@@ -174,11 +175,6 @@ theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) [Decidable (P ≪ Q)] :
       ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (lintegral_neg_logRatio_le_exp_neg_one P Q μ))]
 
-/-- Counting measure dominates every measure. -/
-theorem absolutelyContinuous_count (μ : Measure α) : μ ≪ Measure.count := by
-  intro s hs
-  rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
-
 namespace PMF
 
 omit [MeasurableSpace α] in
@@ -210,7 +206,8 @@ theorem klDiv_toMeasure_eq_tsum
       else ⊤ := by
   classical
   simpa only [toMeasure_absolutelyContinuous_iff, rnDeriv_toMeasure_count, lintegral_count]
-    using klDiv_eq_lintegral_logRatio (Q := q.toMeasure) (absolutelyContinuous_count p.toMeasure)
+    using klDiv_eq_lintegral_logRatio (Q := q.toMeasure)
+      (ForMathlib.Measure.absolutelyContinuous_count p.toMeasure)
 
 end PMF
 
