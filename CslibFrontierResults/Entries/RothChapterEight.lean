@@ -133,7 +133,15 @@ register_result "roth-cyclic-root-exponents" where
     Cslib.Code.cyclicCodeOfGen_rootGenerator_eq_iff,
     Cslib.Code.cyclicCodeOfGen_rootGenerator_inf,
     Cslib.Code.le_minDist_cyclicCodeOfGen_rootGenerator]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 247–264, \
+    at commit fa36792f1f68. Compared the three theorems with §8.3, Proposition 8.7 and \
+    Problems 8.7, 8.10 and 8.16, and recomputed the closures, dimensions and counts. \
+    Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25468#issuecomment-8272411912"
   scope := "The book poses these problems for particular lengths and fields. The theorems \
     give a method for every finite field with q elements. The element α has order n in an \
     extension of the field, so a positive n is coprime to q. A code is given by exponents s \
@@ -156,7 +164,15 @@ register_result "roth-primitive-bch-dimension" where
   theorems := [
     Cslib.Code.finrank_bchCode_primitive_narrow,
     Cslib.Code.finrank_bchCode_primitive_normalized]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 247–264, \
+    at commit fa36792f1f68. Compared both parts with Problem 8.12, recomputed the dimensions \
+    for small q and m, and confirmed that the printed formula of part 2 fails at designed \
+    distance 1. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25468#issuecomment-8272411912"
   scope := "The field has q elements, the length is q ^ m − 1 and α has order q ^ m − 1 in \
     an extension. Part 1 also admits m = 0, where both sides are 0. It has the designed \
     distance D = s + 1 and part 2 has D = s + 2, where s ≤ q ^ ⌈m/2⌉. Part 2 also assumes s \
@@ -176,7 +192,14 @@ register_result "roth-cyclic-mds-length-q-add-one" where
     Cslib.Code.exists_isCyclicSubmodule_isMDSCode_card_add_one,
     Cslib.Code.finrank_bchCode_card_add_one,
     Cslib.Code.isMDSCode_bchCode_card_add_one]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 247–264, \
+    at commit fa36792f1f68. Compared the statements with Problem 8.15(3)–(4) and recomputed \
+    the root exponents for q up to 16. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25468#issuecomment-8272411912"
   scope := "For a field with q elements and k ≤ q + 1 there is a cyclic MDS code of length q \
     + 1 and dimension k if q is even or k is odd. The dimension 0 is included for even q; \
     the book starts at k = 1. The codes are BCH codes whose s root exponents b, …, b + s − 1 \
@@ -192,7 +215,15 @@ register_result "roth-cyclic-hamming-converse" where
       locator := "Ch. 8, Problems, p. 264" }
   ]
   theorems := [Cslib.Code.three_le_minDist_cyclicCodeOfGen_iff]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2026-12-31 by a separate Claude Fable 5.2 agent \
+    session, not the author (0 human reviews). Read Roth (2006), chapter 8 (DOI \
+    10.1017/CBO9780511808968.009; PDF SHA-256 \
+    c197499ce97905539ee1709989c560432940142d2767b6bf0c2e5f80d9cba751), printed pp. 247–264, \
+    at commit fa36792f1f68. Compared the equivalence with Problem 8.19 and checked it by \
+    brute force for small q and n, with equality and with strict inequality in the length \
+    condition. Six-point record: \
+    https://github.com/cslib-community/cslib-frontier/pull/25468#issuecomment-8272411912"
   scope := "The generator g is a divisor of Xⁿ − 1 of degree m over the field with q \
     elements, and q ^ m ≤ n(q − 1) + 1; the book has equality. It need not be monic. The \
     minimum distance is at least three iff the exponent of g is n, g is irreducible, and n \
