@@ -108,6 +108,25 @@ private example : ¬ ∃ g : ℕ → Unit →ᵇ ℝ,
   have h := tendsto_nhds_unique hp.rexp hq
   exact (Real.exp_pos _).ne' h
 
+omit [BorelSpace X] [NormalSpace X] in
+/-- A bounded continuous test gives a lower bound on relative entropy whenever
+it is measurable. In particular the Baire σ-algebra suffices. -/
+theorem boundedContinuousTest_le_klDiv (P Q : Measure X) [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] (f : X →ᵇ ℝ) (hf : Measurable f) :
+    ENNReal.ofReal ((∫ x, f x ∂P) - Real.log (∫ x, Real.exp (f x) ∂Q)) ≤ klDiv P Q := by
+  by_cases h : klDiv P Q = ⊤
+  · rw [h]
+    exact le_top
+  have hi : Integrable (fun x => Real.exp (f x)) Q :=
+    (integrable_const (Real.exp ‖f‖)).mono' hf.exp.aestronglyMeasurable
+      (Eventually.of_forall fun x => by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x)))
+  have hf : Integrable f P := (integrable_const ‖f‖).mono' hf.aestronglyMeasurable
+    (Eventually.of_forall f.norm_coe_le_norm)
+  have hl := integral_le_toReal_klDiv_add_log_integral_exp h hf hi
+  exact (ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.mpr hl)).trans_eq (ENNReal.ofReal_toReal h)
+
 /-- The bounded continuous Donsker–Varadhan formula, [PolyanskiyWu2025],
 CUP prepublication 2024-08-16, Theorem 4.6, pp. 72–73, (4.12).
 We require weak regularity of the sum measure for approximation, as in
@@ -125,18 +144,6 @@ theorem klDiv_eq_iSup_boundedContinuous (P Q : Measure X) [IsProbabilityMeasure 
       (f.map Real.exp).integrable_of_isFiniteMeasure
     exact le_of_tendsto (ENNReal.tendsto_ofReal (h₁.sub (h₂.log (integral_exp_pos he).ne')))
       (Eventually.of_forall fun n => le_iSup_of_le (g n) le_rfl)
-  by_cases h : klDiv P Q = ⊤
-  · rw [h]
-    exact le_top
-  refine iSup_le fun f => ?_
-  have hi : Integrable (fun x => Real.exp (f x)) Q :=
-    (integrable_const (Real.exp ‖f‖)).mono' f.continuous.rexp.aestronglyMeasurable
-      (Eventually.of_forall fun x => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x)))
-  have hf : Integrable f P := (integrable_const ‖f‖).mono' f.continuous.aestronglyMeasurable
-    (Eventually.of_forall f.norm_coe_le_norm)
-  have hl := integral_le_toReal_klDiv_add_log_integral_exp h hf hi
-  exact (ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.mpr hl)).trans_eq (ENNReal.ofReal_toReal h)
+  exact iSup_le fun f => boundedContinuousTest_le_klDiv P Q f f.continuous.measurable
 
 end Cslib.Probability
