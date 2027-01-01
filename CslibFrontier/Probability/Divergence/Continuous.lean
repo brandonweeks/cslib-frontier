@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Probability.Divergence.Quantization
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import CslibFrontier.Probability.ChangeOfMeasure
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
