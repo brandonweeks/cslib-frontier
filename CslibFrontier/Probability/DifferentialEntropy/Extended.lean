@@ -57,6 +57,20 @@ noncomputable def conditionalDiffEntropy (P : Measure (α × β)) [IsProbability
     (μ : Measure α) [SigmaFinite μ] : Option EReal :=
   extendedDiffEntropy P (μ.prod P.snd)
 
+/-- A law without a density has differential entropy negative infinity. -/
+theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} [IsProbabilityMeasure P]
+    [SigmaFinite μ] (h : ¬ P ≪ μ) : extendedDiffEntropy P μ = some ⊥ := by
+  simp [extendedDiffEntropy, h]
+
+/-- Differential entropy of a density as the integral of negative log density under
+its law. The real integrals have the Bochner default outside the integrable case. -/
+theorem diffEntropy_eq_neg_log {P μ : Measure α} [IsProbabilityMeasure P] [SigmaFinite μ]
+    (h : P ≪ μ) :
+    diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) =
+      ∫ x, -Real.log (P.rnDeriv μ x).toReal ∂P := by
+  rw [diffEntropy, ← integral_toReal_rnDeriv_mul h]
+  simp only [Real.negMulLog_def, neg_mul, mul_neg]
+
 /-- For an integrable entropy density the extended value is the usual real integral. -/
 theorem extendedDiffEntropy_eq_diffEntropy {P μ : Measure α} [IsProbabilityMeasure P]
     [SigmaFinite μ]
