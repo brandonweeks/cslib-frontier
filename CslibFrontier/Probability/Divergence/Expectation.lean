@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.ChangeOfMeasure
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Convergence of expectations under vanishing relative entropy
@@ -18,6 +19,8 @@ import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 We make the approximation in [PolyanskiyWu2025, Remark 4.4(1)] precise. Apply the
 change-of-measure bound at a fixed positive scale, then use the derivative of the cumulant
 generating function at zero to choose that scale. The two signs give both bounds.
+
+We also prove convexity of the log partition functional on its finite domain.
 
 For signed functions bounded in absolute value by one, the printed total variation bound
 needs a factor of two with the book's convention. The range bound
@@ -92,5 +95,48 @@ private example :
   refine ⟨fun x => by cases x <;> simp, ?_⟩
   norm_num
   linarith
+
+open Real
+
+/-- The log partition functional is convex on its finite domain
+[PolyanskiyWu2025, Remark 4.4(3)]. Normalizing both exponentials to have integral one
+reduces the claim to convexity of the scalar exponential. -/
+public theorem convexOn_log_integral_exp (μ : Measure α) [NeZero μ] :
+    ConvexOn ℝ {f : α → ℝ | Integrable (fun x => exp (f x)) μ}
+      (fun f => log (∫ x, exp (f x) ∂μ)) := by
+  have aux {f g : α → ℝ} (hf : Integrable (fun x => exp (f x)) μ)
+      (hg : Integrable (fun x => exp (g x)) μ) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+      (hab : a + b = 1) :
+      Integrable (fun x => exp (a * f x + b * g x)) μ ∧
+      (∫ x, exp (a * f x + b * g x) ∂μ) ≤
+        a * (∫ x, exp (f x) ∂μ) + b * (∫ x, exp (g x) ∂μ) := by
+    have hm {k : α → ℝ} (hk : Integrable (fun x => exp (k x)) μ) :
+        AEMeasurable k μ := by simpa using hk.aemeasurable.log
+    have hfm := hm hf
+    have hgm := hm hg
+    have bound (x : α) : exp (a * f x + b * g x) ≤ a * exp (f x) + b * exp (g x) :=
+      convexOn_exp.2 (Set.mem_univ (f x)) (Set.mem_univ (g x)) ha hb hab
+    have hi : Integrable (fun x => exp (a * f x + b * g x)) μ := by
+      refine ((hf.const_mul a).add (hg.const_mul b)).mono' (by fun_prop) (ae_of_all _ fun x => ?_)
+      rw [Real.norm_eq_abs, Real.abs_exp]
+      exact bound x
+    refine ⟨hi, ?_⟩
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add (hf.const_mul a) (hg.const_mul b)]
+    exact integral_mono hi ((hf.const_mul a).add (hg.const_mul b)) bound
+  refine ⟨fun f hf g hg _ _ ha hb hab => (aux (f := f) (g := g) hf hg ha hb hab).1, ?_⟩
+  intro f hf g hg a b ha hb hab
+  have hi := (aux (f := f) (g := g) hf hg ha hb hab).1
+  have norm {k : α → ℝ} (hk : Integrable (fun x => exp (k x)) μ) :
+      Integrable (fun x => exp (k x - log (∫ y, exp (k y) ∂μ))) μ ∧
+      (∫ x, exp (k x - log (∫ y, exp (k y) ∂μ)) ∂μ) = 1 := by
+    simp only [exp_sub, exp_log (integral_exp_pos hk)]
+    exact ⟨hk.div_const _, by rw [integral_div, div_self (integral_exp_pos hk).ne']⟩
+  obtain ⟨hfi, hfe⟩ := norm (k := f) hf
+  obtain ⟨hgi, hge⟩ := norm (k := g) hg
+  have h := (aux hfi hgi ha hb hab).2
+  rw [hfe, hge, mul_one, mul_one, hab] at h
+  simp_rw [mul_sub, sub_add_sub_comm, exp_sub, integral_div] at h
+  exact (log_le_iff_le_exp (integral_exp_pos hi)).mpr ((div_le_one (exp_pos _)).mp h)
 
 end Cslib.Probability
