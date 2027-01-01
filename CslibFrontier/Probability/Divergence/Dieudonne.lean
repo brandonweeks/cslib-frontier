@@ -86,7 +86,7 @@ theorem exists_normal_infinite_klDiv_zero_continuous_tests :
   · intro h
     have hn : T.map g {⊤} = 0 := by
       rw [Measure.map_apply hg (measurableSet_singleton _)]
-      have he : g ⁻¹' {⊤} = ∅ := by ext x; simp [g]; exact WithTop.coe_ne_top
+      have he : g ⁻¹' {⊤} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun _ => WithTop.coe_ne_top
       rw [he, measure_empty]
     simpa using h hn
   intro f
