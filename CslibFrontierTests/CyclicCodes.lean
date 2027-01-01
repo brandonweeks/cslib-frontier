@@ -56,6 +56,15 @@ example [DecidableEq F] {n : ℕ} {g₁ g₂ : F[X]} (h₁ : g₁ ∣ X ^ n - 1)
   rw [cyclicCodeOfGen_inf, cyclicCodeOfGen_sup h₁ h₂]
   constructor <;> ext c <;> simp only [mem_cyclicCodeOfGen_iff, normalize_dvd_iff]
 
+/-- Problem 8.3: the three sets are cyclic codes, since their generators divide `X ^ n - 1`. -/
+example [DecidableEq F] {n : ℕ} {g₁ g₂ : F[X]} (h₁ : g₁ ∣ X ^ n - 1) (h₂ : g₂ ∣ X ^ n - 1) :
+    IsCyclicSubmodule (cyclicCodeOfGen n (EuclideanDomain.lcm g₁ g₂)) ∧
+      IsCyclicSubmodule (cyclicCodeOfGen n (EuclideanDomain.gcd g₁ g₂)) ∧
+      IsCyclicSubmodule (cyclicCodeOfGen n (EuclideanDomain.gcd (g₁ * g₂) (X ^ n - 1))) :=
+  ⟨isCyclicSubmodule_cyclicCodeOfGen (EuclideanDomain.lcm_dvd h₁ h₂),
+    isCyclicSubmodule_cyclicCodeOfGen ((EuclideanDomain.gcd_dvd_left _ _).trans h₁),
+    isCyclicSubmodule_cyclicCodeOfGen (EuclideanDomain.gcd_dvd_right _ _)⟩
+
 /-- Problem 8.5(2), with the integer exponents `1 - b, …, k - b` of the book. -/
 example {α : F} {n b δ k : ℕ} (hn : 0 < n) (hα : orderOf α = n) (hk : δ - 1 + k = n) :
     Cslib.BitString.orthogonal (bchCode F n α b δ) =
