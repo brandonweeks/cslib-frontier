@@ -27,6 +27,7 @@ import Mathlib.Data.Nat.Digits.Lemmas
   `Cslib.ForMathlib.Nat.sum_digits_pow_sub_one` evaluate the digits of `p ^ n - 1`.
 * `Nat.sum_digits_sum_le` bounds the digit sum of a sum by the sum of the
   individual digit sums.
+* `Cslib.ForMathlib.Nat.sum_digits_add_le` is the case of two summands.
 * `Cslib.ForMathlib.Nat.sum_digits_mod_pow_sub_one_le`: reduction modulo `p ^ n - 1` does not
   increase the digit sum.
 -/
@@ -140,6 +141,11 @@ theorem sum_digits_pow_sub_one (p n : ℕ) : (digits p (p ^ n - 1)).sum = n * (p
   | 1 => simp
   | p + 2 => simp [digits_pow_sub_one (p := p + 2) (by omega)]
 
+/-- The digit sum is subadditive, in any base. -/
+theorem sum_digits_add_le (p a b : ℕ) :
+    (digits p (a + b)).sum ≤ (digits p a).sum + (digits p b).sum := by
+  simpa using sum_digits_sum_le p (univ : Finset Bool) fun i => if i then a else b
+
 /-- Reduction modulo `p ^ n - 1` adds up the blocks of `n` digits, so it does not increase the digit
 sum, in any base. -/
 theorem sum_digits_mod_pow_sub_one_le (p n x : ℕ) :
@@ -161,10 +167,8 @@ theorem sum_digits_mod_pow_sub_one_le (p n x : ℕ) :
       omega
     have hmod : x % (p ^ n - 1) = (x % p ^ n + x / p ^ n) % (p ^ n - 1) := by
       conv_lhs => rw [← hdiv, hmul, add_left_comm, mul_add_mod]
-    have hsum := sum_digits_sum_le p {true, false} (cond · (x % p ^ n) (x / p ^ n))
-    simp only [sum_pair (show true ≠ false by decide), Bool.cond_true, Bool.cond_false] at hsum
     rw [hmod]
-    refine (ih _ hlt).trans (hsum.trans_eq ?_)
+    refine (ih _ hlt).trans ((sum_digits_add_le p _ _).trans_eq ?_)
     rw [← sum_digits_add_mul_pow p n _ _ (mod_lt x (by omega)), hdiv]
 
 end Cslib.ForMathlib.Nat

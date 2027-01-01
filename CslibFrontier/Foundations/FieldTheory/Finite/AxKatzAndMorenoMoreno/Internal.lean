@@ -32,7 +32,6 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Choose.Multinomial
-import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank

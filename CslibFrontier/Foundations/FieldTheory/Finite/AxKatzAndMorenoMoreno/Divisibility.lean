@@ -72,10 +72,6 @@ section DivisibilityHelpers
 
 /-! ### Base-`p` digit-sum carry bounds -/
 
-private theorem sum_digits_add_le (p a b : ℕ) :
-    (Nat.digits p (a + b)).sum ≤ (Nat.digits p a).sum + (Nat.digits p b).sum := by
-  simpa [Fin.sum_univ_two] using Nat.sum_digits_sum_le p (univ : Finset (Fin 2)) ![a, b]
-
 private theorem sum_digits_mul_le {p : ℕ} (hp : 2 ≤ p) (a : ℕ) :
     ∀ b : ℕ, (Nat.digits p (a * b)).sum ≤ (Nat.digits p a).sum * (Nat.digits p b).sum := by
   intro b
@@ -92,7 +88,7 @@ private theorem sum_digits_mul_le {p : ℕ} (hp : 2 ≤ p) (a : ℕ) :
           Nat.sum_digits_sum_le p (range (b % p)) (fun _ => a)
       calc (Nat.digits p (a * b)).sum
           ≤ (Nat.digits p ((b % p) * a)).sum + (Nat.digits p ((a * (b / p)) * p ^ 1)).sum :=
-            hb_eq ▸ sum_digits_add_le p _ _
+            hb_eq ▸ ForMathlib.Nat.sum_digits_add_le p _ _
         _ ≤ (b % p) * (Nat.digits p a).sum + (Nat.digits p a).sum * (Nat.digits p (b / p)).sum := by
             rw [Nat.sum_digits_mul_pow (by omega)]
             exact Nat.add_le_add hmul_nat (ih (b / p) (Nat.div_lt_self hb (by omega)))
@@ -126,7 +122,7 @@ private theorem mul_sub_one_le_sum_digits_of_pow_sub_one_dvd {p f : ℕ} (hp : 2
           omega
         exact (Nat.dvd_add_left ⟨a, rfl⟩).mp (hsplit.symm ▸ hdvd)
       exact (ih (b + a) hu'_lt (Nat.add_pos_right b ha_pos) hu'_dvd).trans
-        (sum_digits_add_le p b a)
+        (ForMathlib.Nat.sum_digits_add_le p b a)
 
 /-! ### Hou's cyclic base-`q` shifted weights -/
 

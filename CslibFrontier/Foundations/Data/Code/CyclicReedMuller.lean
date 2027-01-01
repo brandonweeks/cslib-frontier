@@ -23,10 +23,10 @@ import Mathlib.FieldTheory.Finite.Extension
 /-!
 # Shortened Reed–Muller codes are cyclic
 
-Identify the points of `F ^ m` with an extension field of degree `m` by a linear map, and list the
-nonzero points as the powers of a primitive element `α`. Deleting the zero point from a Reed–Muller
-code by shortening then gives a cyclic code of length `q ^ m - 1`. Its roots are the powers `α ^ s`
-for which the base-`q` digits of `s` have a sum bounded by the degree of the dual code.
+Map the points of `F ^ m` into an extension field by a linear map, and list the nonzero points as
+the powers of a primitive element `α`. Deleting the zero point from a Reed–Muller code by shortening
+then gives a cyclic code of length `q ^ m - 1`. Its roots are the powers `α ^ s` for which the
+base-`q` digits of `s` have a sum bounded by the degree of the dual code.
 
 The proof rests on one fact: the coordinates of `γ ^ s` are polynomials in the coordinates of `γ`,
 of degree at most the digit sum of `s`, since taking `q`-th powers is linear. This puts the

@@ -95,8 +95,8 @@ theorem shortenLinear_mono {κ ι R M : Type*} [Semiring R] [AddCommMonoid M] [M
   fun z hz => (mem_shortenLinear C₁ emb z).mpr (h ((mem_shortenLinear C₂ emb z).mp hz))
 
 /-- Puncturing does not increase the dimension. -/
-theorem finrank_punctureLinear_le {R M ι κ : Type*} [DivisionRing R] [AddCommGroup M] [Module R M]
-    (C : Submodule R (ι → M)) [Module.Finite R C] (emb : κ → ι) :
+theorem finrank_punctureLinear_le {R M ι κ : Type*} [Semiring R] [StrongRankCondition R]
+    [AddCommMonoid M] [Module R M] (C : Submodule R (ι → M)) [Module.Finite R C] (emb : κ → ι) :
     Module.finrank R (punctureLinear C emb) ≤ Module.finrank R C := by
   have h : punctureLinear C emb = C.map (LinearMap.funLeft R M emb) := by
     ext y
