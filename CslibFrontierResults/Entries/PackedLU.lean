@@ -12,6 +12,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
 import CslibFrontier.Algorithms.LinearAlgebra.PivotGrowth
+import CslibFrontier.Algorithms.LinearAlgebra.PivotRowGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
@@ -254,3 +255,16 @@ register_result "gvl-pivot-solve" where
   scope := "Over exact ordered fields the pivoted solve succeeds precisely for nonsingular \
     matrices and returns the unique solution. It reconstructs the swaps from the final \
     permutation. Rounded solves and physical overwrite remain open."
+
+register_result "gvl-pivot-row-growth" where
+  title := "Exact upper-factor row bounds under partial pivoting"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Original bound motivated by (3.4.7)",
+      locator := "Fourth edition, §3.4.5, pp. 130–131" }]
+  theorems := [Cslib.LinearAlgebra.partialPivotLU_row_le,
+    Cslib.LinearAlgebra.partialPivotLU_norm_le]
+  review := .recorded
+  scope := "Given input absolute row sums at most M, row i of U has absolute sum at most \
+    2^i M from index zero. Over the reals the induced infinity norm grows by at most \
+    2^(n−1). The computed intermediate growth factor in (3.4.8) remains open."

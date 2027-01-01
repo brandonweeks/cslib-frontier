@@ -292,12 +292,12 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 17,§3.4,Equation,3.4.4,128,152,Checked,Missing,Move permutations to the right of elimination transforms while preserving U.,
 17,§3.4,Equation,3.4.5,128,152,Checked,Missing,Conjugate each Gauss transform by subsequent swaps and recover the stored lower column.,
 17,§3.4,Algorithm,3.4.1,128,152,Checked,Partial,partialPivotLU_counts includes skipped columns. Exact nonsingular flops and n(n−1)/2 comparisons proved. Final permutation encodes as n−1 swaps. Physical reuse and rounding open.,25399 25401
-17,§3.4,Unnumbered,3.4.3,129,153,Checked,Partial,Replay pivots on b then solve with two triangular factors. Fork LUSolve lacks the swap sequence. Certify three-digit example.,
+17,§3.4,Unnumbered,3.4.3,129,153,Checked,Partial,solvePartialPivot_spec proves success iff nonsingular with unique solution. Three-digit example remains open.,25406
 17,§3.4,Unnumbered,3.4.4,129,153,Checked,Prerequisite,Lazy permutation of the next input column and earlier multiplier rows for gaxpy pivoting.,
 17,§3.4,Algorithm,3.4.2,130,154,Checked,Partial,Gaxpy partial pivoting. Extend fork gaxpyColumns with prefix swaps and zero-pivot handling. Omit final trivial swap from n−1 pivot storage.,
 17,§3.4,Equation,3.4.6,130,154,Checked,Missing,Componentwise backward error with first-order nu times 2|A| + 4Pᵀ|L||U| for computed factors. Quantify the quadratic remainder.,
 17,§3.4,Equation,3.4.7,130,154,Checked,Missing,Infinity norm estimate with first-order nu times twice input norm plus 4n times computed U norm.,
-17,§3.4,Equation,3.4.8,130,154,Checked,Prerequisite,Growth factor uses maximum intermediate entry magnitude divided by input infinity norm. Specify stages and nonzero input.,
+17,§3.4,Equation,3.4.8,130,154,Checked,Prerequisite,partialPivotLU_norm_le bounds exact U. Maximum over computed intermediate entries relative to input infinity norm open.,25405
 17,§3.4,Equation,3.4.9,131,155,Checked,Missing,First-order infinity norm bound 6n³ρu times input norm. Check normalization in (3.4.8) before using this constant.,
 17,§3.4,Unnumbered,3.4.5,131,155,Checked,Partial,partialPivotLU_growth proves identity permutation and final pivot 2^(n−1) with first-maximum ties. General normalized growth and empirical claims separate.,25404
 17,§3.4,Algorithm,3.4.3,132,156,Checked,Missing,Complete pivoting with PAQᵀ = LU and solve by applying Qᵀ last. Prove multiplier bound and cubic comparison count.,

@@ -342,3 +342,9 @@ Section 3.4.3, printed p. 129 (PDF page 153), solves Ly = Pb and Ux = y after Al
 We apply the reconstructed swaps to b and share the triangular solver with unpivoted LU.
 The first example has one-based pivots [3, 3], represented by [2, 2] in the test.
 The exact ordered-field result rejects singular inputs and leaves the separate three-digit example open.
+
+The computed upper-factor norm in (3.4.7), §3.4.5, printed p. 130, motivates an original exact bound.
+At each step the multiplier magnitude is at most one, so absolute row sums at most double.
+This gives a bound of 2^i times the largest input row sum for zero-based row i of the upper factor.
+Equation (3.4.8) instead tracks the largest computed intermediate entry relative to the input infinity norm.
+The rounded bounds in (3.4.7)–(3.4.9) remain open.
