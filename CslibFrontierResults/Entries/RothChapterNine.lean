@@ -40,7 +40,16 @@ register_result "roth-koetter-vardy-list-decoder" where
     Cslib.Code.kvRadius_one_zero,
     Cslib.Code.WelchBerlekamp.interpolates_iff_exists_isFeasible,
     Cslib.ForMathlib.Polynomial.Bivariate.exists_natDegree_add_le_of_isRoot]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2027-01-01 by separate Claude Fable 5.2 agent \
+    sessions, not the author (0 human reviews). Read Roth (2006), chapter 9 (DOI \
+    10.1017/CBO9780511808968.010; PDF SHA-256 \
+    8ed358c56e5b329ad71e0c432e2da742f1e9ede825add25a7f454b870d1150ca), \
+    printed pp. 269–285, 291–292. \
+    The statements are those of commit 023cfd9573a3. \
+    Compared the decoder, its lemmas and the corollaries with the source, and recomputed \
+    Example 9.2. \
+    https://github.com/cslib-community/cslib-frontier/pull/25568#issuecomment-8279987926"
   scope := "The code has n distinct evaluation points in a field E, its words have entries in a \
     finite field F with q elements, and E is an extension of F. A codeword is the word of values \
     of a polynomial of degree at most n − D, where D ≤ n is the designed distance. This covers \
@@ -50,8 +59,9 @@ register_result "roth-koetter-vardy-list-decoder" where
     every codeword within distance t gives one of its at most l roots. The cases s = 0 and \
     (r, s) = (1, 0) are the decoders of Guruswami–Sudan and Sudan. The received word \
     has its symbols in F, where Lemma 9.7 prints the larger field. The statement is about the \
-    existence of Q and its roots, not about running time. The corollaries are the \
-    equivalence with the Welch–Berlekamp equations and the degree bound for roots."
+    existence of Q and its roots, not about running time. The corollaries are \
+    Sudan's radius, the equivalence with the Welch–Berlekamp equations and the degree bound for \
+    roots."
 
 register_result "roth-list-decoding-radius" where
   title := "List decoding of every code up to the Koetter–Vardy radius"
@@ -64,7 +74,15 @@ register_result "roth-list-decoding-radius" where
     Cslib.Code.isListDecodable_of_lt_kvRadiusMax,
     Cslib.Code.card_mul_kvRadiusMax_le]
   corollaries := [Cslib.Code.isListDecodable_of_lt_kvRadius]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2027-01-01 by separate Claude Fable 5.2 agent \
+    sessions, not the author (0 human reviews). Read Roth (2006), chapter 9 (DOI \
+    10.1017/CBO9780511808968.010; PDF SHA-256 \
+    8ed358c56e5b329ad71e0c432e2da742f1e9ede825add25a7f454b870d1150ca), \
+    printed pp. 281–284, 289–290. \
+    The statements are those of commit 023cfd9573a3. \
+    Compared the radius and both statements with the source. \
+    https://github.com/cslib-community/cslib-frontier/pull/25568#issuecomment-8279987926"
   scope := "The code is any set of words of positive length over a finite alphabet with q letters, \
     linear or not, and the alphabet needs no group structure. If the minimum distance is at least \
     d, every ball of relative radius below Θ_l(1 − d / n, q) has at most l codewords. \
@@ -88,7 +106,16 @@ register_result "roth-guruswami-sudan-radius" where
     Cslib.Code.le_gsRadiusMax,
     Cslib.Code.tendsto_gsRadiusMax]
   corollaries := [Cslib.Code.kvRadius_zero_right]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2027-01-01 by separate Claude Fable 5.2 agent \
+    sessions, not the author (0 human reviews). Read Roth (2006), chapter 9 (DOI \
+    10.1017/CBO9780511808968.010; PDF SHA-256 \
+    8ed358c56e5b329ad71e0c432e2da742f1e9ede825add25a7f454b870d1150ca), \
+    printed pp. 271–280, 292–293. \
+    The statements are those of commit 023cfd9573a3. \
+    Compared the thresholds and the limit with the source and checked them by computer in exact \
+    arithmetic. \
+    https://github.com/cslib-community/cslib-frontier/pull/25568#issuecomment-8279987926"
   scope := "The radii are functions of a real rate R. The indices are shifted by one from the \
     source, so that Problem 9.5 is the case r = 1 of the third comparison. In Problem 9.6(2) the \
     source also allows r = l, where the equivalence fails because the two radii are equal for \
@@ -117,7 +144,16 @@ register_result "roth-koetter-vardy-johnson" where
     Cslib.Code.tendsto_kvRadiusMax,
     Cslib.Code.eventually_kvRadiusMax_eq]
   corollaries := [Cslib.Code.gsRadiusMax_le_kvRadiusMax]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2027-01-01 by separate Claude Fable 5.2 agent \
+    sessions, not the author (0 human reviews). Read Roth (2006), chapter 9 (DOI \
+    10.1017/CBO9780511808968.010; PDF SHA-256 \
+    8ed358c56e5b329ad71e0c432e2da742f1e9ede825add25a7f454b870d1150ca), \
+    printed pp. 281–284, 289–290, 293–295. \
+    The statements are those of commit 023cfd9573a3. \
+    Compared each part with the source and checked the inverse relation by computer for 63 pairs \
+    of M and q. \
+    https://github.com/cslib-community/cslib-frontier/pull/25568#issuecomment-8279987926"
   scope := "The alphabet size is q ≥ 2, and the code size is M ≥ 2 where the \
     statement needs it. The inverse of the refined Johnson \
     function is stated through its argument: for θ in the interval where the function increases \
@@ -134,7 +170,15 @@ register_result "roth-hamming-list-decoder" where
   theorems := [
     Cslib.Code.isListDecodable_projectiveHamming,
     Cslib.Code.two_mul_card_hammingDist_le_two]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Six-point source check on 2027-01-01 by separate Claude Fable 5.2 agent \
+    sessions, not the author (0 human reviews). Read Roth (2006), chapter 9 (DOI \
+    10.1017/CBO9780511808968.010; PDF SHA-256 \
+    8ed358c56e5b329ad71e0c432e2da742f1e9ede825add25a7f454b870d1150ca), \
+    printed p. 291. \
+    The statements are those of commit 023cfd9573a3. \
+    Compared the bound with the source and checked it by computer for 16 pairs of q and m. \
+    https://github.com/cslib-community/cslib-frontier/pull/25568#issuecomment-8279987926"
   scope := "The Hamming code has m checks over a field with q elements and the length \
     (q ^ m − 1) / (q − 1). Every ball of radius two has at most (q ^ m − q) / 2 + 1 codewords. \
     The second theorem is the bound for any code of minimum distance at least three, around a \
