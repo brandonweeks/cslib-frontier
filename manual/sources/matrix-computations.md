@@ -279,3 +279,11 @@ P1.2.9, §1.2, printed p. 21, asks for symmetric band storage and its matrix-vec
 For 0 ≤ d ≤ p, slot d of column j holds the entry in row j+d of that column.
 The clipped column loop reads upper entries by reflection without allocating a second band.
 Each active off-diagonal slot contributes twice and each diagonal slot contributes once.
+
+Theorem 3.3.1 in §3.3.1, printed p. 122 (PDF page 146), gives (3.3.1)–(3.3.2) for Algorithm 3.2.1 with floating inputs and no pivot breakdown.
+Each column multiplier is rounded once and reused in the trailing update.
+Each trailing entry incurs separate product and subtraction errors.
+The Lean recurrence assumes bounded relative errors for these active operations and treats the supplied input as exact.
+It accepts a zero final pivot because there is no division in that column.
+The finite coefficient (1+u)^(2(n−1))−1 and its quadratic majorant are original refinements.
+The proof covers neither initial conversion nor overflow and underflow in a fixed format.

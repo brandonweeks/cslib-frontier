@@ -30,7 +30,8 @@ open Finset
 
 variable {n : ℕ} {u : ℝ}
 
-private theorem prodQuadratic (δ : Fin n → ℝ)
+/-- A finite quadratic remainder for the product of relative factors. -/
+theorem relativeError_prod_quadratic (δ : Fin n → ℝ)
     (hδ : ∀ i, |δ i| ≤ u) (hn : n * u ≤ 0.01) :
     |(∏ i, (1 + δ i)) - 1| ≤ n * u + (n * u)^2 := by
   have hp := univ.norm_prod_one_add_sub_one_le δ
@@ -54,7 +55,7 @@ theorem relativeError_prod_le (δ : Fin n → ℝ)
     | succ n =>
       have hu := (abs_nonneg _).trans (hδ 0)
       positivity
-  exact (prodQuadratic δ hδ hn).trans (by
+  exact (relativeError_prod_quadratic δ hδ hn).trans (by
     linarith [mul_le_mul_of_nonneg_right hn hnu])
 
 /-- Recurrence (2.7.9). The first product is stored directly, so the
@@ -111,7 +112,7 @@ theorem roundedDot_backward (x y δ ε : Fin n → ℝ)
   · rw [expandDot]
     exact sum_congr rfl fun i _ => mul_right_comm _ _ _
   · intro i
-    refine prodQuadratic _ ?_ hn
+    refine relativeError_prod_quadratic _ ?_ hn
     intro j
     unfold err
     split_ifs

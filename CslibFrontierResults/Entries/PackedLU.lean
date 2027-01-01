@@ -9,6 +9,7 @@ module
 
 import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
+import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import CslibFrontierResults.Registry
@@ -140,3 +141,17 @@ register_result "gvl-recursive-lu" where
     are nonzero. The computed unit lower and upper factors reconstruct the input. \
     LU existence alone permits breakdown. Necessity of the proper-minor condition \
     is original for this implementation. Counts, traffic and rounding are open."
+
+register_result "gvl-packed-lu-backward" where
+  title := "Componentwise backward error of outer-product LU"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 3.3.1",
+      locator := "Fourth edition, §3.3.1, p. 122, (3.3.1)–(3.3.2)" }]
+  theorems := [Cslib.LinearAlgebra.roundedLU_exact, Cslib.LinearAlgebra.roundedLU_backward,
+    Cslib.LinearAlgebra.roundedLU_backward_quadratic]
+  review := .recorded
+  scope := "For a successful packed run with active relative errors bounded by u, the \
+    residual is bounded entrywise by ((1+u)^(2(n−1))−1) times the sum of absolute input \
+    and the product of absolute factors. For t = 2(n−1)u ≤ 0.01 the coefficient is at \
+    most t + t². Concrete range checks and initial input rounding remain separate."
