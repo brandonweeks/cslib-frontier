@@ -104,7 +104,7 @@ theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) (hq : Q ≪ μ) :
     exact hx (mt hz hn)
 
 /-- The negative part of the density log-likelihood integral has mass at most `1/e` nat. -/
-theorem lintegral_neg_logRatio_le_exp_neg_one (P : Measure α) [IsProbabilityMeasure P]
+theorem lintegral_neg_logRatio_le_exp_neg_one (P : Measure α)
     (hq : Q ≪ μ) :
     (∫⁻ x, ENNReal.ofReal (-((P.rnDeriv μ x).toReal *
       Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ) ≤
