@@ -1,7 +1,7 @@
 # Matrix Computations progress
 
 This worker is preserving the integration snapshot on the brandonweeks fork.
-As of 2027-01-01 04:34 UTC, #25465 is the final authorized PR. No further PRs will be opened.
+As of 2027-01-01 05:36 UTC, #25465 is the final authorized PR. No further PRs will be opened.
 The textbook project is incomplete.
 
 ## Upstream
@@ -11,16 +11,17 @@ The textbook project is incomplete.
 | [#25276](https://github.com/cslib-community/cslib-frontier/pull/25276) | Roadmap and bibliography | Merged at `908a566593` |
 | [#25277](https://github.com/cslib-community/cslib-frontier/pull/25277) | Algorithm 3.1.1 over a field, including the singularity check | Merged at `0a42b3df1b` |
 | [#25320](https://github.com/cslib-community/cslib-frontier/pull/25320) | Left-to-right dot product under bounded relative errors | Merged at `5f613e8aa8` |
-| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | CI passed at `cce9976289`. Awaiting #25465 |
+| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | Restacked over current main at `58b3b441ac`; fresh exact-head CI and independent whole review required |
 | [#25387](https://github.com/cslib-community/cslib-frontier/pull/25387) | Counted substitution and row-major implementation | Merged at `0086c333e4` |
-| [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Open at `84e473dfc7`. Independently approved and hosted CI passed; awaiting an authorized non-author queue action |
+| [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Merged at `f851bc751c` |
 
 For a successful solve, #25387 proves n(n−1)/2 multiplications, n(n−1)/2 additions and subtractions combined, and n divisions.
 Both implementations agree with the exact solve at each prefix, including zero-pivot failure.
 The unit-weight count is n². Physical buffer reuse and machine runtime remain open.
 
-The leading-minor extraction at `84e473dfc7` moves the shared recurrence and migrates the M-matrix proof.
-After it lands, #25373 needs a policy-compliant restack and fresh validation and review.
+The leading-minor extraction landed at `f851bc751c`, moving the shared recurrence and migrating the M-matrix proof.
+#25373 was then merged with current upstream main without conflicts; its resulting tree is a five-file packed-LU change at `58b3b441ac`.
+Because it contains substantive improvements after its prior approved head, that approval does not carry: fresh exact-head validation and independent whole review are required.
 The extraction alone cannot close the LU objective in #25307.
 Only authorized non-authors may queue contributions.
 
