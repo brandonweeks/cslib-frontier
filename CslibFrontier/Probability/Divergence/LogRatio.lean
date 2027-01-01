@@ -42,6 +42,12 @@ For finite inputs this is (2.10) of [PolyanskiyWu2025]. -/
 noncomputable def extendedLogRatio (a b : ℝ≥0∞) : EReal :=
   if a = 0 ∧ b = 0 then 0 else ENNReal.log (a / b)
 
+/-- Evaluate the signed log ratio, including the common-zero convention of (2.10). -/
+theorem extendedLogRatio_eq (a b : ℝ≥0∞) :
+    extendedLogRatio a b = if a = 0 ∧ b = 0 then 0 else ENNReal.log (a / b) := by
+  unfold extendedLogRatio
+  rfl
+
 /-- Exchanging arguments negates the log ratio unless both are infinite. -/
 theorem extendedLogRatio_swap {a b : ℝ≥0∞} (hfin : a ≠ ⊤ ∨ b ≠ ⊤) :
     extendedLogRatio b a = -extendedLogRatio a b := by
@@ -76,7 +82,7 @@ noncomputable def logRatioPos (P Q μ : Measure α) (x : α) : ℝ≥0∞ :=
 /-- Positive log likelihood from the quotient, including jointly null points. -/
 theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
     logRatioPos P Q μ x = (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal := by
-  unfold logRatioPos extendedLogRatio
+  rw [logRatioPos, extendedLogRatio_eq]
   split
   · next h => simp [h.1, h.2]
   · rfl
