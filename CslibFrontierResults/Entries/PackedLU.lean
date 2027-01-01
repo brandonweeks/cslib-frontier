@@ -16,6 +16,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.PivotRowGrowth
 import CslibFrontier.Algorithms.LinearAlgebra.PivotVector
 import CslibFrontier.Algorithms.LinearAlgebra.PivotSolve
 import CslibFrontier.Algorithms.LinearAlgebra.SkewGrowth
+import CslibFrontier.Algorithms.LinearAlgebra.SymmetricLDL
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -282,3 +283,16 @@ register_result "gvl-positive-form-growth" where
   scope := "Correcting the printed final pivot to ε + m²/ε, exact packed LU can produce \
     arbitrarily large multipliers and pivots even for positive quadratic forms with \
     input entries bounded by one. Symmetry is absent."
+
+register_result "gvl-symmetric-ldlt" where
+  title := "Unique symmetric LDLᵀ factorization from checked LU"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 4.1.3",
+      locator := "Fourth edition, §4.1.2, p. 157" }]
+  theorems := [Cslib.LinearAlgebra.upper_eq_diagonal_mul_transpose,
+    Cslib.LinearAlgebra.packedLU_ldlt]
+  review := .recorded
+  scope := "Over fields a symmetric matrix with nonsingular proper leading blocks has \
+    unique unit lower and diagonal factors recovered from packed LU. The final diagonal \
+    may vanish. This uses the full LU loop."

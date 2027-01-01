@@ -395,3 +395,12 @@ Each active row subtracts one product per previous column, followed by one divis
 This uses the incremental updates above the algorithm and counts scalar queries on successful runs.
 P4.2.2 on printed p. 173 (PDF page 197) asks for an upper factor with the transpose on the right.
 Reversing both axes changes lower to upper triangularity and preserves the order of multiplication.
+
+Theorem 4.1.3, §4.1.2, printed p. 157 (PDF page 181), assumes symmetry and nonsingular leading blocks of orders one through n−1.
+The symmetric upper triangular product of the upper factor and inverse transpose of the unit lower factor is diagonal.
+The exact packed LU output therefore supplies both factors, including when the last pivot vanishes.
+
+P4.2.7, printed p. 174 (PDF page 198), requests a unit direction of negative curvature upon encountering a negative radicand.
+The exact recurrence retains the rejected column index and buffer.
+A transposed solve against the corresponding basis vector gives a direction which is normalized in Euclidean norm.
+The zero-radicand branch makes no strict negativity claim.

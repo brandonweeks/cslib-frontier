@@ -9,6 +9,7 @@ module
 
 import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
 import CslibFrontier.Algorithms.LinearAlgebra.CholeskyNorm
+import CslibFrontier.Algorithms.LinearAlgebra.CholeskyNegative
 import CslibFrontier.Algorithms.LinearAlgebra.CholeskySuccess
 import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholesky
 import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholeskyCost
@@ -162,3 +163,17 @@ register_result "gvl-reverse-cholesky" where
   review := .recorded
   scope := "Reversing both axes before and after exact Cholesky gives the unique upper \
     triangular factor with positive diagonal for real symmetric positive definite input."
+
+register_result "gvl-cholesky-negative" where
+  title := "A negative unit direction from checked Cholesky"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P4.2.7",
+      locator := "Fourth edition, §4.2, p. 174" }]
+  theorems := [Cslib.LinearAlgebra.choleskyWithWitness_toOption,
+    Cslib.LinearAlgebra.choleskyWithWitness_negative,
+    Cslib.LinearAlgebra.choleskyWithWitness_zero]
+  review := .recorded
+  scope := "On symmetric real input a strictly negative active radicand produces a \
+    Euclidean unit vector of strictly negative quadratic value. A zero radicand halts \
+    without a witness. Successful results agree with Algorithm 4.2.1."
