@@ -12,8 +12,10 @@ public import CslibFrontier.Probability.Entropy.BinaryGaussian
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Probability.Gaussian.Moments
 import CslibFrontier.Foundations.Probability.Gaussian.Real
+import CslibFrontier.Probability.Divergence.Product
 import CslibFrontier.Probability.MutualInformation.Entropy
 import CslibFrontier.Probability.MutualInformation.Gaussian
+import CslibFrontier.Probability.MutualInformation.Projection
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
@@ -32,7 +34,7 @@ public section
 
 namespace Cslib.Probability
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory InformationTheory Real
 open Cslib.ForMathlib.ProbabilityTheory (gaussianReal_eq_map_affine)
 open scoped ENNReal NNReal
 
@@ -236,5 +238,28 @@ theorem measureMutualInfo_binaryAntipodal_lt (prior : Measure Bool) [IsProbabili
   rw [Measure.map_apply hf.measurable (Set.countable_range f).measurableSet,
     Set.preimage_range, measure_univ, (Set.countable_range f).measure_zero] at hu
   exact one_ne_zero hu
+
+/-- Fair input attains binary antipodal channel capacity as asserted in Figure 3.2
+of [PolyanskiyWu2025]. The information loss is exactly the output divergence,
+including at zero noise. -/
+theorem measureMutualInfo_binaryAntipodal_add_klDiv
+    (prior : Measure Bool) [IsProbabilityMeasure prior] (v : ℝ≥0) :
+    measureMutualInfo (prior ⊗ₘ K v) + klDiv (K v ∘ₘ prior) (K v ∘ₘ π₂) =
+      measureMutualInfo (π₂ ⊗ₘ K v) := by
+  let ν := K v ∘ₘ π₂
+  have hn : ν.map (fun x => -x) = ν := by
+    unfold ν
+    rw [binaryGaussian_comp_uniform, Measure.map_smul, Measure.map_add _ _ (by fun_prop),
+      gaussianReal_map_neg, gaussianReal_map_neg, neg_neg, add_comm]
+    fun_prop
+  have he (b : Bool) : klDiv ((K v) b) ν = klDiv (gaussianReal 1 v) ν := by
+    cases b
+    · rw [Kernel.boolKernel_false, ← klDiv_map_measurableEmbedding
+        (MeasurableEquiv.neg ℝ).measurableEmbedding (gaussianReal 1 v) ν]
+      change _ = klDiv ((gaussianReal 1 v).map (fun x => -x)) (ν.map (fun x => -x))
+      rw [hn, gaussianReal_map_neg]
+    · rw [Kernel.boolKernel_true]
+  rw [← lintegral_klDiv_eq_measureMutualInfo_add, measureMutualInfo_compProd_eq_lintegral]
+  simp only [← show ν = K v ∘ₘ π₂ from rfl, he, lintegral_const, measure_univ, mul_one]
 
 end Cslib.Probability
