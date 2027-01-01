@@ -32,9 +32,9 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 3,§3.1,Algorithm,3.1.1,106,130,Checked,Partial,"Exact solver in PR #25277. Counts, arrays and relative error on fork. Machine and format open.",25274 25278 25286
 3,§3.1,Equation,3.1.1,106,130,Checked,Formalized on fork,roundedForward_backward in bounded local relative-error model,25286
 3,§3.1,Algorithm,3.1.2,107,131,Checked,Partial,checkedBackSubstitute_spec agrees with Cslib.LinearAlgebra.backSubstitute and proves n² work. Format and runtime open.,25312
-3,§3.1,Algorithm,3.1.3,107,131,Checked,Missing,Column updates require a residual invariant.,
+3,§3.1,Algorithm,3.1.3,107,131,Checked,Partial,forwardSubstituteColumns_eq residual and arithmetic count. Rounding open.,25359
 3,§3.1,Equation,3.1.2,107,131,Checked,Formalized on fork,roundedBack_backward under bounded local relative errors.,25312
-3,§3.1,Algorithm,3.1.4,108,132,Checked,Missing,Column updates require a residual invariant.,
+3,§3.1,Algorithm,3.1.4,108,132,Checked,Partial,backSubstituteColumns_eq via reversal. Rounding open.,25359
 3,§3.1,Unnumbered,3.1.4,108,132,Checked,Formalized on fork,forwardSubstituteMany_spec for independent right-hand sides.,25331
 3,§3.1,Section,3.1.6,109,133,Checked,Partial,Lower tall consistency and wide free tails on the fork. Upper variants remain open.,25304
 3,§3.1,Exercise,3.1.1,110,134,Checked,Formalized on fork,upperKernelCandidate_spec constructs a nonzero null vector.,25358
