@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.DeterminantUpdate
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.SolvePerturbation
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.StructuredBackwardError
 import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
 import CslibFrontier.Algorithms.LinearAlgebra.StructuredGaxpy
@@ -562,3 +564,33 @@ register_result "gvl-structured-error" where
   scope := "Exact real rectangular systems. The largest scaled residual is attainable when \
     every zero-scale row is satisfied. An inconsistent zero-scale row rules out \
     every finite budget."
+
+register_result "gvl-single-update" where
+  title := "Immunity to a single-entry singular perturbation"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P2.6.4",
+      locator := "Fourth edition, §2.6, p. 92" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.det_add_single,
+    Cslib.ForMathlib.Matrix.forall_det_add_single_ne_zero_iff,
+    Cslib.ForMathlib.Matrix.det_add_single_neg_inv_eq_zero]
+  review := .recorded
+  scope := "An invertible matrix over a field stays invertible under every change to one \
+    entry exactly when the transposed inverse entry vanishes. Otherwise its \
+    negative reciprocal is a singularizing increment."
+
+
+register_result "gvl-perturbed-solve" where
+  title := "Finite relative perturbation bounds for square solves"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Lemma 2.6.1 and Theorem 2.6.2",
+      locator := "Fourth edition, §2.6.4, pp. 89–90" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.solvePerturbation,
+    Cslib.ForMathlib.Matrix.solvePerturbation_infty]
+  review := .recorded
+  scope := "For compatible norms and relative data errors at most ε with r = ε κ(A) below \
+    one, the solution and error norms are bounded by (1+r)/(1−r) and 2r/(1−r) \
+    times the original solution norm."

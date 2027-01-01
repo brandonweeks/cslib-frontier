@@ -431,3 +431,10 @@ The construction distributes each signed residual across its row and the corresp
 A satisfied zero-scale row contributes zero to the maximum.
 An unsatisfied one makes every finite perturbation budget infeasible.
 The proof extends to rectangular real systems and states the maximum for a nonempty set of rows.
+
+P2.6.4 on printed p. 92 follows from the determinant formula for a rank-one update.
+The result extends to fields and exhibits a singularizing increment when the transposed inverse entry is nonzero.
+
+Lemma 2.6.1 and Theorem 2.6.2 in §2.6.4, printed pp. 89–90, give finite solution and error bounds.
+The proof uses compatibility of the vector and matrix norms and derives injectivity from the strict smallness condition.
+Multiplying through by the original solution norm in (2.6.10) also covers homogeneous systems.
