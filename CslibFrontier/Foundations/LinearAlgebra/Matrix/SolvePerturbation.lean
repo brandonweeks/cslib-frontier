@@ -37,12 +37,12 @@ private theorem norm_le_inv_mul (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNor
   simpa only [mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp ha),
     one_mulVec] using hc A⁻¹ (A *ᵥ z)
 
-/-- The nonsingularity assertion of Lemma 2.6.1 needs only the matrix perturbation.
-It applies before choosing either right-hand side. -/
-theorem isUnit_add_of_relative_error
+/-- If the perturbation expands vectors by at most a factor below the
+reciprocal inverse norm, the perturbed matrix remains invertible. -/
+theorem isUnit_add_of_mulVec_le
     (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
     (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
-    (ha : IsUnit A) (he : m E ≤ ε * m A) (hr : ε * (m A * m A⁻¹) < 1) :
+    (ha : IsUnit A) (he : ∀ z, v (E *ᵥ z) ≤ ε * v z) (hr : ε * m A⁻¹ < 1) :
     IsUnit (A + E) := by
   apply mulVec_injective_iff_isUnit.mp
   intro s t h
@@ -53,8 +53,18 @@ theorem isUnit_add_of_relative_error
   rw [hz, map_neg_eq_map] at hz'
   apply (mul_lt_mul_of_pos_right hr (map_pos_of_ne_zero v (sub_ne_zero.mpr hst))).not_ge
   rw [one_mul]
-  have hE := (hc E (s - t)).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v _))
-  exact hz'.trans ((mul_le_mul_of_nonneg_left hE (apply_nonneg m _)).trans_eq (by ring))
+  exact hz'.trans ((mul_le_mul_of_nonneg_left (he _) (apply_nonneg m _)).trans_eq (by ring))
+
+/-- The nonsingularity assertion of Lemma 2.6.1 needs only the matrix perturbation.
+It applies before choosing either right-hand side. -/
+theorem isUnit_add_of_relative_error
+    (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (ha : IsUnit A) (he : m E ≤ ε * m A) (hr : ε * (m A * m A⁻¹) < 1) :
+    IsUnit (A + E) := by
+  refine isUnit_add_of_mulVec_le v m hc ha (ε := ε * m A) (fun z => ?_) ?_
+  · exact (hc E z).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v _))
+  · rwa [mul_assoc]
 
 /-- Lemma 2.6.1 and (2.6.10) for any compatible pair of norms.
 The proof only needs their additive norm properties. -/
@@ -96,6 +106,84 @@ theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Mat
   · linarith only [hsum, hdiff]
   · have hn : 0 ≤ r := mul_nonneg hε (mul_nonneg (apply_nonneg m _) (apply_nonneg m _))
     linarith only [hdiff, mul_le_mul_of_nonneg_left hsum hn]
+
+/-- Finite Taylor remainder for the perturbed solve of §2.6.2, p. 87.
+Here `q` is linear in the absolute step size, making the last bound quadratic. -/
+theorem solvePerturbation_remainder
+    (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (hv : ∀ (t : ℝ) z, v (t • z) = |t| * v z)
+    (ha : IsUnit A) (hx : A *ᵥ x = b)
+    (hq : |ε| * m E * m A⁻¹ < 1) (f : ι → ℝ) :
+    let q := |ε| * m E * m A⁻¹
+    let y := (A + ε • E)⁻¹ *ᵥ (b + ε • f)
+    let d := A⁻¹ *ᵥ (f - E *ᵥ x)
+    IsUnit (A + ε • E) ∧ v (y - x) ≤ |ε| * v d / (1 - q) ∧
+      v (y - x - ε • d) ≤ q * (|ε| * v d / (1 - q)) := by
+  intro q y d
+  have he (z : ι → ℝ) : v ((ε • E) *ᵥ z) ≤ |ε| * m E * v z := by
+    rw [smul_mulVec, hv, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hc E z) (abs_nonneg _)
+  have hu := isUnit_add_of_mulVec_le v m hc ha he hq
+  have hy : (A + ε • E) *ᵥ y = b + ε • f := by
+    unfold y
+    rw [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hu), one_mulVec]
+  have hd : A *ᵥ d = f - E *ᵥ x := by
+    unfold d
+    rw [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp ha), one_mulVec]
+  have hres : A *ᵥ (y - x - ε • d) = -((ε • E) *ᵥ (y - x)) := by
+    rw [add_mulVec, smul_mulVec] at hy
+    rw [mulVec_sub, mulVec_sub, hx, mulVec_smul, hd, smul_sub, smul_mulVec,
+      mulVec_sub, smul_sub, eq_sub_of_add_eq hy]
+    abel
+  have hn := norm_le_inv_mul v m hc ha (y - x - ε • d)
+  rw [hres, map_neg_eq_map] at hn
+  have hr : v (y - x - ε • d) ≤ q * v (y - x) :=
+    hn.trans ((mul_le_mul_of_nonneg_left (he _) (apply_nonneg m _)).trans_eq
+      (by unfold q; ring))
+  have ht := map_add_le_add v (y - x - ε • d) (ε • d)
+  rw [sub_add_cancel, hv] at ht
+  have hmain : v (y - x) ≤ |ε| * v d / (1 - q) := by
+    rw [le_div_iff₀ (sub_pos.mpr hq)]
+    linarith only [ht, hr]
+  have hnn := mul_nonneg (mul_nonneg (abs_nonneg ε) (apply_nonneg m E)) (apply_nonneg m A⁻¹)
+  exact ⟨hu, hmain, hr.trans (mul_le_mul_of_nonneg_left hmain hnn)⟩
+
+/-- Finite versions of (2.6.2) and (2.6.4). The factor `1 / (1 - q)`
+retains the higher-order terms in both relative bounds. -/
+theorem solvePerturbation_relative
+    (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
+    (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
+    (hv : ∀ (t : ℝ) z, v (t • z) = |t| * v z)
+    (ha : IsUnit A) (hx : A *ᵥ x = b) (hb : b ≠ 0)
+    (hq : |ε| * m E * m A⁻¹ < 1) (f : ι → ℝ) :
+    let q := |ε| * m E * m A⁻¹
+    let y := (A + ε • E)⁻¹ *ᵥ (b + ε • f)
+    v (y - x) / v x ≤ |ε| * m A⁻¹ * (v f / v x + m E) / (1 - q) ∧
+      v (y - x) / v x ≤ m A * m A⁻¹ * (|ε| * m E / m A + |ε| * v f / v b) / (1 - q) := by
+  intro q y
+  have hx' := map_pos_of_ne_zero v (show x ≠ 0 from fun h => hb (by simp [← hx, h]))
+  have ha' := map_pos_of_ne_zero m (show A ≠ 0 from fun h => hb (by simp [← hx, h]))
+  have hb' := map_pos_of_ne_zero v hb
+  have hq' : 0 < 1 - q := sub_pos.mpr hq
+  have hn := apply_nonneg m A⁻¹
+  have hd := (hc A⁻¹ (f - E *ᵥ x)).trans (mul_le_mul_of_nonneg_left
+    ((map_sub_le_add v _ _).trans (add_le_add le_rfl (hc E x))) hn)
+  have h := (solvePerturbation_remainder v m hc hv ha hx hq f).2.1
+  have h₁ : v (y - x) / v x ≤ |ε| * m A⁻¹ * (v f / v x + m E) / (1 - q) := by
+    refine (div_le_div_of_nonneg_right (h.trans (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hd (abs_nonneg _)) hq'.le)) hx'.le).trans_eq ?_
+    change _ / (1 - q) / v x = _
+    field_simp
+  refine ⟨h₁, h₁.trans (div_le_div_of_nonneg_right ?_ hq'.le)⟩
+  have hfx : v f / v x ≤ m A * (v f / v b) := by
+    rw [← mul_div_assoc, div_le_div_iff₀ hx' hb']
+    exact (mul_le_mul_of_nonneg_left (hx ▸ hc A x : v b ≤ m A * v x)
+      (apply_nonneg v f)).trans_eq (by ring)
+  refine (mul_le_mul_of_nonneg_left (add_le_add hfx (le_refl (m E)))
+    (mul_nonneg (abs_nonneg ε) hn)).trans_eq ?_
+  field_simp
+  ring
 
 open scoped Matrix.Norms.Operator
 
