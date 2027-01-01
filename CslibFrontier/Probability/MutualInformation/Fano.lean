@@ -80,10 +80,10 @@ theorem fano_le_measureMutualInfo (P : Measure (X × X)) [IsProbabilityMeasure P
 
 variable {Ω Y Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Y] [MeasurableSpace Z]
     [StandardBorelSpace Ω] [StandardBorelSpace Y] [StandardBorelSpace Z]
-    [Nonempty X] [Nonempty Y] [Nonempty Z] {P : Measure Ω} [IsProbabilityMeasure P]
+    {P : Measure Ω} [IsProbabilityMeasure P]
     {x g : Ω → X} {y : Ω → Y} {z : Ω → Z}
 
-omit [StandardBorelSpace Ω] [Nonempty X] in
+omit [StandardBorelSpace Ω] in
 private theorem fano_map (hg : Measurable g) (hx : Measurable x)
     {m : ℝ} (hm : 0 < m) (hb : ∀ a, (P.map x).real {a} ≤ m) :
     let e := P.real {ω | g ω ≠ x ω}
@@ -118,8 +118,8 @@ encoder, a channel and a stochastic decoder. Multiplying by log alphabet size
 keeps the bound meaningful even when channel information is infinite. -/
 theorem fano_uniform_message [Fintype X]
     (hx : Measurable x) (hy : Measurable y) (hz : Measurable z) (hg : Measurable g)
-    (h₁ : x ⟂ᵢ[y, hy; P] (fun ω => (z ω, g ω)))
-    (h₂ : (fun ω => (x ω, y ω)) ⟂ᵢ[z, hz; P] g)
+    (h₁ : x ⟂ᵢ[y, hy; P] g)
+    (h₂ : y ⟂ᵢ[z, hz; P] g)
     (hu : ∀ a, (P.map x).real {a} = (Fintype.card X : ℝ)⁻¹) :
     let e := P.real {ω | g ω ≠ x ω}
     let L := (1 - e) * Real.log (Fintype.card X)
@@ -127,6 +127,7 @@ theorem fano_uniform_message [Fintype X]
       ENNReal.ofReal (L - Real.binEntropy e) ≤
         measureMutualInfo (P.map fun ω => (y ω, z ω)) := by
   refine ⟨ENNReal.ofReal_le_ofReal (sub_le_sub_left Real.binEntropy_le_log_two _), ?_⟩
+  have : Nonempty X := (nonempty_of_isProbabilityMeasure P).map x
   have h := fano_map hg hx (m := (Fintype.card X : ℝ)⁻¹) (by positivity) (fun a => (hu a).le)
   rw [inv_inv, ← measureMutualInfo_swap, Measure.map_map measurable_swap (hg.prodMk hx)] at h
   exact h.trans (measureMutualInfo_le_middle hx hy hz hg h₁ h₂)
