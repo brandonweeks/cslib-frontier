@@ -25,7 +25,7 @@ information. A countably supported coordinate always gives absolute continuity.
 ## References
 
 * [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 42, Definition 3.1,
-  Example 3.1 and Theorem 3.2.
+  Example 3.1 and Theorem 3.2. See also p. 44, Theorem 3.4(a).
 -/
 
 public section
@@ -107,9 +107,10 @@ theorem absolutelyContinuous_prod_marginals_of_countable {s : Set X} (hs : s.Cou
     filter_upwards [hP, ha, hb] with z hz hy hx using hx z.1 hz hy
   exact measure_mono_null (show E ⊆ {z | ¬ z ∉ E} from fun _ he => not_not_intro he) (ae_iff.mp hn)
 
-/-- A noiseless copy of an atomless observation has infinite information. -/
+/-- A noiseless copy has infinite information whenever the law is not concentrated
+on a countable set, including mixtures with a continuous component. -/
 theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
-    [IsProbabilityMeasure μ] [NullSingletonClass μ] :
+    [IsProbabilityMeasure μ] (hd : ¬ ∃ s : Set X, s.Countable ∧ ∀ᵐ x ∂μ, x ∈ s) :
     ¬ μ.map (fun x => (x, x)) ≪ μ.prod μ ∧
       measureMutualInfo (μ.map fun x => (x, x)) = ⊤ := by
   suffices hn : ¬ μ.map (fun x => (x, x)) ≪ μ.prod μ by
@@ -119,17 +120,33 @@ theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
       Measure.snd_map_prodMk measurable_id measurable_id, Measure.map_id]
     exact klDiv_of_not_ac hn
   intro h
-  have hn : μ.prod μ (Set.diagonal X) = 0 := by
-    rw [Measure.prod_apply measurableSet_diagonal]
-    simp [Set.diagonal, Set.preimage]
+  let s := {x | 0 < μ {x}}
+  have hs : s.Countable := Measure.countable_meas_pos_of_disjoint_iUnion
+    (fun x : X => measurableSet_singleton x) (fun _ _ h => Set.disjoint_singleton.mpr h)
+  let E := Set.diagonal X ∩ Prod.fst ⁻¹' sᶜ
+  have hE : MeasurableSet E := measurableSet_diagonal.inter
+    (measurable_fst hs.measurableSet.compl)
+  have hn : μ.prod μ E = 0 := by
+    rw [Measure.prod_apply hE]
+    rw [← lintegral_zero (μ := μ)]
+    apply lintegral_congr_ae
+    filter_upwards with x
+    by_cases hx : x ∈ s
+    · simp [E, Set.preimage, hx]
+    · have hz : μ {x} = 0 := nonpos_iff_eq_zero.mp (le_of_not_gt hx)
+      simpa [E, Set.diagonal, Set.preimage, hx, eq_comm] using hz
   have he := h hn
-  rw [Measure.map_apply (by fun_prop) measurableSet_diagonal] at he
-  simp [Set.diagonal, Set.preimage] at he
+  rw [Measure.map_apply (by fun_prop) hE] at he
+  exact hd ⟨s, hs, ae_iff.mpr (by simpa [E, Set.diagonal, Set.preimage] using he)⟩
 
 -- Example 3.1, including the standard normal law.
 private example :
     measureMutualInfo ((gaussianReal 0 1).map fun x => (x, x)) = ⊤ := by
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  exact (measureMutualInfo_diagonal _).2
+  refine (measureMutualInfo_diagonal _ ?_).2
+  rintro ⟨s, hs, h⟩
+  have he := (ae_iff.mp h)
+  change gaussianReal 0 1 sᶜ = 0 at he
+  simp [prob_compl_eq_one_sub hs.measurableSet, hs.measure_zero] at he
 
 end Cslib.Probability

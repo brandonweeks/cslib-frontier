@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 Brandon Weeks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Brandon Weeks
+-/
+
+module
+-- upstream: candidate
+
+public import CslibFrontier.Init
+public import CslibFrontier.Probability.Divergence
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Monotone
+
+/-!
+# Divergence as a log-likelihood integral or series
+
+The positive part may diverge even with nested supports. The negative part has mass
+at most `1/e`, so splitting the sum gives a well-defined extended value in nats.
+
+## References
+
+* [PolyanskiyWu2025], CUP prepublication 2024-08-16, p. 21, (2.1) and (2.2).
+-/
+
+public section
+
+namespace Cslib.Probability
+
+open InformationTheory MeasureTheory
+open scoped ENNReal
+
+variable {α : Type*}
+
+private theorem klTerm_add_neg {u v : ℝ≥0∞} (hu : u ≠ ⊤) (hv : v ≠ ⊤)
+    (hs : v = 0 → u = 0) :
+    v * ENNReal.ofReal (klFun (u.toReal / v.toReal)) +
+      ENNReal.ofReal (-(u.toReal * Real.log (u.toReal / v.toReal))) + u =
+      ENNReal.ofReal (u.toReal * Real.log (u.toReal / v.toReal)) + v := by
+  rcases eq_or_ne v 0 with rfl | h
+  · simp [hs rfl]
+  have hpos := ENNReal.toReal_pos h hv
+  rw [← ENNReal.ofReal_toReal hv]
+  simp only [ENNReal.toReal_ofReal hpos.le]
+  rw [← ENNReal.ofReal_mul hpos.le]
+  apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+  rw [ENNReal.toReal_add (by finiteness) hu, ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_ofReal (mul_nonneg hpos.le (klFun_nonneg (by positivity))),
+    ENNReal.toReal_ofReal hpos.le, ENNReal.toReal_ofReal', ENNReal.toReal_ofReal', klFun_apply]
+  rw [mul_sub, mul_add, ← mul_assoc, mul_div_cancel₀ _ hpos.ne', mul_one]
+  grind
+
+private theorem neg_logRatio_le (u : ℝ≥0∞) {v : ℝ≥0∞} (hv : v ≠ ⊤) :
+    ENNReal.ofReal (-(u.toReal * Real.log (u.toReal / v.toReal))) ≤
+      v * ENNReal.ofReal (Real.exp (-1)) := by
+  rcases eq_or_ne v 0 with rfl | h
+  · simp
+  have hp := ENNReal.toReal_pos h hv
+  let x := u.toReal / v.toReal
+  have hx : 0 ≤ x := div_nonneg ENNReal.toReal_nonneg hp.le
+  have he : Real.exp (-1) * Real.log (Real.exp (-1)) ≤ x * Real.log x := by
+    rcases le_total x (Real.exp (-1)) with hl | hl
+    · exact Real.mul_log_strictAntiOn.antitoneOn ⟨hx, hl⟩ ⟨(Real.exp_pos _).le, le_rfl⟩ hl
+    · exact Real.mul_log_strictMonoOn.monotoneOn le_rfl hl hl
+  rw [Real.log_exp, mul_neg_one] at he
+  have hb := mul_le_mul_of_nonneg_left (neg_le.mp he) hp.le
+  rw [mul_neg, ← mul_assoc, show v.toReal * x = u.toReal from mul_div_cancel₀ _ hp.ne'] at hb
+  simpa only [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_toReal hv] using ENNReal.ofReal_le_ofReal hb
+
+variable [MeasurableSpace α] {P Q μ : Measure α} [IsProbabilityMeasure P]
+  [IsProbabilityMeasure Q] [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ]
+
+-- Uniqueness here uses integrability of the density, so the ambient measure
+-- need not be sigma-finite.
+private theorem density_factorization (hp : P ≪ μ) (hq : Q ≪ μ) (h : P ≪ Q) :
+    P.rnDeriv μ =ᵐ[μ] Q.rnDeriv μ * P.rnDeriv Q := by
+  rw [← withDensity_eq_iff (Measure.measurable_rnDeriv _ _).aemeasurable
+    ((Measure.measurable_rnDeriv _ _).mul (Measure.measurable_rnDeriv _ _)).aemeasurable
+    (by rw [Measure.lintegral_rnDeriv hp, measure_univ]; exact ENNReal.one_ne_top),
+    withDensity_mul _ (Measure.measurable_rnDeriv _ _) (Measure.measurable_rnDeriv _ _),
+    Measure.withDensity_rnDeriv_eq _ _ hp, Measure.withDensity_rnDeriv_eq _ _ hq,
+    Measure.withDensity_rnDeriv_eq _ _ h]
+
+/-- Support inclusion for densities relative to a common dominating measure. -/
+theorem absolutelyContinuous_iff_rnDeriv_zero (hp : P ≪ μ) (hq : Q ≪ μ) :
+    P ≪ Q ↔ ∀ᵐ x ∂μ, Q.rnDeriv μ x = 0 → P.rnDeriv μ x = 0 := by
+  constructor
+  · intro h
+    filter_upwards [density_factorization hp hq h] with x hx hz
+    simpa [hz] using hx
+  · intro h
+    rw [← Measure.ae_le_iff_absolutelyContinuous]
+    intro s hs
+    change ∀ᵐ x ∂Q, x ∈ s at hs
+    change ∀ᵐ x ∂P, x ∈ s
+    rw [← Measure.withDensity_rnDeriv_eq Q μ hq,
+      ae_withDensity_iff (Measure.measurable_rnDeriv _ _)] at hs
+    rw [← Measure.withDensity_rnDeriv_eq P μ hp,
+      ae_withDensity_iff (Measure.measurable_rnDeriv _ _)]
+    filter_upwards [hs, h] with x hx hz hn
+    exact hx (mt hz hn)
+
+/-- The negative part of the density log-likelihood integral has mass at most `1/e` nat. -/
+theorem lintegral_neg_logRatio_le_exp_neg_one (P : Measure α) [IsProbabilityMeasure P]
+    (hq : Q ≪ μ) :
+    (∫⁻ x, ENNReal.ofReal (-((P.rnDeriv μ x).toReal *
+      Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ) ≤
+      ENNReal.ofReal (Real.exp (-1)) := by
+  refine le_trans (lintegral_mono_ae ((Measure.rnDeriv_ne_top Q μ).mono fun x hv =>
+    neg_logRatio_le (P.rnDeriv μ x) hv)) ?_
+  rw [lintegral_mul_const _ (Measure.measurable_rnDeriv _ _), Measure.lintegral_rnDeriv hq,
+    measure_univ, one_mul]
+
+/-- Density formula in nats for probability laws with a common dominating measure.
+If the reference vanishes on a set of positive data mass the divergence is infinite.
+Otherwise this is the signed integral, even when the positive part diverges. -/
+theorem klDiv_eq_lintegral_logRatio (hp : P ≪ μ) (hq : Q ≪ μ) [Decidable (P ≪ Q)] :
+    klDiv P Q = if P ≪ Q then
+      (∫⁻ x, ENNReal.ofReal ((P.rnDeriv μ x).toReal *
+        Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal)) ∂μ) -
+      ∫⁻ x, ENNReal.ofReal (-((P.rnDeriv μ x).toReal *
+        Real.log ((P.rnDeriv μ x).toReal / (Q.rnDeriv μ x).toReal))) ∂μ
+      else ⊤ := by
+  split
+  case isFalse h => exact klDiv_of_not_ac h
+  case isTrue h =>
+    have hzero := (absolutelyContinuous_iff_rnDeriv_zero hp hq).mp h
+    have he := lintegral_congr_ae ((Measure.rnDeriv_ne_top P μ).and
+      ((Measure.rnDeriv_ne_top Q μ).and hzero) |>.mono fun x ⟨hu, hv, hz⟩ =>
+        klTerm_add_neg hu hv hz)
+    rw [lintegral_add_right _ (Measure.measurable_rnDeriv _ _),
+      lintegral_add_right _ (by fun_prop), lintegral_add_right _ (Measure.measurable_rnDeriv _ _),
+      Measure.lintegral_rnDeriv hp, Measure.lintegral_rnDeriv hq, measure_univ, measure_univ,
+      lintegral_rnDeriv_mul hq (by fun_prop)] at he
+    have hratio : P.rnDeriv Q =ᵐ[Q] fun x => P.rnDeriv μ x / Q.rnDeriv μ x := by
+      filter_upwards [hq.ae_le (density_factorization hp hq h), Measure.rnDeriv_pos hq,
+        hq.ae_le (Measure.rnDeriv_ne_top Q μ)] with x hx hn ht
+      rw [hx, Pi.mul_apply, mul_comm, ENNReal.mul_div_cancel_right hn.ne' ht]
+    rw [klDiv_eq_lintegral_klFun_of_ac h,
+      lintegral_congr_ae (hratio.mono fun x hx => by
+        rw [hx, ENNReal.toReal_div]), ← (ENNReal.add_left_inj ENNReal.one_ne_top).mp he,
+      ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+        (lintegral_neg_logRatio_le_exp_neg_one P hq))]
+
+/-- Counting measure dominates every measure on the same space. -/
+theorem absolutelyContinuous_count (ν : Measure α) : ν ≪ Measure.count := by
+  intro s hs
+  rw [Measure.count_eq_zero_iff.mp hs, measure_empty]
+
+namespace PMF
+
+omit [MeasurableSpace α] in
+/-- The negative log-likelihood contributions sum to at most `1/e` nat. -/
+theorem tsum_neg_logRatio_le_exp_neg_one (p q : PMF α) :
+    (∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))) ≤
+      ENNReal.ofReal (Real.exp (-1)) :=
+  (tsum_le_tsum fun a => neg_logRatio_le (p a) (q.apply_ne_top a)).trans_eq (by
+    rw [ENNReal.tsum_mul_right, q.tsum_coe, one_mul])
+
+variable [MeasurableSingletonClass α] [Countable α]
+
+/-- The density of a discrete law relative to counting measure is its mass function. -/
+theorem rnDeriv_toMeasure_count (p : PMF α) : p.toMeasure.rnDeriv Measure.count = p := by
+  have hp : p.toMeasure = Measure.count.withDensity p := Measure.ext_of_singleton fun a => by
+    simp [PMF.toMeasure_apply_singleton, withDensity_apply _ (measurableSet_singleton a)]
+  rw [hp]
+  exact funext (Measure.ae_count_iff.mp (Measure.rnDeriv_withDensity _
+    (measurable_of_countable _)))
+
+/-- Countable divergence in nats, as the positive series minus the finite negative
+series on nested supports and infinity otherwise. Zero data masses contribute zero. -/
+theorem klDiv_toMeasure_eq_tsum
+    (p q : PMF α) [Decidable (p.support ⊆ q.support)] :
+    klDiv p.toMeasure q.toMeasure =
+      if p.support ⊆ q.support then
+        (∑' a, ENNReal.ofReal ((p a).toReal * Real.log ((p a).toReal / (q a).toReal))) -
+        ∑' a, ENNReal.ofReal (-((p a).toReal * Real.log ((p a).toReal / (q a).toReal)))
+      else ⊤ := by
+  classical
+  simpa only [toMeasure_absolutelyContinuous_iff, rnDeriv_toMeasure_count, lintegral_count]
+    using klDiv_eq_lintegral_logRatio (absolutelyContinuous_count p.toMeasure)
+      (absolutelyContinuous_count q.toMeasure)
+
+end PMF
+
+end Cslib.Probability
