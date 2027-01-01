@@ -11,8 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Analysis.Fourier.FilterBank
 public import CslibFrontier.Foundations.Analysis.Fourier.Polyphase
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Tactic.IntervalCases
 
 /-!
