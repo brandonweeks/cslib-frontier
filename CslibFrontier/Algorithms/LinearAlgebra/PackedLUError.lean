@@ -70,7 +70,7 @@ structure LUErrors (n : ℕ) where
 variable {n : ℕ} {u : ℝ}
 
 /-- Only operations strictly below or southeast of a pivot need an error bound. -/
-def LUErrors.Bounded (e : LUErrors n) (u : ℝ) : Prop :=
+@[expose] def LUErrors.Bounded (e : LUErrors n) (u : ℝ) : Prop :=
   ∀ k i, k < i → |e.division k i| ≤ u ∧
     ∀ j, k < j → |e.product k i j| ≤ u ∧ |e.subtraction k i j| ≤ u
 
@@ -205,5 +205,16 @@ private example (e : LUErrors 1) : (roundedLU !![0] e).isSome := by
 private example : (LUErrors.mk (n := 2) 0 0 0).Bounded 0 := by
   intro k i _
   simp
+
+-- A rounded multiplier can change the final pivot even on a singular input.
+private example :
+    let e : LUErrors 2 := ⟨fun _ _ => 1 / 100, 0, 0⟩
+    e.Bounded (1 / 100) ∧
+      (roundedLU !![1, 1; 1, 1] e).map (fun P => P (Fin.succ 0) (Fin.succ 0)) =
+        some (-1 / 100) := by
+  constructor
+  · intro k i _
+    norm_num
+  · norm_num [roundedLU, schurStep, multiplier, suffix]
 
 end Cslib.LinearAlgebra

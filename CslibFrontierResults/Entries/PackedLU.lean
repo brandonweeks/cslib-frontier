@@ -36,7 +36,7 @@ register_result "gvl-packed-outer-product-lu" where
     The packed matrix yields unit lower and upper factors, unique even at a zero last pivot. \
     The determinant formula also covers singular inputs. Materializing each column and \
     update gives exact scalar counts with leading term 2n³/3. In-place storage, \
-    machine time and rounding remain open."
+    machine time and a rounded vector implementation remain open."
 
 register_result "gvl-unpivoted-lu-solve" where
   title := "Solve the original system by two triangular substitutions"
