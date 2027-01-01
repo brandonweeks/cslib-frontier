@@ -46,7 +46,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 3,§3.1,Exercise,3.1.4,110,134,Checked,Formalized on fork,Mathlib BlockTriangular.mul and blockTriangular_inv_of_blockTriangular with IsUnitUpperTriangular.inv and dual order.,25375
 3,§3.1,Exercise,3.1.5,110,134,Checked,Formalized on fork,solveShiftedPair_spec retains the second factor image and counts 2n² + 6n flops.,25368
 3,§3.1,Exercise,3.1.6,110,134,Checked,Formalized on fork,solveShiftedChain_spec and solveShiftedChain_work_le for nonempty chains.,25369
-3,§3.1,Exercise,3.1.7,110,134,Checked,Partial,solveTwoSided_spec for nonsingular lower factors. Consistent singular systems open.,25363
+3,§3.1,Exercise,3.1.7,110,134,Checked,Formalized on fork,solveTwoSided_spec for nonsingular lower factors. solveVectorized_spec handles arbitrary consistency.,25363 25377
 4,§1.2,Unnumbered,1.2.1,15,39,Checked,Prerequisite,Bandwidth and structure under products. Mathlib Matrix.BlockTriangular handles triangular structure.,
 4,§1.2,Unnumbered,1.2.2,15,39,Checked,Partial,Upper triangular product closure via Matrix.BlockTriangular.mul. Need reduced loop bounds.,
 4,§1.2,Unnumbered,1.2.3,16,40,Checked,Prerequisite,Subvector operations indexed by ranges. Reuse Matrix.submatrix.,
@@ -81,7 +81,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 5,§1.3,Unnumbered,1.3.4,25,49,Checked,Partial,Fork Gaxpy.lean supplies scalar schedules. Prove variable-width row and column blocking.,
 5,§1.3,Unnumbered,1.3.5,26,50,Checked,Partial,Schoolbook update in Query.Arith.MatMul supplies kernel. Need blocked and outer variants.,
 5,§1.3,Unnumbered,1.3.6,27,51,Checked,Partial,Mathlib Matrix.mul_kronecker_mul and kronecker_assoc support the product identities.,
-5,§1.3,Equation,1.3.6,28,52,Checked,Already formalized,Matrix.kronecker_mulVec_vec gives (1.3.6) with paired indices.,
+5,§1.3,Equation,1.3.6,28,52,Checked,Already formalized,Matrix.kronecker_mulVec_vec and vec_inj. Rectangular shapes corrected in vectorizedSystem_iff.,25377
 5,§1.3,Unnumbered,1.3.8,28,52,Checked,Missing,Repeated factor application by reshape.,
 5,§1.3,Unnumbered,1.3.9,29,53,Checked,Partial,Fork ComplexMatrix.lean covers three-product complex multiplication. Compare alternative costs.,
 5,§1.3,Unnumbered,1.3.10,29,53,Checked,Missing,Hamiltonian and symplectic block identities.,
