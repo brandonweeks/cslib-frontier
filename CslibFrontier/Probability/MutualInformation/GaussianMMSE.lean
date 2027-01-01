@@ -79,11 +79,8 @@ private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
     have h : StronglyMeasurable (fun q : (E × E) × E =>
         ⟪q.1.1 - q.2, q.1.2 - q.2⟫) := by fun_prop
     exact h.integral_kernel_prod_right' (κ := R.comap Prod.fst measurable_fst)
-  have he : (gaussianShift (s / W) ∘ₘ μ) ⊗ₘ R = (μ.prod (stdGaussian E)).map g := by
-    unfold W R
-    rw [gaussianShift_comp μ hs, compProd_gaussianPosterior μ hs,
-      compProd_gaussianShift, Measure.map_map measurable_swap (by fun_prop)]
-    rfl
+  have he : (gaussianShift (s / W) ∘ₘ μ) ⊗ₘ R = (μ.prod (stdGaussian E)).map g :=
+    compProd_gaussianPosterior_eq_map μ hs
   obtain ⟨hi', hd⟩ := hasDerivAt_measureMutualInfo_gaussianShift_path hi hs
   have hint : Integrable F ((gaussianShift (s / W) ∘ₘ μ) ⊗ₘ R) := by
     rw [he, integrable_map_measure hf.aestronglyMeasurable hg.aemeasurable]

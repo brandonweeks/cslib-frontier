@@ -45,6 +45,17 @@ theorem compProd_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ] (σ : 
   rw [gaussianShift_apply]
   exact lintegral_map (hf.comp measurable_prodMk_left) (by fun_prop)
 
+/-- The observation paired with a posterior draw has the same law as the
+observation paired with the original input, for independent Gaussian noise. -/
+theorem compProd_gaussianPosterior_eq_map (μ : Measure E) [IsProbabilityMeasure μ] (hs : 0 < s) :
+    let σ := s / Real.sqrt (2 * Real.pi)
+    (gaussianShift σ ∘ₘ μ) ⊗ₘ gaussianPosterior μ s =
+      (μ.prod (stdGaussian E)).map (fun p => (p.1 + σ • p.2, p.1)) := by
+  dsimp only
+  rw [gaussianShift_comp μ hs, compProd_gaussianPosterior μ hs,
+    compProd_gaussianShift, Measure.map_map measurable_swap (by fun_prop)]
+  rfl
+
 omit [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Bound the second moment about a fixed point using the moment about zero. -/
 theorem integral_sq_dist_le (hi : MemLp id 2 μ) (y : E) :
