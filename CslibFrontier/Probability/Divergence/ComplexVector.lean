@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence.MultivariateGaussian
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Realification
 import CslibFrontier.Probability.Divergence.Product
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
