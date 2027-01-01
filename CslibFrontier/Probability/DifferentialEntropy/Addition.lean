@@ -275,15 +275,12 @@ private lemma paired_fst : (paired p).fst = volume.restrict (⋃ n, spike p n) :
 private lemma paired_snd : ∃ S : Set ℝ, MeasurableSet S ∧
     (paired p).snd = volume.restrict S := by
   let I (n : ℕ) := Ico (-(2 * n : ℝ)) (-(2 * n : ℝ) + (p n).toReal)
-  have hd : Pairwise (Function.onFun Disjoint I) := by
-    intro i j h
-    apply disjoint_left.mpr
-    intro x hi hj
-    rcases lt_or_gt_of_ne h with h | h
-    · have h' : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
-      linarith [hi.1, hj.2, narrow p j]
-    · have h' : (j : ℝ) + 1 ≤ i := by exact_mod_cast h
-      linarith [hj.1, hi.2, narrow p i]
+  have hs (n : ℕ) : I n ⊆ (fun x => 1 - x) ⁻¹' block 0 n := by
+    intro x hx
+    simp only [I, block, mem_preimage, mem_Ico, zero_add, Nat.cast_add, Nat.cast_one] at *
+    constructor <;> linarith [hx.1, hx.2, narrow p n]
+  have hd : Pairwise (Function.onFun Disjoint I) := fun i j hij =>
+    ((disjoint_blocks 0 hij).preimage (fun x => 1 - x)).mono (hs i) (hs j)
   refine ⟨⋃ n, I n, MeasurableSet.iUnion fun _ => measurableSet_Ico, ?_⟩
   rw [Measure.snd, paired, Measure.map_sum measurable_snd.aemeasurable,
     Measure.restrict_iUnion hd (fun _ => measurableSet_Ico)]
