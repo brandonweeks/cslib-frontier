@@ -62,16 +62,15 @@ theorem measureMutualInfo_gaussianNoise (m : ℝ) (s : ℝ≥0) {v : ℝ≥0} (h
     add_div, div_self (by positivity), add_comm _ (1 : ℝ)]
 
 private theorem regression_joint {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X Y : Ω → ℝ} (hx : Measurable X) (hy : Measurable Y)
+    {X Y : Ω → ℝ}
     (a : ℝ) (ha : a ≠ 0) (h : HasGaussianLaw (fun ω => (X ω, Y ω)) P)
     (hc : cov[X, Y; P] = a * Var[X; P]) :
     measureMutualInfo (P.map fun ω => (X ω, Y ω)) =
       measureMutualInfo (gaussianReal (P[fun ω => a * X ω]) (a ^ 2 * Var[X; P]).toNNReal ⊗ₘ
         gaussianNoise (Var[Y - fun ω => a * X ω; P]).toNNReal) := by
+  have := h.isProbabilityMeasure
   let U := fun ω => a * X ω
   let Z := Y - U
-  have hu : Measurable U := by unfold U; fun_prop
-  have hz : Measurable Z := hy.sub hu
   have hg : HasGaussianLaw (fun ω => (X ω, Z ω)) P :=
     h.map_fun ((ContinuousLinearMap.fst ℝ ℝ ℝ).prod
       (ContinuousLinearMap.snd ℝ ℝ ℝ - a • ContinuousLinearMap.fst ℝ ℝ ℝ))
@@ -80,7 +79,7 @@ private theorem regression_joint {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
     rw [show Z = Y - U from rfl,
       covariance_sub_right h.fst.memLp_two h.snd.memLp_two gu.memLp_two]
     unfold U
-    rw [covariance_const_mul_right, covariance_self hx.aemeasurable, hc, sub_self])
+    rw [covariance_const_mul_right, covariance_self h.fst.aemeasurable, hc, sub_self])
   let b := P[Z]
   let F := fun x : ℝ => a * x
   let G := fun y : ℝ => y - b
@@ -89,21 +88,24 @@ private theorem regression_joint {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
   have hg' : MeasurableEmbedding G :=
     (show Measurable G by unfold G; fun_prop).measurableEmbedding sub_left_injective
   have hind : IndepFun U (G ∘ Z) P := hi.comp hf.measurable hg'.measurable
-  have hj := hind.map_prod_eq_prod_map_map hu.aemeasurable (hg'.measurable.comp hz).aemeasurable
-  rw [← Measure.map_map hg'.measurable hz, hg.snd.map_eq_gaussianReal, gu.map_eq_gaussianReal,
+  have hz := hg.snd.aemeasurable
+  have hj := hind.map_prod_eq_prod_map_map gu.aemeasurable (hg'.measurable.comp_aemeasurable hz)
+  rw [← AEMeasurable.map_map_of_aemeasurable hg'.measurable.aemeasurable hz,
+    hg.snd.map_eq_gaussianReal, gu.map_eq_gaussianReal,
     show Var[U; P] = a ^ 2 * Var[X; P] from variance_const_mul a X P] at hj
   unfold G at hj
   rw [gaussianReal_map_sub_const, show P[Z] - b = 0 from sub_self _] at hj
   let T := fun p : ℝ × ℝ => (p.1, p.1 + p.2)
   have ht : Measurable T := by unfold T; fun_prop
-  rw [← measureMutualInfo_map _ hf hg', Measure.map_map (hf.prodMap hg').measurable
-    (hx.prodMk hy)]
+  rw [← measureMutualInfo_map _ hf hg',
+    AEMeasurable.map_map_of_aemeasurable (hf.prodMap hg').measurable.aemeasurable h.aemeasurable]
   congr 1
   rw [show Prod.map F G ∘ (fun ω => (X ω, Y ω)) =
       T ∘ (fun ω => (U ω, (G ∘ Z) ω)) by
         ext ω <;> simp only [Prod.map, Function.comp_apply, F, G, T, Z, U, Pi.sub_apply]
         ring,
-    ← Measure.map_map ht (hu.prodMk (hg'.measurable.comp hz)), hj]
+    ← AEMeasurable.map_map_of_aemeasurable ht.aemeasurable
+      (gu.aemeasurable.prodMk (hg'.measurable.comp_aemeasurable hz)), hj]
   refine Measure.ext_of_lintegral _ fun f hfm => ?_
   rw [lintegral_map hfm ht, lintegral_prod (fun z => f (T z)) (hfm.comp ht).aemeasurable,
     Measure.lintegral_compProd hfm]
@@ -116,23 +118,27 @@ private theorem regression_joint {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
 half the log reciprocal of one minus the squared correlation. Perfect correlation
 of either sign gives infinite information. -/
 theorem measureMutualInfo_jointlyGaussian {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X Y : Ω → ℝ} (hx : Measurable X) (hy : Measurable Y)
+    {X Y : Ω → ℝ}
     (h : HasGaussianLaw (fun ω => (X ω, Y ω)) P)
     (vx : 0 < Var[X; P]) (vy : 0 < Var[Y; P]) :
     measureMutualInfo (P.map fun ω => (X ω, Y ω)) =
       if cov[X, Y; P] ^ 2 = Var[X; P] * Var[Y; P] then ⊤
       else ENNReal.ofReal (log (1 / (1 - cov[X, Y; P] ^ 2 / (Var[X; P] * Var[Y; P]))) / 2) := by
+  have := h.isProbabilityMeasure
+  have hx := h.fst.aemeasurable
+  have hy := h.snd.aemeasurable
   by_cases hc : cov[X, Y; P] = 0
   · have hi := h.indepFun_of_covariance_eq_zero hc
-    have he := hi.map_prod_eq_prod_map_map hx.aemeasurable hy.aemeasurable
+    have he := hi.map_prod_eq_prod_map_map hx hy
     have hz : measureMutualInfo (P.map fun ω => (X ω, Y ω)) = 0 := by
-      rw [measureMutualInfo_eq_zero_iff, Measure.fst_map_prodMk hx hy, Measure.snd_map_prodMk hx hy]
+      rw [measureMutualInfo_eq_zero_iff, Measure.fst_map_prodMk₀ hx hy,
+        Measure.snd_map_prodMk₀ hx hy]
       exact he
     simp [hz, hc, vx.ne', vy.ne']
   let a := cov[X, Y; P] / Var[X; P]
   have ha : a ≠ 0 := div_ne_zero hc vx.ne'
   have he : cov[X, Y; P] = a * Var[X; P] := (div_mul_cancel₀ _ vx.ne').symm
-  rw [regression_joint hx hy a ha h he]
+  rw [regression_joint a ha h he]
   have hs : 0 < a ^ 2 * Var[X; P] := by positivity
   have hv : Var[Y - fun ω => a * X ω; P] = Var[Y; P] - a ^ 2 * Var[X; P] := by
     have hu : HasGaussianLaw (fun ω => a * X ω) P := h.fst.fun_smul a
