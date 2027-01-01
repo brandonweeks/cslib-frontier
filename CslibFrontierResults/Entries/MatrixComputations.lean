@@ -14,6 +14,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatrixChain
 import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
+import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 import CslibFrontier.Algorithms.LinearAlgebra.Gaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.ForwardSubstitution
 import CslibFrontier.Algorithms.LinearAlgebra.RectangularSolve
@@ -218,3 +219,15 @@ register_result "gvl-complex-product" where
   scope := "CSLib's complexMulGauss_cost charges three real matrix products and five additions \
     or subtractions. The new correctness proof preserves factor order, so it applies to \
     exact square matrices of any finite size. No floating-point guarantee."
+
+register_result "gvl-triple-contraction" where
+  title := "Cubic evaluation of a triple-index sum"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.1.6",
+      locator := "Fourth edition, §1.1, p. 14" }]
+  theorems := [Cslib.Query.eval_tripleContraction, Cslib.Query.cost_tripleContraction,
+    Cslib.Query.cost_tripleContraction_le]
+  review := .recorded
+  scope := "Three dense products and two entrywise products compute every entry over an \
+    exact semiring. At most 6n³ unit arithmetic queries for every oracle."

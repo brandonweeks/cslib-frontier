@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
+public meta import CslibFrontier.Algorithms.Lean.Query.Arith.Contraction
 public import CslibFrontier.Algorithms.Lean.Query.Arith.ComplexMatrix
 public import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 public meta import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
@@ -135,3 +137,15 @@ example (X Y : Matrix (Fin 0) (Fin 0) ℂ) :
       (Y.map Complex.re) (Y.map Complex.im)).eval ArithQuery.honest = (0, 0) := by
   rw [complexMulGauss_eval_matrix]
   exact Subsingleton.elim _ _
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 2) (Fin 2) ℕ := Matrix.of fun i j => 2 * i.val + j.val + 1
+  let g := tripleContraction a a a a
+  g.cost ArithQuery.honest (ArithQuery.weight 1 1) == 44 &&
+    g.eval ArithQuery.honest 0 1 == 3540
+
+open Cslib.Query in
+#guard
+  let a : Matrix (Fin 0) (Fin 0) ℕ := 0
+  (tripleContraction a a a a).cost ArithQuery.honest (ArithQuery.weight 1 1) == 0

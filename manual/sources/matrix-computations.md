@@ -155,3 +155,7 @@ P1.1.5, §1.1, printed p. 13, asks for a complex square matrix product using thr
 CSLib's complexMulGauss computes CE, DF and (C+D)(E+F), in that order.
 Distributivity suffices even though real matrices need not commute.
 The existing complexMulGauss_cost theorem prices three multiplications and five additions or subtractions at the matrix level.
+
+P1.1.6, §1.1, printed p. 14, contracts three indices.
+The repeated F shares indices with E and then H, while the first occurrence of G has reversed indices.
+Right-to-left contraction preserves the scalar factor order and costs at most 6n³ arithmetic queries.
