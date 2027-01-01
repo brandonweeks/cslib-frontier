@@ -8,6 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Algorithms.Lean.Query.FreeM.Tabulate
+import Mathlib.Order.Interval.Finset.Fin
 public import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 
 /-!
@@ -21,9 +23,9 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Finset
+open Finset Query FlopQuery
 
-variable {F : Type*} [Field F] {n : ℕ} (L : Matrix (Fin n) (Fin n) F)
+variable {F : Type} [Field F] {n : ℕ} (L : Matrix (Fin n) (Fin n) F)
 
 /-- The solved prefix is unchanged. Each remaining row has the contribution
 of the first k columns subtracted from its original right hand side. -/
@@ -63,64 +65,123 @@ private theorem columnResidual_step (k : ℕ) (hk : k < n) (x : Fin n → F) :
       Function.update_of_ne h.ne', show ¬j.val < k from Nat.lt_irrefl k]
     ring
 
-variable [DecidableEq F] (b : Fin n → F)
+section
+variable {K : Type} [Zero K] [DecidableEq K] (A : Matrix (Fin n) (Fin n) K) (c : Fin n → K)
+
+private def updateColumn (j : Fin n) (x : Fin n → K) (z : K) :=
+  FreeM.tabulate n fun i => do
+    if j < i then
+      let p ← FreeM.lift (FlopQuery.arith (.mul (A i j) z))
+      FreeM.lift (.arith (.sub (x i) p))
+    else return if i = j then z else x i
 
 /-- Divide the pivot residual once, then update only rows strictly below it. -/
-def forwardSubstituteColumns : (k : ℕ) → k ≤ n → Option (FlopCount (Fin n → F))
-  | 0, _ => some ⟨b, 0, 0, 0⟩
+def forwardSubstituteColumns : (k : ℕ) → k ≤ n → FreeM (FlopQuery K) (Option (Fin n → K))
+  | 0, _ => pure (some c)
   | k + 1, hk => do
-    let s ← forwardSubstituteColumns k (Nat.le_of_succ_le hk)
+    let some x ← forwardSubstituteColumns k (Nat.le_of_succ_le hk) | return none
     let j : Fin n := ⟨k, hk⟩
-    if L j j = 0 then none else
-      let d := s.value j / L j j
-      let r := n - (k + 1)
-      return ⟨fun i => if i = j then d else if j < i then s.value i - L i j * d else s.value i,
-        s.muls + r, s.adds + r, s.divs + 1⟩
+    if A j j = 0 then return none
+    let z ← FreeM.lift (FlopQuery.div (x j) (A j j))
+    return some (← updateColumn A j x z)
 
-/-- Before column k the unsolved suffix stores exactly the residual. The counts
-exclude the strictly lower part of the unprocessed trailing block. -/
+/-- Algorithm 3.1.4 processes columns in reverse order. -/
+def backSubstituteColumns :=
+  Option.map (fun x => x ∘ Fin.rev) <$>
+    forwardSubstituteColumns (A.submatrix Fin.revPerm Fin.revPerm) (c ∘ Fin.rev) n le_rfl
+
+variable (o : {ι : Type} → FlopQuery K ι → ι) (a m d : ℕ)
+
+omit [Zero K] [DecidableEq K] in
+private theorem update_cost (j : Fin n) (x : Fin n → K) (z : K) :
+    (updateColumn A j x z).cost o (weight a m d) = (n - (j.val + 1)) * (a + m) := by
+  rw [updateColumn, FreeM.cost_tabulate]
+  calc
+    _ = ∑ i : Fin n, if j < i then a + m else 0 := by
+      refine sum_congr rfl fun i _ => ?_
+      split_ifs <;> simp [weight, ArithQuery.weight, Nat.add_comm]
+    _ = _ := by
+      rw [← sum_filter, show univ.filter (fun i => j < i) = Ioi j by ext; simp,
+        sum_const, Fin.card_Ioi, smul_eq_mul, Nat.sub_sub, Nat.add_comm 1]
+
+/-- Each pivot costs a division and each updated entry one product and one subtraction. -/
+theorem forwardSubstituteColumns_cost (k : ℕ) (h : k ≤ n)
+    (hp : ∀ i : Fin n, i.val < k → A i i ≠ 0) :
+    (forwardSubstituteColumns A c k h).cost o (weight a m d) =
+      (n.choose 2 - (n - k).choose 2) * (a + m) + k * d ∧
+      (forwardSubstituteColumns A c k h).eval o ≠ none := by
+  induction k with
+  | zero => simp [forwardSubstituteColumns]
+  | succ k ih =>
+    obtain ⟨hc, hs⟩ := ih (Nat.le_of_succ_le h) (fun i hi => hp i (by omega))
+    obtain ⟨s, he⟩ := Option.ne_none_iff_exists'.mp hs
+    have ht : n.choose 2 - (n - k).choose 2 + (n - (k + 1)) =
+        n.choose 2 - (n - (k + 1)).choose 2 := by
+      have hle := Nat.choose_le_choose 2 (Nat.sub_le n k)
+      have heq : (n - k).choose 2 =
+          (n - (k + 1)).choose 2 + (n - (k + 1)) := by
+        conv_lhs => rw [show n - k = n - (k + 1) + 1 by omega]
+        rw [Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm]
+      omega
+    simp only [forwardSubstituteColumns, FreeM.cost_bind, FreeM.eval_bind, hc, he,
+      hp ⟨k, h⟩ (by simp), ite_false, update_cost, FreeM.cost_lift, weight, FreeM.cost_pure,
+      FreeM.eval_pure, ne_eq, reduceCtorEq, not_false_eq_true, and_true]
+    rw [← ht]
+    ring
+
+/-- Reversed column traversal has the same weighted cost as reversed row traversal. -/
+theorem backSubstituteColumns_cost (hp : ∀ i, A i i ≠ 0) :
+    (backSubstituteColumns A c).cost o (weight a m d) =
+      (checkedBackSubstitute A c).cost o (weight a m d) := by
+  have hr (i : Fin n) (_ : i.val < n) :
+      (A.submatrix Fin.revPerm Fin.revPerm) i i ≠ 0 := hp _
+  simp only [backSubstituteColumns, checkedBackSubstitute, FreeM.cost_map,
+    (forwardSubstituteColumns_cost _ (c ∘ Fin.rev) o a m d n le_rfl hr).1,
+    forwardSubstituteCounted_cost _ (c ∘ Fin.rev) o a m d n le_rfl hr]
+  simp
+
+end
+
+variable [DecidableEq F] (b : Fin n → F)
+
+/-- Before column k the unsolved suffix stores exactly the residual. -/
 theorem forwardSubstituteColumns_eq (k : ℕ) (h : k ≤ n) :
-    forwardSubstituteColumns L b k h = (forwardSubstituteRows L b k h).map fun x =>
-      let c := n.choose 2 - (n - k).choose 2
-      ⟨columnResidual L k x, c, c, k⟩ := by
+    (forwardSubstituteColumns L b k h).eval honest =
+      (forwardSubstituteRows L b k h).map (columnResidual L k) := by
   induction k with
   | zero =>
     have hr : columnResidual L 0 b = b := by funext i; simp [columnResidual]
     simp [forwardSubstituteColumns, forwardSubstituteRows_zero, hr]
   | succ k ih =>
-    rw [forwardSubstituteColumns, ih, forwardSubstituteRows_succ]
+    rw [forwardSubstituteColumns, FreeM.eval_bind, ih, forwardSubstituteRows_succ]
     cases forwardSubstituteRows L b k (Nat.le_of_succ_le h) with
     | none => rfl
     | some x =>
-      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, pure]
+      simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some]
       split_ifs
       · rfl
-      have hc : n.choose 2 - (n - k).choose 2 + (n - (k + 1)) =
-          n.choose 2 - (n - (k + 1)).choose 2 := by
-        have hle := Nat.choose_le_choose 2 (Nat.sub_le n k)
-        have he : (n - k).choose 2 =
-            (n - (k + 1)).choose 2 + (n - (k + 1)) := by
-          conv_lhs => rw [show n - k = n - (k + 1) + 1 by omega]
-          rw [Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm]
-        omega
-      rw [hc, columnResidual_step L k h x, Option.map_some]
+      simp only [FreeM.eval_bind, FreeM.eval_pure, FreeM.eval_lift, honest, updateColumn,
+        FreeM.eval_tabulate, Option.map_some, Option.pure_def]
+      rw [← columnResidual_step L k h x]
+      congr 1
+      funext i
+      split_ifs <;> simp_all only [FreeM.eval_bind, FreeM.eval_pure, FreeM.eval_lift,
+        honest, ArithQuery.honest]
+      grind
 
-/-- Full traversal has exactly the row solver's outcome and operation counts. -/
+/-- Full traversal has exactly the row solver's outcome. -/
 theorem forwardSubstituteColumns_full :
-    forwardSubstituteColumns L b n le_rfl = forwardSubstituteCounted L b n le_rfl := by
-  have hr (x : Fin n → F) : columnResidual L n x = x := by
-    funext i
+    (forwardSubstituteColumns L b n le_rfl).eval honest =
+      (forwardSubstituteCounted L b n le_rfl).eval honest := by
+  have hr : columnResidual L n = id := by
+    funext x i
     simp [columnResidual]
   simp [forwardSubstituteColumns_eq, forwardSubstituteCounted_eq, hr]
 
-/-- Algorithm 3.1.4 processes columns in reverse order. -/
-def backSubstituteColumns : Option (FlopCount (Fin n → F)) :=
-  (forwardSubstituteColumns (L.submatrix Fin.revPerm Fin.revPerm) (b ∘ Fin.rev)
-    n le_rfl).map fun s => { s with value := s.value ∘ Fin.rev }
-
-/-- Reversing both axes also preserves the upper solver's success and count. -/
+/-- Reversing both axes preserves the upper solver's outcome. -/
 theorem backSubstituteColumns_eq :
-    backSubstituteColumns L b = checkedBackSubstitute L b := by
-  rw [backSubstituteColumns, forwardSubstituteColumns_full, checkedBackSubstitute_eq_reverse]
+    (backSubstituteColumns L b).eval honest = (checkedBackSubstitute L b).eval honest := by
+  simp only [backSubstituteColumns, checkedBackSubstitute, FreeM.eval_map,
+    forwardSubstituteColumns_full]
 
 end Cslib.LinearAlgebra

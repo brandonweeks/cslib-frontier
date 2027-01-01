@@ -26,8 +26,9 @@ public section
 
 namespace Cslib.LinearAlgebra
 
-open Matrix
+open Query FlopQuery Matrix
 
+section
 variable {F : Type*} [Field F] [DecidableEq F] {n m : ℕ}
   (L : Matrix (Fin n) (Fin n) F) (b : Fin n → F)
 
@@ -108,16 +109,19 @@ private example : solveWide (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 ![7] =
 
 /-! ## Upper triangular systems -/
 
+end
+
+variable {F : Type} [Field F] [DecidableEq F] {n m : ℕ}
 variable (U : Matrix (Fin n) (Fin n) F) (rhs : Fin n → F)
 
 private theorem solveUpperLeading (hU : U.IsUpperTriangular) (hd : U.det ≠ 0) :
-    ∃ s, checkedBackSubstitute U rhs = some s ∧ ∀ y, U *ᵥ y = rhs ↔ y = s.value := by
+    ∃ s, (checkedBackSubstitute U rhs).eval honest = some s ∧ ∀ y, U *ᵥ y = rhs ↔ y = s := by
   have h := checkedBackSubstitute_spec U rhs hU
-  cases hs : checkedBackSubstitute U rhs with
+  cases hs : (checkedBackSubstitute U rhs).eval honest with
   | none => rw [hs] at h; exact (hd h).elim
   | some s =>
     rw [hs] at h
-    have he : U *ᵥ s.value = rhs := by
+    have he : U *ᵥ s = rhs := by
       rw [h.2.1, mulVec_backSubstitute U rhs hU (hU.det_ne_zero_iff.mp hd)]
     have hu := U.isUnit_iff_isUnit_det.mpr (isUnit_iff_ne_zero.mpr hd)
     exact ⟨s, rfl, fun _ => ⟨fun hy => mulVec_injective_of_isUnit hu (hy.trans he.symm),
@@ -125,7 +129,7 @@ private theorem solveUpperLeading (hU : U.IsUpperTriangular) (hd : U.det ≠ 0) 
 
 /-- The extra rows are zero, so their right-hand sides must vanish. -/
 def solveTallUpper (c : Fin m → F) : Option (Fin n → F) :=
-  if c = 0 then (checkedBackSubstitute U rhs).map FlopCount.value else none
+  if c = 0 then (checkedBackSubstitute U rhs).eval honest else none
 
 /-- With invertible leading block the tall solver returns exactly the solutions. -/
 theorem solveTallUpper_eq_some_iff (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
@@ -139,7 +143,7 @@ theorem solveTallUpper_eq_some_iff (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
 /-- Subtract the effect of the prescribed free coordinates before solving. -/
 def solveWideUpper (A : Matrix (Fin n) (Fin m) F) (tail : Fin m → F) :
     Option (Fin n ⊕ Fin m → F) :=
-  (checkedBackSubstitute U (rhs - A *ᵥ tail)).map fun s => Sum.elim s.value tail
+  (checkedBackSubstitute U (rhs - A *ᵥ tail)).eval honest |>.map fun s => Sum.elim s tail
 
 /-- Every solution is obtained by giving the solver its own tail. -/
 theorem solveWideUpper_eq_some_iff (hU : U.IsUpperTriangular) (hd : U.det ≠ 0)
