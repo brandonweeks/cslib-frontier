@@ -366,7 +366,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 21,§4.2,Unnumbered,4.2.3,163,187,Checked,Formalized on fork,solveCholesky_spec gives unique solution with supplied triangular factor and characterizes failure.,25416
 21,§4.2,Unnumbered,4.2.4,163,187,Checked,Partial,Recover the symmetric square root from an SVD of the Cholesky factor. Reuse Mathlib positive square roots.,
 21,§4.2,Equation,4.2.9,164,188,Checked,Formalized on fork,cholesky_column proves the full column formula. Active suffix radicands are positive.,25414
-21,§4.2,Algorithm,4.2.1,164,188,Checked,Partial,gaxpyCholesky_full proves the checked exact recurrence with lower overwrite and preserved upper entries. Work and physical storage open.,25414
+21,§4.2,Algorithm,4.2.1,164,188,Checked,Partial,gaxpyCholesky_full verifies exact storage updates. gaxpyCholeskyCounted_flops gives the finite cubic count. Physical reuse and rounding open.,25414 25423
 21,§4.2,Unnumbered,4.2.6,164,188,Checked,Formalized on fork,gaxpyCholesky_isSome_iff characterizes positive definiteness on symmetric inputs.,25419
 21,§4.2,Unnumbered,4.2.6,165,189,Checked,Partial,gaxpyCholesky_bounds proves the entry and spectral norm bounds. Wilkinson backward error and rounded completion open.,25420
 21,§4.2,Unnumbered,4.2.7,165,189,Checked,Partial,Symmetric diagonal pivoting preserves positivity and orders the pivots. Reuse positive congruence.,
@@ -385,7 +385,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 21,§4.2,Unnumbered,4.2.10,172,196,Checked,Missing,PackedBlockCholesky with recursive half-size blocks and a positive cutoff.,
 21,§4.2,Unnumbered,4.2.10,173,197,Checked,Missing,Recursive TriSol and SymUpdate plus level-3 work fraction for packed Cholesky.,
 21,§4.2,Exercise,4.2.1,173,197,Checked,Partial,Realify a Hermitian positive definite system and cost its factorization and solve.,
-21,§4.2,Exercise,4.2.2,173,197,Checked,Missing,Reverse Cholesky with upper triangular R satisfying A = RRᵀ.,
+21,§4.2,Exercise,4.2.2,173,197,Checked,Formalized on fork,reverseCholesky_spec returns unique positive-diagonal upper R with A = RRᵀ.,25427
 21,§4.2,Exercise,4.2.3,173,197,Checked,Missing,Symmetric and skew parts. Prove the norm inequalities and bound LU pivots.,
 21,§4.2,Exercise,4.2.4,173,197,Checked,Missing,Separate real quadratic positivity from complex positivity with a two-dimensional example.,
 21,§4.2,Exercise,4.2.5,173,197,Checked,Partial,Strict row and column dominance with positive diagonal implies quadratic positivity. Reuse dominance of the symmetric part.,
