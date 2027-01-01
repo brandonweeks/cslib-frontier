@@ -139,6 +139,19 @@ theorem klDiv_comp_le_lintegral (π : Measure α) [IsFiniteMeasure π] (κ η : 
   exact klDiv_map_le _ _ measurable_snd
 
 omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
+/-- Binary joint convexity in [PolyanskiyWu2025], CUP prepublication 2024-08-16,
+Theorem 5.1, p. 91. The mixture kernel inequality also allows general mixing laws. -/
+theorem klDiv_smul_add_smul_le {a b : ℝ≥0∞} (P Q R S : Measure α)
+    [IsFiniteMeasure P] [IsFiniteMeasure Q] [IsFiniteMeasure R] [IsFiniteMeasure S]
+    (hab : a + b = 1) :
+    klDiv (a • P + b • Q) (a • R + b • S) ≤ a * klDiv P R + b * klDiv Q S := by
+  let π := a • Measure.dirac true + b • Measure.dirac false
+  have : IsProbabilityMeasure π := ⟨by simp [π, hab]⟩
+  have h := klDiv_comp_le_lintegral π (Kernel.boolKernel Q P) (Kernel.boolKernel S R)
+  rw [boolKernel_comp_measure, boolKernel_comp_measure] at h
+  simpa [π, lintegral_fintype, mul_comm, add_comm] using h
+
+omit [MeasurableSpace.CountableOrCountablyGenerated α β] in
 private theorem klDiv_comp_eq_joint_iff [MeasurableSpace.CountableOrCountablyGenerated β α]
     {π ρ : Measure α} [IsFiniteMeasure π] [IsFiniteMeasure ρ]
     {κ η : Kernel α β} [IsFiniteKernel κ] [IsFiniteKernel η]
