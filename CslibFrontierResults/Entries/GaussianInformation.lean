@@ -118,6 +118,6 @@ register_result "gaussian-pair-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e952dfdf716e3171db64d937d0cebc47ff5c2719 \
+    40d0087410d22e56cb389564153253e5315bc230 \
     (https://github.com/cslib-community/cslib-frontier/pull/25827#independent-source-check)."
   scope := "Positive marginal variances for correlation. Positive noise in the channel."
