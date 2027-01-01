@@ -162,7 +162,7 @@ register_result "roth-graph-code-decoding" where
     bounds use any upper bound below 1 on the nontrivial singular value, which for a simple \
     graph with more than one vertex on each side is the second eigenvalue ratio. The first \
     decoder returns the transmitted word after the stated number of iterations when the number \
-    of errors is below the stated bound. The decoder of the outer code corrects errors and \
-    erasures and runs at least three iterations. The last corollary is an example in which the \
-    printed number of iterations is one although an erasure is allowed. The running time is not \
-    stated."
+    of errors is at most the stated bound. The decoder of the outer code corrects errors and \
+    erasures and runs at least three iterations. The corollary \
+    exists_erasure_within_radius_of_card_le is an example in which the printed number of \
+    iterations is one although an erasure is allowed. The running time is not stated."

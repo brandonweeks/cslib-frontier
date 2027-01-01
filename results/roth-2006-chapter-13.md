@@ -7,12 +7,13 @@ The chapter PDF used for this audit has SHA-256
 `f0afeefb5e3a2b11a0062ede4358f75ef16ce9646985756ca1a0d06710833c0e`.
 
 Names here are in the namespaces `Cslib.Code`, `Cslib.ForMathlib.SimpleGraph`,
-`Cslib.ForMathlib.Matrix.IsHermitian` and `Cslib.BipartiteRotationMap` unless qualified.
+`Cslib.ForMathlib.Matrix.IsHermitian` and `Cslib.BipartiteRotationMap` unless qualified. The prefixes
+`BipartiteTanner.` and `BipartiteRotationMap.` stand for namespaces in `Cslib`.
 All numbered results have Lean routes below except Theorem 13.17, which the book cites without a
 proof, and the last part of Theorem 13.26. The examples and most problems remain.
 
 The [Lean registry](../CslibFrontierResults/Entries/RothChapterThirteen.lean) records the main theorems.
-Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions, not quotations.
+Topic labels are descriptions, not quotations.
 
 The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
@@ -41,7 +42,7 @@ an erasure; `BipartiteTanner.exists_erasure_within_radius_of_card_le` is an exam
 | Proposition 13.13 · 407 | Spectrum of a binary Cayley graph | `charpoly_adjMatrix_addCayley_zmod_two`. |
 | Corollary 13.14 · 407 | Cayley graph of a binary code | `connected_addCayley_columns`, `isRegularOfDegree_addCayley_columns`, `charpoly_adjMatrix_addCayley_columns` and `secondEigenvalueRatio_addCayley_columns`. |
 | Theorem 13.15 · 410 | Jacobi’s theorem on four squares | `Cslib.NumberTheory.QuadraticFormsAndFourSquares.jacobi_fourSquareCount`. |
-| Corollary 13.16 · 411 | Normalized representations of a prime | `card_oddFirstReps`. |
+| Corollary 13.16 · 411 | Normalized representations of a prime | `Cslib.NumberTheory.QuadraticFormsAndFourSquares.card_oddFirstReps`. |
 | Theorem 13.17 · 411 | Lubotzky–Phillips–Sarnak graphs | Remaining. The book gives no proof. |
 | Proposition 13.18 · 412 | Rate of a graph code | `two_mul_rate_sub_one_le_rate_graphCode`. |
 | Proposition 13.19 · 412 | Distance of a graph code | `le_hammingNorm_of_mem_graphCode_of_isExpander` and `le_hammingNorm_of_mem_graphCode`. |
@@ -49,7 +50,7 @@ an erasure; `BipartiteTanner.exists_erasure_within_radius_of_card_le` is an exam
 | Lemma 13.21 · 415 | Vertices of large degree | `sub_div_le_sqrt_div_of_forall_le`. |
 | Lemma 13.22 · 417 | One iteration | `BipartiteTanner.card_wrong_iterativeDecode_le`. |
 | Proposition 13.23 · 418 | Iterative decoding | `BipartiteTanner.iterativeDecode_eq`, with at least two iterations, and `BipartiteTanner.iterativeDecode_one_eq` for short codes. |
-| Proposition 13.24 · 421 | Outer code of a graph code | `BipartiteTanner.outerCode`, `le_rate_outerCode` and `le_hammingNorm_of_mem_outerCode`. |
+| Proposition 13.24 · 421 | Outer code of a graph code | `BipartiteTanner.outerCode`, `BipartiteTanner.le_rate_outerCode` and `BipartiteTanner.le_hammingNorm_of_mem_outerCode`. |
 | Proposition 13.25 · 423 | Errors and erasures | `BipartiteTanner.outerDecode_eq`, with at least three iterations. |
 | Theorem 13.26 · 445 | Perron–Frobenius theorem | Partial: parts 1–4 are in `Cslib.LinearAlgebra.PerronFrobenius`. The eigenvalues of largest absolute value in part 5 remain. |
 | Proposition 13.27 · 446 | Row sums and the Perron root | `Cslib.LinearAlgebra.PerronFrobenius.perron_frobenius_collatz_wielandt` with the all-one vector. |

@@ -249,8 +249,8 @@ noncomputable def outerDecode (B : BipartiteRotationMap L R D) (CR : Submodule F
 
 /-- **[Roth2006], Proposition 13.25**: if a word of the outer code is received with `t` wrong and
 `ρ` erased symbols, where `t + ρ / 2 ≤ σ |L|` and `0 < σ < β = (δ / 2 - lam √(δ / θ)) / (1 - lam)`,
-then the decoder with `ν = 2 ⌊log …⌋ + 3` iterations returns it. The floor is zero at a negative
-logarithm; see `Cslib.BipartiteTanner.iterativeDecodeErasures_eq`. -/
+then the decoder with `ν = 2 ⌊log …⌋ + 3` iterations returns it. The floor is a natural
+number, so that `ν ≥ 3`; see `Cslib.BipartiteTanner.iterativeDecodeErasures_eq`. -/
 theorem outerDecode_eq [DecidableEq Φ] [Fintype L] [Fintype R] [Fintype D] [Nonempty D]
     {B : BipartiteRotationMap L R D} (E : Φ ≃ₗ[F] CL) {lam θ δ β σ : ℝ}
     (hlam : B.nontrivialSingularValue ≤ lam) (hlam₀ : 0 < lam) (hlam₁ : lam < 1) (hθ : 0 < θ)
