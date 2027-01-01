@@ -168,7 +168,7 @@ theorem roundedForward_backward (hL : L.IsLowerTriangular) (hd : L.det ≠ 0)
   choose w hw hb using fun i : Fin n =>
     roundedDot_backward (fun j : Fin i.val => L i (j.castLE i.isLt.le))
       (fun j => x (j.castLE i.isLt.le)) (e.product i) (e.addition i)
-      hu (hp i) (ha i) ((hsize i).trans hn)
+      (hp i) (fun j _ => ha i j) ((hsize i).trans hn)
   choose d hd' he using fun i =>
     pivotAdjustment L b e i hu hn (hL.det_ne_zero_iff.mp hd i) (hs i) (hv i)
   let c (i j : Fin n) := if h : j < i then w i ⟨j.val, h⟩ else d i

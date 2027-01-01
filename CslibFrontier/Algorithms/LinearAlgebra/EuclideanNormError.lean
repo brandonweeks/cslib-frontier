@@ -36,7 +36,7 @@ product admits a relative bound even when the vector is zero. -/
 theorem roundedDot_self_relative (x : EuclideanSpace ℝ (Fin n)) (δ ε : Fin n → ℝ)
     (hu : 0 ≤ u) (hδ : ∀ i, |δ i| ≤ u) (hε : ∀ i, |ε i| ≤ u) (hn : n * u ≤ 0.01) :
     ∃ α : ℝ, roundedDot x x δ ε = ‖x‖ ^ 2 * (1 + α) ∧ |α| ≤ n * u + (n * u) ^ 2 := by
-  obtain ⟨w, hw, hb⟩ := roundedDot_backward x x δ ε hu hδ hε hn
+  obtain ⟨w, hw, hb⟩ := roundedDot_backward x x δ ε hδ (fun i _ => hε i) hn
   have h : |roundedDot x x δ ε - ‖x‖ ^ 2| ≤ (n * u + (n * u) ^ 2) * ‖x‖ ^ 2 := by
     rw [hw, EuclideanSpace.real_norm_sq_eq, ← sum_sub_distrib, Finset.mul_sum]
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
