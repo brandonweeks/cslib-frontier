@@ -455,3 +455,17 @@ For affine changes with parameter t and matrix direction F, put q = |t| ‖F‖ 
 The finite bounds divide both printed linear terms by the positive gap (1 − q).
 The Taylor remainder is at most q |t| times the derivative norm divided by the positive gap (1 − q).
 P2.6.5 on printed p. 92 uses inverse differentiation specialized to one entry instead of the suggested Sherman–Morrison argument.
+
+Lemma 2.3.3 and Theorem 2.3.4 in §2.3.4, printed pp. 74–75, give Neumann series and inverse perturbation bounds.
+The proof uses A(I + A⁻¹E) to preserve the stated product order and sign.
+The printed proof instead changes the product order and negates the perturbation.
+These changes need not preserve the hypothesis or the factorization.
+
+For (2.6.7) on printed p. 88 the formal result uses an induced operator norm.
+The printed generality needs qualification because rescaling a matrix norm preserves the normalized sensitivity while scaling the condition number quadratically.
+For perturbation radius t below the singularity threshold the attained inverse change is t ‖A⁻¹‖² divided by (1 − t ‖A⁻¹‖).
+The proof uses the same maximizing vector and norming functional as (2.6.6).
+
+Equation (2.6.9) and the following examples in §2.6.3 on printed p. 89 contrast determinant with conditioning.
+The triangular inverse follows by transposing the inverse used in P3.1.2.
+The scaled identity has condition one for every algebra norm normalized at the identity.

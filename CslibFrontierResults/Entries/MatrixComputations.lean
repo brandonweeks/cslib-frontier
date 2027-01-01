@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.ConditionExamples
+import CslibFrontier.Foundations.Analysis.InversePerturbation
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.DistanceToSingular
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.SolveDerivative
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.ConditionNumber
@@ -669,3 +671,48 @@ register_result "gvl-solve-remainder" where
   scope := "The denominator is one minus the step magnitude times the direction and inverse \
     norms. It must be positive. Relative bounds require a nonzero right-hand \
     side."
+
+register_result "gvl-neumann" where
+  title := "Neumann series and finite inverse perturbation bounds"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Lemma 2.3.3 and Theorem 2.3.4",
+      locator := "Fourth edition, §2.3.4, pp. 74–75" }]
+  theorems := [
+    Cslib.ForMathlib.inverse_one_sub_neumann,
+    Cslib.ForMathlib.norm_inverse_one_sub_sub_one_le,
+    Cslib.ForMathlib.inverse_add_perturbation]
+  review := .recorded
+  scope := "In complete normed rings with normalized identity the smallness test uses the \
+    norm of the original inverse times the perturbation, in that order. The \
+    strict inequality gives invertibility and the reciprocal gap estimate."
+
+
+register_result "gvl-inverse-change" where
+  title := "Sharp induced norm sensitivity of inversion"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.7)",
+      locator := "Fourth edition, §2.6.2, p. 88" }]
+  theorems := [
+    Cslib.ForMathlib.ContinuousLinearEquiv.isGreatest_inverse_change,
+    Cslib.ForMathlib.ContinuousLinearEquiv.tendsto_relative_inverse_change]
+  review := .recorded
+  scope := "Induced operator norms on nontrivial finite-dimensional real spaces. The \
+    maximum change below the distance to singularity gives the printed limit as \
+    the relative tolerance tends to zero from above."
+
+
+register_result "gvl-det-condition" where
+  title := "Determinant size and conditioning"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "(2.6.9) and following examples",
+      locator := "Fourth edition, §2.6.3, p. 89" }]
+  theorems := [
+    Cslib.ForMathlib.Matrix.det_condition_upperOnes,
+    Cslib.ForMathlib.Matrix.det_condition_tenth_identity]
+  review := .recorded
+  scope := "In positive dimension the triangular example has determinant one and infinity \
+    condition number n times two to the power n minus one. One tenth of the \
+    identity has condition one for any normalized algebra norm."

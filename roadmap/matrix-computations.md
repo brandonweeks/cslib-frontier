@@ -40,6 +40,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
 
 ## Shared results and direct solvers
 
+- #25446 gives the inverse perturbation estimate using the stated product order in Theorem 2.3.4. For induced norms the sharp finite maximum yields (2.6.7). #25445 separates determinant size from conditioning in (2.6.9).
 - The fork proves the Skeel refinement (2.6.12) for #25439 and the conditioning laws P2.6.1–2 for #25442. #25443 attains the minimum in (2.6.6). #25444 differentiates affine solves and bounds the Taylor remainder in (2.6.2) and (2.6.4) for steps below the inverse-norm threshold.
 - #25439 bounds perturbations of square solves in compatible norms (§2.6.4). The explicit specialization uses the maximum absolute row sum. #25441 characterizes single-entry changes preserving invertibility (P2.6.4).
 - #25440 proves the Oettli–Prager test in §2.6.5, p. 92, on the fork. It constructs perturbations attaining the maximum scaled residual and detects infeasible rows. Computing a certified rounded residual remains open.
