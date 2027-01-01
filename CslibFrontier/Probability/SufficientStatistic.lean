@@ -254,20 +254,20 @@ theorem exists_factorization_not_sufficient :
   ext t
   simp [he, P, Measure.dirac_apply, Set.indicator]
 
-/-- If the output laws have densities under an s-finite measure, a common reverse channel on each
-countable subfamily suffices. One countable subfamily determines the channel
-up to null sets for *all* the output laws. -/
+/-- If the output laws are dominated by an s-finite measure, a common reverse
+channel on each countable subfamily suffices. One countable subfamily
+determines the channel up to null sets for *all* the output laws. -/
 theorem IsSufficientStatistic.of_countable
     [MeasurableSpace.CountableOrCountablyGenerated T X]
     {P : Θ → Measure X} [∀ θ, IsProbabilityMeasure (P θ)]
     {K : Kernel X T} [IsMarkovKernel K] {ν : Measure T} [SFinite ν]
-    [∀ θ, (K ∘ₘ P θ).HaveLebesgueDecomposition ν]
     (hν : ∀ θ, K ∘ₘ P θ ≪ ν)
     (h : ∀ s : Set Θ, s.Countable → IsSufficientStatistic (fun i : s => P i) K) :
     IsSufficientStatistic P K := by
-  obtain ⟨s, hs, w, _, hd⟩ := finite_mixture ν (fun θ => (K ∘ₘ P θ).rnDeriv ν)
+  obtain ⟨μ, hμ, hνμ, _⟩ := exists_isFiniteMeasure_absolutelyContinuous ν
+  obtain ⟨s, hs, w, _, hd⟩ := finite_mixture μ (fun θ => (K ∘ₘ P θ).rnDeriv μ)
     (fun θ => Measure.measurable_rnDeriv _ _) (fun θ => K ∘ₘ P θ)
-    (fun θ => (Measure.withDensity_rnDeriv_eq _ _ (hν θ)).symm)
+    (fun θ => (Measure.withDensity_rnDeriv_eq _ _ ((hν θ).trans hνμ)).symm)
   have := hs.to_subtype
   obtain ⟨R, hR, hr⟩ := h s hs
   refine ⟨R, hR, fun θ => ?_⟩
