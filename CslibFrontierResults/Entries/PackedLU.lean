@@ -26,12 +26,13 @@ register_result "gvl-packed-outer-product-lu" where
   theorems := [
     Cslib.LinearAlgebra.packedLU_isSome_iff,
     Cslib.LinearAlgebra.packedLU_spec,
+    Cslib.LinearAlgebra.packedLU_pivot_ne_zero,
     Cslib.LinearAlgebra.packedLU_factorization,
     Cslib.LinearAlgebra.packedLUCounted_eq,
     Cslib.LinearAlgebra.packedLUCounted_flops]
   review := .recorded
   scope := "The exact field algorithm succeeds precisely for nonzero proper leading minors. \
-    The packed matrix yields unit lower and upper factors, unique for nonsingular inputs. \
+    The packed matrix yields unit lower and upper factors, unique even at a zero last pivot. \
     The determinant formula also covers singular inputs. Materializing each column and \
     update gives exact scalar counts with leading term 2n³/3. In-place storage, \
     machine time and rounding remain open."
@@ -85,7 +86,6 @@ register_result "gvl-gaxpy-lu" where
     { paper := GolubVanLoan2013, theorem := "Algorithm 3.2.2",
       locator := "Fourth edition, §3.2.9, p. 117" }]
   theorems := [
-    Cslib.LinearAlgebra.packedLU_pivot_ne_zero,
     Cslib.LinearAlgebra.packedLU_isSome_of_factors,
     Cslib.LinearAlgebra.gaxpyColumns_spec,
     Cslib.LinearAlgebra.gaxpyColumns_eq_packedLU]

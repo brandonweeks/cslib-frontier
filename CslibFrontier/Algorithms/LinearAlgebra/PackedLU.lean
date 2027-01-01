@@ -33,15 +33,18 @@ namespace Cslib.LinearAlgebra
 open Matrix GershgorinAndMMatrix
 open Cslib.ForMathlib.Matrix (det_eq_pivot_mul_schur)
 
-variable {F : Type*} [Field F] {n : ℕ}
+variable {F : Type*} {n : ℕ}
 
 /-- Extract the unit lower factor, supplying its implicit diagonal. -/
-def packedLower (P : Matrix (Fin n) (Fin n) F) : Matrix (Fin n) (Fin n) F :=
+@[expose] def packedLower [Zero F] [One F] (P : Matrix (Fin n) (Fin n) F) :
+    Matrix (Fin n) (Fin n) F :=
   Matrix.of fun i j => if j < i then P i j else if i = j then 1 else 0
 
 /-- Extract the upper factor, including its diagonal. -/
-def packedUpper (P : Matrix (Fin n) (Fin n) F) : Matrix (Fin n) (Fin n) F :=
+@[expose] def packedUpper [Zero F] (P : Matrix (Fin n) (Fin n) F) : Matrix (Fin n) (Fin n) F :=
   Matrix.of fun i j => if j < i then 0 else P i j
+
+variable [Field F]
 
 private def trailing (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) : Matrix (Fin n) (Fin n) F :=
   Matrix.of fun i j => A i.succ j.succ - A i.succ 0 / A 0 0 * A 0 j.succ
@@ -64,6 +67,18 @@ def packedLU : {m : ℕ} → Matrix (Fin m) (Fin m) F → Option (Matrix (Fin m)
   | m + 1, A =>
     if m ≠ 0 ∧ A 0 0 = 0 then none
     else (packedLU (trailing A)).map (pack A)
+
+theorem packedLU_zero (A : Matrix (Fin 0) (Fin 0) F) : packedLU A = some A := by
+  rw [packedLU]
+
+/-- Packed elimination keeps the first row and writes the multipliers below the pivot. -/
+theorem packedLU_succ (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) :
+    packedLU A = if n ≠ 0 ∧ A 0 0 = 0 then none else
+      (packedLU (Matrix.of fun i j : Fin n =>
+        A i.succ j.succ - A i.succ 0 / A 0 0 * A 0 j.succ)).map
+          (fun P => Matrix.of (Fin.cons (A 0) (fun i => Fin.cons (A i.succ 0 / A 0 0) (P i)))) := by
+  rw [packedLU]
+  rfl
 
 omit [DecidableEq F] in
 private theorem pack_mul (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F)
@@ -160,25 +175,6 @@ theorem packedLU_spec (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
         obtain ⟨Q, hQ, rfl⟩ := Option.map_eq_some_iff.mp h
         exact pack_mul A Q (fun hn he => hp ⟨hn, he⟩) (ih _ _ hQ)
 
-/-- Theorem 3.2.1 for the actual output of Algorithm 3.2.1. The last pivot may
-vanish. The determinant formula still holds, and nonsingularity gives uniqueness
-among all unit lower and upper factorizations. -/
-theorem packedLU_factorization (A : Matrix (Fin n) (Fin n) F)
-    (h : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) :
-    ∃ P, packedLU A = some P ∧
-      (packedLower P).IsLowerTriangular ∧ (∀ i, packedLower P i i = 1) ∧
-      (packedUpper P).IsUpperTriangular ∧ packedLower P * packedUpper P = A ∧
-      A.det = ∏ i, packedUpper P i i ∧
-      (A.det ≠ 0 → ∀ L U : Matrix (Fin n) (Fin n) F,
-        L.IsLowerTriangular → (∀ i, L i i = 1) → U.IsUpperTriangular → L * U = A →
-        L = packedLower P ∧ U = packedUpper P) := by
-  obtain ⟨P, hp⟩ := Option.isSome_iff_exists.mp ((packedLU_isSome_iff A).mpr h)
-  obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P hp
-  refine ⟨P, hp, hl, hd, hu, he, ?_, ?_⟩
-  · rw [← he, det_mul_of_unitLower_upper hl hd hu]
-  · intro hn L U hL hD hU hLU
-    exact lu_unique hL hD hU hl hd hu (hLU.trans he.symm) (hLU.symm ▸ hn)
-
 /-- Later columns cannot affect any entry packed into a leading block. -/
 theorem packedLU_leadingBlock (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P)
     {m : ℕ} (hm : m ≤ n) :
@@ -267,6 +263,28 @@ theorem packedLU_pivot_ne_zero (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A 
   have hm := (packedLU_isSome_iff A).mp (by simp [h]) k hk
   rw [packedLU_leadingMinor A P h k] at hm
   exact (Finset.prod_ne_zero_iff.mp hm) (Fin.last k.val) (Finset.mem_univ _)
+
+/-- Theorem 3.2.1 for the actual output of Algorithm 3.2.1. The last pivot may
+vanish. The determinant formula still holds, as does uniqueness
+among all unit lower and upper factorizations. -/
+theorem packedLU_factorization (A : Matrix (Fin n) (Fin n) F)
+    (h : ∀ k : Fin n, k.val + 1 < n → sylvesterLeadingMinor A k ≠ 0) :
+    ∃ P, packedLU A = some P ∧
+      (packedLower P).IsLowerTriangular ∧ (∀ i, packedLower P i i = 1) ∧
+      (packedUpper P).IsUpperTriangular ∧ packedLower P * packedUpper P = A ∧
+      A.det = ∏ i, packedUpper P i i ∧
+      (∀ L U : Matrix (Fin n) (Fin n) F,
+        L.IsLowerTriangular → (∀ i, L i i = 1) → U.IsUpperTriangular → L * U = A →
+        L = packedLower P ∧ U = packedUpper P) := by
+  obtain ⟨P, hp⟩ := Option.isSome_iff_exists.mp ((packedLU_isSome_iff A).mpr h)
+  obtain ⟨hl, hd, hu, he⟩ := packedLU_spec A P hp
+  refine ⟨P, hp, hl, hd, hu, he, ?_, ?_⟩
+  · rw [← he, det_mul_of_unitLower_upper hl hd hu]
+  · intro L U hL hD hU hLU
+    have hpiv (j : Fin n) (hj : j.val + 1 < n) : packedUpper P j j ≠ 0 := by
+      simpa [packedUpper] using packedLU_pivot_ne_zero A P hp j hj
+    obtain ⟨rfl, rfl⟩ := lu_unique hl hd hu hL hD hU (he.trans hLU.symm) hpiv
+    exact ⟨rfl, rfl⟩
 
 example :
     let A : Matrix (Fin 3) (Fin 3) ℚ := !![1, 2, 3; 2, 4, 7; 3, 5, 3]

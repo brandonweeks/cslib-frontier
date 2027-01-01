@@ -263,7 +263,7 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Exercise,2.6.4,92,116,Checked,Partial,Characterize immunity to a single-entry singular perturbation by the transposed inverse entry via Sherman–Morrison.,
 14,§2.6,Exercise,2.6.5,92,116,Checked,Partial,Derivative of solution component k with respect to entry ij equals minus xⱼ times inverse entry ki.,
 15,§3.2,Equation,3.2.1,111,135,Checked,Formalized on fork,solvePackedLU_spec on the original system with checked pivots.,25309
-15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization allows zero final pivot. Uniqueness requires nonsingular product.,25307
+15,§3.2,Theorem,3.2.1,114,138,Checked,Formalized on fork,packedLU_factorization proves uniqueness even at a zero final pivot.,25307
 15,§3.2,Equation,3.2.6,114,138,Checked,Formalized on fork,packedLU_leadingMinor and packedLU_pivot_product.,25323
 15,§3.2,Algorithm,3.2.1,116,140,Checked,Partial,"Packed LU reconstructs A iff proper leading minors permit elimination. packedLUCounted_flops gives (4n³−3n²−n)/6 on success. Storage, runtime and rounding open.",25307 25314
 15,§3.2,Algorithm,3.2.2,117,141,Checked,Partial,"gaxpyColumns_eq_packedLU on fork including failure. Counts, traffic and rounding open.",25324

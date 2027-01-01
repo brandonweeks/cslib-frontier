@@ -54,7 +54,7 @@ Where the notes flag a possible error, check the scan and prove a correction or 
 - **Checked binary dot product (§2.7.6).** On success, `Binary.checkedDot_error_le` specializes (2.7.11) to precision p with u = 2⁻ᵖ. Establish sufficient input bounds for successful range checks.
 - **Sensitivity (§§2.1–2.6).** Connect matrix norms, singular values and subspace distances to perturbation bounds.
   Use a residual and a condition estimate to bound forward error for a nonsingular solve, with an ill-conditioned example showing why residual size alone is insufficient.
-- **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness on nonsingular inputs. The vector implementation saves the multipliers and updated trailing block at each step.
+- **Exact unpivoted LU (§§3.2.5, 3.2.8).** [Packed elimination](../CslibFrontier/Algorithms/LinearAlgebra/PackedLU.lean) verifies the leading-minor criterion, reconstruction and determinant, with uniqueness even at a zero last pivot. The vector implementation saves the multipliers and updated trailing block at each step.
   On success it uses `(4n³ − 3n² − n)/6` scalar operations. In-place storage, machine time and rounding remain open.
 - **Leading minors (§3.2.5).** The packed prefix verifies (3.2.6) and P3.2.1 through any defined pivot, including a final zero. Pivoted variants require a separate permutation invariant.
 - **Gaxpy LU (§3.2.9).** `gaxpyColumns_eq_packedLU` verifies Algorithm 3.2.2 including rejection. Compare the data movement of these two schedules under an explicit memory model.
