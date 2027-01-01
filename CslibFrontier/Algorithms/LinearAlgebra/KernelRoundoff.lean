@@ -73,13 +73,13 @@ noncomputable def roundedMul (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r
 /-- Equation (2.7.19) for dot-product multiplication. The factor uses the inner
 dimension and multiplies the product of the entrywise absolute matrices. -/
 theorem roundedMul_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin r) (Fin n) ℝ)
-    (δ ε : Fin m → Fin n → Fin r → ℝ) (hu : 0 ≤ u) (hr : r * u ≤ 0.01)
+    (δ ε : Fin m → Fin n → Fin r → ℝ) (hr : r * u ≤ 0.01)
     (hδ : ∀ i j k, |δ i j k| ≤ u) (hε : ∀ i j k, |ε i j k| ≤ u)
     (i : Fin m) (j : Fin n) :
     |roundedMul A B δ ε i j - (A * B) i j| ≤
       (r * u + (r * u)^2) * (A.map abs * B.map abs) i j := by
   obtain ⟨w, hw, hb⟩ := roundedDot_backward (A i) (fun k => B k j) (δ i j) (ε i j)
-    hu (hδ i j) (hε i j) hr
+    (hδ i j) (fun t _ => hε i j t) hr
   rw [roundedMul, of_apply, hw, Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib,
     Finset.mul_sum]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => ?_)
@@ -115,7 +115,7 @@ theorem roundedMulAdd_error_le (A : Matrix (Fin m) (Fin r) ℝ) (B : Matrix (Fin
   · rw [abs_mul]
     exact mul_le_mul_of_nonneg_right (hη i j) (abs_nonneg _)
   · rw [abs_mul]
-    exact mul_le_mul h (roundedMul_error_le A B δ ε hu hr hδ hε i j)
+    exact mul_le_mul h (roundedMul_error_le A B δ ε hr hδ hε i j)
       (abs_nonneg _) (add_nonneg zero_le_one hu)
 
 -- With exact cancellation, a local multiplication error survives the addition.
