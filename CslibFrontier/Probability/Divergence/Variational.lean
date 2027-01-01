@@ -8,9 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Quantization
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.ChangeOfMeasure
+import CslibFrontier.Probability.Divergence.Quantization
 
 /-!
 # Extended tests for relative entropy
@@ -20,8 +21,8 @@ public section
 
 namespace Cslib.Probability
 
-open MeasureTheory InformationTheory Filter
-open scoped ENNReal Topology
+open MeasureTheory InformationTheory
+open scoped ENNReal
 
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {f : X → EReal}
@@ -30,7 +31,7 @@ variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 2024-08-16, Theorem 4.6, p. 72. A finite exponential moment suffices even
 when it vanishes. Only the negative part may have infinite integral. -/
 theorem lintegral_posPart_ne_top_of_klDiv_ne_top (h : klDiv P Q ≠ ⊤)
-    (hm : Measurable f) (ht : ∀ x, f x ≠ ⊤) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤) :
+    (hm : Measurable f) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤) :
     ∫⁻ x, (f x).toENNReal ∂P ≠ ⊤ := by
   let g := fun x => (f x).toENNReal.toReal
   have hg : ∀ x, 0 ≤ g x := fun _ => ENNReal.toReal_nonneg
@@ -50,7 +51,11 @@ theorem lintegral_posPart_ne_top_of_klDiv_ne_top (h : klDiv P Q ≠ ⊤)
         exact le_add_self
       simp [ENNReal.ofReal_of_nonpos (le_of_not_ge hr)]
   have hl := (hasFiniteIntegral_iff_ofReal (ae_of_all _ hg)).mp hi.hasFiniteIntegral
-  simpa only [g, ENNReal.ofReal_toReal (EReal.toENNReal_ne_top_iff.mpr (ht _))] using hl.ne
+  have ht := (klDiv_ne_top_iff.mp h).1.ae_le (ae_lt_top hm.ereal_exp hz)
+  refine ne_top_of_le_ne_top hl.ne (lintegral_mono_ae ?_)
+  filter_upwards [ht] with x hx
+  exact (ENNReal.ofReal_toReal (EReal.toENNReal_ne_top_iff.mpr
+    (EReal.exp_lt_top_iff.mp hx).ne)).symm.le
 
 private lemma real_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
     (ht : ∀ x, f x ≠ ⊤) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤)
@@ -59,16 +64,8 @@ private lemma real_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
     (∫ x, (f x).toReal ∂P) - Real.log (∫⁻ x, (f x).exp ∂Q).toReal ≤ (klDiv P Q).toReal := by
   let z := (∫⁻ x, (f x).exp ∂Q).toReal
   have hz' : 0 < z := ENNReal.toReal_pos hz₀.ne' hz
-  suffices ∀ ε : ℝ, 0 < ε → (∫ x, (f x).toReal ∂P) - (klDiv P Q).toReal ≤
-      Real.log (z + ε) by
-    rw [sub_le_iff_le_add, ← sub_le_iff_le_add']
-    apply ge_of_tendsto
-      ((Real.continuousAt_log hz'.ne').tendsto.comp
-        (show Tendsto (fun ε : ℝ => z + ε) (𝓝[>] 0) (𝓝 z) by
-          simpa using (tendsto_const_nhds (x := z)).add
-            (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto id (𝓝[>] (0 : ℝ)) (𝓝 0))))
-    exact eventually_mem_nhdsWithin.mono this
-  intro ε hε
+  rw [sub_le_iff_le_add, ← sub_le_iff_le_add', Real.le_log_iff_exp_le hz']
+  refine le_of_forall_pos_le_add fun ε hε => ?_
   classical
   let g := fun x => if f x = ⊥ then Real.log ε else (f x).toReal
   have hg : Measurable g := Measurable.ite (hm (measurableSet_singleton ⊥))
@@ -89,20 +86,19 @@ private lemma real_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
   have hj := hi'.mono_nonneg hg.exp.aestronglyMeasurable
     (ae_of_all _ fun x => (Real.exp_pos (g x)).le) hb
   rw [integral_congr_ae he]
-  refine (sub_le_iff_le_add'.mpr
-    (integral_le_toReal_klDiv_add_log_integral_exp h (hi.congr he) hj)).trans
-      (Real.log_le_log (integral_exp_pos hj) ?_)
-  have hu := integral_mono_ae hj hi' hb
-  · simpa [integral_add (integrable_toReal_of_lintegral_ne_top hm.ereal_exp.aemeasurable hz)
-      (integrable_const ε), integral_toReal hm.ereal_exp.aemeasurable
-        (ae_lt_top hm.ereal_exp hz), z] using hu
+  refine (Real.exp_le_exp.mpr (sub_le_iff_le_add'.mpr
+    (integral_le_toReal_klDiv_add_log_integral_exp h (hi.congr he) hj))).trans ?_
+  rw [Real.exp_log (integral_exp_pos hj)]
+  simpa [integral_add (integrable_toReal_of_lintegral_ne_top hm.ereal_exp.aemeasurable hz)
+    (integrable_const ε), integral_toReal hm.ereal_exp.aemeasurable
+      (ae_lt_top hm.ereal_exp hz), z] using integral_mono_ae hj hi' hb
 
 private lemma extended_test_le (h : klDiv P Q ≠ ⊤) (hm : Measurable f)
     (ht : ∀ x, f x ≠ ⊤) (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤)
     (hz₀ : 0 < ∫⁻ x, (f x).exp ∂Q) :
     ((↑(∫⁻ x, (f x).toENNReal ∂P) : EReal) - ↑(∫⁻ x, (-f x).toENNReal ∂P) -
       ENNReal.log (∫⁻ x, (f x).exp ∂Q)).toENNReal ≤ klDiv P Q := by
-  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top h hm ht hz
+  have hp := lintegral_posPart_ne_top_of_klDiv_ne_top h hm hz
   have hz' := ENNReal.log_ofReal_of_pos (ENNReal.toReal_pos hz₀.ne' hz)
   rw [ENNReal.ofReal_toReal hz] at hz'
   rw [hz', ← EReal.coe_ennreal_toReal hp]
