@@ -376,3 +376,10 @@ The leading block uses a singleton index, allowing the trailing index type to be
 Immediately after Theorem 4.2.7, printed p. 163, the authors solve Gy = b and then Gᵀx = y by substitution.
 The exact solver accepts any lower triangular factor over a field and rejects a zero diagonal entry.
 The shared triangular pair routine handles the non-unit lower factor here and the unit lower factor in packed LU.
+
+Algorithm 4.2.1, §4.2.5, printed p. 164 (PDF page 188), overwrites the lower triangle one column at a time.
+The exact real model checks the active radicand before division and preserves every untouched entry.
+The bounds in §4.2.6, printed p. 165, apply to the lower factor extracted from the returned matrix.
+Its squared row norms equal the diagonal entries of the input.
+The spectral norm identity follows from the L2 operator norm of the factor times its transpose.
+The subsequent rounding-error and completion estimates remain open.

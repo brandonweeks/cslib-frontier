@@ -8,6 +8,8 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.Cholesky
+import CslibFrontier.Algorithms.LinearAlgebra.CholeskyNorm
+import CslibFrontier.Algorithms.LinearAlgebra.GaxpyCholesky
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.PositiveLU
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PositiveQuadraticForm
@@ -67,7 +69,7 @@ register_result "gvl-cholesky" where
   theorems := [Cslib.LinearAlgebra.cholesky_unique, Cslib.LinearAlgebra.existsUnique_cholesky]
   review := .recorded
   scope := "A real symmetric positive definite matrix has a unique lower triangular G \
-    with positive diagonal satisfying A = GGᵀ. Gaxpy execution and rounding remain open."
+    with positive diagonal satisfying A = GGᵀ. This structural result precedes Algorithm 4.2.1."
 
 register_result "gvl-skew-schur" where
   title := "Symmetric and skew parts of a positive Schur complement"
@@ -93,3 +95,27 @@ register_result "gvl-cholesky-solve" where
   scope := "Given a lower triangular G with A = GGᵀ, the exact solve returns the unique \
     solution precisely when all diagonal entries are nonzero. Factor computation and \
     rounding are separate."
+
+register_result "gvl-gaxpy-cholesky" where
+  title := "Checked lower-triangle Cholesky by column updates"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 4.2.1",
+      locator := "Fourth edition, §4.2.5, p. 164" }]
+  theorems := [Cslib.LinearAlgebra.gaxpyCholesky_spec, Cslib.LinearAlgebra.gaxpyCholesky_full]
+  review := .recorded
+  scope := "On real symmetric positive definite input the checked recurrence succeeds \
+    at every prefix. Each active radicand is positive. Only the lower triangle changes. \
+    This noncomputable real model leaves physical storage and rounding open."
+
+register_result "gvl-cholesky-size" where
+  title := "Entry and spectral norm bounds for the returned Cholesky triangle"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Factor bounds preceding the Wilkinson discussion",
+      locator := "Fourth edition, §4.2.6, p. 165" }]
+  theorems := [Cslib.LinearAlgebra.gaxpyCholesky_bounds]
+  review := .recorded
+  scope := "Squared stored factor entries are bounded by the input diagonal via row \
+    sums of squares. The extracted lower triangle has squared spectral norm equal to \
+    the input spectral norm. Both statements concern exact arithmetic."
