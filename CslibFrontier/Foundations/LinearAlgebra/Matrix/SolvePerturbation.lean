@@ -61,7 +61,7 @@ The proof only needs their additive norm properties. -/
 theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Matrix ι ι ℝ))
     (hc : ∀ M z, v (M *ᵥ z) ≤ m M * v z)
     (ha : IsUnit A) (hx : A *ᵥ x = b) (hy : (A + E) *ᵥ y = b + f)
-    (hε : 0 ≤ ε) (he : m E ≤ ε * m A) (hf : v f ≤ ε * v b)
+    (he : m E ≤ ε * m A) (hf : v f ≤ ε * v b)
     (hr : ε * (m A * m A⁻¹) < 1) :
     let r := ε * (m A * m A⁻¹)
     IsUnit (A + E) ∧ v y ≤ (1 + r) / (1 - r) * v x ∧
@@ -70,6 +70,13 @@ theorem solvePerturbation (v : AddGroupNorm (ι → ℝ)) (m : AddGroupNorm (Mat
   have hi := norm_le_inv_mul v m hc ha
   have hE := (hc E y).trans (mul_le_mul_of_nonneg_right he (apply_nonneg v _))
   have hu := isUnit_add_of_relative_error v m hc ha he hr
+  by_cases hA : A = 0
+  · have hz (z : ι → ℝ) : v z = 0 := by
+      have h := hi z
+      rw [hA, zero_mulVec, map_zero, mul_zero] at h
+      exact le_antisymm h (apply_nonneg v _)
+    exact ⟨hu, by simp [hz], by simp [hz]⟩
+  have hε := nonneg_of_mul_nonneg_left ((apply_nonneg m E).trans he) (map_pos_of_ne_zero m hA)
   have hd : A *ᵥ (y - x) = f - E *ᵥ y := by
     rw [add_mulVec] at hy
     rw [mulVec_sub, hx, eq_sub_iff_add_eq, add_comm, ← add_sub_assoc, add_comm (E *ᵥ y), hy]
@@ -95,18 +102,18 @@ open scoped Matrix.Norms.Operator
 /-- Maximum absolute row sum and vector infinity norm specialization. -/
 theorem solvePerturbation_infty
     (ha : IsUnit A) (hx : A *ᵥ x = b) (hy : (A + E) *ᵥ y = b + f)
-    (hε : 0 ≤ ε) (he : ‖E‖ ≤ ε * ‖A‖) (hf : ‖f‖ ≤ ε * ‖b‖)
+    (he : ‖E‖ ≤ ε * ‖A‖) (hf : ‖f‖ ≤ ε * ‖b‖)
     (hr : ε * (‖A‖ * ‖A⁻¹‖) < 1) :
     let r := ε * (‖A‖ * ‖A⁻¹‖)
     IsUnit (A + E) ∧ ‖y‖ ≤ (1 + r) / (1 - r) * ‖x‖ ∧
       ‖y - x‖ ≤ 2 * r / (1 - r) * ‖x‖ :=
   solvePerturbation (normAddGroupNorm _) (normAddGroupNorm _) linfty_opNorm_mulVec
-    ha hx hy hε he hf hr
+    ha hx hy he hf hr
 
 -- With the identity and zero data, any perturbation below one still forces y = 0.
 private example [Nonempty ι] (he : ‖E‖ < 1) (hy : (1 + E) *ᵥ y = 0) : y = 0 := by
   have h := solvePerturbation_infty (A := 1) (x := 0) (b := 0) (f := 0) (ε := ‖E‖)
-    isUnit_one (by simp) (by simpa using hy) (norm_nonneg _) (by simp) (by simp)
+    isUnit_one (by simp) (by simpa using hy) (by simp) (by simp)
     (by simpa using he)
   simpa using h.2.1
 

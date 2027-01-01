@@ -588,6 +588,7 @@ register_result "gvl-perturbed-solve" where
     { paper := GolubVanLoan2013, theorem := "Lemma 2.6.1 and Theorem 2.6.2",
       locator := "Fourth edition, §2.6.4, pp. 89–90" }]
   theorems := [
+    Cslib.ForMathlib.Matrix.isUnit_add_of_relative_error,
     Cslib.ForMathlib.Matrix.solvePerturbation,
     Cslib.ForMathlib.Matrix.solvePerturbation_infty]
   review := .recorded
