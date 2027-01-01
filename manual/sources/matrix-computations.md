@@ -195,3 +195,8 @@ Algorithms 3.1.3 and 3.1.4, printed pp. 107–108, divide each pivot residual be
 The last iteration in traversal order has an empty update, covering the separate final division in the text.
 The checked procedures reject zero pivots and handle empty systems.
 A functional vector models overwrite semantics, so the counts are for the mathematical schedule and do not bound runtime or recomputation.
+
+P3.1.2, §3.1, printed p. 110, asks for the inverse series and a Frobenius norm.
+The strict lower triangular hypothesis on N is expressed by strict upper triangularity of its transpose.
+With ones below the diagonal the inverse has entries 2^(d−1) at positive distance d below the diagonal.
+Our closed form for the squared norm is (4^n + 6n − 1)/9, equal to zero at order zero and one at order one.

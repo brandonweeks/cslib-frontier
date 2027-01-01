@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitLowerInverse
 import CslibFrontier.Algorithms.LinearAlgebra.ColumnSolve
 import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 import CslibFrontier.Algorithms.Lean.Query.Arith.RankOnePower
@@ -313,3 +314,17 @@ register_result "gvl-column-substitution" where
   scope := "Over a field with decidable equality the column schedules agree with checked \
     row substitution, including zero-pivot failures and successful arithmetic counts. \
     Counts price vector updates once per affected component, independent of evaluation strategy."
+
+register_result "gvl-unit-lower-inverse" where
+  title := "Exponential inverse growth in a unit triangular family"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.2",
+      locator := "Fourth edition, §3.1, p. 110" }]
+  theorems := [Cslib.ForMathlib.Matrix.inv_one_sub_strictLower,
+    Cslib.ForMathlib.Matrix.inv_one_sub_lowerOnes_apply,
+    Cslib.ForMathlib.Matrix.inv_one_sub_lowerOnes_frobenius]
+  review := .recorded
+  scope := "Finite inverse series over commutative rings. For real N with ones strictly \
+    below the diagonal and zeros elsewhere, the Frobenius norm of the inverse \
+    of I − N is √((4^n + 6n − 1)/9), including order zero."

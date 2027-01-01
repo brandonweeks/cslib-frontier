@@ -120,7 +120,7 @@ Hardware-specific benchmark observations without a mathematical or operational m
 - **Rectangular systems (§3.1.6, pp. 109–110).** [Lower triangular solves](../CslibFrontier/Algorithms/LinearAlgebra/RectangularSolve.lean) check the extra equations or append an arbitrary tail when the leading block is invertible. The corresponding upper triangular cases remain open.
 - **Triangular algebra (§3.1.7 and problems, p. 110).** Reuse Mathlib block triangular products for P3.1.4.
   [A leading solve](../CslibFrontier/Algorithms/LinearAlgebra/UpperKernel.lean) constructs a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
-  For P3.1.2 derive the finite inverse series and evaluate its Frobenius norm for the specified strictly lower matrix.
+  For P3.1.2 the [finite inverse series](../CslibFrontier/Foundations/LinearAlgebra/Matrix/UnitLowerInverse.lean) comes with a closed form for the Frobenius norm.
 - **Products (p. 110).** Maintain intermediate tail products to solve a nonsingular shifted product of two upper triangular factors in quadratic work (P3.1.5), then extend to p factors in O(p n²) work (P3.1.6).
   For P3.1.7 solve LXK = B by left and right solves with nonsingular factors.
   State the extra hypothesis explicitly since L = 0 and B ≠ 0 preclude an unconditional solver.
