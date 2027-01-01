@@ -9,12 +9,22 @@ The proposed milestones select representative results and do not cover every exe
 
 The [locator index](matrix-computations-index.csv) groups candidates by section priority.
 This is a suggested reading order. Individual results can require prerequisites from later sections.
-The index uses the fourth edition PDF bookmarks and numbered headings from its text layer.
-For each candidate it gives the first matching page in the section, with PDF pages counted from one.
-OCR can omit headings, misread digits, or match references in prose.
-Only entries marked **Checked** have had their locator inspected separately.
-An unassessed entry makes no claim about Lean coverage or scope.
-The index covers selected equations only and omits unnumbered results.
+The initial PDF bookmarks and text-layer matches have been checked against the fourth edition.
+PDF pages count from one and include 24 pages before printed page 1.
+**Checked** records a locator inspection, independent of mathematical verification and review.
+Coverage is provisional pending reconciliation with ongoing issues and upstream developments.
+**Formalized on fork** records a local proof of the stated layer only.
+The index includes selected equations and unnumbered results. Continue adding substantial omitted results.
+Where the notes flag a possible error, check the scan and prove a correction or counterexample before treating it as resolved.
+
+### Structured kernels on the fork
+
+- Algorithm 1.2.1 restricts each dot to the active diagonal interval.
+  The [query program](../CslibFrontier/Algorithms/Lean/Query/Arith/TriangularProduct.lean) counts exactly one multiply and add per ordered triple.
+- Algorithm 1.2.2 and P1.2.4 share [rectangular band storage](../CslibFrontier/Algorithms/LinearAlgebra/BandGaxpy.lean).
+  Clipped column segments avoid unused padding, including columns entirely beyond the output rows.
+- Algorithm 1.2.3 still needs a packed symmetric representation and a proof that diagonal contributions are counted once.
+
 
 ## First milestone — a triangular solve (§§1.1, 2.7, 3.1)
 
