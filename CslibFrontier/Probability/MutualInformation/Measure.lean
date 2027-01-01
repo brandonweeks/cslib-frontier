@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.Divergence.Product
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 
 /-!
