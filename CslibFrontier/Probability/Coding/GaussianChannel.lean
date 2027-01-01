@@ -16,7 +16,6 @@ import CslibFrontier.Probability.Divergence.Gaussian
 import CslibFrontier.Probability.Divergence.Information
 import CslibFrontier.Probability.Divergence.Mixture
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
-import Mathlib.Probability.UniformOn
 
 /-!
 # The Gaussian channel with feedback: converse bounds

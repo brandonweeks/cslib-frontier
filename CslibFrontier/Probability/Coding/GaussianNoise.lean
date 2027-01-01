@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Probability.Kernel.Composition.Lemmas
 
 /-!
 # Additive Gaussian noise

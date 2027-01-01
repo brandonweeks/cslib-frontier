@@ -14,6 +14,7 @@ public import CslibFrontier.Probability.PMF.Uniform
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import CslibFrontier.Foundations.Probability.Gaussian.Multivariate
+import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Probability.Coding.GaussianNoise
 import CslibFrontier.Probability.Entropy.Fano
 
@@ -38,6 +39,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory
+open Cslib.ForMathlib.ProbabilityTheory (gaussianReal_eq_map_affine)
 open Filter Topology
 open scoped ENNReal NNReal
 
@@ -46,21 +48,13 @@ open scoped ENNReal NNReal
 noncomputable abbrev binaryGaussian (v : ℝ≥0) : Kernel Bool ℝ :=
   gaussianObservation (fun b : Bool => if b then (1 : ℝ) else 0) (Real.sqrt v)
 
-private lemma map_standard (m : ℝ) (v : ℝ≥0) :
-    (gaussianReal 0 1).map (fun z => Real.sqrt v * z + m) = gaussianReal m v := by
-  have hs : (NNReal.mk ((Real.sqrt v) ^ 2) (sq_nonneg _)) = v :=
-    NNReal.eq (Real.sq_sqrt v.coe_nonneg)
-  rw [← Function.comp_def (f := (· + m)) (g := (Real.sqrt v * ·)),
-    ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul, hs,
-    mul_one, mul_zero, gaussianReal_map_add_const, zero_add]
-
 private lemma binaryGaussian_eq_boolKernel (v : ℝ≥0) :
     binaryGaussian v = Kernel.boolKernel (gaussianReal 0 v) (gaussianReal 1 v) := by
   have h : stdGaussian ℝ = gaussianReal 0 1 := by
     simpa [Real.inner_apply] using stdGaussian_map_inner_unit (u := (1 : ℝ)) (by simp)
   ext b : 1
   rw [binaryGaussian, gaussianObservation_apply, h]
-  simp only [smul_eq_mul, add_comm (if b then (1 : ℝ) else 0), map_standard]
+  simp only [smul_eq_mul, add_comm (if b then (1 : ℝ) else 0), gaussianReal_eq_map_affine]
   cases b <;> rfl
 
 /-- For any finite prior on the bit, more Gaussian noise cannot decrease equivocation. -/
@@ -151,7 +145,8 @@ theorem kernelConditionalEntropy_binaryGaussian {v : ℝ≥0} (hv : v ≠ 0) :
 private lemma standard_loss (m : ℝ) (v : ℝ≥0) :
     ∫⁻ y, bitLoss v y ∂gaussianReal m v =
       ∫⁻ z, bitLoss v (Real.sqrt v * z + m) ∂gaussianReal 0 1 := by
-  rw [← map_standard m v, lintegral_map (measurable_bitLoss _) (by fun_prop)]
+  rw [← gaussianReal_eq_map_affine m (v := v),
+    lintegral_map (measurable_bitLoss _) (by fun_prop)]
 
 private lemma entropy_limit {l : Filter ℝ≥0} [l.IsCountablyGenerated]
     (hl : ∀ᶠ v in l, v ≠ 0) {c : ℝ≥0∞}
