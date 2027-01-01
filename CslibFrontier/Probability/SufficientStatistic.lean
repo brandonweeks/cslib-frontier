@@ -9,6 +9,9 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.Analysis.Real.Cardinality
+import Mathlib.MeasureTheory.MeasurableSpace.Card
 import Mathlib.Probability.Kernel.Posterior
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -121,12 +124,15 @@ private lemma reweight {ν : Measure X} {G H : X → ℝ≥0∞}
   · simp [hz, not_ne_iff.mp (mt hx (not_not.mpr hz))]
   exact ENNReal.mul_div_cancel hz ht.ne
 
-/-- Fisher factorization [PolyanskiyWu2025, Theorem 3.10]. Each density agrees
-almost everywhere with a common factor times a function of the statistic.
-The exceptional set may depend on the parameter. -/
+/-- Fisher factorization for s-finite domination [PolyanskiyWu2025, Theorem 3.10].
+Each density agrees almost everywhere with a common factor times a function of
+the statistic. The exceptional set may depend on the parameter. The common
+dominator is s-finite and the family admits densities with respect to it.
+Both conditions hold for absolute continuity under σ-finite domination. -/
 theorem isSufficientStatistic_iff_factorization [StandardBorelSpace X] [Nonempty X]
     (P : Θ → Measure X) [∀ θ, IsProbabilityMeasure (P θ)]
-    {μ : Measure X} [SigmaFinite μ] (hp : ∀ θ, P θ ≪ μ)
+    {μ : Measure X} [SFinite μ] [∀ θ, (P θ).HaveLebesgueDecomposition μ]
+    (hp : ∀ θ, P θ ≪ μ)
     {f : X → T} (hf : Measurable f) :
     IsSufficientStatistic P (Kernel.deterministic f hf) ↔
       ∃ (h : X → ℝ≥0∞) (g : Θ → T → ℝ≥0∞), Measurable h ∧
@@ -203,5 +209,46 @@ theorem isSufficientStatistic_iff_factorization [StandardBorelSpace X] [Nonempty
     have hh := congrArg Measure.fst ht
     rw [Measure.fst_compProd, Measure.fst_map_prodMk hf measurable_id'] at hh
     rwa [hh] at ht
+
+open MeasurableSpace Cardinal in
+/-- Without a regularity condition on the common dominator, the factorization
+criterion in [PolyanskiyWu2025, Theorem 3.10] fails. Count the points on the
+graph of a non-Borel Boolean function. Each point mass has a density depending
+only on the first coordinate, but a common reverse kernel would make the
+function measurable. -/
+theorem exists_factorization_not_sufficient :
+    ∃ (P : ℝ → Measure (ℝ × Bool)) (μ : Measure (ℝ × Bool)),
+    (∀ t, IsProbabilityMeasure (P t)) ∧
+    (∀ t, P t = μ.withDensity (({t} : Set ℝ).indicator (fun _ => (1 : ℝ≥0∞)) ∘ Prod.fst)) ∧
+    ¬ IsSufficientStatistic P (Kernel.deterministic Prod.fst measurable_fst) := by
+  classical
+  obtain ⟨S, hS⟩ : ∃ S : Set ℝ, ¬ MeasurableSet S := by
+    by_contra! h
+    have hc := cardinal_measurableSet_le_continuum (s := countableGeneratingSet ℝ)
+      ((mk_le_aleph0_iff.mpr countable_countableGeneratingSet).trans aleph0_le_continuum)
+    rw [generateFrom_countableGeneratingSet, show {s : Set ℝ | MeasurableSet s} = Set.univ by
+      ext s; simp [h], mk_univ, mk_set, mk_real] at hc
+    exact (cantor 𝔠).not_ge hc
+  let P := fun t => Measure.dirac (t, decide (t ∈ S))
+  refine ⟨P, Measure.sum P, fun t => inferInstanceAs (IsProbabilityMeasure (Measure.dirac _)),
+    fun t => ?_, ?_⟩
+  · rw [withDensity_sum]
+    ext U hU
+    rw [Measure.sum_apply _ hU, tsum_eq_single t]
+    · simp [P, dirac_withDensity]
+    intro i hi
+    simp [P, dirac_withDensity, hi]
+  intro hs
+  obtain ⟨R, hR, hr⟩ := hs.exists_comp_eq
+  have he (t) : R t = P t := by
+    have ht := hr t
+    simp only [P, Measure.deterministic_comp_eq_map, Measure.map_dirac] at ht
+    exact (Measure.dirac_bind R.measurable t).symm.trans ht
+  apply hS
+  have hm := R.measurable_coe (show MeasurableSet (Prod.snd ⁻¹' {true} : Set (ℝ × Bool))
+    from measurable_snd (measurableSet_singleton _))
+  convert measurableSet_eq_fun hm (measurable_const (a := 1)) using 1
+  ext t
+  simp [he, P, Measure.dirac_apply, Set.indicator]
 
 end Cslib.Probability
