@@ -113,6 +113,37 @@ theorem minDist_eq_two_mul_add_one_iff_isPerfectCode {A : Type*} [DecidableEq A]
       (le_minDist_iff.mpr fun x hx y hy hxy => Nat.cast_le.mpr
         (TietavainenGolay.minDist_of_isPerfectCode hperfect hx hy hxy))
 
+/-- A linear code whose nonzero words have weight at least `2 * t + 1`, and whose size attains the
+Hamming bound, is perfect and has minimum distance `2 * t + 1`. The zero code is excluded, since its
+minimum distance is infinite. -/
+theorem minDist_eq_and_isPerfectCode_of_le_hammingNorm {F : Type*} [Field F] [Fintype F]
+    [DecidableEq F] {n k t : ℕ} (C : Submodule F (Fin n → F)) (hk : Module.finrank F C = k)
+    (hk0 : 0 < k) (hw : ∀ c ∈ C, c ≠ 0 → 2 * t + 1 ≤ hammingNorm c)
+    (hv : Fintype.card F ^ k *
+      ∑ j ∈ Finset.range (t + 1), n.choose j * (Fintype.card F - 1) ^ j = Fintype.card F ^ n) :
+    minDist (C : Set (Fin n → F)) = (2 * t + 1 : ℕ) ∧
+      ∀ D : Finset (Fin n → F), (∀ x, x ∈ D ↔ x ∈ C) → TietavainenGolay.IsPerfectCode t D := by
+  classical
+  have hd := (le_minDist_iff_hammingNorm C).mpr fun c hc h0 => Nat.cast_le.mpr (hw c hc h0)
+  have hp (D : Finset (Fin n → F)) (hD : ∀ x, x ∈ D ↔ x ∈ C) :
+      TietavainenGolay.IsPerfectCode t D ∧ 1 < D.card := by
+    have hc : D.card = Fintype.card F ^ k := by
+      rw [← hk, ← Module.card_eq_pow_finrank (K := F) (V := C)]
+      exact (Fintype.card_of_subtype D hD).symm
+    refine ⟨TietavainenGolay.isPerfectCode_of_minDist_of_card (fun x hx y hy hxy => ?_)
+      (by rw [hc, hv]), ?_⟩
+    · exact_mod_cast le_minDist_iff.mp hd x ((hD x).mp hx) y ((hD y).mp hy) hxy
+    · rw [hc]
+      exact Nat.one_lt_pow hk0.ne' Fintype.one_lt_card
+  refine ⟨le_antisymm ?_ hd, fun D hD => (hp D hD).1⟩
+  obtain ⟨h1, h2⟩ := hp {x | x ∈ C} (by simp)
+  have hcov : hammingCoveringRadius
+      ((Finset.univ.filter (· ∈ C) : Finset (Fin n → F)) : Set (Fin n → F)) ≤ t :=
+    hammingCoveringRadius_le_iff.mpr fun y => by
+      obtain ⟨x, ⟨hx, hyx⟩, -⟩ := h1 y
+      exact ⟨x, hx, hyx⟩
+  simpa using ((minDist_eq_two_mul_add_one_iff_isPerfectCode h2 hcov).mpr h1).le
+
 /-- The covering radius bounds the number of columns needed for each attainable syndrome. -/
 theorem hammingCoveringRadius_le_iff_exists_attainable_column_sum
     {ι κ F : Type*} [Fintype ι] [Field F] [DecidableEq F]

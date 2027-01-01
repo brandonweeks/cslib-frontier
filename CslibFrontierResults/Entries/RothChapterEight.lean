@@ -254,7 +254,7 @@ register_result "roth-cyclic-golay-codes" where
   topic := "coding theory"
   sources := [
     { paper := Roth2006, theorem := "Examples 8.12 and 8.13",
-      locator := "Ch. 8, §8.4, pp. 255–256" }
+      locator := "Ch. 8, §8.5, pp. 255–256" }
   ]
   theorems := [
     Cslib.Code.finrank_and_minDist_binaryGolay_cyclic,
@@ -265,8 +265,8 @@ register_result "roth-cyclic-golay-codes" where
     [23, 12, 7] and [11, 6, 5] and attain the sphere-packing bound with radius 3 and 2. Since \
     α⁻¹ has the same order, the statements also cover the code with the root α⁻¹. The book \
     states the distances without a proof and compares them with the BCH bounds 5 and 4. The \
-    proof here compares a codeword with its cyclic shifts. That fixes its weight modulo 4 or \
-    3. The theorems do not identify these codes with the other constructions of the Golay \
+    proof here compares a codeword with its cyclic shifts. That restricts its weight modulo \
+    4 or 3. The theorems do not identify these codes with the other constructions of the Golay \
     codes in the library."
 
 register_result "roth-cyclic-hamming-converse" where
