@@ -8,6 +8,7 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontier.Algorithms.LinearAlgebra.TileLayout
+import CslibFrontier.Algorithms.LinearAlgebra.TridiagonalGaxpy
 import CslibFrontier.Algorithms.LinearAlgebra.CacheBlocking
 import CslibFrontier.Algorithms.LinearAlgebra.VectorTraffic
 import CslibFrontier.Algorithms.Lean.Query.Arith.MatMul
@@ -177,3 +178,15 @@ register_result "gvl-column-major-tiles" where
   scope := "The reversible gather uses full rectangular tiles and column-major block order. \
     Rows within a column have unit stride. The stride across columns within a tile \
     changes from the full height to the tile height. No memory latency claim."
+
+register_result "gvl-tridiagonal-gaxpy" where
+  title := "Three-vector tridiagonal matrix action"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P1.5.1",
+      locator := "Fourth edition, §1.5, p. 48" }]
+  theorems := [Cslib.LinearAlgebra.tridiagonalGaxpy_eq]
+  review := .recorded
+  scope := "The compact three-pass update agrees with the dense tridiagonal action. \
+    Each stored coefficient costs one multiplication and one addition, including \
+    for empty and singleton matrices. No vector throughput assumption."
