@@ -37,19 +37,15 @@ variable {α β : Type*}
 /-- Divergence from the independent coupling agrees with the finite entropy formula. -/
 theorem extendedMutualInfo_eq_ofReal [Finite α] [Finite β] (P : PMF (α × β)) :
     extendedMutualInfo P = ENNReal.ofReal (mutualInfo P) := by
-  let := Fintype.ofFinite α
-  let := Fintype.ofFinite β
   let : MeasurableSpace α := ⊤
   let : MeasurableSpace β := ⊤
-  have hs := support_subset_bind_map_prodMk P
-  have h := entropy_map_fst_add_entropy_map_snd_sub_entropy P
-  rw [← toMeasure_bind_pair, toReal_klDiv_toMeasure hs] at h
-  rw [extendedMutualInfo, indepCoupling, ← ENNReal.ofReal_toReal (klDivBits_ne_top_iff.mpr hs),
-    toReal_klDivBits_eq_sum hs]
-  simp only [Real.logb, ← mul_div_assoc, ← Finset.sum_div]
-  rw [← h, mutualInfo_eq_entropy_map_snd_sub_conditionalEntropy, conditionalEntropy]
-  congr 1
-  ring
+  have h : mutualInfo P =
+      entropy (P.map Prod.fst) + entropy (P.map Prod.snd) - entropy P := by
+    simpa only [Prod.mk.eta, ← Function.id_def, _root_.PMF.map_id] using
+      mutualInfo_map P Prod.fst Prod.snd
+  rw [extendedMutualInfo, indepCoupling,
+    ← ENNReal.ofReal_toReal (klDivBits_ne_top_iff.mpr (support_subset_bind_map_prodMk P)),
+    toReal_klDivBits, h, entropy_map_fst_add_entropy_map_snd_sub_entropy, toMeasure_bind_pair]
 
 /-- Coordinatewise observations eventually isolating each atom recover discrete mutual
 information, even if the marginal entropies are infinite. -/

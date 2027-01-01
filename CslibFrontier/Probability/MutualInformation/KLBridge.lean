@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.Entropy
 public import CslibFrontier.Probability.MutualInformation
 public import CslibFrontier.Probability.PMF
 public import CslibFrontier.Probability.PMF.Independence
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.Conditioning.Observation
 import CslibFrontier.Probability.Divergence.Pi
 import CslibFrontier.Probability.MutualInformation.DataProcessing
@@ -90,6 +91,15 @@ not contained in `q.support`. -/
 noncomputable def klDivBits (p q : PMF α) : ℝ≥0∞ :=
   letI : MeasurableSpace α := ⊤
   InformationTheory.klDiv p.toMeasure q.toMeasure / ENNReal.ofReal (Real.log 2)
+
+/-- Conversion from nats to bits for any discrete measurable structure, including products.
+Both sides use the same zero convention for the real projection at infinity. -/
+theorem toReal_klDivBits [m : MeasurableSpace α] [DiscreteMeasurableSpace α] (p q : PMF α) :
+    (klDivBits p q).toReal =
+      (InformationTheory.klDiv p.toMeasure q.toMeasure).toReal / Real.log 2 := by
+  have ht : m = ⊤ := top_unique fun _ _ => MeasurableSet.of_discrete
+  subst m
+  rw [klDivBits, ENNReal.toReal_div, ENNReal.toReal_ofReal (Real.log_pos one_lt_two).le]
 
 /-- Conditional independence `A ⊥ B | C` under `ν : PMF Ω`, expressed as vanishing conditional
 mutual information `I(A; B | C) = 0`. -/
@@ -171,8 +181,7 @@ theorem toReal_klDivBits_eq_sum [Fintype α] {p q : PMF α} (h : p.support ⊆ q
     (klDivBits p q).toReal =
       ∑ a : α, (p a).toReal * Real.logb 2 ((p a).toReal / (q a).toReal) := by
   let : MeasurableSpace α := ⊤
-  rw [klDivBits, ENNReal.toReal_div, PMF.toReal_klDiv_toMeasure h,
-    ENNReal.toReal_ofReal (Real.log_pos one_lt_two).le]
+  rw [toReal_klDivBits, PMF.toReal_klDiv_toMeasure h]
   simp only [Real.logb, mul_div_assoc, Finset.sum_div]
 
 /-- Unconditional `ℝ≥0∞`-valued Pinsker inequality in bits:
