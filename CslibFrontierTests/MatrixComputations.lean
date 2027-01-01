@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.TwoSidedSolve
+public meta import CslibFrontier.Algorithms.LinearAlgebra.TwoSidedSolve
 public import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 public meta import CslibFrontier.Algorithms.LinearAlgebra.UpperKernel
 public import CslibFrontier.Algorithms.LinearAlgebra.BandGaxpy
@@ -230,3 +232,18 @@ open Cslib.Query in
   | none => false
 
 #guard (upperKernelCandidate (0 : Matrix (Fin 2) (Fin 2) ℚ)).isNone
+
+#guard match solveTwoSided !![(1 : ℚ), 0; 2, 1] !![2, 0; 3, 1] !![8, 2; 34, 8] with
+  | none => false
+  | some X => X 0 0 == 1 && X 0 1 == 2 && X 1 0 == 3 && X 1 1 == 4
+
+#guard (solveTwoSided (0 : Matrix (Fin 0) (Fin 0) ℚ) 0 0).isSome
+#guard (solveTwoSided !![(0 : ℚ)] !![1] !![1]).isNone
+
+-- The second solve rejects a consistent equation with multiple solutions.
+example :
+    let I : Matrix (Fin 1) (Fin 1) ℚ := 1
+    solveTwoSided I 0 0 = none ∧ I * I * 0 = 0 ∧ I * 0 * 0 = 0 ∧ I ≠ 0 := by
+  dsimp only
+  rw [solveTwoSided_eq_none_iff _ _ _ Matrix.blockTriangular_one Matrix.BlockTriangular.zero]
+  simp
