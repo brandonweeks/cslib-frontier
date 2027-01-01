@@ -8,8 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.Measure
-public import CslibFrontier.Probability.MutualInformation.Projection
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Foundations.MeasureTheory.Measure.TotalVariation.Complete

@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.MetricSpace.Cauchy
-import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Tactic.Linarith
 
 /-!
