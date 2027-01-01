@@ -192,9 +192,9 @@ The exact field proof assumes decidable equality for the checked solve.
 The operation count excludes the constant −1 and is our analysis.
 
 P3.1.7, §3.1, printed p. 110, asks for a solution of LXK = B with both factors lower triangular.
-For an arbitrary right-hand side the problem needs nonsingular factors.
+Solvability for every right-hand side requires nonsingular factors.
 Taking L zero and B nonzero already rules out a solution.
-Conversely, L equal to the identity and K and B both zero allow every X.
+Conversely, L equal to the identity and K and B both zero allow every candidate solution.
 The checked solver rejects both singular cases.
 It solves LY = B by columns and XK = Y by transposing and reversing both indices.
 In dimension zero both factors have determinant one and the empty solution is unique.

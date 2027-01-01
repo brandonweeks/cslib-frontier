@@ -122,8 +122,8 @@ Hardware-specific benchmark observations without a mathematical or operational m
   [A leading solve](../CslibFrontier/Algorithms/LinearAlgebra/UpperKernel.lean) constructs a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
   For P3.1.2 derive the finite inverse series and evaluate its Frobenius norm for the specified strictly lower matrix.
 - **Products (p. 110).** Maintain intermediate tail products to solve a nonsingular shifted product of two upper triangular factors in quadratic work (P3.1.5), then extend to p factors in O(p n²) work (P3.1.6).
-  For P3.1.7 solve LXK = B by left and right solves with nonsingular factors.
-  State the extra hypothesis explicitly since L = 0 and B ≠ 0 preclude an unconditional solver.
+  For P3.1.7 the [two-sided solver](../CslibFrontier/Algorithms/LinearAlgebra/TwoSidedSolve.lean) solves LXK = B for nonsingular lower triangular factors.
+  It rejects singular factors. Finding solutions for consistent singular systems remains open.
 
 ## Completion criteria for each direction
 
