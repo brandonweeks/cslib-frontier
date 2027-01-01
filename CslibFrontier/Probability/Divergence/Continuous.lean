@@ -7,9 +7,14 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.Divergence.Quantization
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
+public import CslibFrontier.Init
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.MeasureTheory.Measure.Regular
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import CslibFrontier.Probability.ChangeOfMeasure
+import CslibFrontier.Probability.Divergence.Quantization
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -27,7 +32,7 @@ open MeasureTheory InformationTheory Filter
 open scoped ENNReal Topology BoundedContinuousFunction
 
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
-    [NormalSpace X] {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    [NormalSpace X]
 
 private lemma approx_simple {μ : Measure X} [IsFiniteMeasure μ] [μ.WeaklyRegular]
     (f : SimpleFunc X ℝ) :
@@ -56,8 +61,8 @@ private lemma approx_simple {μ : Measure X} [IsFiniteMeasure μ] [μ.WeaklyRegu
   rw [show clip (f x) = f x by unfold clip; rw [min_eq_right ha.2, max_eq_right ha.1]] at h
   exact h
 
-private theorem approx_integrals (P Q : Measure X) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] [(P + Q).WeaklyRegular] (f : SimpleFunc X ℝ) :
+private theorem approx_integrals (P Q : Measure X) [IsFiniteMeasure P]
+    [IsFiniteMeasure Q] [(P + Q).WeaklyRegular] (f : SimpleFunc X ℝ) :
     ∃ g : ℕ → X →ᵇ ℝ,
       Tendsto (fun n => ∫ x, g n x ∂P) atTop (𝓝 (∫ x, f x ∂P)) ∧
       Tendsto (fun n => ∫ x, Real.exp (g n x) ∂Q) atTop
@@ -78,8 +83,8 @@ private theorem approx_integrals (P Q : Measure X) [IsProbabilityMeasure P]
 
 /-- Corrected simultaneous limits in [PolyanskiyWu2025, (4.14), p. 72].
 The exponential of a scaled indicator equals one on the complement. -/
-theorem exists_tendsto_indicator_integral_exp (P Q : Measure X) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] [(P + Q).WeaklyRegular] {A : Set X} (hA : MeasurableSet A)
+theorem exists_tendsto_indicator_integral_exp (P Q : Measure X) [IsFiniteMeasure P]
+    [IsFiniteMeasure Q] [(P + Q).WeaklyRegular] {A : Set X} (hA : MeasurableSet A)
     (a : ℝ) :
     ∃ g : ℕ → X →ᵇ ℝ,
       Tendsto (fun n => ∫ x, g n x ∂P) atTop (𝓝 (a * P.real A)) ∧
@@ -108,6 +113,23 @@ private example : ¬ ∃ g : ℕ → Unit →ᵇ ℝ,
   have h := tendsto_nhds_unique hp.rexp hq
   exact (Real.exp_pos _).ne' h
 
+omit [BorelSpace X] [NormalSpace X] in
+/-- Every bounded continuous test gives a lower bound, independently of
+regularity of the two measures. -/
+theorem boundedContinuousTest_le_klDiv [OpensMeasurableSpace X]
+    (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (f : X →ᵇ ℝ) :
+    ENNReal.ofReal ((∫ x, f x ∂P) - Real.log (∫ x, Real.exp (f x) ∂Q)) ≤ klDiv P Q := by
+  by_cases h : klDiv P Q = ⊤
+  · rw [h]
+    exact le_top
+  have hi : Integrable (fun x => Real.exp (f x)) Q :=
+    (integrable_const (Real.exp ‖f‖)).mono' f.continuous.rexp.aestronglyMeasurable
+      (Eventually.of_forall fun x => by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x)))
+  have hl := integral_le_toReal_klDiv_add_log_integral_exp h (f.integrable P) hi
+  exact (ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.mpr hl)).trans_eq (ENNReal.ofReal_toReal h)
+
 /-- The bounded continuous Donsker–Varadhan formula, [PolyanskiyWu2025],
 CUP prepublication 2024-08-16, Theorem 4.6, pp. 72–73, (4.12).
 We require weak regularity of the sum measure for approximation, as in
@@ -125,18 +147,6 @@ theorem klDiv_eq_iSup_boundedContinuous (P Q : Measure X) [IsProbabilityMeasure 
       (f.map Real.exp).integrable_of_isFiniteMeasure
     exact le_of_tendsto (ENNReal.tendsto_ofReal (h₁.sub (h₂.log (integral_exp_pos he).ne')))
       (Eventually.of_forall fun n => le_iSup_of_le (g n) le_rfl)
-  by_cases h : klDiv P Q = ⊤
-  · rw [h]
-    exact le_top
-  refine iSup_le fun f => ?_
-  have hi : Integrable (fun x => Real.exp (f x)) Q :=
-    (integrable_const (Real.exp ‖f‖)).mono' f.continuous.rexp.aestronglyMeasurable
-      (Eventually.of_forall fun x => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.mpr ((le_abs_self _).trans (f.norm_coe_le_norm x)))
-  have hf : Integrable f P := (integrable_const ‖f‖).mono' f.continuous.aestronglyMeasurable
-    (Eventually.of_forall f.norm_coe_le_norm)
-  have hl := integral_le_toReal_klDiv_add_log_integral_exp h hf hi
-  exact (ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.mpr hl)).trans_eq (ENNReal.ofReal_toReal h)
+  exact iSup_le (boundedContinuousTest_le_klDiv P Q)
 
 end Cslib.Probability
