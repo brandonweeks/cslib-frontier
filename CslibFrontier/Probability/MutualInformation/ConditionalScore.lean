@@ -154,7 +154,8 @@ private example :
   refine ⟨Q, inferInstance, (measureMutualInfo_eq_zero_iff Q).mpr ?_, fun j => ?_, ?_⟩
   · simp [Q, Measure.fst, Measure.snd, Measure.dirac_prod_dirac]
   · simp only [Q, Measure.snd, Measure.map_dirac, integral_dirac]
-    exact ⟨integrable_dirac eNorm_lt_top, HasSubgaussianMGF.fun_zero.congr (by simp [Filter.EventuallyEq])⟩
+    exact ⟨integrable_dirac eNorm_lt_top,
+      HasSubgaussianMGF.fun_zero.congr (by simp [Filter.EventuallyEq])⟩
   · simp [Q]
 
 end Cslib.Probability
