@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import CslibFrontier.Probability.Divergence.Coin
+import CslibFrontier.Probability.Divergence.Information
 
 /-!
 # Fano bounds from a bound on point masses
@@ -62,23 +63,16 @@ private theorem fano_event (p q : I) {m : ℝ} (hq : q.val ≤ m) :
 alphabets. The first coordinate is a guess of the second. Any positive
 upper bound on the target's point masses suffices. -/
 theorem fano_le_measureMutualInfo (P : Measure (X × X)) [IsProbabilityMeasure P]
-    {m : ℝ} (hm : 0 < m) (hx : ∀ x, P.snd.real {x} ≤ m) :
+    {m : ℝ} (_hm : 0 < m) (hx : ∀ x, P.snd.real {x} ≤ m) :
     let e := P.real {z | z.1 ≠ z.2}
     ENNReal.ofReal ((1 - e) * Real.log m⁻¹ - Real.binEntropy e) ≤ measureMutualInfo P := by
   let D : Set (X × X) := {z | z.1 = z.2}
   have hd : MeasurableSet D := measurableSet_eq_fun measurable_fst measurable_snd
   have hq : (P.fst.prod P.snd).real D ≤ m := by
-    apply ENNReal.toReal_le_of_le_ofReal hm.le
-    rw [Measure.prod_apply hd]
-    calc
-      _ ≤ ∫⁻ _x, ENNReal.ofReal m ∂P.fst := by
-        apply lintegral_mono
-        intro x
-        change P.snd {y | x = y} ≤ _
-        rw [show {y | x = y} = {x} by ext; simp [eq_comm]]
-        simpa only [Measure.real, ENNReal.ofReal_toReal (measure_ne_top _ _)]
-          using ENNReal.ofReal_le_ofReal (hx x)
-      _ = _ := by simp
+    rw [← Measure.prod_swap, map_measureReal_apply measurable_swap hd]
+    simpa only [Nat.cast_one, one_mul] using
+      measureReal_prod_le_mul P.snd P.fst (measurable_swap hd) (K := 1)
+        (fun y => (Set.encard_singleton y).le.trans' (Set.encard_le_encard fun _ h => h.symm)) hx
   change ENNReal.ofReal ((1 - P.real Dᶜ) * Real.log m⁻¹ - Real.binEntropy (P.real Dᶜ)) ≤ _
   rw [probReal_compl_eq_one_sub hd, sub_sub_cancel, Real.binEntropy_one_sub]
   refine le_trans ?_ (PMF.klDiv_coin_measureReal_le P (P.fst.prod P.snd) hd)
