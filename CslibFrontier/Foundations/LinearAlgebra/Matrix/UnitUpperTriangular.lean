@@ -149,6 +149,19 @@ theorem IsUnitUpperTriangular.apply_of_lt {V : Type*} [Preorder V] [DecidableEq 
   simp only [_root_.Matrix.sub_apply, _root_.Matrix.one_apply_ne (ne_of_gt hji), sub_zero] at h
   exact h
 
+/-- The strict-difference predicate is equivalent to the usual triangular and
+diagonal conditions. Use the dual order for lower triangular matrices. -/
+theorem isUnitUpperTriangular_iff {V : Type*} [LinearOrder V] [DecidableEq V] [Ring R]
+    {U : _root_.Matrix V V R} :
+    IsUnitUpperTriangular U ↔ U.IsUpperTriangular ∧ ∀ i, U i i = 1 := by
+  constructor
+  · exact fun h => ⟨fun _ _ hij => h.apply_of_lt hij, h.apply_diag⟩
+  · rintro ⟨hu, hd⟩ i j hij
+    rcases (not_lt.mp hij).eq_or_lt with he | he
+    · subst j
+      simp [hd]
+    · rw [_root_.Matrix.sub_apply, hu he, _root_.Matrix.one_apply_ne he.ne', sub_zero]
+
 /-- The identity matrix is unit upper triangular. -/
 theorem IsUnitUpperTriangular.one {V : Type*} [LT V] [DecidableEq V] [Ring R] :
     IsUnitUpperTriangular (1 : _root_.Matrix V V R) := fun _ _ _ => by
@@ -172,6 +185,19 @@ theorem IsUnitUpperTriangular.det {V : Type*} [Fintype V] [LinearOrder V] [Decid
   have heq : U = 1 + (U - 1) := by abel
   rw [heq]
   exact hU.det_one_add
+
+/-- Unit triangularity is preserved by ordinary matrix inversion, even over a
+commutative ring. The diagonal condition itself supplies invertibility. -/
+theorem IsUnitUpperTriangular.inv {V : Type*} [Fintype V] [LinearOrder V] [DecidableEq V]
+    [CommRing R] {U : _root_.Matrix V V R} (h : IsUnitUpperTriangular U) :
+    IsUnitUpperTriangular U⁻¹ := by
+  let := U.invertibleOfIsUnitDet (h.det.symm ▸ isUnit_one)
+  have hu := (isUnitUpperTriangular_iff.mp h).1
+  have hi := _root_.Matrix.blockTriangular_inv_of_blockTriangular hu
+  refine isUnitUpperTriangular_iff.mpr ⟨hi, fun i => ?_⟩
+  have he := congrFun (_root_.Matrix.IsUpperTriangular.diag_mul hi hu) i
+  rw [_root_.Matrix.inv_mul_of_invertible] at he
+  simpa [h.apply_diag] using he.symm
 
 /-- Closed-form Neumann-series inverse `∑ k ∈ Finset.range m, (1 - U) ^ k` of a unit
 upper-triangular `m x m` matrix `U` over any ring `R`. -/

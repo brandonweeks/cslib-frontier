@@ -229,3 +229,9 @@ Separately we price the subtraction update as one multiplication and one subtrac
 This convention makes the approximate fraction in §3.1.5 exact for equal positive widths and a positive number of right-hand sides.
 For unequal widths our lower bound is one minus the largest allowed width divided by the order.
 The fraction is defined as zero for zero work.
+
+P3.1.4 refers to the four closure properties in §3.1.7 on printed p. 110.
+Mathlib supplies BlockTriangular.mul and blockTriangular_inv_of_blockTriangular for the ordinary cases, with invertibility for inversion.
+The existing IsUnitUpperTriangular.mul handles products with unit diagonal.
+For standard matrix inversion the determinant is one, and the product with the inverse determines its diagonal.
+The dual order gives the corresponding lower triangular statements used in lu_unique.

@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.LinearAlgebra.Matrix.Block
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -24,6 +25,7 @@ public section
 namespace Cslib.LinearAlgebra
 
 open Matrix
+open Cslib.ForMathlib.Matrix
 
 variable {n : ℕ} {F : Type*} [Field F] {L U L' U' : Matrix (Fin n) (Fin n) F}
 
@@ -40,25 +42,25 @@ theorem lu_unique (hL : L.IsLowerTriangular) (hd : ∀ i, L i i = 1) (hU : U.IsU
   have hu : U.det ≠ 0 := by
     rw [det_of_isUpperTriangular hU, ← det_mul_of_unitLower_upper hL hd hU]
     exact hne
-  have hl : L'.det ≠ 0 := hL'.det_ne_zero_iff.mpr fun i => by
-    rw [diag_apply, hd']
-    exact one_ne_zero
+  have hl : IsUnitUpperTriangular (V := (Fin n)ᵒᵈ) L :=
+    isUnitUpperTriangular_iff.mpr ⟨hL, hd⟩
+  have hl' : IsUnitUpperTriangular (V := (Fin n)ᵒᵈ) L' :=
+    isUnitUpperTriangular_iff.mpr ⟨hL', hd'⟩
   let := U.invertibleOfIsUnitDet (isUnit_iff_ne_zero.mpr hu)
-  let := L'.invertibleOfIsUnitDet (isUnit_iff_ne_zero.mpr hl)
+  let := L'.invertibleOfIsUnitDet (hl'.det.symm ▸ isUnit_one)
   have he : L'⁻¹ * L = U' * U⁻¹ := by
     rw [inv_mul_eq_iff_eq_mul_of_invertible, ← Matrix.mul_assoc, ← h,
       mul_inv_cancel_right_of_invertible]
-  have hi : (L'⁻¹).IsLowerTriangular := blockTriangular_inv_of_blockTriangular hL'
-  have hlo : (L'⁻¹ * L).IsLowerTriangular := hi.mul hL
+  have hlo := hl'.inv.mul hl
   have hup : (L'⁻¹ * L).IsUpperTriangular := he.symm ▸ hU'.mul
     (blockTriangular_inv_of_blockTriangular hU)
   have hone : L'⁻¹ * L = 1 := by
     ext i j
     rcases lt_trichotomy i j with hij | rfl | hij
-    · rw [hlo hij, one_apply_ne hij.ne]
-    · have hdiag : L.diag = L'.diag := funext fun j => (hd j).trans (hd' j).symm
-      exact congrFun (by rw [hi.diag_mul hL, hdiag, ← hi.diag_mul hL',
-        inv_mul_of_invertible] : (L'⁻¹ * L).diag = (1 : Matrix (Fin n) (Fin n) F).diag) i
+    · rw [one_apply_ne hij.ne]
+      exact hlo.apply_of_lt (i := i) (j := j) hij
+    · rw [one_apply_eq]
+      exact hlo.apply_diag i
     · rw [hup hij, one_apply_ne hij.ne']
   rw [hone, eq_comm, mul_inv_eq_iff_eq_mul_of_invertible, Matrix.one_mul] at he
   rw [inv_mul_eq_iff_eq_mul_of_invertible, Matrix.mul_one] at hone

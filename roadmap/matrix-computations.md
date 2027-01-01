@@ -118,7 +118,7 @@ Hardware-specific benchmark observations without a mathematical or operational m
 - **Blocking (§§3.1.4–5, pp. 108–109).** The [block solve](../CslibFrontier/Algorithms/LinearAlgebra/BlockSolve.lean) supports any list of sizes, including a short final block (P3.1.3).
   Its [arithmetic model](../CslibFrontier/Algorithms/LinearAlgebra/BlockSolveCost.lean) distinguishes diagonal solves from trailing updates.
 - **Rectangular systems (§3.1.6, pp. 109–110).** [Lower triangular solves](../CslibFrontier/Algorithms/LinearAlgebra/RectangularSolve.lean) check the extra equations or append an arbitrary tail when the leading block is invertible. The corresponding upper triangular cases remain open.
-- **Triangular algebra (§3.1.7 and problems, p. 110).** Reuse Mathlib block triangular products for P3.1.4.
+- **Triangular algebra (§3.1.7 and problems, p. 110).** P3.1.4 uses Mathlib triangular closure and [unit triangular inversion](../CslibFrontier/Foundations/LinearAlgebra/Matrix/UnitUpperTriangular.lean) in both orders.
   [A leading solve](../CslibFrontier/Algorithms/LinearAlgebra/UpperKernel.lean) constructs a nonzero kernel vector when only the last pivot vanishes (P3.1.1).
   For P3.1.2 the [finite inverse series](../CslibFrontier/Foundations/LinearAlgebra/Matrix/UnitLowerInverse.lean) comes with a closed form for the Frobenius norm.
 - **Products (p. 110).** The [two-factor solver](../CslibFrontier/Algorithms/LinearAlgebra/ShiftedPair.lean) retains the intermediate image for quadratic work (P3.1.5). The [general chain solver](../CslibFrontier/Algorithms/LinearAlgebra/ShiftedChain.lean) handles any positive number p of factors in O(p n²) arithmetic work (P3.1.6).

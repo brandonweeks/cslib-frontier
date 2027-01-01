@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (result registry collection)
 
+import CslibFrontier.Foundations.LinearAlgebra.Matrix.UnitUpperTriangular
 import CslibFrontier.Algorithms.LinearAlgebra.BlockSolve
 import CslibFrontier.Algorithms.LinearAlgebra.BlockSolveCost
 import CslibFrontier.Algorithms.LinearAlgebra.ShiftedChain
@@ -397,3 +398,18 @@ register_result "gvl-block-forward-work" where
   review := .recorded
   scope := "Counted diagonal solves and dense accumulator updates yield n²q operations \
     on success and level-3 fraction 1 − 1/N for N equal positive blocks and q positive."
+
+register_result "gvl-unit-triangular" where
+  title := "Unit triangular matrices under standard inversion"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "P3.1.4",
+      locator := "Fourth edition, §3.1.7, p. 110" }]
+  theorems := [Cslib.ForMathlib.Matrix.isUnitUpperTriangular_iff,
+    Cslib.ForMathlib.Matrix.IsUnitUpperTriangular.mul,
+    Cslib.ForMathlib.Matrix.IsUnitUpperTriangular.inv]
+  review := .recorded
+  scope := "On finite linearly ordered indices the dual order gives the lower case. \
+    Ordinary triangular closure uses Mathlib's BlockTriangular.mul and \
+    blockTriangular_inv_of_blockTriangular with invertibility. Unit diagonal gives \
+    invertibility over commutative rings."
