@@ -1,5 +1,8 @@
 # Tight-cut affine dimension source check
 
+<a id="schrijver2003"></a>
+## schrijver2003
+
 Independent non-author AI check by Luna (`va-scout-21e684`), run `20261231-205631-138172-scout`, recorded on 2026-12-31.
 The source findings below cover the cited matching result and its definitions.
 
@@ -14,6 +17,13 @@ The extraction contains §25.1, printed p. 438, and §37.1, printed pp. 609–61
   It defines \(G/U\) by contracting \(U\), with contracted edges treated as a subset of original edges.
 - §37.1, p. 610, Theorem 37.1 (equation 37.2) gives the two-contraction dimension formula.
   Its proof states that a vector belongs to the original polytope iff its projections belong to both contracted polytopes, and that the projection onto the cut has dimension \(|\delta(U)|-1\).
+
+**Independent definition supplement.**
+Luna (`va-scout-65290a`), run `20261231-213049-237886-scout`, checked commit `61aee66f50fc8dd2b3bf5e18333d036d75340dbb` against the same electronic edition’s extracted text.
+In §3.1, printed p. 16, the source allows loops and parallel edges in the edge family and excludes both for simple graphs.
+Lean starts with a finite simple graph and contracts by discarding loops while retaining original edge IDs, which can have parallel contracted endpoints.
+On printed p. 23, a perfect matching is a set of disjoint edges covering every vertex.
+Lean uses Mathlib’s perfect matching predicate on the input and requires exactly one surviving incident edge at each contracted vertex.
 
 **Lean correspondence and boundary.**
 At immutable commit `051598296e20b4a72f600efb9964758b5328a798`, `TightCutAffineDimension.lean` defines `perfectMatchingVectors` and contracted incidence-vector sets (lines 60–72), and `finrank_perfectMatching_of_isTightCut` (line 398) proves the affine-span version of (37.2).

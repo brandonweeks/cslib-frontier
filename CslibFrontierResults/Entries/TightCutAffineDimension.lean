@@ -33,9 +33,12 @@ register_result "schrijver-tight-cut-affine-dimension" where
   reviewNote := "Independent agent va-scout-21e684 checked Lean commit \
     051598296e20b4a72f600efb9964758b5328a798 against extracted text from the electronic \
     edition in the locator. The six-point record is in the repository at \
-    manual/sources/schrijver-tight-cut-affine-dimension.md. The scout checked the polytope in \
+    manual/sources/schrijver-tight-cut-affine-dimension.md#schrijver2003. \
+    The scout checked the polytope in \
     §25.1 (printed p. 438) and edge coverage, odd and tight cuts, contraction, and the formula in \
-    §37.1 (printed pp. 609–610). The source inspection used extracted text."
+    §37.1 (printed pp. 609–610). Independent agent va-scout-65290a checked the graph and \
+    perfect matching definitions in §3.1 (printed pp. 16 and 23) at commit \
+    61aee66f50fc8dd2b3bf5e18333d036d75340dbb. Both checks used extracted text."
   scope := "Covers equation (37.2) for finite simple input and a nonempty tight cut. Each edge \
     belongs to some perfect matching, and every perfect matching uses exactly one crossing \
     edge. The explicit nonempty cut premise is equivalent to existence of a perfect matching \
