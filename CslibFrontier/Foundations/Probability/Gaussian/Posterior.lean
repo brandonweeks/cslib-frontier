@@ -31,6 +31,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory Module
+open Cslib.ForMathlib.ProbabilityTheory
 open scoped ENNReal RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
