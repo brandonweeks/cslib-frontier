@@ -16,6 +16,12 @@ The text counts n² flops without fixing the association of the dot product.
 An empty solve, a zero-pivot failure result and generalization to exact fields are extensions.
 Neither the exact recurrence nor the count establishes the rounded guarantee.
 
+Section 2.7.6, printed pp. 98–99, gives the standard dot product (2.7.8) and its relative-error recurrence (2.7.9).
+The authors use “the convention that ε₁ = 0” because the first product is stored directly.
+Lemma 2.7.1 on p. 99 bounds the deviation of a product of n perturbed unit factors by 1.01 n u for n u ≤ 0.01.
+Equation (2.7.11) applies this to the sum of absolute products.
+The Lean proof uses Mathlib’s exponential bound and its quadratic remainder.
+
 Section 3.2.5, printed p. 114, Theorem 3.2.1 assumes nonsingularity of the leading blocks of sizes 1 through n−1.
 It adds nonsingularity of the full matrix for uniqueness and the determinant conclusion.
 Section 3.2.8, printed p. 116, Algorithm 3.2.1 divides the entries strictly below the pivot and updates the trailing matrix by an outer product.
