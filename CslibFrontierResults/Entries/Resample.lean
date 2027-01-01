@@ -27,6 +27,10 @@ register_result "rational-fir-conversion" where
     Cslib.Query.Polyphase.cost_resample,
     Cslib.Query.Polyphase.compare_resample
   ]
+  review := .agentReviewed
+  reviewNote := "Independent Codex agent resample_check verified the diagram, hypotheses, \
+    schedule and counts at b18f96bcce against the third edition MIT OCW PDF. Evidence \
+    https://github.com/cslib-community/cslib-frontier/pull/25346#issuecomment-8268980589"
   scope := "Derived algorithm for an arbitrary supplied FIR on [0,N) in the textbook cascade. \
     With positive rates L and M, g = gcd(M,L) and T = ceil(N/g), a block of L/g outputs \
     costs T complex multiplications and max(T−L/g,0) additions. Each retained output agrees \
