@@ -92,6 +92,13 @@ theorem isSufficientStatistic_coinCount :
   rw [Finset.card_univ] at h
   rw [← h, Nat.add_sub_cancel_left]
 
+local instance (t : Set.Ioi (0 : ℝ)) :
+    IsProbabilityMeasure (ProbabilityTheory.cond volume (Set.Ioo 0 t.val)) := by
+  apply cond_isProbabilityMeasure_of_finite
+  · rw [Real.volume_Ioo, sub_zero]
+    exact (ENNReal.ofReal_pos.mpr t.property).ne'
+  · simp [Real.volume_Ioo]
+
 /-- The maximum of independent uniform observations on an interval with
 known lower endpoint zero is sufficient for its unknown upper endpoint. -/
 theorem isSufficientStatistic_uniformMax [Nonempty ι] :
@@ -101,11 +108,6 @@ theorem isSufficientStatistic_uniformMax [Nonempty ι] :
         (Continuous.finset_sup'_apply (f := fun i (x : ι → ℝ) => x i)
           Finset.univ_nonempty (fun i _ => continuous_apply i)).measurable) := by
   let J := fun t : Set.Ioi (0 : ℝ) => Set.Ioo 0 t.val
-  have hi (t) : IsProbabilityMeasure (ProbabilityTheory.cond volume (J t)) := by
-    apply cond_isProbabilityMeasure_of_finite
-    · rw [Real.volume_Ioo, sub_zero]
-      exact (ENNReal.ofReal_pos.mpr t.property).ne'
-    · simp [J, Real.volume_Ioo]
   let D := {x : ι → ℝ | ∀ i, 0 < x i}
   have hd : MeasurableSet D := by
     simp only [D, Set.ofPred_forall]

@@ -35,9 +35,11 @@ open scoped ENNReal
 
 variable {Θ X T : Type*} [MeasurableSpace X] [MeasurableSpace T]
 
-/-- A statistic is sufficient when the same conditional law of the input given
-the statistic works for every parameter, including for randomized statistics. -/
-@[expose] def IsSufficientStatistic (P : Θ → Measure X) (K : Kernel X T) : Prop :=
+/-- For a family of probability laws, a Markov kernel is a sufficient statistic
+if one conditional law of the input given the statistic works for every
+parameter [PolyanskiyWu2025, Definition 3.8]. -/
+@[expose] def IsSufficientStatistic (P : Θ → Measure X) [∀ θ, IsProbabilityMeasure (P θ)]
+    (K : Kernel X T) [IsMarkovKernel K] : Prop :=
   ∃ R : Kernel T X, IsMarkovKernel R ∧
     ∀ θ, (K ∘ₘ P θ) ⊗ₘ R = (P θ ⊗ₘ K).map Prod.swap
 
@@ -215,8 +217,8 @@ graph of a non-Borel Boolean function. Each point mass has a density depending
 only on the first coordinate, but a common reverse kernel would make the
 function measurable. -/
 theorem exists_factorization_not_sufficient :
-    ∃ (P : ℝ → Measure (ℝ × Bool)) (μ : Measure (ℝ × Bool)),
-    (∀ t, IsProbabilityMeasure (P t)) ∧
+    ∃ (P : ℝ → Measure (ℝ × Bool)) (μ : Measure (ℝ × Bool))
+    (_ : ∀ t, IsProbabilityMeasure (P t)),
     (∀ t, P t = μ.withDensity (({t} : Set ℝ).indicator (fun _ => (1 : ℝ≥0∞)) ∘ Prod.fst)) ∧
     ¬ IsSufficientStatistic P (Kernel.deterministic Prod.fst measurable_fst) := by
   classical
@@ -252,7 +254,8 @@ theorem exists_factorization_not_sufficient :
 /-- If the output laws are dominated, a common reverse channel on each
 countable subfamily suffices. One countable subfamily determines the channel
 up to null sets for *all* the output laws. -/
-theorem IsSufficientStatistic.of_countable [StandardBorelSpace X]
+theorem IsSufficientStatistic.of_countable
+    [MeasurableSpace.CountableOrCountablyGenerated T X]
     {P : Θ → Measure X} [∀ θ, IsProbabilityMeasure (P θ)]
     {K : Kernel X T} [IsMarkovKernel K] {ν : Measure T} [SigmaFinite ν]
     (hν : ∀ θ, K ∘ₘ P θ ≪ ν)
