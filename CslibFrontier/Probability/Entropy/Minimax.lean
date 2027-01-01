@@ -92,6 +92,7 @@ theorem eq_minimax_of_isMaxOn_extendedEntropy {S : Set (PMF X)} {p q : PMF X}
   exact ((crossEntropy_eq_iff p q).mp
     (le_antisymm (hle.trans hm) (extendedEntropy_le_crossEntropy p q))).resolve_left hf
 
+omit [Countable X] in
 /-- On finite alphabets the minimax law has entropy equal to the supremum,
 even if the family is not closed. Thus when feasible it is the unique maximizer. -/
 theorem extendedEntropy_eq_iSup_of_minimax [Finite X] {S : Set (PMF X)} {q : PMF X}
