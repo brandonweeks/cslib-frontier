@@ -44,6 +44,18 @@ variable {F : Type*} {n : ℕ}
 @[expose] def packedUpper [Zero F] (P : Matrix (Fin n) (Fin n) F) : Matrix (Fin n) (Fin n) F :=
   Matrix.of fun i j => if j < i then 0 else P i j
 
+theorem packedLower_isLowerTriangular [Zero F] [One F] (P : Matrix (Fin n) (Fin n) F) :
+    (packedLower P).IsLowerTriangular := by
+  intro i j hij
+  have ht : i < j := hij
+  simp [packedLower, ht.not_gt, ht.ne]
+
+theorem packedUpper_isUpperTriangular [Zero F] (P : Matrix (Fin n) (Fin n) F) :
+    (packedUpper P).IsUpperTriangular := by
+  intro i j hij
+  have ht : j < i := hij
+  simp [packedUpper, ht]
+
 variable [Field F]
 
 private def trailing (A : Matrix (Fin (n + 1)) (Fin (n + 1)) F) : Matrix (Fin n) (Fin n) F :=
@@ -158,13 +170,8 @@ factor whose product reconstructs the input, even when its last pivot is zero. -
 theorem packedLU_spec (A P : Matrix (Fin n) (Fin n) F) (h : packedLU A = some P) :
     (packedLower P).IsLowerTriangular ∧ (∀ i, packedLower P i i = 1) ∧
       (packedUpper P).IsUpperTriangular ∧ packedLower P * packedUpper P = A := by
-  refine ⟨?_, fun i => by simp [packedLower], ?_, ?_⟩
-  · intro i j hij
-    have ht : i < j := hij
-    simp [packedLower, ht.not_gt, ht.ne]
-  · intro i j hij
-    have ht : j < i := hij
-    simp [packedUpper, ht]
+  refine ⟨packedLower_isLowerTriangular P, fun i => by simp [packedLower],
+    packedUpper_isUpperTriangular P, ?_⟩
   · induction n with
     | zero => exact Subsingleton.elim _ _
     | succ n ih =>
@@ -445,10 +452,7 @@ private theorem gaxpy_entry (A P : Matrix (Fin n) (Fin n) F)
 private theorem gaxpy_prefix (A B : Matrix (Fin n) (Fin n) F) (j : Fin n) :
     ∃ z, forwardSubstituteRows (packedLower B) (fun i => A i j) j.val j.isLt.le = some z ∧
       ∀ i, i < j → z i + ∑ t ∈ Iio i, B i t * z t = A i j := by
-  have hl : (packedLower B).IsLowerTriangular := by
-    intro i t hit
-    have ht : i < t := hit
-    simp [packedLower, ht.not_gt, ht.ne]
+  have hl := packedLower_isLowerTriangular B
   have hs := forwardSubstituteRows_spec (packedLower B) (fun i => A i j) hl j.val j.isLt.le
   cases hz : forwardSubstituteRows (packedLower B) (fun i => A i j) j.val j.isLt.le with
   | none =>

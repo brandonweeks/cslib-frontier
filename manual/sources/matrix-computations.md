@@ -287,3 +287,10 @@ The Lean recurrence assumes bounded relative errors for these active operations 
 It accepts a zero final pivot because there is no division in that column.
 The finite coefficient (1+u)^(2(n−1))−1 and its quadratic majorant are original refinements.
 The proof covers neither initial conversion nor overflow and underflow in a fixed format.
+
+Theorem 3.3.2 in §3.3.2, printed p. 124 (PDF page 148), combines elimination and both triangular substitutions in (3.3.14).
+The loop checks the computed diagonal before back substitution.
+For t = 2(n−1)u, write q = t + t² and s = nu + 8(nu)² for the two finite error bounds.
+The input coefficient is q and the absolute factor product coefficient is q + 2s + s².
+These original finite estimates require t and nu at most 0.01 and retain the product of the two triangular solve perturbations.
+For positive order their leading coefficients are bounded by the stated 2n and 4n respectively.

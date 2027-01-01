@@ -11,6 +11,7 @@ import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
+import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
 import CslibFrontier.Algorithms.LinearAlgebra.UpperSolve
 import CslibFrontierResults.Registry
 
@@ -155,3 +156,16 @@ register_result "gvl-packed-lu-backward" where
     residual is bounded entrywise by ((1+u)^(2(n−1))−1) times the sum of absolute input \
     and the product of absolute factors. For t = 2(n−1)u ≤ 0.01 the coefficient is at \
     most t + t². Concrete range checks and initial input rounding remain separate."
+
+register_result "gvl-rounded-lu-solve" where
+  title := "Backward error of an LU solve with rounded elimination and substitutions"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Theorem 3.3.2",
+      locator := "Fourth edition, §3.3.2, p. 124, (3.3.14)" }]
+  theorems := [Cslib.LinearAlgebra.roundedLUSolve_backward]
+  review := .recorded
+  scope := "Successful rounded solves satisfy a nearby system. For active errors bounded \
+    by u, with nu and 2(n−1)u at most 0.01, the coefficients on absolute input and \
+    absolute factor product have leading terms 2(n−1)u and (4n−2)u for positive order. \
+    The finite bound retains the cross term. No format or range guarantee."

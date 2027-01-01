@@ -88,7 +88,7 @@ section
 variable (A : Matrix (Fin n) (Fin n) ℝ) (c : Fin n → ℝ) (e : ForwardErrors n)
 
 /-- Back substitution with local relative errors in reverse row and column order. -/
-noncomputable def roundedBack : Fin n → ℝ :=
+@[expose] noncomputable def roundedBack : Fin n → ℝ :=
   roundedForward (A.submatrix Fin.revPerm Fin.revPerm) (c ∘ Fin.rev) e ∘ Fin.rev
 
 /-- Equation (3.1.2) with the same finite remainder as the lower solve. -/
