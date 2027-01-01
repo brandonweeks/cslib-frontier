@@ -72,13 +72,14 @@ theorem condIndepFun_iff_common_reverse (μ : Measure Θ) [IsProbabilityMeasure 
     (J : Kernel Θ (T × X)) [IsMarkovKernel J] :
     let P := μ ⊗ₘ J
     Prod.fst ⟂ᵢ[(Prod.fst ∘ Prod.snd : Θ × T × X → T), measurable_fst.comp measurable_snd; P]
-      (fun p => p.2.2) ↔
+      (Prod.snd ∘ Prod.snd) ↔
       ∃ R : Kernel T X, IsMarkovKernel R ∧ ∀ᵐ θ ∂μ, J θ = (J θ).fst ⊗ₘ R := by
   intro P
   let u := fun p : Θ × T × X => p.2.1
   let v := fun p : Θ × T × X => p.2.2
   have hu : Measurable u := measurable_fst.comp measurable_snd
   have hv : Measurable v := measurable_snd.comp measurable_snd
+  change Prod.fst ⟂ᵢ[u, hu; P] v ↔ _
   rw [condIndepFun_iff_condDistrib_prod_ae_eq_prodMkRight hv measurable_fst hu,
     condDistrib_ae_eq_iff_measure_eq_compProd (hu.prodMk measurable_fst).aemeasurable
       hv.aemeasurable]
