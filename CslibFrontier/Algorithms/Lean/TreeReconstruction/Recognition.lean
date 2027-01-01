@@ -9,18 +9,24 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Algorithms.Lean.TreeReconstruction.Reconstruct
-public import CslibFrontier.Algorithms.Lean.TreeReconstruction.Necessity
+import CslibFrontier.Algorithms.Lean.TreeReconstruction.Necessity
 import Mathlib.Data.List.ProdSigma
 
 /-!
 # Recognizing rational tree distances
 
 An executable application of [MaclaganSturmfels2014], Lemma 4.3.6 (p. 173).
-We test arbitrary rational tables on distinct labels, allowing zero distances
-between different leaves. Testing all ordered quartets includes repetitions,
-so the triangle test is redundant. The scan keeps a list of pairs and stops
-at the first violation. The count measures quartet tests alone, excluding
-reconstruction, with no machine runtime or bit complexity claim.
+We test arbitrary rational tables on a nonempty list of distinct labels.
+Different leaves may have distance zero. Repeated endpoints in ordered
+quartets make a separate triangle test redundant. The scan keeps a list of
+pairs and stops at the first violation.
+
+## Main results
+
+`recognize_spec` proves that acceptance guarantees reconstruction and that
+a failed test rules out every realization. The scan performs at most `n^4`
+quartet tests, with equality on acceptance. This count excludes reconstruction
+and makes no machine runtime or bit complexity claim.
 -/
 
 public section

@@ -18,6 +18,11 @@ For [MaclaganSturmfels2014], Lemma 4.3.6, p. 173, we need the inequality
 also for trees with zero-length edges. Two clusters of leaves below edges are
 nested or disjoint. Thus at least one of the two alternative pairings costs
 at least as much as the given pairing on every edge simultaneously.
+
+## Main results
+
+`WeightedTree.pathLength_fourPoint` proves the ordered four-point inequality
+for trees with distinct leaf labels. The queried labels may repeat.
 -/
 
 public section
@@ -84,9 +89,11 @@ private theorem pair_le {a b c e : α} (h : ∀ s, Cluster s t → ¬ Split s a 
     linarith only [ihl fun _ k => h _ (.left k), ihr fun _ k => h _ (.right k),
       edge_le x (h _ (.left (.root l))), edge_le y (h _ (.right (.root r)))]
 
+/-- No edge separates a label from itself. -/
 @[simp] theorem pathLength_self (t : WeightedTree α) (a : α) : t.pathLength a a = 0 := by
   induction t <;> simp_all [pathLength, crossing]
 
+/-- Swapping the endpoints preserves the set of separating edges. -/
 theorem pathLength_comm (t : WeightedTree α) (a b : α) :
     t.pathLength a b = t.pathLength b a := by
   induction t with
