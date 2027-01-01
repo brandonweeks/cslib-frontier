@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.BlockDiagonalOrder
+import CslibFrontier.Foundations.Probability.Gaussian.MultivariateSum
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.MultivariateGaussian
@@ -40,6 +41,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory Matrix InformationTheory WithLp
+open Cslib.ForMathlib.ProbabilityTheory (map_add_multivariateGaussian)
 open scoped RealInnerProductSpace ENNReal
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
@@ -137,19 +139,6 @@ theorem measureMutualInfo_multivariateGaussian (ha : A.PosDef) (hd : D.PosDef)
     rw [Real.log_div (mul_ne_zero ha.det_pos.ne' hd.det_pos.ne') hs, hz]
     simp [T, det_fromBlocks_zero₂₁]
 
-private lemma gaussian_sum (a b : E ι) {N : Matrix ι ι ℝ}
-    (ha : A.PosSemidef) (hn : N.PosSemidef) :
-    ((multivariateGaussian a A).prod (multivariateGaussian b N)).map (fun z => z.1 + z.2) =
-      multivariateGaussian (a + b) (A + N) := by
-  apply Measure.ext_of_charFun
-  funext t
-  change charFun ((multivariateGaussian a A).conv (multivariateGaussian b N)) t = _
-  rw [charFun_conv, charFun_multivariateGaussian ha, charFun_multivariateGaussian hn,
-    charFun_multivariateGaussian (ha.add hn), ← Complex.exp_add]
-  simp only [inner_add_right, Matrix.add_mulVec, dotProduct_add, Complex.ofReal_add]
-  congr 1
-  ring
-
 private noncomputable def additiveKernel (b : E ι) (N : Matrix ι ι ℝ) :
     Kernel (E ι) (E ι) :=
   ⟨fun x => multivariateGaussian (x + b) N,
@@ -180,7 +169,7 @@ private lemma additive_information (a b : E ι) {N : Matrix ι ι ℝ}
     rw [hk, lintegral_map (by fun_prop) (by fun_prop)]
   have ho : K ∘ₘ P = multivariateGaussian (a + b) (A + N) := by
     rw [← Measure.snd_compProd, ← hj, Measure.snd, Measure.map_map measurable_snd (by fun_prop)]
-    exact gaussian_sum a b ha hn
+    exact map_add_multivariateGaussian a b ha hn
   rw [hj, measureMutualInfo_compProd_eq_lintegral, ho]
   rfl
 
@@ -277,8 +266,9 @@ private lemma gaussian_kl_le (a b : E ι) {N : Matrix ι ι ℝ}
   let Z := multivariateGaussian (0 : E ι) (v • 1)
   have h := klDiv_map_le ((multivariateGaussian a A).prod Z)
     ((multivariateGaussian b N).prod Z) (g := fun z => z.1 + z.2) (by fun_prop)
-  simpa only [klDiv_prod, klDiv_self, add_zero, Z, gaussian_sum a 0 ha (PosSemidef.one.smul hv.le),
-    gaussian_sum b 0 hn (PosSemidef.one.smul hv.le)] using h
+  simpa only [klDiv_prod, klDiv_self, add_zero, Z,
+    map_add_multivariateGaussian a 0 ha (PosSemidef.one.smul hv.le),
+    map_add_multivariateGaussian b 0 hn (PosSemidef.one.smul hv.le)] using h
 
 private lemma gaussian_kl_tendsto (a b : E ι) {N : Matrix ι ι ℝ}
     (ha : A.PosSemidef) (hn : N.PosSemidef)

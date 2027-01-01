@@ -85,6 +85,7 @@ register_result "gaussian-vector-information" where
   scope := "Positive definite marginal blocks or, for additive noise, output covariance."
 
 register_result "gaussian-information-vanishing-noise" where
+  original := true
   title := "Gaussian information with singular marginals"
   topic := "probability"
   sources := [
