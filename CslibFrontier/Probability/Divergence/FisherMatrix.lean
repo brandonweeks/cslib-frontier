@@ -282,8 +282,9 @@ noncomputable def spatialScore (p : (ι → ℝ) → ℝ) (i : ι) (x : ι → �
   fderiv ℝ (log ∘ p) x (Pi.single i 1)
 
 /-- Translation does not change the information matrix. The location score
-is the negative spatial score, so the two signs cancel in the product (2.40). -/
-theorem fisherMatrix_location (hd : Differentiable ℝ p) (θ : ι → ℝ) :
+is the negative spatial score, so the two signs cancel in the product (2.40).
+At points where the log density has no derivative both scores default to zero. -/
+theorem fisherMatrix_location (θ : ι → ℝ) :
     fisherMatrix volume (fun t x => p (x - t)) θ =
       of fun i j => ∫ x, p x * spatialScore p i x * spatialScore p j x := by
   ext i j
@@ -292,14 +293,11 @@ theorem fisherMatrix_location (hd : Differentiable ℝ p) (θ : ι → ℝ) :
   apply integral_congr_ae
   apply Filter.Eventually.of_forall
   intro x
-  by_cases hx : p (x - θ) = 0
-  · simp [hx]
   have he (k : ι) : score (fun t y => p (y - t)) θ x k = -spatialScore p k (x - θ) := by
-    have hh : DifferentiableAt ℝ (log ∘ p) (x - θ) := (hd _).log hx
-    have hl := (hh.hasFDerivAt.comp θ ((hasFDerivAt_id (𝕜 := ℝ) θ).const_sub x)).fderiv
-    change fderiv ℝ ((log ∘ p) ∘ fun t => x - t) θ (Pi.single k 1) = _
-    rw [hl]
-    simp [spatialScore]
+    let e : (ι → ℝ) ≃L[ℝ] (ι → ℝ) := (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv
+    change fderiv ℝ ((fun y => (log ∘ p) (x + y)) ∘ e) θ (Pi.single k 1) = _
+    rw [e.comp_right_fderiv, fderiv_comp_add_left]
+    exact map_neg (fderiv ℝ (log ∘ p) (x - θ)) _
   simp only [he, mul_neg, neg_mul, neg_neg]
 
 /-- Integration by parts gives the negative expected Hessian of the log
@@ -313,7 +311,7 @@ theorem fisherMatrix_location_eq_neg_hessian (hp : ∀ x, 0 ≤ p x)
     (hh : ∀ i j, Integrable (fun x => p x * fderiv ℝ (spatialScore p j) x (Pi.single i 1))) :
     fisherMatrix volume (fun t x => p (x - t)) θ =
       of fun i j => -∫ x, p x * fderiv ℝ (spatialScore p j) x (Pi.single i 1) := by
-  rw [fisherMatrix_location hd]
+  rw [fisherMatrix_location]
   ext i j
   have he (x : ι → ℝ) : p x * spatialScore p i x = fderiv ℝ p x (Pi.single i 1) := by
     by_cases hx : p x = 0
