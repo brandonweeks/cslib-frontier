@@ -7,6 +7,8 @@ Authors: Brandon Weeks
 module
 -- upstream: local-only (execution tests)
 
+public import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
+public meta import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
 public import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 public meta import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 public import CslibFrontier.Algorithms.Lean.Query.Arith.PowerUpdate
@@ -432,3 +434,20 @@ open Cslib.Query in
 #guard
   let p := packedRowSums (0 : Matrix (Fin 0) (Fin 0) ℤ)
   p.cost ArithQuery.honest (ArithQuery.weight 1 1) == 0
+
+-- The second pivot swaps the two stored multipliers in the first column.
+#guard
+  let t := partialPivotLU !![(4 : ℚ), 0, 0; 1, 1, 0; 2, 3, 1]
+  let P := t.value
+  P.rows 0 == 0 && P.rows 1 == 2 && P.rows 2 == 1 &&
+    P.packed 1 0 == 1 / 2 && P.packed 2 0 == 1 / 4 && P.packed 2 2 == -1 / 3 &&
+    P.comparisons == 3 && t.muls == 5 && t.adds == 5 && t.divs == 3
+
+#guard
+  let t := partialPivotLU !![(0 : ℚ), 3; 0, 4]
+  t.value.rows 0 == 0 && t.value.packed 1 1 == 4 && t.value.comparisons == 1 &&
+    t.muls == 0 && t.adds == 0 && t.divs == 0
+
+#guard
+  let t := partialPivotLU (0 : Matrix (Fin 0) (Fin 0) ℚ)
+  t.value.comparisons == 0 && t.divs == 0

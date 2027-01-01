@@ -10,6 +10,7 @@ module
 import CslibFrontier.Algorithms.Lean.Query.Arith.LUFactorNorm
 import CslibFrontier.Algorithms.LinearAlgebra.BlockLU
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLU
+import CslibFrontier.Algorithms.LinearAlgebra.PartialPivot
 import CslibFrontier.Algorithms.LinearAlgebra.PackedLUError
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolve
 import CslibFrontier.Algorithms.LinearAlgebra.LUSolveError
@@ -197,3 +198,17 @@ register_result "gvl-lu-input-rounding" where
     bounded relatively by u, the coefficient against the original input is at most \
     (1+u)^(2(n−1)+1)−1. For n ≥ 2 and t = 3(n−1)u ≤ 0.01 it is at most t + t². \
     The singleton residual can equal u. Concrete format and range checks remain open."
+
+register_result "gvl-partial-pivot" where
+  title := "Outer-product LU with partial pivoting"
+  topic := "matrix analysis"
+  sources := [
+    { paper := GolubVanLoan2013, theorem := "Algorithm 3.4.1 and equation (3.4.3)",
+      locator := "Fourth edition, §3.4.3, p. 128" }]
+  theorems := [Cslib.LinearAlgebra.partialPivotLU_spec, Cslib.LinearAlgebra.partialPivotLU_counts,
+    Cslib.LinearAlgebra.partialPivotLU_comparisons, Cslib.LinearAlgebra.partialPivotLU_flops]
+  review := .recorded
+  scope := "All square inputs over an ordered field admit a packed result reconstructing \
+    the permuted input, with multipliers bounded by one. The search costs n(n−1)/2 \
+    comparisons. Arithmetic counts include skipped columns. The permutation is returned \
+    directly. Physical in-place storage, pivot vector encoding and rounding remain open."

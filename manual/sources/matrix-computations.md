@@ -308,3 +308,12 @@ For n ≥ 2 the exponent 2(n−1)+1 is at most 3(n−1), giving the requested le
 For t = 3(n−1)u ≤ 0.01 the finite coefficient is bounded by t + t².
 At order one the model permits replacing 1 by 1+u with no subsequent arithmetic error.
 The resulting residual u rules out the proposed zero first-order term in this case.
+
+Algorithm 3.4.1 and (3.4.3), §3.4.3, printed p. 128 (PDF page 152), specify outer-product LU with partial pivoting.
+A counted left-to-right search selects the first maximum magnitude.
+A zero pivot skips arithmetic on that column.
+The permutation maps each output row to its source row.
+Later swaps permute the previously stored multipliers, so unpacking gives PA = LU even when the matrix is singular.
+The recurrence returns the permutation directly in place of an explicit pivot vector.
+The singleton search makes no comparisons.
+Counts exclude absolute values, zero tests, memory operations and index calculations.
