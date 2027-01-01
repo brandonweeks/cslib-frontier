@@ -69,7 +69,7 @@ namespace PMF
 local notation "fair" => uniformOfFintype Bool
 
 /-- Mask the first input bit by an independent fair bit and transmit the second unchanged. -/
-noncomputable def maskFirstBit (x : Bool × Bool) := (fair).map (fun z => (x.1 ^^ z, x.2))
+@[expose] noncomputable def maskFirstBit (x : Bool × Bool) := (fair).map (fun z => (x.1 ^^ z, x.2))
 
 private theorem row (x : Bool × Bool) : maskFirstBit x = (fair).map (·, x.2) := by
   have h : (fair).map (x.1 ^^ ·) = fair := by
