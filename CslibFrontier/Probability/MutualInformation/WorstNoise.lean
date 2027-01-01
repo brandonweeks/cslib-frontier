@@ -7,7 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.MutualInformation.Gaussian
+public import CslibFrontier.Probability.MutualInformation.GaussianChannel
 import CslibFrontier.Probability.DonskerVaradhan
 import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Tactic.RealLog
