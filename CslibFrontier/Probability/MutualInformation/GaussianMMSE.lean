@@ -8,7 +8,6 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Probability.MutualInformation.GaussianPath
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -31,7 +30,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsProbabilityMeasure μ] {s : ℝ}
 
 omit [BorelSpace E] in
-private lemma centered_inner (hi : MemLp id 2 μ) (v : E) :
+/-- A centered linear observation is integrable and has zero expectation. -/
+theorem integral_inner_sub_mean (hi : MemLp id 2 μ) (v : E) :
     let m := ∫ x, x ∂μ
     Integrable (fun x => ⟪v, x - m⟫) μ ∧ (∫ x, ⟪v, x - m⟫ ∂μ) = 0 := by
   intro m
@@ -58,11 +58,11 @@ private lemma posterior_average (hi : MemLp id 2 μ) (y : E) :
       rw [real_inner_comm x u, real_inner_comm m u, real_inner_comm x m]
       ring
     rw [funext he]
-    obtain ⟨hv, hz⟩ := centered_inner hi v
+    obtain ⟨hv, hz⟩ := integral_inner_sub_mean hi v
     erw [integral_add ((integrable_const ⟪y - m, x - m⟫).add hv) hsq,
       integral_add (integrable_const _) hv, hz, add_zero, integral_const, probReal_univ, one_smul]
   simp_rw [h]
-  obtain ⟨hv, hz⟩ := centered_inner hi (y - m)
+  obtain ⟨hv, hz⟩ := integral_inner_sub_mean hi (y - m)
   rw [integral_add hv (integrable_const _), hz, zero_add, integral_const, probReal_univ, one_smul]
 
 private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
@@ -72,21 +72,13 @@ private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
       (-(2 * Real.pi / s ^ 3) *
         ∫ y, ∫ x, ‖x - ∫ u, u ∂R y‖ ^ 2 ∂R y ∂(gaussianShift (s / W) ∘ₘ μ)) s := by
   intro W R
-  let g := fun p : E × E => (p.1 + (s / W) • p.2, p.1)
   let F := fun p : E × E => ∫ u, ⟪p.1 - u, p.2 - u⟫ ∂R p.1
-  have hg : Measurable g := by unfold g; fun_prop
   have hf : StronglyMeasurable F := by
     have h : StronglyMeasurable (fun q : (E × E) × E =>
         ⟪q.1.1 - q.2, q.1.2 - q.2⟫) := by fun_prop
     exact h.integral_kernel_prod_right' (κ := R.comap Prod.fst measurable_fst)
-  have he : (gaussianShift (s / W) ∘ₘ μ) ⊗ₘ R = (μ.prod (stdGaussian E)).map g :=
-    compProd_gaussianPosterior_eq_map μ hs
   obtain ⟨hi', hd⟩ := hasDerivAt_measureMutualInfo_gaussianShift_path hi hs
-  have hint : Integrable F ((gaussianShift (s / W) ∘ₘ μ) ⊗ₘ R) := by
-    rw [he, integrable_map_measure hf.aestronglyMeasurable hg.aemeasurable]
-    exact hi'
-  have h := Measure.integral_compProd hint
-  rw [he, integral_map hg.aemeasurable hf.aestronglyMeasurable] at h
+  have h := integral_gaussianShift_posterior hs hf hi'
   convert hd using 1
   congr 1
   refine Eq.trans ?_ h.symm
@@ -105,6 +97,23 @@ private lemma rescale_info (μ : Measure E) [IsProbabilityMeasure μ] {a : ℝ} 
     compProd_gaussianShift, Measure.map_map (measurable_id.prodMap h.measurable) (by fun_prop)]
   congr 2
   ext p <;> simp [smul_add, smul_smul, show a * (W / a / W) = 1 by field_simp]
+
+/-- Convert a Gaussian width derivative with its precision factor into
+a derivative with respect to the signal-to-noise ratio. -/
+theorem hasDerivAt_gaussianWidth_comp {f : ℝ → ℝ} {d γ : ℝ} (hγ : 0 < γ)
+    (hf : let s := Real.sqrt (2 * Real.pi) / Real.sqrt γ
+          HasDerivAt f (2 * Real.pi / s ^ 3 * d) s) :
+    HasDerivAt (fun t => f (Real.sqrt (2 * Real.pi) / Real.sqrt t)) (-(1 / 2) * d) γ := by
+  let W := Real.sqrt (2 * Real.pi)
+  have hw : 0 < W := by unfold W; positivity
+  have ha : 0 < Real.sqrt γ := by positivity
+  have hd := (hasDerivAt_const γ W).div (Real.hasDerivAt_sqrt hγ.ne') ha.ne'
+  convert hf.comp γ hd using 1 <;> try rfl
+  change -(1 / 2) * d = 2 * Real.pi / (W / Real.sqrt γ) ^ 3 * d *
+    ((0 * Real.sqrt γ - W * (1 / (2 * Real.sqrt γ))) / Real.sqrt γ ^ 2)
+  rw [show 2 * Real.pi = W ^ 2 from (Real.sq_sqrt (by positivity)).symm]
+  field_simp
+  ring
 
 /-- The I-MMSE first derivative, [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 3.14, equation (3.22), p. 59. The product realizes
@@ -125,22 +134,16 @@ theorem hasDerivAt_measureMutualInfo_sqrt_smul_add (hi : MemLp id 2 μ) {γ : �
   have hw : 0 < W := by unfold W; positivity
   have ha : 0 < Real.sqrt γ := by positivity
   have hs : 0 < s := div_pos hw ha
-  have hd := (hasDerivAt_const γ W).div (Real.hasDerivAt_sqrt hγ.ne') ha.ne'
-  have h := (width_deriv hi hs).comp γ hd
+  have h := width_deriv hi hs
   have he : s / W = (Real.sqrt γ)⁻¹ := by
     change W / Real.sqrt γ / W = _
     field_simp
-  rw [he] at h
-  refine HasDerivAt.congr_of_eventuallyEq (f := fun t => (measureMutualInfo
-    (μ ⊗ₘ gaussianShift (W / Real.sqrt t / W))).toReal) ?_ ?_
-  · convert h using 1 <;> try rfl
-    change 1 / 2 * _ = -(2 * Real.pi / s ^ 3) * _ *
-      ((0 * Real.sqrt γ - W * (1 / (2 * Real.sqrt γ))) / Real.sqrt γ ^ 2)
-    rw [show 2 * Real.pi = W ^ 2 from (Real.sq_sqrt (by positivity)).symm]
-    change _ = -(W ^ 2 / (W / Real.sqrt γ) ^ 3) * _ * _
-    field_simp
-    ring
-  · filter_upwards [lt_mem_nhds hγ] with t ht
-    exact congrArg ENNReal.toReal (rescale_info μ (Real.sqrt_pos.mpr ht))
+  dsimp only at h
+  rw [he, neg_mul, ← mul_neg] at h
+  have hd := hasDerivAt_gaussianWidth_comp hγ h
+  rw [neg_mul_neg] at hd
+  apply hd.congr_of_eventuallyEq
+  filter_upwards [lt_mem_nhds hγ] with t ht
+  exact congrArg ENNReal.toReal (rescale_info μ (Real.sqrt_pos.mpr ht))
 
 end Cslib.Probability

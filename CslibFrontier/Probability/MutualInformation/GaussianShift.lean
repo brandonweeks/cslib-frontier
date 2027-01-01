@@ -12,6 +12,7 @@ public import CslibFrontier.Probability.MutualInformation.Measure
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.WithDensity
 
 /-!
@@ -55,6 +56,27 @@ theorem compProd_gaussianPosterior_eq_map (μ : Measure E) [IsProbabilityMeasure
   rw [gaussianShift_comp μ hs, compProd_gaussianPosterior μ hs,
     compProd_gaussianShift, Measure.map_map measurable_swap (by fun_prop)]
   rfl
+
+/-- Integrate a statistic of the observation and input by first conditioning
+on the observation. Integrability is tested under independent sampling. -/
+theorem integral_gaussianShift_posterior (hs : 0 < s) {f : E × E → ℝ}
+    (hf : StronglyMeasurable f)
+    (hi : Integrable (fun p => f (p.1 + (s / Real.sqrt (2 * Real.pi)) • p.2, p.1))
+      (μ.prod (stdGaussian E))) :
+    let σ := s / Real.sqrt (2 * Real.pi)
+    (∫ p, f (p.1 + σ • p.2, p.1) ∂μ.prod (stdGaussian E)) =
+      ∫ y, ∫ x, f (y, x) ∂gaussianPosterior μ s y ∂(gaussianShift σ ∘ₘ μ) := by
+  intro σ
+  let g := fun p : E × E => (p.1 + σ • p.2, p.1)
+  have hg : Measurable g := by unfold g; fun_prop
+  have he : (gaussianShift σ ∘ₘ μ) ⊗ₘ gaussianPosterior μ s =
+      (μ.prod (stdGaussian E)).map g := compProd_gaussianPosterior_eq_map μ hs
+  have hint : Integrable f ((gaussianShift σ ∘ₘ μ) ⊗ₘ gaussianPosterior μ s) := by
+    rw [he, integrable_map_measure hf.aestronglyMeasurable hg.aemeasurable]
+    exact hi
+  have h := Measure.integral_compProd hint
+  rw [he, integral_map hg.aemeasurable hf.aestronglyMeasurable] at h
+  exact h
 
 omit [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Bound the second moment about a fixed point using the moment about zero. -/
