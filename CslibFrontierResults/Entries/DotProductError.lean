@@ -23,7 +23,10 @@ register_result "gvl-dot-product-roundoff" where
   theorems := [
     Cslib.LinearAlgebra.relativeError_prod_le,
     Cslib.LinearAlgebra.roundedDot_error_le]
-  review := .recorded
-  scope := "For arbitrary local relative errors bounded by u and n u ≤ 0.01, the \
+  review := .agentReviewed
+  reviewNote := "Independent non-author Codex source check at bc8dfdee1f, PR #25320, \
+    issuecomment-8268553788. Fourth edition §2.7.6 pp. 98–99. Verified (2.7.9), \
+    active errors, Lemma 2.7.1 and (2.7.11) including constants and the empty extension."
+  scope := "For active local relative errors bounded by u and n u ≤ 0.01, the \
     left-to-right recurrence incurs absolute error at most 1.01 n u times the sum \
     of absolute products. No concrete format or range guarantee."
