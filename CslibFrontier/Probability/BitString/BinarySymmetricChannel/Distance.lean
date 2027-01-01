@@ -83,11 +83,7 @@ theorem pow_odds_le_add_decodingError (p : I) (hp : (p : ℝ) < 1 / 2)
   let t := ((p : ℝ) / (1 - p)) ^ hammingDist (E b) (E a)
   have ht : t ≤ 1 := pow_le_one₀ (div_nonneg p.property.1 (by linarith))
     ((div_le_one (by linarith : 0 < 1 - (p : ℝ))).mpr (by linarith))
-  have hs : ∑ y, (bsc p (E a) y).toReal = 1 := by
-    have hm := (bsc p (E a)).tsum_coe
-    rw [tsum_fintype] at hm
-    rw [← ENNReal.toReal_sum (fun y _ => PMF.apply_ne_top _ _),
-      hm, ENNReal.toReal_one]
+  have hs := Probability.PMF.sum_toReal (bsc p (E a))
   rw [decodingError_def, decodingError_def, Probability.PMF.toOuterMeasure_apply_toReal,
     Probability.PMF.toOuterMeasure_apply_toReal, ← sum_add_distrib]
   change t ≤ _

@@ -21,9 +21,9 @@ its part. Any collision of label vectors would confound two codewords.
 
 public section
 
-open Cslib.ForMathlib.SimpleGraph
+open SimpleGraph
 
-namespace SimpleGraph
+namespace Cslib.ForMathlib.SimpleGraph
 
 /-- A coloring of the complement partitions the original graph into at most `c` cliques. -/
 theorem indepNum_strongPow_le_of_colorable_compl {V : Type*} [Finite V] {G : SimpleGraph V}
@@ -52,4 +52,4 @@ theorem shannonCapacity_cycleGraph_four : (cycleGraph 4).shannonCapacity = 2 := 
   · exact_mod_cast (show 2 ≤ (cycleGraph 4).indepNum by
       simpa using hi.card_le_indepNum)
 
-end SimpleGraph
+end Cslib.ForMathlib.SimpleGraph

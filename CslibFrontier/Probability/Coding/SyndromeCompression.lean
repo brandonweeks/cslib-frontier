@@ -8,7 +8,12 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Coding.SymmetricChannel
+public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dimension.RankNullity
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.Tactic.Abel
 import CslibFrontier.Probability.PMF.Event
 
 /-!

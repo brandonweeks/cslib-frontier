@@ -237,6 +237,25 @@ private theorem exists_sum_ballBound_le [Nonempty M] (p : I) (r : ℕ) :
   (exists_le_of_sum_le univ_nonempty (sum_sum_ballBound (ι := ι) (M := M) p r).le).imp
     fun _ h => h.2
 
+/-- Expurgation, [GuruswamiRudraSudan2025, Claim 6.3.3]. Given any nonnegative
+message errors with average at most `β`, at least half the messages have error at
+most `2 * β`. The same counting argument also applies to upper bounds on the errors. -/
+theorem half_le_card_filter_error_le_twice {K : ℕ} (err : Fin (2 * K) → ℝ)
+    (h0 : ∀ m, 0 ≤ err m) {β : ℝ} (hβ0 : 0 ≤ β)
+    (hE : ∑ m, err m ≤ ((2 * K : ℕ) : ℝ) * β) :
+    K ≤ #{m | err m ≤ 2 * β} := by
+  set B : Finset (Fin (2 * K)) := {m | 2 * β < err m}
+  have hBK : #B ≤ K := by
+    by_contra! hlt
+    have h1 : (#B : ℝ) * (2 * β) < ∑ m ∈ B, err m :=
+      card_mul_lt_sum (card_pos.mp (by omega)) fun m hm => (mem_filter.mp hm).2
+    have h2 := sum_le_sum_of_subset_of_nonneg (subset_univ B) fun m _ _ => h0 m
+    cast_nlinarith only [hlt, hE, h1, h2, hβ0]
+  have ht := card_filter_add_card_filter_not (s := univ) (fun m => err m ≤ 2 * β)
+  simp only [not_le, card_univ, Fintype.card_fin] at ht
+  unfold B at hBK
+  omega
+
 omit [DecidableEq ι] in
 /-- **Achievability for the binary symmetric channel, finite form** (random coding with
 expurgation) [Guruswami, Rudra and Sudan, Section 6.3.2 and Claim 6.3.3][GuruswamiRudraSudan2019]:
@@ -264,21 +283,8 @@ theorem exists_code_decodingError_le (p : I) (r K : ℕ) :
   have hp0 : (0 : ℝ) ≤ p := p.property.1
   have hp1 : (0 : ℝ) ≤ 1 - p := sub_nonneg.mpr p.property.2
   have hβ0 : 0 ≤ β := add_nonneg (sum_nonneg fun j _ => by positivity) (by positivity)
-  -- Markov: at most `K` messages have union bound above `2 β`
-  set B : Finset (Fin (2 * K)) := {m | 2 * β < ballBound p r E m} with hB
-  have hBK : #B ≤ K := by
-    by_contra! hlt
-    have h1 : (#B : ℝ) * (2 * β) < ∑ m ∈ B, ballBound p r E m :=
-      card_mul_lt_sum (card_pos.mp (by omega)) fun m hm => (mem_filter.mp hm).2
-    have h2 := sum_le_sum_of_subset_of_nonneg (subset_univ B) fun m _ _ => ballBound_nonneg p r E m
-    cast_nlinarith only [hlt, hE, h1, h2, hβ0]
-  set G : Finset (Fin (2 * K)) := {m | ballBound p r E m ≤ 2 * β} with hG
-  have hGK : K ≤ #G := by
-    have := card_filter_add_card_filter_not (s := univ) (fun m : Fin (2 * K) =>
-      ballBound p r E m ≤ 2 * β)
-    simp only [not_le, card_univ, Fintype.card_fin] at this
-    rw [← hG, ← hB] at this
-    omega
+  have hGK := half_le_card_filter_error_le_twice (ballBound p r E)
+    (ballBound_nonneg p r E) hβ0 hE
   obtain ⟨S, hSG, hS⟩ := exists_subset_card_eq hGK
   let f : Fin K ↪ Fin (2 * K) := (S.orderEmbOfFin hS).toEmbedding
   refine ⟨E ∘ f, fun D hD k => ?_⟩
