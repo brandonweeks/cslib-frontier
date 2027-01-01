@@ -69,6 +69,25 @@ register_result "binary-divergence-coins" where
     (https://github.com/cslib-community/cslib-frontier/pull/25285#independent-source-check)."
   scope := "All Bernoulli parameters including deterministic laws. Divergence in nats."
 
+register_result "expected-log-density-ratio" where
+  title := "Expected log density ratios and differences of divergences"
+  topic := "probability"
+  sources := [
+    { paper := PolyanskiyWu2025, theorem := "Lemma 2.5",
+      locator := "CUP prepublication 2024-08-16, pp. 25–26 (PDF pp. 50–51)" }
+  ]
+  theorems := [
+    Cslib.Probability.lintegral_logRatioPos_reverse_le_exp_neg_one,
+    Cslib.Probability.lintegral_logRatioPos_eq,
+    Cslib.Probability.lintegral_logRatioPos_difference
+  ]
+  review := .agentReviewed
+  reviewNote := "Independent AI agent codex-pw-source2 checked commit \
+    4234f91141efb594ecafff073eda3c19a5d0bb92 \
+    (https://github.com/cslib-community/cslib-frontier/pull/25546#independent-source-check)."
+  scope := "Common reference admitting densities. The 1/e bound in nats applies only to the \
+    negative part of log(fP/fQ) under P, not the three-law comparison."
+
 register_result "binary-divergence-event" where
   title := "Divergence of event probabilities"
   topic := "probability"
