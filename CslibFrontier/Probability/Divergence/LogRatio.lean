@@ -8,16 +8,21 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import CslibFrontier.Probability.Divergence.Density
+import CslibFrontier.Tactic.ENNRealToReal
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 
 /-!
 # Extended log-likelihood ratios
 
 The positive part of a log ratio and the positive part of the reversed ratio
-represent the two parts of the signed integrand. Both are zero on a common null
-set. This representation keeps singular contributions even under a third law.
+represent the two parts of the signed integrand wherever at least one density is finite.
+Both parts vanish at a common zero. At two infinite densities both quotients are zero,
+so both logarithms are negative infinity and the representation fails. The integral
+comparisons below exclude that case almost everywhere. Only the data law must be
+dominated by the base measure. The other laws may have singular parts.
 
 ## References
 
@@ -38,6 +43,12 @@ variable {α : Type*} [MeasurableSpace α]
 For finite inputs this is (2.10) of [PolyanskiyWu2025]. -/
 noncomputable def extendedLogRatio (a b : ℝ≥0∞) : EReal :=
   if a = 0 ∧ b = 0 then 0 else ENNReal.log (a / b)
+
+/-- Evaluate the signed log ratio, including the common-zero convention of (2.10). -/
+theorem extendedLogRatio_eq (a b : ℝ≥0∞) :
+    extendedLogRatio a b = if a = 0 ∧ b = 0 then 0 else ENNReal.log (a / b) := by
+  unfold extendedLogRatio
+  rfl
 
 /-- Exchanging arguments negates the log ratio unless both are infinite. -/
 theorem extendedLogRatio_swap {a b : ℝ≥0∞} (hfin : a ≠ ⊤ ∨ b ≠ ⊤) :
@@ -66,14 +77,14 @@ theorem extendedLogRatio_mul_left {a b c : ℝ≥0∞} (h : ¬ (a = 0 ∧ b = 0)
     EReal.add_sub_cancel_right]
 
 /-- The positive part of the log density ratio in nats. The negative part is obtained
-by exchanging the laws. At two zero densities both parts vanish. -/
+by exchanging the laws unless both densities are infinite. At a common zero both parts vanish. -/
 noncomputable def logRatioPos (P Q μ : Measure α) (x : α) : ℝ≥0∞ :=
   (extendedLogRatio (P.rnDeriv μ x) (Q.rnDeriv μ x)).toENNReal
 
 /-- Positive log likelihood from the quotient, including jointly null points. -/
 theorem logRatioPos_eq (P Q μ : Measure α) (x : α) :
     logRatioPos P Q μ x = (ENNReal.log (P.rnDeriv μ x / Q.rnDeriv μ x)).toENNReal := by
-  unfold logRatioPos extendedLogRatio
+  rw [logRatioPos, extendedLogRatio_eq]
   split
   · next h => simp [h.1, h.2]
   · rfl
@@ -120,14 +131,14 @@ theorem lintegral_logRatioPos_reverse_le_exp_neg_one (hp : P ≪ μ) (Q : Measur
 
 /-- The positive log-likelihood integral equals divergence plus the finite negative
 part, including when absolute continuity fails. -/
-theorem lintegral_logRatioPos_eq (hp : P ≪ μ) (hq : Q ≪ μ) :
+theorem lintegral_logRatioPos_eq (hp : P ≪ μ) :
     ∫⁻ x, logRatioPos P Q μ x ∂P = klDiv P Q + ∫⁻ x, logRatioPos Q P μ x ∂P := by
   classical
   by_cases h : P ≪ Q
   · have hzero := (absolutelyContinuous_iff_rnDeriv_zero (Q := Q) hp).mp h
     have hs : klDiv P Q =
         (∫⁻ x, logRatioPos P Q μ x ∂P) - ∫⁻ x, logRatioPos Q P μ x ∂P := by
-      rw [klDiv_eq_lintegral_logRatio hp hq, ite_eq_left h, negPart_eq hp Q,
+      rw [klDiv_eq_lintegral_logRatio hp, ite_eq_left h, negPart_eq hp Q,
         ← lintegral_rnDeriv_mul hp (measurable_logRatioPos _ _ _).aemeasurable]
       congr 1
       apply lintegral_congr_ae
@@ -169,15 +180,14 @@ private theorem logPos_cycle {a b c : ℝ≥0∞} (ha : a ≠ ⊤) (hb : b ≠ �
   simp only [logPos_real ha hb (by simp [hb₀]), logPos_real hb ha (by simp [ha₀]),
     logPos_real ha hc (by simp [hc₀]), logPos_real hc ha (by simp [ha₀]),
     logPos_real hb hc (by simp [hc₀]), logPos_real hc hb (by simp [hb₀])]
-  apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
-  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  ennreal_to_real
   simp only [ENNReal.toReal_ofReal',
     Real.log_div hx hy, Real.log_div hy hx, Real.log_div hx hz, Real.log_div hz hx,
     Real.log_div hy hz, Real.log_div hz hy]
   grind
 
 omit [Q.HaveLebesgueDecomposition μ] in
-private theorem lintegral_reverse_ne_top (hp : P ≪ μ) (hr : R ≪ μ)
+private theorem lintegral_reverse_ne_top (hp : P ≪ μ)
     (h : klDiv P R ≠ ⊤) : ∫⁻ x, logRatioPos Q R μ x ∂P ≠ ⊤ := by
   have hbound : (∫⁻ x, logRatioPos Q R μ x ∂P) ≤
       ∫⁻ x, logRatioPos Q P μ x + logRatioPos P R μ x ∂P := by
@@ -198,7 +208,8 @@ private theorem lintegral_reverse_ne_top (hp : P ≪ μ) (hr : R ≪ μ)
     rw [Real.log_div hq' hr', Real.log_div hq' hp', Real.log_div hp' hr',
       ← sub_add_sub_cancel _ (Real.log (P.rnDeriv μ x).toReal) (Real.log (R.rnDeriv μ x).toReal)]
     exact ENNReal.ofReal_add_le
-  rw [lintegral_add_left (measurable_logRatioPos _ _ _), lintegral_logRatioPos_eq hp hr] at hbound
+  rw [lintegral_add_left (measurable_logRatioPos _ _ _),
+    lintegral_logRatioPos_eq (Q := R) hp] at hbound
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
     ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top (lintegral_logRatioPos_reverse_le_exp_neg_one hp Q),
       ENNReal.add_ne_top.mpr ⟨h, ne_top_of_le_ne_top ENNReal.ofReal_ne_top
@@ -207,13 +218,13 @@ private theorem lintegral_reverse_ne_top (hp : P ≪ μ) (hr : R ≪ μ)
 /-- Expected log density ratio as a difference of divergences, (2.11).
 The disjunction ensures that the signed expectation is defined. The equality is
 cross-added so that neither subtraction can discard a negative value. -/
-theorem lintegral_logRatioPos_difference (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R ≪ μ)
+theorem lintegral_logRatioPos_difference (hp : P ≪ μ)
     (h : klDiv P Q ≠ ⊤ ∨ klDiv P R ≠ ⊤) :
     ((∫⁻ x, logRatioPos R Q μ x ∂P) ≠ ⊤ ∨ (∫⁻ x, logRatioPos Q R μ x ∂P) ≠ ⊤) ∧
     (∫⁻ x, logRatioPos R Q μ x ∂P) + klDiv P R =
       (∫⁻ x, logRatioPos Q R μ x ∂P) + klDiv P Q := by
-  refine ⟨h.imp (lintegral_reverse_ne_top (Q := R) hp hq)
-    (lintegral_reverse_ne_top (Q := Q) hp hr), ?_⟩
+  refine ⟨h.imp (lintegral_reverse_ne_top (Q := R) hp)
+    (lintegral_reverse_ne_top (Q := Q) hp), ?_⟩
   have hc : (fun x => logRatioPos R Q μ x + logRatioPos P R μ x + logRatioPos Q P μ x)
       =ᵐ[P] fun x => logRatioPos Q R μ x + logRatioPos P Q μ x + logRatioPos R P μ x := by
     filter_upwards [Measure.rnDeriv_pos hp, hp.ae_le (Measure.rnDeriv_ne_top P μ),
@@ -226,7 +237,7 @@ theorem lintegral_logRatioPos_difference (hp : P ≪ μ) (hq : Q ≪ μ) (hr : R
     lintegral_add_left (measurable_logRatioPos _ _ _),
     lintegral_add_right _ (measurable_logRatioPos _ _ _),
     lintegral_add_left (measurable_logRatioPos _ _ _),
-    lintegral_logRatioPos_eq hp hr, lintegral_logRatioPos_eq hp hq,
+    lintegral_logRatioPos_eq (Q := R) hp, lintegral_logRatioPos_eq (Q := Q) hp,
     ← add_assoc, ← add_assoc, add_right_comm _ (∫⁻ x, logRatioPos R P μ x ∂P)] at he
   exact (ENNReal.add_left_inj (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (lintegral_logRatioPos_reverse_le_exp_neg_one hp Q))).mp

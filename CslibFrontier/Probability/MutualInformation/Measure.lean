@@ -120,8 +120,7 @@ theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
     exact klDiv_of_not_ac hn
   intro h
   let s := {x | 0 < μ {x}}
-  have hs : s.Countable := Measure.countable_meas_pos_of_disjoint_iUnion
-    (fun x : X => measurableSet_singleton x) (fun _ _ h => Set.disjoint_singleton.mpr h)
+  have hs : s.Countable := Measure.countable_meas_level_set_pos (μ := μ) measurable_id
   let E := Set.diagonal X ∩ Prod.fst ⁻¹' sᶜ
   have hE : MeasurableSet E := measurableSet_diagonal.inter
     (measurable_fst hs.measurableSet.compl)
