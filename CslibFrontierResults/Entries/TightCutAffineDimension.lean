@@ -26,7 +26,10 @@ register_result "schrijver-tight-cut-affine-dimension" where
   ]
   review := .recorded
   reviewNote := "Author checked the statement, proof, and preceding definitions on printed \
-    pp. 609–610 in the local Springer 2003 PDF. A separate source pass is pending."
+    pp. 609–610 in the local Springer 2003 PDF. The independent Luna scout run \
+    20261231-203933-092959-scout recorded a six-point primary-source check \
+    from the extracted text of Theorem 37.1 \
+    and (37.2) on printed p. 610."
   scope := "Covers equation (37.2) for finite simple input and a nonempty tight cut. Each edge \
     belongs to some perfect matching, and every perfect matching uses exactly one crossing \
     edge. The explicit nonempty cut premise is equivalent to existence of a perfect matching \
