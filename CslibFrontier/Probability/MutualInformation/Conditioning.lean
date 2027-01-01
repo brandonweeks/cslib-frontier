@@ -83,4 +83,27 @@ theorem mutualInfo_conditioning_fairBits :
     (fun _ _ h => (Prod.mk.inj h).1)]
   rw [show p.map (fun x => x) = p from PMF.map_id p, hp, add_sub_cancel_right]
 
+-- The graph aside in Remark 3.2 is false for directed graph isomorphism.
+-- On the same three-vertex path the fork has two outgoing edges at one vertex.
+-- Neither the chain nor the collider has this property. The displayed ranks
+-- certify acyclicity of all three adjacency relations.
+private example :
+    let chain := fun i j : Fin 3 => i.val + 1 = j.val
+    let fork := fun i j : Fin 3 => i = 1 ∧ j ≠ 1
+    let collider := fun i j : Fin 3 => j = 1 ∧ i ≠ 1
+    WellFounded chain ∧ WellFounded fork ∧ WellFounded collider ∧
+      IsEmpty (fork ≃r chain) ∧ IsEmpty (fork ≃r collider) := by
+  intro chain fork collider
+  have split (R : Fin 3 → Fin 3 → Prop) (h : ∀ i j k, R i j → R i k → j = k) :
+      IsEmpty (fork ≃r R) := by
+    refine ⟨fun e => ?_⟩
+    have he (j : Fin 3) (hj : j ≠ 1) : R (e 1) (e j) := e.map_rel_iff.mpr ⟨rfl, hj⟩
+    exact absurd (e.injective (h _ _ _ (he 0 (by decide)) (he 2 (by decide)))) (by decide)
+  have ranked (R : Fin 3 → Fin 3 → Prop) (r : Fin 3 → ℕ)
+      (h : ∀ i j, R i j → r i < r j) : WellFounded R :=
+    Subrelation.wf (fun {_ _} => h _ _) (measure r).wf
+  refine ⟨ranked chain Fin.val ?_, ranked fork (fun i => if i = 1 then 0 else 1) ?_,
+    ranked collider (fun i => if i = 1 then 1 else 0) ?_, split chain ?_, split collider ?_⟩
+  all_goals dsimp only [chain, fork, collider]; decide
+
 end Cslib.Probability.PMF
