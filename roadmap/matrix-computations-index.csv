@@ -194,8 +194,8 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 11,§2.3,Equation,2.3.13,72,96,Checked,Partial,Restricted consecutive submatrix bound for induced p-norms. KroneckerNorm has the Euclidean case.,
 11,§2.3,Theorem,2.3.1,73,97,Checked,Partial,Unit maximizing vector is a Gram eigenvector at squared spectral norm. Use singularValues and exclude zero domain.,
 11,§2.3,Corollary,2.3.2,73,97,Checked,Partial,Spectral bound by geometric mean of one and infinity norms. Combine Gram eigenvalue and submultiplicativity.,
-11,§2.3,Lemma,2.3.3,74,98,Checked,Partial,Invertibility by Neumann series and explicit reciprocal gap estimate. Reuse Mathlib geometric series.,
-11,§2.3,Theorem,2.3.4,74,98,Checked,Partial,Perturbed inverse error under r = ‖A⁻¹E‖ < 1. Use A(I + A⁻¹E) to keep the same product order as the hypothesis.,
+11,§2.3,Lemma,2.3.3,74,98,Checked,Formalized on fork,inverse_one_sub_neumann gives the series and reciprocal-gap bound.,25446
+11,§2.3,Theorem,2.3.4,74,98,Checked,Formalized on fork,inverse_add_perturbation uses the product order from the statement and derives invertibility.,25446
 11,§2.3,Equation,2.3.14,75,99,Checked,Partial,Two-sided orthogonal invariance of spectral and Frobenius norms (2.3.15). Use unitary isometries.,
 11,§2.3,Exercise,2.3.1,75,99,Checked,Prerequisite,Submultiplicativity via composition of continuous linear maps on PiLp.,
 11,§2.3,Exercise,2.3.2,75,99,Checked,Partial,Extend (2.3.13) to arbitrary injective selections using l2_opNorm_submatrix_le_of_injective as the Euclidean case.,
@@ -248,9 +248,9 @@ Section priority,Section,Kind,Number,Printed page,PDF page,Locator basis,Coverag
 14,§2.6,Equation,2.6.4,87,111,Checked,Formalized on fork,solvePerturbation_relative includes both relative bounds with explicit positive denominator.,25444
 14,§2.6,Equation,2.6.5,88,112,Checked,Partial,Spectral condition as largest to smallest singular value ratio.,
 14,§2.6,Equation,2.6.6,88,112,Checked,Formalized on fork,isLeast_relative_singular_perturbation attains the minimum for invertible operators on nontrivial finite-dimensional real normed spaces.,25443
-14,§2.6,Equation,2.6.7,88,112,Checked,Partial,Normalized inverse derivative characterization. Check norm compatibility for the claimed equality beyond subordinate norms.,
+14,§2.6,Equation,2.6.7,88,112,Checked,Formalized on fork,tendsto_relative_inverse_change for induced norms via an attained finite maximum. Arbitrary norm scaling contradicts the unrestricted wording.,25446
 14,§2.6,Equation,2.6.8,88,112,Checked,Partial,"Compare one, two and infinity condition numbers with factors n and n². Include orthogonal spectral condition one.",
-14,§2.6,Equation,2.6.9,89,113,Checked,Missing,Unit determinant triangular example of infinity condition n times 2^(n−1) versus small determinant scalar matrices with condition one.,
+14,§2.6,Equation,2.6.9,89,113,Checked,Formalized on fork,det_condition_upperOnes and det_condition_tenth_identity give both exact examples.,25445
 14,§2.6,Lemma,2.6.1,89,113,Checked,Formalized on fork,isUnit_add_of_relative_error plus solvePerturbation. Compatible norms and homogeneous systems included.,25439
 14,§2.6,Theorem,2.6.2,90,114,Checked,Formalized on fork,solvePerturbation proves the finite bound (2.6.10) multiplied by the original solution norm.,25439
 14,§2.6,Unnumbered,2.6.4,90,114,Checked,Missing,Compare loose and near-attained normwise bounds for two perturbation directions on the same diagonal system.,
