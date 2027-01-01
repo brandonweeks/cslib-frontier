@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Posterior
-import CslibFrontier.Probability.Entropy.CrossEntropy
+public import CslibFrontier.Probability.Entropy.CrossEntropy
 
 /-!
 # Conditional entropy given an arbitrary observation
@@ -53,7 +53,14 @@ private lemma measurable_surprisal (x : X) :
   have h := κ.measurable_coe (measurableSet_singleton x)
   fun_prop
 
-private lemma measurable_entropy :
+/-- Cross entropy against a fixed prediction is measurable in the observation. -/
+theorem measurable_crossEntropy_kernel (q : PMF X) :
+    Measurable fun y => PMF.crossEntropy (κ y).toPMF q := by
+  simp only [PMF.crossEntropy, Measure.toPMF_apply]
+  exact Measurable.tsum fun x => (κ.measurable_coe (measurableSet_singleton x)).mul_const _
+
+/-- Entropy of a countable posterior is measurable in the observation. -/
+theorem measurable_extendedEntropy_kernel :
     Measurable fun y => PMF.extendedEntropy (κ y).toPMF := by
   simp only [PMF.extendedEntropy_eq_tsum]
   exact Measurable.tsum fun x =>
@@ -108,7 +115,8 @@ theorem kernelConditionalEntropy_eq_lintegral [SFinite μ] :
 
 variable [IsProbabilityMeasure μ]
 
-private lemma marginal_loss :
+/-- Marginal log loss averaged over posteriors equals the marginal entropy. -/
+theorem lintegral_crossEntropy_marginal :
     (∫⁻ y, PMF.crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF ∂μ) =
       PMF.extendedEntropy (κ ∘ₘ μ).toPMF := by
   rw [← PMF.crossEntropy_self]
@@ -122,7 +130,7 @@ private lemma marginal_loss :
 /-- An arbitrary observation cannot increase the entropy of a countable outcome. -/
 theorem kernelConditionalEntropy_le :
     kernelConditionalEntropy μ κ ≤ PMF.extendedEntropy (κ ∘ₘ μ).toPMF := by
-  rw [← marginal_loss]
+  rw [← lintegral_crossEntropy_marginal]
   exact lintegral_mono fun _ => PMF.extendedEntropy_le_crossEntropy _ _
 
 /-- Corrected equality criterion for [PolyanskiyWu2025, Theorem 1.4(d)]. At finite
@@ -130,23 +138,21 @@ conditional entropy, equality characterizes independence. -/
 theorem kernelConditionalEntropy_eq_iff :
     kernelConditionalEntropy μ κ = PMF.extendedEntropy (κ ∘ₘ μ).toPMF ↔
       kernelConditionalEntropy μ κ = ⊤ ∨ μ ⊗ₘ κ = μ.prod (κ ∘ₘ μ) := by
-  rw [← Measure.compProd_const, Kernel.compProd_eq_iff, ← marginal_loss]
+  rw [← Measure.compProd_const, Kernel.compProd_eq_iff, ← lintegral_crossEntropy_marginal]
   constructor
   · intro h
     by_cases ht : kernelConditionalEntropy μ κ = ⊤
     · exact Or.inl ht
     right
-    have hg : Measurable fun y => PMF.crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF := by
-      simp only [PMF.crossEntropy, Measure.toPMF_apply]
-      exact Measurable.tsum fun x => (κ.measurable_coe (measurableSet_singleton x)).mul_const _
+    have hg := measurable_crossEntropy_kernel κ (κ ∘ₘ μ).toPMF
     have he := ae_eq_of_ae_le_of_lintegral_le
       (Filter.Eventually.of_forall fun y =>
         PMF.extendedEntropy_le_crossEntropy (κ y).toPMF (κ ∘ₘ μ).toPMF) ht hg.aemeasurable h.ge
-    filter_upwards [he, ae_lt_top (measurable_entropy κ) ht] with y hy hfin
+    filter_upwards [he, ae_lt_top (measurable_extendedEntropy_kernel κ) ht] with y hy hfin
     have hp := ((PMF.crossEntropy_eq_iff _ _).mp hy.symm).resolve_left hfin.ne
     simpa only [Measure.toPMF_toMeasure, Kernel.const_apply] using congrArg PMF.toMeasure hp
   · rintro (ht | h)
-    · rw [marginal_loss]
+    · rw [lintegral_crossEntropy_marginal]
       exact le_antisymm (kernelConditionalEntropy_le μ κ) (ht ▸ le_top)
     refine lintegral_congr_ae ?_
     filter_upwards [h] with y hy
