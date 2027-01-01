@@ -10,7 +10,6 @@ module
 public import CslibFrontier.MachineLearning.LossMinimization.Basic
 public import CslibFrontier.Probability.ChangeOfMeasure
 import CslibFrontier.Probability.SubGaussian
-import Mathlib.Probability.Moments.Variance
 
 /-!
 # McAllester's PAC-Bayes bound and its Occam corollary

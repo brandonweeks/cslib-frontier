@@ -13,7 +13,6 @@ public import CslibFrontier.Probability.SubGaussian
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import CslibFrontier.Probability.ExponentialTail
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Variance proxies for Gaussian and sign laws
