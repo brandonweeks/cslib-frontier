@@ -117,14 +117,7 @@ theorem le_pow_mul_binary_expansion_width (n : ℕ) :
     by_cases hL : L = 0
     · simp [r, hL]
     have hl := Nat.pow_log_le_self 2 hL
-    have h2 (i : ℕ) : 2 * i ≤ 2 ^ i := by
-      induction i with
-      | zero => simp
-      | succ i ih =>
-        rw [pow_succ]
-        have := Nat.two_pow_pos i
-        omega
-    have := h2 (Nat.log 2 L)
+    have := Nat.mul_le_pow (a := 2) (by decide) (Nat.log 2 L)
     unfold r
     omega
   calc

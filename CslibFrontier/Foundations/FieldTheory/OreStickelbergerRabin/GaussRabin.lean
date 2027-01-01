@@ -358,14 +358,7 @@ theorem mul_card_monicIrredOfDeg_bounds [DecidableEq F] {n : ℕ} (hn : 1 ≤ n)
     omega
   have hcard : n.properDivisors.card ≤ k := by
     simpa only [Nat.card_Icc, Nat.add_sub_cancel] using Finset.card_le_card hsub
-  have hk : 2 * k ≤ q ^ k := by
-    refine le_trans ?_ (Nat.pow_le_pow_left hq k)
-    cases k with
-    | zero => decide
-    | succ l =>
-      rw [pow_succ]
-      have := Nat.lt_two_pow_self (n := l)
-      omega
+  have hk := (Nat.mul_le_pow (a := 2) (by decide) k).trans (Nat.pow_le_pow_left hq k)
   have hrest : 2 * (∑ d ∈ n.properDivisors, d * (monicIrredOfDeg F d).card) ≤ q ^ n := by
     calc
       _ ≤ 2 * (n.properDivisors.card • q ^ k) := by

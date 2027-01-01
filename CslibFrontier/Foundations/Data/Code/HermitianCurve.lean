@@ -29,10 +29,12 @@ open Polynomial Finset Module
 
 /-- The Hermitian curve over a quadratic extension has exactly `q ^ 3` affine points,
 where `q` is the base field size [GuruswamiRudraSudan2025, Exercise 5.23(1)]. -/
-theorem natCard_hermitianCurve (K L : Type*) [Field K] [Field L] [Finite K] [Finite L]
+theorem natCard_hermitianCurve (K L : Type*) [Field K] [Field L] [Finite K]
     [Algebra K L] (h : finrank K L = 2) :
     Nat.card {z : L × L // z.2 ^ Nat.card K + z.2 = z.1 ^ (Nat.card K + 1)} =
       Nat.card K ^ 3 := by
+  have : Module.Finite K L := Module.finite_of_finrank_pos (by omega : 0 < finrank K L)
+  have : Finite L := Module.finite_of_finite K
   let := Fintype.ofFinite L
   have he (x y : L) : y ^ Nat.card K + y = x ^ (Nat.card K + 1) ↔
       Algebra.trace K L y = Algebra.norm K x := by

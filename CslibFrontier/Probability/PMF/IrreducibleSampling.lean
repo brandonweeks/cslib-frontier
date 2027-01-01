@@ -45,7 +45,8 @@ open scoped ENNReal
 
 variable (F : Type*) [Field F] [Fintype F] [DecidableEq F]
 
-/-- One iteration. The list checks all proper divisors, including one in degrees above one. -/
+/-- One iteration for positive degree. The list includes divisor one for degrees above one.
+At degree zero the test accepts the unit polynomial, outside the sampling theorem. -/
 noncomputable def irreducibleStep (n : ℕ) : PMF (Option F[X]) :=
   (uniformOfFintype (Fin n → F)).map fun c =>
     let f := monicOfTuple n c
