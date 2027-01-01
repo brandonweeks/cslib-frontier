@@ -1,7 +1,7 @@
 # Matrix Computations progress
 
 This worker is preserving the integration snapshot on the brandonweeks fork.
-As of 2027-01-01 05:49 UTC, #25465 is the final authorized PR. No further PRs will be opened.
+As of 2027-01-01 06:32 UTC, #25465 is the final authorized PR. No further PRs will be opened.
 The textbook project is incomplete.
 
 ## Upstream
@@ -11,7 +11,7 @@ The textbook project is incomplete.
 | [#25276](https://github.com/cslib-community/cslib-frontier/pull/25276) | Roadmap and bibliography | Merged at `908a566593` |
 | [#25277](https://github.com/cslib-community/cslib-frontier/pull/25277) | Algorithm 3.1.1 over a field, including the singularity check | Merged at `0a42b3df1b` |
 | [#25320](https://github.com/cslib-community/cslib-frontier/pull/25320) | Left-to-right dot product under bounded relative errors | Merged at `5f613e8aa8` |
-| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | Restacked over current main at `58b3b441ac`; source checks, Lean build, affected lint, Guide and manual PDFs passed; fresh whole review required |
+| [#25373](https://github.com/cslib-community/cslib-frontier/pull/25373) | Packed LU and its exact success criterion | Merged at `084b204c6c` after a conflict-free restack, exact-head hosted CI and fresh independent whole approval |
 | [#25387](https://github.com/cslib-community/cslib-frontier/pull/25387) | Counted substitution and row-major implementation | Merged at `0086c333e4` |
 | [#25465](https://github.com/cslib-community/cslib-frontier/pull/25465) | Leading principal minor recurrence and M-matrix migration | Merged at `f851bc751c` |
 
@@ -20,8 +20,7 @@ Both implementations agree with the exact solve at each prefix, including zero-p
 The unit-weight count is n². Physical buffer reuse and machine runtime remain open.
 
 The leading-minor extraction landed at `f851bc751c`, moving the shared recurrence and migrating the M-matrix proof.
-#25373 was then merged with current upstream main without conflicts; its resulting tree is a five-file packed-LU change at `58b3b441ac`.
-Because it contains substantive improvements after its prior approved head, that approval does not carry: fresh exact-head validation and independent whole review are required.
+#25373 was then merged with current upstream main without conflicts; its five-file packed-LU head `58b3b441ac` passed exact-head hosted CI and received fresh independent whole approval before landing at `084b204c6c`.
 The extraction alone cannot close the LU objective in #25307.
 Only authorized non-authors may queue contributions.
 
@@ -47,7 +46,7 @@ A partial row may already have an exact proof upstream while lacking a machine o
 ## Validation and limitations
 
 The independently reviewed prerequisite branch for #25465 passed focused checks, the PerronFrobenius target build and exact-head hosted CI.
-The #25373 restack passed exact-head source checks, Lean build, affected-module lint, Guide and manual PDFs; the remaining hosted Lean audit tail was still running at the recorded handoff.
+The #25373 restack passed all exact-head hosted workflows and fresh independent whole review before merging.
 The latest inverse and conditioning changes passed targeted Lean builds, focused checks, an independent non-author agent review and a separate source check.
 The focused run at `71dee35f3a` followed removal of an unused import.
 The subsequent inventory update passed the ten-column CSV and whitespace checks.
