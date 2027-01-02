@@ -46,6 +46,11 @@ register_result "roth-concatenation-matrices" where
     Cslib.Code.existsUnique_mul_transpose_eq_one_iff,
     Cslib.Code.leftMulMatrix_root_pow,
     Cslib.Code.rank_blockMatrix_submatrix]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth12-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25765#issuecomment-8299053203 Checked \
+    Roth 2006, Ch. 12, pp. 382–384. Part 5 of Problem 12.2 is not included."
   scope := "The inner code is given by a generator matrix over F and a basis of the extension \
     field E. The check matrix uses any right inverse of the inner generator matrix. The bounds \
     for the dual distance allow a different inner encoder at each position. Part 5 of Problem \
@@ -77,6 +82,12 @@ register_result "roth-concatenation-distance" where
     Cslib.Code.exists_card_filter_mul_eval_eq,
     Cslib.Code.sum_mul_choose_eq,
     Cslib.Code.finrank_expansion_reedSolomon]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth12-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25765#issuecomment-8299053203 Checked \
+    Roth 2006, Ch. 12, pp. 384–386. The limit in Problem 12.4(5) is for the formula of the \
+    relative distance."
   scope := "For one injective inner encoder at every position, a lower bound on the distance of \
     the concatenated code is compared with the weight of any nonzero outer codeword. Shortened \
     first-order Reed–Muller inner codes attain the bound. The limit superior of the relative \
@@ -109,6 +120,12 @@ register_result "roth-code-ensembles" where
     Cslib.Code.X_add_C_pow_card_ne,
     Cslib.Code.mul_card_goppaPolynomials_le,
     Cslib.Code.card_filter_mem_goppaCode_le]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth12-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25765#issuecomment-8299053203 Checked \
+    Roth 2006, Ch. 12, pp. 388–390. The Goppa family leaves out polynomials that vanish at a \
+    locator."
   scope := "The cyclic codes of length n have an irreducible generator of degree m, and a nonzero \
     word lies in at most (n − 1)/m of them. Such a code is defined as the words whose polynomial \
     is a multiple of the generator; a corollary shows that it is the row space of the banded \
@@ -140,6 +157,12 @@ register_result "roth-structured-ensemble-errors" where
     Cslib.Code.sum_uniqueErasureDecode_failure_given_mask_le,
     Cslib.Code.existsUnique_erasureAchievability_threshold,
     Cslib.Code.eventually_two_mul_le_pow]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth12-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25765#issuecomment-8299053203 Checked \
+    Roth 2006, Ch. 12, pp. 390–391, and Ch. 4 for the error probabilities and thresholds. The \
+    rate of a Goppa code is the designed rate."
   scope := "The families are shortened cyclic codes, Wozencraft codes and Goppa codes. For the \
     q-ary symmetric channel with nearest-codeword decoding, and for the erasure channel with \
     unique decoding, the average error probability, for every choice of a transmitted codeword in \
