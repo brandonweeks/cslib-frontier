@@ -7,6 +7,7 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Probability.MeanSquareEstimation.Posterior
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
 public import Mathlib.Analysis.Convex.Function
