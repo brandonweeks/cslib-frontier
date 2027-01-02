@@ -202,21 +202,27 @@ theorem existsUnique_capacityOutput (hne : S.Nonempty)
     exact Subtype.ext (klDiv_eq_zero_iff.mp (nonpos_iff_eq_zero.mp
       (h.trans ((liminf_le_liminf (Eventually.of_forall hbound)).trans_eq hgap.liminf_eq)))).symm
 
-omit hu in
+omit hu hc in
 /-- Theorem 5.9 (5.8)–(5.9). The supremum of the individual minima
 (`isLeast_lintegral_klDiv`) is itself the attained minimum of the suprema. -/
-theorem isLeast_iSup_lintegral_klDiv_of_finite (hne : S.Nonempty)
+theorem isLeast_iSup_lintegral_klDiv (hne : S.Nonempty)
     (he : C = ⨆ P : S, measureMutualInfo (P.val ⊗ₘ κ)) :
     IsLeast (Set.range fun R : ProbabilityMeasure Y =>
       ⨆ P : S, ∫⁻ x, klDiv (κ x) R ∂P.val) C := by
-  refine ⟨(existsUnique_capacityOutput κ hS hp hc hne he).exists, ?_⟩
+  refine ⟨?_, ?_⟩
+  · by_cases h : C = ⊤
+    · obtain ⟨P, hP⟩ := hne
+      have := hp P hP
+      let R : ProbabilityMeasure Y := ⟨κ ∘ₘ P, inferInstance⟩
+      exact ⟨R, le_antisymm (le_top.trans_eq h.symm) (he.le.trans (iSup_info_le κ hp R))⟩
+    exact (existsUnique_capacityOutput κ hS hp h hne he).exists
   rintro _ ⟨R, rfl⟩
   exact he.le.trans (iSup_info_le κ hp R)
 
-omit hu hp hS in
-/-- Theorem 5.9 (5.10). With unrestricted inputs, finite capacity equals
+omit hu hp hS hc in
+/-- Theorem 5.9 (5.10). With unrestricted inputs, capacity equals
 the information radius and some reference law attains the radius. -/
-theorem isLeast_iSup_klDiv_of_finite [Nonempty X]
+theorem isLeast_iSup_klDiv [Nonempty X]
     (he : C = ⨆ P : ProbabilityMeasure X, measureMutualInfo ((P : Measure X) ⊗ₘ κ)) :
     IsLeast (Set.range fun R : ProbabilityMeasure Y => ⨆ x, klDiv (κ x) R) C := by
   let S := {P : Measure X | IsProbabilityMeasure P}
@@ -236,6 +242,6 @@ theorem isLeast_iSup_klDiv_of_finite [Nonempty X]
       simpa only [lintegral_const, measure_univ, mul_one] using
         (lintegral_mono (μ := P.val) fun y => le_iSup (fun z => klDiv (κ z) R) y)
   simp_rw [h]
-  exact isLeast_iSup_lintegral_klDiv_of_finite κ hS (fun _ hP => hP) hc hn he
+  exact isLeast_iSup_lintegral_klDiv κ hS (fun _ hP => hP) hn he
 
 end Cslib.Probability

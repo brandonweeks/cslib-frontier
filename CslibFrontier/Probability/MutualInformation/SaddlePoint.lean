@@ -29,8 +29,8 @@ public section
 
 namespace Cslib.Probability
 
-open MeasureTheory ProbabilityTheory InformationTheory Filter Set
-open scoped ENNReal Topology
+open MeasureTheory ProbabilityTheory InformationTheory Set
+open scoped ENNReal
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [MeasurableSpace.CountableOrCountablyGenerated X Y]
@@ -98,19 +98,14 @@ theorem output_eq_of_isMaxOn {Q : Measure X} (hQ : Q ∈ S)
 /-- Corollary 5.6. The minimum over reference laws of the worst feasible
 conditional divergence equals the maximum information. The output of a
 maximizer attains the minimum, even at infinite capacity. -/
-theorem isLeast_iSup_lintegral_klDiv :
-    IsLeast (Set.range fun R : ProbabilityMeasure Y =>
-      ⨆ Q ∈ S, ∫⁻ x, klDiv (κ x) (R : Measure Y) ∂Q) (measureMutualInfo (P ⊗ₘ κ)) := by
+theorem iSup_lintegral_klDiv_output_eq_of_isMaxOn :
+    (⨆ Q ∈ S, ∫⁻ x, klDiv (κ x) (κ ∘ₘ P) ∂Q) = measureMutualInfo (P ⊗ₘ κ) := by
   have := hp P hP
   have he := lintegral_klDiv_eq_measureMutualInfo_add P (κ ∘ₘ P) κ
   rw [klDiv_self, add_zero] at he
-  constructor
-  · refine ⟨⟨κ ∘ₘ P, inferInstance⟩, le_antisymm (iSup_le fun Q => iSup_le fun hQ => ?_)
-      (le_iSup_of_le P (le_iSup_of_le hP he.ge))⟩
-    exact (saddlePoint_lintegral_klDiv κ hS hp hP hmax hQ (κ ∘ₘ P)).1.trans_eq he
-  rintro _ ⟨R, rfl⟩
-  exact le_iSup_of_le P (le_iSup_of_le hP (he.ge.trans
-    (saddlePoint_lintegral_klDiv κ hS hp hP hmax hP (R : Measure Y)).2))
+  refine le_antisymm (iSup_le fun Q => iSup_le fun hQ => ?_)
+    (le_iSup_of_le P (le_iSup_of_le hP he.ge))
+  exact (saddlePoint_lintegral_klDiv κ hS hp hP hmax hQ (κ ∘ₘ P)).1.trans_eq he
 
 omit hS hp hP hmax in
 /-- [PolyanskiyWu2025], CUP prepublication 2024-08-16, Corollary 5.8, p. 97.
