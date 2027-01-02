@@ -37,7 +37,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsProbabilityMeasure μ] {s : ℝ}
 
 /-- Realizing the Gaussian channel by a draw from the independent product. -/
-theorem compProd_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ] (σ : ℝ) :
+theorem compProd_gaussianShift (μ : Measure E) [SFinite μ] (σ : ℝ) :
     μ ⊗ₘ gaussianShift σ =
       (μ.prod (stdGaussian E)).map (fun p => (p.1, p.1 + σ • p.2)) := by
   refine Measure.ext_of_lintegral _ fun f hf => ?_
@@ -49,7 +49,7 @@ theorem compProd_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ] (σ : 
   exact lintegral_map (hf.comp measurable_prodMk_left) (by fun_prop)
 
 /-- Output law of a Gaussian channel as a sum with independent noise. -/
-theorem gaussianShift_comp_eq_map (P : Measure E) [IsProbabilityMeasure P] (s : ℝ) :
+theorem gaussianShift_comp_eq_map (P : Measure E) [SFinite P] (s : ℝ) :
     gaussianShift s ∘ₘ P = (P.prod (stdGaussian E)).map (fun p => p.1 + s • p.2) := by
   have h := congrArg Measure.snd (compProd_gaussianShift P s)
   rw [Measure.snd_compProd, Measure.snd, Measure.map_map (by fun_prop) (by fun_prop)] at h
