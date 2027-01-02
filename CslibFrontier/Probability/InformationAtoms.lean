@@ -51,13 +51,17 @@ private theorem muToVec_eq_sub (μ : Finset ι → ℝ) (S : Finset ι) :
   rw [eq_sub_iff_add_eq, muToVec, subsetZeta, subsetZeta, ← he, sum_filter_add_sum_filter_not,
     powerset_univ]
 
-/-- Every normalized set function is the union function of its signed atoms. -/
-theorem muToVec_iAtom (h : Finset ι → ℝ) (h0 : h ∅ = 0) : muToVec (iAtom h) = h := by
-  funext S
+private theorem muToVec_iAtom_apply (h : Finset ι → ℝ) (S : Finset ι) :
+    muToVec (iAtom h) S = h S - h ∅ := by
   rw [muToVec_eq_sub]
   unfold iAtom
   rw [subsetZeta_subsetMobius]
-  simp [h0]
+  simp
+
+/-- Every normalized set function is the union function of its signed atoms. -/
+theorem muToVec_iAtom (h : Finset ι → ℝ) (h0 : h ∅ = 0) : muToVec (iAtom h) = h := by
+  funext S
+  rw [muToVec_iAtom_apply, h0, sub_zero]
 
 /-- Uniqueness of all the region weights when the outside region has weight zero. -/
 theorem iAtom_muToVec (μ : Finset ι → ℝ) (h0 : μ ∅ = 0) : iAtom (muToVec μ) = μ := by
@@ -72,32 +76,32 @@ theorem iAtom_muToVec (μ : Finset ι → ℝ) (h0 : μ ∅ = 0) : iAtom (muToVe
 @[simp] theorem iAtom_empty (h : Finset ι → ℝ) : iAtom h ∅ = 0 := by
   simp [iAtom, subsetMobius]
 
-variable {h : Finset ι → ℝ}
-
 /-- Conditional information is the intersection of the two unions with the
 conditioning union removed (3.7). Setting both arguments equal yields the
-conditional entropy region (3.6). -/
-theorem vecCondMutualInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset ι) :
+conditional entropy region (3.6). A constant offset in the union values cancels. -/
+theorem vecCondMutualInfo_eq_sum_iAtom (h : Finset ι → ℝ) (A B C : Finset ι) :
     vecCondMutualInfo h A B C =
       ∑ T ∈ univ.filter (fun T : Finset ι =>
         (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty ∧ ¬ (T ∩ C).Nonempty), iAtom h T := by
   have hu (S T : Finset ι) : (S ∪ T).Nonempty ↔ S.Nonempty ∨ T.Nonempty := by
     simp only [Finset.Nonempty, mem_union, exists_or]
-  conv_lhs => rw [← muToVec_iAtom h h0]
+  trans vecCondMutualInfo (muToVec (iAtom h)) A B C
+  · simp only [vecCondMutualInfo, muToVec_iAtom_apply]
+    ring
   simp only [vecCondMutualInfo, muToVec, sum_filter, ← sum_add_distrib,
     ← sum_sub_distrib, inter_union_distrib_left, hu]
   exact sum_congr rfl fun T _ => by split_ifs <;> grind
 
 /-- Three-way interaction information (3.5) is the signed weight of the
 triple intersection. -/
-theorem interactionInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset ι) :
+theorem interactionInfo_eq_sum_iAtom {h : Finset ι → ℝ} (h0 : h ∅ = 0) (A B C : Finset ι) :
     h A + h B + h C - h (A ∪ B) - h (B ∪ C) - h (A ∪ C) + h (A ∪ B ∪ C) =
       ∑ T ∈ univ.filter (fun T : Finset ι =>
         (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty ∧ (T ∩ C).Nonempty), iAtom h T := by
-  have he := vecCondMutualInfo_eq_sum_iAtom h0 A B ∅
+  have he := vecCondMutualInfo_eq_sum_iAtom h A B ∅
   simp only [union_empty, h0, vecCondMutualInfo, sub_zero, inter_empty, Finset.not_nonempty_empty,
     not_false_eq_true, and_true] at he
-  have hs := vecCondMutualInfo_eq_sum_iAtom h0 A B C
+  have hs := vecCondMutualInfo_eq_sum_iAtom h A B C
   have hp := sum_filter_add_sum_filter_not
     (univ.filter fun T : Finset ι => (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty)
     (fun T => (T ∩ C).Nonempty) (iAtom h)
