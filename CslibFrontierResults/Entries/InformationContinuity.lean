@@ -9,7 +9,7 @@ module
 
 import CslibFrontierResults.Registry
 import CslibFrontier.Probability.Divergence.FiniteContinuity
-import CslibFrontier.Probability.Entropy.MaxEntropyStability
+import CslibFrontier.Probability.Entropy.FiniteContinuity
 import CslibFrontier.Probability.MutualInformation.DataProcessing
 
 /-!
@@ -33,7 +33,7 @@ register_result "finite-divergence-continuity" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    2602fdf054edb90209086566978789c6581d0ad1 \
+    16961e74dfa58af04a7804007d9c6dd914f400c1 \
     (https://github.com/cslib-community/cslib-frontier/pull/26303#independent-source-check)."
   scope := "Both laws may vary. Entropy uses the identity marginal. Divergence is in nats."
 
@@ -49,6 +49,6 @@ register_result "finite-mutual-information-continuity" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    2602fdf054edb90209086566978789c6581d0ad1 \
+    16961e74dfa58af04a7804007d9c6dd914f400c1 \
     (https://github.com/cslib-community/cslib-frontier/pull/26303#independent-source-check)."
   scope := "Information in bits, with pointwise convergence of masses along filters."
