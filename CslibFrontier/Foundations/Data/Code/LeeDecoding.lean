@@ -7,11 +7,12 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Algebra.Polynomial.Euclid
-public import CslibFrontier.Foundations.Data.Code.DoubleErrorDecoding
+public import CslibFrontier.Foundations.Data.Code.AlternantCode
 public import CslibFrontier.Foundations.Data.Code.LeeAlternantCode
 public import CslibFrontier.Foundations.Data.Code.MultiplicityLocator
+import CslibFrontier.Foundations.Algebra.Polynomial.Euclid
 import Mathlib.Algebra.Polynomial.Splits
+import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -100,7 +101,7 @@ private theorem X_pow_dvd_posLocator_iff {α : ι → E} {m : ι → ℤ} {Ψ : 
 variable [Algebra (ZMod p) E]
 
 private theorem powerSyndrome_intCast (α : ι → E) (m : ι → ℤ) (ℓ : ℕ) :
-    powerSyndrome (p := p) α (fun j => (m j : ZMod p)) ℓ = ∑ j, (m j : E) * α j ^ ℓ := by
+    powerSyndrome (F := ZMod p) α (fun j => (m j : ZMod p)) ℓ = ∑ j, (m j : E) * α j ^ ℓ := by
   simp [powerSyndrome]
 
 /-- Two words have the same first `ϱ` syndrome entries iff they differ by a codeword. -/
@@ -122,12 +123,10 @@ private theorem coeff_locatorRatio_eq_iff {α : ι → E} {m : ι → ℤ} {S : 
   have h2 := isNewtonPair_locatorRatio α m ϱ
   constructor
   · intro h ℓ hℓ0 hℓ
-    rw [h1.powerSum_eq_of_eq h2 (newtonCoeff_zero S) h ℓ hℓ0 hℓ, ite_eq_right hℓ0.ne']
+    exact h1.powerSum_eq_of_eq h2 (newtonCoeff_zero S) h ℓ hℓ0 hℓ
   · intro h
-    refine h1.eq_of_eq h2 ?_ (fun ℓ hℓ0 hℓ => ?_)
+    exact h1.eq_of_eq h2 (by rw [newtonCoeff_zero, coeff_zero_locatorRatio]) h
       fun i hi0 hi => mul_right_injective₀ (natCast_ne_zero_of_lt (p := p) hi0 (hi.trans_le hϱ))
-    · rw [newtonCoeff_zero, coeff_zero_locatorRatio]
-    · rw [h ℓ hℓ0 hℓ, ite_eq_right hℓ0.ne']
 
 private theorem X_pow_dvd_iff_syndrome {α : ι → E} {m : ι → ℤ} {S : ℕ → E} {ϱ : ℕ}
     (hϱ : ϱ ≤ p) :
@@ -183,9 +182,9 @@ private theorem syndrome_eq_of_key_equation {α : ι → E} (hα : Function.Inje
     ∀ ℓ < ϱ, powerSyndrome α y ℓ =
       powerSyndrome α (fun j => (ratioMult Λ V (α j) : ZMod p)) ℓ := by
   set m : ι → ℤ := fun j => ratioMult Λ V (α j) with hm
-  have hd1 : posLocator α m ∣ Λ := posLocator_dvd hα h0 hΛ fun j => by
+  have hd1 : posLocator α m ∣ Λ := posLocator_dvd hα h0 fun j => by
     simp only [hm, ratioMult]; omega
-  have hd2 : posLocator α (-m) ∣ V := posLocator_dvd hα h0 hV fun j => by
+  have hd2 : posLocator α (-m) ∣ V := posLocator_dvd hα h0 fun j => by
     simp only [hm, ratioMult, Pi.neg_apply]; omega
   have hsplit : ∑ j, (m j).natAbs =
       (posLocator α m).natDegree + (posLocator α (-m)).natDegree := by
@@ -237,7 +236,7 @@ private noncomputable abbrev leeRow (α : ι → E) (ϱ : ℕ) (y : ι → ZMod 
 /-- The stopping rule (10.13) of [Roth2006], p. 311, for a row with remainder `r` and coefficient
 `t`: the sum of the degrees is less than `ϱ`, and their difference is the representative of the
 syndrome entry `S_0` in `[0, p)` or that minus `p`. A zero remainder never satisfies it. -/
-@[expose] def LeeStop (S₀ : ZMod p) (ϱ : ℕ) (r t : E[X]) : Prop :=
+private def LeeStop (S₀ : ZMod p) (ϱ : ℕ) (r t : E[X]) : Prop :=
   r ≠ 0 ∧ r.natDegree + t.natDegree < ϱ ∧
     ((r.natDegree : ℤ) - t.natDegree = S₀.val ∨ (r.natDegree : ℤ) - t.natDegree = S₀.val - p)
 
@@ -245,7 +244,7 @@ open Classical in
 /-- Steps 4(a)–(c) of [Roth2006], Figure 10.2, p. 311: read off the multiplicity `m_j` of
 `1 - α_j X` in the ratio `Λ : V`, and return the word `m_j · 1` if the absolute values of the
 multiplicities add up to `deg Λ + deg V`. -/
-noncomputable def leeCandidate (p : ℕ) (α : ι → E) (Λ V : E[X]) : Option (ι → ZMod p) :=
+private noncomputable def leeCandidate (p : ℕ) (α : ι → E) (Λ V : E[X]) : Option (ι → ZMod p) :=
   if ∑ j, ((Λ.rootMultiplicity (α j)⁻¹ : ℤ) - V.rootMultiplicity (α j)⁻¹).natAbs =
       Λ.natDegree + V.natDegree then
     some fun j => ((Λ.rootMultiplicity (α j)⁻¹ : ℤ) - V.rootMultiplicity (α j)⁻¹ : ℤ)
@@ -454,7 +453,7 @@ theorem leeDecode_eq_none {α : ι → E} (hα : Function.Injective α) (h0 : �
   have hmem := sub_mem hy' hy
   rw [sub_sub_sub_cancel_left] at hmem
   have hne : e - e' ≠ 0 := sub_ne_zero.2 fun h => by rw [← h] at hw; omega
-  have h := (le_minLeeDist_iff_leeNorm _).1 (two_mul_le_minLeeDist_alternantCode hα h0 hϱ) _
+  have h := (le_minLeeDist_iff_leeNorm _).1 (two_mul_le_minLeeDist_alternantCode hα hϱ) _
     hmem hne
   rw [Nat.cast_le] at h
   have := leeNorm_add_le e (-e')
@@ -622,13 +621,25 @@ noncomputable def berlekampDecode (β : ι → E) (τ : ℕ) (y : ι → ZMod p)
   else none
 
 /-- **Decoding Berlekamp codes** [Roth2006], §10.6, pp. 314–317: if the locators are distinct,
-nonzero and have nonzero pairwise sums, and if `p` is odd and `τ < p / 2`, the decoder
-recovers every error word of Lee weight at most `τ`. -/
+nonzero and have nonzero pairwise sums, and if `2 τ < p`, the decoder recovers every error word of
+Lee weight at most `τ`. The book takes `p` odd; for `p = 2` only `τ = 0` is allowed. -/
 theorem berlekampDecode_eq_some {β : ι → E} (hβ : Function.Injective β) (h0 : ∀ j, β j ≠ 0)
     (hneg : ∀ i j, i ≠ j → β i + β j ≠ 0) {τ : ℕ} (hτ : 2 * τ < p) {y e : ι → ZMod p}
-    (he : leeNorm e ≤ τ) (hy : y - e ∈ berlekampCode p β τ) (hp : p ≠ 2) :
+    (he : leeNorm e ≤ τ) (hy : y - e ∈ berlekampCode p β τ) :
     berlekampDecode β τ y = some e := by
   classical
+  rcases Nat.eq_zero_or_pos τ with rfl | hτ0
+  · obtain rfl : e = 0 := leeNorm_eq_zero.1 (by omega)
+    have hΨ (S : ℕ → E) : leeKeyPolynomial S 1 = 1 := by simp [leeKeyPolynomial]
+    have H : ∃ h, (row (X : E[X]) 1 (h + 1)).r.natDegree ≤ 0 := ⟨0, by simp [row]⟩
+    have hfind : Nat.find H = 0 := (Nat.find_eq_zero H).2 (by simp [row])
+    have hroot (a : E) : (1 : E[X]).rootMultiplicity a = 0 := by rw [← C_1, rootMultiplicity_C]
+    rw [berlekampDecode]
+    simp only [mul_zero, zero_add, pow_one, hΨ]
+    rw [dite_eq_left H]
+    simp only [hfind]
+    simp [row, hroot, funext_iff]
+  have hp : p ≠ 2 := by omega
   set ϱ := 2 * τ + 1 with hϱ
   set γ : ι ⊕ ι → E := Sum.elim β (-β) with hγ
   have hγi : Function.Injective γ := injective_sumElim_neg hp hβ h0 hneg

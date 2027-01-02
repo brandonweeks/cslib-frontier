@@ -8,10 +8,10 @@ module
 -- upstream: local-only (result registry collection)
 
 import CslibFrontierResults.Registry
+import CslibFrontier.Foundations.Algebra.Polynomial.Euclid
 import CslibFrontier.Foundations.Data.Code.LeeAlternantCode
 import CslibFrontier.Foundations.Data.Code.LeeBounds
 import CslibFrontier.Foundations.Data.Code.LeeDecoding
-import CslibFrontier.Foundations.Data.Code.LeeMetric
 import CslibFrontier.Foundations.RingTheory.PowerSeries.PowerSums
 
 /-!
@@ -37,13 +37,14 @@ register_result "roth-lee-distance-alternant" where
     Cslib.ForMathlib.PowerSeries.prod_mul_powerSumSeries,
     Cslib.ForMathlib.PowerSeries.ratio_mul_powerSumSeries,
     Cslib.Code.minLeeDist_alternantCode_le]
-  scope := "The codes are over the integers modulo a prime p and have distinct nonzero locators. \
-    An alternant code with the checks of exponents 0 to ϱ − 1 has Lee distance at least 2ϱ when \
-    2ϱ ≤ p, and p is an upper bound when ϱ < p and the locators contain a translate of the prime \
-    field. A Reed–Solomon code with locators in the prime field and the checks of exponents 0 to \
-    ϱ − 1 has Lee distance at least 2ϱ for every ϱ. A Berlekamp code with τ odd checks and no \
-    two locators of sum zero has Lee distance at least 2τ + 1 when 2τ < p. The zero code has \
-    distance ⊤. The corollaries are the identities for power series used in the proofs."
+  scope := "The codes are over the integers modulo a prime p and have distinct locators. An \
+    alternant code with the checks of exponents 0 to ϱ − 1 has Lee distance at least 2ϱ when 2ϱ ≤ \
+    p, also if one locator is zero, and p is an upper bound when ϱ < p and the locators contain a \
+    translate of the prime field. A Reed–Solomon code with nonzero locators in the prime field and \
+    the checks of exponents 0 to ϱ − 1 has Lee distance at least 2ϱ for every ϱ. A Berlekamp code \
+    with τ odd checks, nonzero locators and no two locators of sum zero has Lee distance at least \
+    2τ + 1 when 2τ < p. The zero code has distance ⊤. The corollaries are the identities for power \
+    series used in the proofs."
 
 register_result "roth-lee-decoding" where
   title := "Decoding in the Lee metric from the key equation"
@@ -70,7 +71,7 @@ register_result "roth-lee-decoding" where
     weight less than ϱ for every ϱ ≤ p, and any coprime solution of the key equation whose two \
     polynomials split over the prime field, with degrees of sum less than ϱ and of difference \
     equal modulo p to the syndrome entry of exponent 0, gives the error values as differences of \
-    root multiplicities. The decoder for Berlekamp codes corrects weight at most τ for odd p. \
+    root multiplicities. The decoder for Berlekamp codes corrects weight at most τ when 2τ < p. \
     The decoders are functions defined by the rows of Euclid’s algorithm; their running time is \
     not stated."
 

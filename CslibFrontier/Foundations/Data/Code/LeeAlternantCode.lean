@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.LeeMetric
 import CslibFrontier.Foundations.Data.Code.MultiplicityLocator
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Vandermonde
-import Mathlib.RingTheory.PowerSeries.Trunc
 
 /-!
 # The minimum Lee distance of alternant, GRS and Berlekamp codes
@@ -99,12 +98,13 @@ private theorem eq_zero_of_valMinAbs {q : ℕ} {c : ι → ZMod q}
 /-! ### Alternant codes -/
 
 /-- **Minimum Lee distance of alternant codes** [Roth2006], Theorem 10.4, p. 303: a normalized
-alternant code over `ZMod p` with distinct nonzero locators and redundancy `ϱ ≤ p / 2` has minimum
-Lee distance at least `2 ϱ`. The book assumes that the code is nonzero. Here the zero code has
-distance `⊤`. -/
+alternant code over `ZMod p` with distinct locators and redundancy `ϱ ≤ p / 2` has minimum Lee
+distance at least `2 ϱ`. The book assumes that the locators and the code are nonzero. Here one
+locator may be zero, and the zero code has distance `⊤`. -/
 theorem two_mul_le_minLeeDist_alternantCode {α : ι → E} (hα : Function.Injective α)
-    (h0 : ∀ j, α j ≠ 0) {ϱ : ℕ} (hϱ : 2 * ϱ ≤ p) :
+    {ϱ : ℕ} (hϱ : 2 * ϱ ≤ p) :
     ((2 * ϱ : ℕ) : ℕ∞) ≤ minLeeDist (alternantCode (ZMod p) α 1 (ϱ + 1) : Set (ι → ZMod p)) := by
+  classical
   rw [le_minLeeDist_iff_leeNorm]
   intro c hc hc0
   rw [Nat.cast_le]
@@ -119,10 +119,28 @@ theorem two_mul_le_minLeeDist_alternantCode {α : ι → E} (hα : Function.Inje
     simpa using h
   rw [← sum_toNat_sub] at hdvd
   have heq := Int.eq_zero_of_abs_lt_dvd hdvd (by rw [abs_lt]; omega)
-  refine hc0 (eq_zero_of_valMinAbs (eq_zero_of_sum_mul_pow_eq_zero hα h0 (N := ϱ)
-    (fun i hi0 hi => natCast_ne_zero_of_lt (p := p) hi0 (by omega)) (by omega) (by omega)
-    fun ℓ _ hℓ => ?_))
-  simpa only [algebraMap_eq_intCast] using hc ℓ hℓ
+  have hz : ∑ j, (c j).valMinAbs = 0 := by rw [← sum_toNat_sub, heq]
+  -- the checks of positive exponent determine the entries at the nonzero locators
+  have hne (j : ι) (hj : α j ≠ 0) : (c j).valMinAbs = 0 := by
+    have hp := Fintype.sum_subtype_add_sum_subtype (fun j => α j ≠ 0)
+      fun j => ((c j).valMinAbs).toNat
+    have hn := Fintype.sum_subtype_add_sum_subtype (fun j => α j ≠ 0)
+      fun j => (-(c j).valMinAbs).toNat
+    refine congrFun (eq_zero_of_sum_mul_pow_eq_zero (α := fun j : {j // α j ≠ 0} => α j)
+      (m := fun j => (c j).valMinAbs) (hα.comp Subtype.val_injective) (fun j => j.property) (N := ϱ)
+      (fun i hi0 hi => natCast_ne_zero_of_lt (p := p) hi0 (by omega)) (by omega) (by omega)
+      fun ℓ hℓ0 hℓ => ?_) ⟨j, hj⟩
+    have h := hc ℓ hℓ
+    rw [← Fintype.sum_subtype_add_sum_subtype (fun j => α j ≠ 0),
+      sum_eq_zero (s := (univ : Finset {j // ¬α j ≠ 0})) fun j _ => by
+        rw [not_not.1 j.property, zero_pow hℓ0.ne', mul_zero], add_zero] at h
+    simpa only [algebraMap_eq_intCast] using h
+  -- at most one locator is zero, and its entry is the sum of all entries
+  refine hc0 (eq_zero_of_valMinAbs (funext fun j => ?_))
+  by_cases hj : α j = 0
+  · rwa [sum_eq_single j (fun i _ hij => hne i fun hi => hij (hα (hi.trans hj.symm)))
+      (by simp)] at hz
+  · exact hne j hj
 
 /-- **The bound for alternant codes needs a condition on the redundancy** [Roth2006], p. 304: if
 the locators include all `b + a` with `a ∈ ZMod p`, then the code has a word of Lee weight `p` for
@@ -207,18 +225,13 @@ private theorem sum_toNat_ne_add_prime (hα : Function.Injective α) (h0 : ∀ j
   have hS' : ∀ ℓ < ϱ, S ℓ = 0 := hS
   set u : ℕ → ZMod p := fun i => PowerSeries.coeff i (locatorRatio α m) with hudef
   have hu0 : u 0 = 1 := coeff_zero_locatorRatio α m
-  have hnewton (i : ℕ) (hi : 0 < i) : ∑ ℓ ∈ range i, u ℓ * S (i - ℓ) = -(i * u i) := by
-    rw [← isNewtonPair_locatorRatio α m (i + 1) i hi (Nat.lt_succ_self i)]
-    refine sum_congr rfl fun ℓ hℓ => ?_
-    exact congrArg (u ℓ * ·)
-      (ite_eq_right (Nat.sub_pos_of_lt (mem_range.1 hℓ)).ne').symm
+  have hnewton (i : ℕ) (hi : 0 < i) : ∑ ℓ ∈ range i, u ℓ * S (i - ℓ) = -(i * u i) :=
+    isNewtonPair_locatorRatio α m (i + 1) i hi (Nat.lt_succ_self i)
   have hcast (i : ℕ) (hi : 0 < i) (hi2 : i < 2 * p) (hip : i ≠ p) : (i : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    rintro ⟨k, rfl⟩
-    have : k < 2 := by
-      by_contra! hk
-      exact absurd (Nat.mul_le_mul_left p hk) (by omega)
-    interval_cases k <;> omega
+    rcases lt_or_gt_of_ne hip with h | h
+    · exact Nat.not_dvd_of_pos_of_lt hi h
+    · exact Nat.not_dvd_of_lt_of_lt_mul_succ (k := 1) (by omega) (by omega)
   -- as long as the power sums below `t` vanish, so do the coefficients
   have hprefix (t : ℕ) (ht : t ≤ p) (hz : ∀ ℓ < t, S ℓ = 0) : ∀ i, 0 < i → i < t → u i = 0 := by
     intro i hi hit
@@ -236,38 +249,12 @@ private theorem sum_toNat_ne_add_prime (hα : Function.Injective α) (h0 : ∀ j
     · rcases lt_or_ge ℓ ϱ with hℓϱ | hℓϱ
       · rw [hsmall ℓ hℓ0 hℓϱ, zero_mul]
       · rw [hS' (i - ℓ) (by omega), mul_zero]
-  -- the ratio is a polynomial, so the locator of the negative entries divides the other one
-  have hdvd : posLocator α (-m) ∣ posLocator α m := by
-    set φ : (ZMod p)[X] := PowerSeries.trunc (2 * ϱ) (locatorRatio α m) with hφdef
-    have hφ (i : ℕ) : φ.coeff i = if i < 2 * ϱ then u i else 0 := PowerSeries.coeff_trunc _ _ _
-    have hφdeg : φ.natDegree ≤ p := by
-      rw [natDegree_le_iff_coeff_eq_zero]
-      intro i hi
-      rw [hφ]
-      split_ifs with h
-      · exact hlarge i hi h
-      · rfl
-    refine ⟨φ, ?_⟩
-    rw [mul_comm]
-    ext i
-    rcases lt_or_ge i (2 * ϱ) with hi | hi
-    · rw [← coeff_coe, ← locatorRatio_mul, PowerSeries.coeff_mul, coeff_mul]
-      refine sum_congr rfl fun ab hab => ?_
-      have := mem_antidiagonal.1 hab
-      rw [hφ, ite_eq_left (by omega), coeff_coe]
-    · rw [coeff_eq_zero_of_natDegree_lt, coeff_eq_zero_of_natDegree_lt]
-      · refine natDegree_mul_le.trans_lt ?_
-        rw [natDegree_posLocator h0]
-        simp only [Pi.neg_apply]
-        omega
-      · rw [natDegree_posLocator h0]
-        omega
-  have hdeg := natDegree_eq_zero_of_isUnit
-    ((isCoprime_posLocator_neg hα m).symm.isUnit_of_dvd' dvd_rfl hdvd)
-  rw [natDegree_posLocator h0] at hdeg
-  simp only [Pi.neg_apply] at hdeg
-  have hneg : posLocator α (-m) = 1 := posLocator_of_nonpos α fun j =>
-    Int.toNat_eq_zero.1 ((sum_eq_zero_iff.1 hdeg) j (mem_univ j))
+  -- the ratio is a polynomial, so there are no negative entries
+  have hnonneg := nonneg_of_coeff_locatorRatio_eq_zero hα h0 (d := p) (N := 2 * ϱ) (by omega)
+    (by omega) hlarge
+  have hdeg : ∑ j, (-m j).toNat = 0 :=
+    sum_eq_zero fun j _ => Int.toNat_of_nonpos (neg_nonpos.2 (hnonneg j))
+  have hneg : posLocator α (-m) = 1 := posLocator_of_nonpos α fun j => neg_nonpos.2 (hnonneg j)
   have hucoeff (i : ℕ) : u i = (posLocator α m).coeff i := by
     have h := locatorRatio_mul α m
     rw [hneg, Polynomial.coe_one, mul_one] at h

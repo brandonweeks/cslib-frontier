@@ -214,14 +214,21 @@ end Ball
 /-! ### Perfect codes -/
 
 /-- **Perfect Berlekamp codes** [Roth2006], Example 10.4, p. 319: if `β` consists of one element of
-each pair `{b, -b}` of nonzero elements of a finite extension of `ZMod p`, with `p` odd, then the
-Berlekamp code with `τ = 1` attains the sphere-packing bound with radius one. -/
-theorem card_mul_card_leeBall_berlekampCode {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) {ι E : Type*}
+each pair `{b, -b}` of nonzero elements of a finite extension of `ZMod p`, then the Berlekamp code
+with `τ = 1` attains the sphere-packing bound with radius one. The condition on the cardinalities
+implies that `p` is odd. -/
+theorem card_mul_card_leeBall_berlekampCode {p : ℕ} [Fact p.Prime] {ι E : Type*}
     [Fintype ι] [DecidableEq ι] [Field E] [Fintype E] [Algebra (ZMod p) E] {β : ι → E}
     (hβ : Function.Injective β) (h0 : ∀ j, β j ≠ 0) (hneg : ∀ i j, i ≠ j → β i + β j ≠ 0)
     (hcard : 2 * Fintype.card ι + 1 = Fintype.card E) :
     Nat.card (berlekampCode p β 1) * #(leeBall (0 : ι → ZMod p) 1) = p ^ Fintype.card ι := by
   classical
+  have hp : p ≠ 2 := by
+    rintro rfl
+    have h : 2 ∣ Fintype.card E := by
+      rw [Module.card_eq_pow_finrank (K := ZMod 2) (V := E), ZMod.card]
+      exact dvd_pow_self 2 Module.finrank_pos.ne'
+    omega
   have hp3 : 2 * 1 < p := by
     have := (Fact.out : p.Prime).two_le
     omega
@@ -260,7 +267,7 @@ theorem card_mul_card_leeBall_berlekampCode {p : ℕ} [Fact p.Prime] (hp : p ≠
 /-- **Perfect codes of length two** [Roth2006], Example 10.5, pp. 319–320: over `ZMod q` with
 `q = 2 t ^ 2 + 2 t + 1` the multiples of `(1, 2 t + 1)` have minimum Lee distance at least
 `2 t + 1`, and they attain the sphere-packing bound with radius `t`. -/
-theorem card_mul_card_leeBall_pair {t q : ℕ} [NeZero q] (ht : 0 < t)
+theorem card_mul_card_leeBall_pair {t q : ℕ} [NeZero q]
     (hq : q = 2 * t ^ 2 + 2 * t + 1) :
     ((2 * t + 1 : ℕ) : ℕ∞) ≤ minLeeDist
         (Submodule.span (ZMod q) {![1, 2 * (t : ZMod q) + 1]} : Set (Fin 2 → ZMod q)) ∧
@@ -285,7 +292,7 @@ theorem card_mul_card_leeBall_pair {t q : ℕ} [NeZero q] (ht : 0 < t)
     by_contra! hlt
     have hb1 : -(2 * t : ℤ) + a ≤ b := by omega
     have hb2 : b ≤ 2 * t - a := by omega
-    have ht' : (0 : ℤ) < t := by exact_mod_cast ht
+    have ht' : (0 : ℤ) < t := by omega
     have hk1 : 0 < k := by
       by_contra! hk1
       have : (q : ℤ) * k ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hk1
@@ -315,13 +322,13 @@ theorem card_mul_card_leeBall_pair {t q : ℕ} [NeZero q] (ht : 0 < t)
     rw [card_leeBall _ h2t, Fintype.card_fin]
     simp only [sum_range_succ, range_zero, sum_empty, Nat.choose_zero_right, Nat.choose_one_right,
       Nat.choose_self]
-    have h := Nat.triangle_succ (t - 1)
     have h' : 2 * t.choose 2 = t * (t - 1) := by
       rw [Nat.choose_two_right, Nat.mul_div_cancel' (Nat.even_mul_pred_self t).two_dvd]
-    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at h'
     rw [hq]
-    nlinarith
+    rcases t with _ | s
+    · simp
+    · simp only [Nat.add_sub_cancel] at h'
+      nlinarith
   have hcard : Nat.card (Submodule.span (ZMod q) {![1, 2 * (t : ZMod q) + 1]}) = q := by
     have hinj : Function.Injective fun c : ZMod q =>
         (⟨c • ![1, 2 * (t : ZMod q) + 1], Submodule.mem_span_singleton.2 ⟨c, rfl⟩⟩ :

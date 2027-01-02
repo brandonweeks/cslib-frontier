@@ -9,8 +9,9 @@ module
 
 public import CslibFrontier.Foundations.RingTheory.PowerSeries.PowerSums
 public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -34,6 +35,8 @@ part of the error-locator polynomial when errors are counted in the Lee metric [
 * `Cslib.Code.isCoprime_posLocator_neg`: the two locator polynomials are coprime.
 * `Cslib.Code.isNewtonPair_locatorRatio`: Newton's identities for the ratio of the two and the
   syndrome of the word.
+* `Cslib.Code.nonneg_of_coeff_locatorRatio_eq_zero`: a word has no negative entries if enough
+  coefficients of the ratio vanish.
 * `Cslib.Code.eq_zero_of_sum_mul_pow_eq_zero`: an integer word whose positive and negative parts
   are both less than `N` is zero if its power sums at `1, …, N - 1` vanish.
 
@@ -121,8 +124,10 @@ theorem isCoprime_posLocator_neg (hα : Function.Injective α) (m : ι → ℤ) 
 
 /-- A polynomial whose multiplicity at every `α_j⁻¹` is at least the positive part of the entry at
 `j` is a multiple of the locator. -/
-theorem posLocator_dvd (hα : Function.Injective α) (h0 : ∀ j, α j ≠ 0) {P : E[X]} (hP : P ≠ 0)
+theorem posLocator_dvd (hα : Function.Injective α) (h0 : ∀ j, α j ≠ 0) {P : E[X]}
     (h : ∀ j, (m j).toNat ≤ P.rootMultiplicity (α j)⁻¹) : posLocator α m ∣ P := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · exact dvd_zero _
   refine Finset.prod_dvd_of_coprime
     (fun i _ j _ hij => (isCoprime_one_sub fun h => hij (hα h)).pow) fun j _ => ?_
   rw [one_sub_eq (h0 j), mul_pow, ← C_pow,
@@ -156,19 +161,59 @@ theorem coeff_zero_locatorRatio (α : ι → E) (m : ι → ℤ) :
 power sums `∑ m_j α_j ^ ℓ`, `ℓ ≥ 1`. -/
 theorem isNewtonPair_locatorRatio (α : ι → E) (m : ι → ℤ) (N : ℕ) :
     IsNewtonPair (fun i => PowerSeries.coeff i (locatorRatio α m))
-      (fun ℓ => if ℓ = 0 then 0 else ∑ j, (m j : E) * α j ^ ℓ) N := by
+      (fun ℓ => ∑ j, (m j : E) * α j ^ ℓ) N := by
+  intro i hi hN
   have h := ratio_mul_powerSumSeries univ univ (fun j => (m j).toNat) (fun j => ((-m) j).toNat)
     α α (ψ := locatorRatio α m) (by rw [← coe_posLocator, ← coe_posLocator, locatorRatio_mul])
-  convert isNewtonPair_of_mul_eq (by rw [map_sub, coeff_powerSumSeries,
-    coeff_powerSumSeries, ite_eq_left rfl, ite_eq_left rfl, sub_zero]) h N using 2 with ℓ
-  rw [map_sub, coeff_powerSumSeries, coeff_powerSumSeries]
-  split_ifs
-  · simp
-  · rw [← sum_sub_distrib]
-    refine sum_congr rfl fun j _ => ?_
-    rw [← sub_mul, Pi.neg_apply]
-    congr 1
-    exact_mod_cast congrArg (Int.cast (R := E)) (Int.toNat_sub_toNat_neg (m j)).symm
+  rw [← isNewtonPair_of_mul_eq (by rw [map_sub, coeff_powerSumSeries,
+    coeff_powerSumSeries, ite_eq_left rfl, ite_eq_left rfl, sub_zero]) h N i hi hN]
+  refine sum_congr rfl fun ℓ hℓ => congrArg (_ * ·) ?_
+  have hne : i - ℓ ≠ 0 := (Nat.sub_pos_of_lt (mem_range.1 hℓ)).ne'
+  beta_reduce
+  rw [map_sub, coeff_powerSumSeries, coeff_powerSumSeries, ite_eq_right hne, ite_eq_right hne,
+    ← sum_sub_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  rw [← sub_mul, Pi.neg_apply]
+  congr 1
+  exact_mod_cast congrArg (Int.cast (R := E)) (Int.toNat_sub_toNat_neg (m j)).symm
+
+/-- If the coefficients of the ratio of the locators vanish strictly between `d` and `N`, and `N`
+exceeds both the sum of the positive entries and `d` plus the sum of the negative entries, then the
+ratio is a polynomial. Since the locators are coprime, the word has no negative entries. -/
+theorem nonneg_of_coeff_locatorRatio_eq_zero (hα : Function.Injective α) (h0 : ∀ j, α j ≠ 0)
+    {d N : ℕ} (hp : ∑ j, (m j).toNat < N) (hn : d + ∑ j, (-m j).toNat < N)
+    (h : ∀ i, d < i → i < N → PowerSeries.coeff i (locatorRatio α m) = 0) (j : ι) : 0 ≤ m j := by
+  set φ : E[X] := PowerSeries.trunc N (locatorRatio α m) with hφdef
+  have hφ (i : ℕ) : φ.coeff i = if i < N then PowerSeries.coeff i (locatorRatio α m) else 0 :=
+    PowerSeries.coeff_trunc _ _ _
+  have hφdeg : φ.natDegree ≤ d := by
+    rw [natDegree_le_iff_coeff_eq_zero]
+    intro i hi
+    rw [hφ]
+    split_ifs with hiN
+    exacts [h i hi hiN, rfl]
+  have hdvd : posLocator α (-m) ∣ posLocator α m := by
+    refine ⟨φ, ?_⟩
+    rw [mul_comm]
+    ext i
+    rcases lt_or_ge i N with hi | hi
+    · rw [← coeff_coe, ← locatorRatio_mul, PowerSeries.coeff_mul, coeff_mul]
+      refine sum_congr rfl fun ab hab => ?_
+      have := mem_antidiagonal.1 hab
+      rw [hφ, ite_eq_left (by omega), coeff_coe]
+    · rw [coeff_eq_zero_of_natDegree_lt, coeff_eq_zero_of_natDegree_lt]
+      · refine natDegree_mul_le.trans_lt ?_
+        rw [natDegree_posLocator h0]
+        simp only [Pi.neg_apply]
+        omega
+      · rw [natDegree_posLocator h0]
+        omega
+  have hdeg := natDegree_eq_zero_of_isUnit
+    ((isCoprime_posLocator_neg hα m).symm.isUnit_of_dvd' dvd_rfl hdvd)
+  rw [natDegree_posLocator h0] at hdeg
+  have := Int.toNat_eq_zero.1 (sum_eq_zero_iff.1 hdeg j (mem_univ j))
+  rw [Pi.neg_apply] at this
+  omega
 
 /-- An integer word is zero if its power sums at `1, …, N - 1` vanish and the sums of its positive
 and of its negative entries are less than `N`. The positive integers below `N` must be nonzero in
@@ -180,28 +225,18 @@ theorem eq_zero_of_sum_mul_pow_eq_zero (hα : Function.Injective α) (h0 : ∀ j
   have hone : IsNewtonPair (fun i => if i = 0 then (1 : E) else 0) (fun _ => 0) N := by
     intro i hi _
     simp [hi.ne']
-  have hu : ∀ i < N, PowerSeries.coeff i (locatorRatio α m) = if i = 0 then 1 else 0 :=
-    (isNewtonPair_locatorRatio α m N).eq_of_eq hone (by simp)
-      (fun ℓ hℓ0 hℓ => by rw [ite_eq_right hℓ0.ne', hS ℓ hℓ0 hℓ])
-      fun i hi0 hi => mul_right_injective₀ (hN i hi0 hi)
-  have hEq : posLocator α m = posLocator α (-m) := by
-    ext i
-    rcases lt_or_ge i N with hi | hi
-    · rw [← coeff_coe, ← locatorRatio_mul, PowerSeries.coeff_mul,
-        sum_eq_single (0, i), hu 0 (by omega), ite_eq_left rfl, one_mul, coeff_coe]
-      · rintro ⟨a, b⟩ hab hne
-        rw [mem_antidiagonal] at hab
-        have ha : a ≠ 0 := by rintro rfl; exact hne (by simpa using hab)
-        rw [hu a (by omega), ite_eq_right ha, zero_mul]
-      · simp
-    · rw [coeff_eq_zero_of_natDegree_lt, coeff_eq_zero_of_natDegree_lt]
-      · rw [natDegree_posLocator h0]; exact hn.trans_le hi
-      · rw [natDegree_posLocator h0]; exact hp.trans_le hi
-  funext i
-  have h := rootMultiplicity_posLocator hα h0 m i
-  rw [hEq, rootMultiplicity_posLocator hα h0] at h
-  rw [Pi.neg_apply] at h
-  simp only [Pi.zero_apply]
+  have key (m : ι → ℤ) (hp : ∑ j, (m j).toNat < N) (hn : ∑ j, (-m j).toNat < N)
+      (hS : ∀ ℓ, 0 < ℓ → ℓ < N → ∑ j, (m j : E) * α j ^ ℓ = 0) (j : ι) : 0 ≤ m j := by
+    refine nonneg_of_coeff_locatorRatio_eq_zero hα h0 (d := 0) hp (by omega) (fun i hi0 hi => ?_) j
+    have h := (isNewtonPair_locatorRatio α m N).eq_of_eq hone (by simp) hS
+      (fun i hi0 hi => mul_right_injective₀ (hN i hi0 hi)) i hi
+    simpa [hi0.ne'] using h
+  funext j
+  have h1 := key m hp hn hS j
+  have h2 := key (-m) (by simpa using hn) (by simpa using hp)
+    (fun ℓ hℓ0 hℓ => by simpa using hS ℓ hℓ0 hℓ) j
+  rw [Pi.neg_apply] at h2
+  rw [Pi.zero_apply]
   omega
 
 end Cslib.Code

@@ -24,7 +24,7 @@ have no item that changes a statement used here. They do not mention the index i
 | Lemma 10.1 · 300 | Derivative of a quotient of power series | `Cslib.ForMathlib.PowerSeries.derivative_eq_of_mul_eq`, without division. |
 | Lemma 10.2 · 301 | Newton’s identities | `Cslib.ForMathlib.PowerSeries.prod_mul_powerSumSeries`. |
 | Lemma 10.3 · 301 | Newton’s identities for a ratio | `Cslib.ForMathlib.PowerSeries.ratio_mul_powerSumSeries`. |
-| Theorem 10.4 · 303 | Lee distance of alternant codes | `two_mul_le_minLeeDist_alternantCode`. The zero code has distance `⊤`. |
+| Theorem 10.4 · 303 | Lee distance of alternant codes | `two_mul_le_minLeeDist_alternantCode`, which also allows a zero locator. The zero code has distance `⊤`. |
 | Theorem 10.5 · 305 | Lee distance of GRS codes over a prime field | `two_mul_le_minLeeDist_grs`. |
 | Lemma 10.6 · 309 | Degrees of the rows of Euclid’s algorithm | `PolynomialEuclid.degree_add_degree_lt`. |
 | Proposition 10.7 · 309–310 | Solutions of the key equation among the rows of Euclid’s algorithm | `PolynomialEuclid.exists_approximation`, applied with `key_equation` in `mem_leeDecodeList_iff`. |
@@ -46,7 +46,7 @@ have no item that changes a statement used here. They do not mention the index i
 | Upper bound `p` for special locators · 304 | `minLeeDist_alternantCode_le`. |
 | Figure 10.2 and its error radius · 309–312 | `leeDecode`, `leeDecode_eq_some`, `leeDecode_eq_none` and `length_leeDecodeList_le_two`. The definitions describe the result, not the running time. |
 | Example 10.3 · 312 | Remaining as a computation. By hand, the second solution is at `h = 3`, as `4r₃ : 4t₃`; the book prints `h = 4`. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
-| Figure 10.3 · 317 | `berlekampDecode` and `berlekampDecode_eq_some`. The prime is odd, and the stopping rule is stated with remainders only. |
+| Figure 10.3 · 317 | `berlekampDecode` and `berlekampDecode_eq_some`. The hypothesis is `2τ < p`, and the stopping rule is stated with remainders only. |
 | Example 10.4 · 319 | `card_mul_card_leeBall_berlekampCode`. |
 | Example 10.5 · 319 | `card_mul_card_leeBall_pair`. |
 

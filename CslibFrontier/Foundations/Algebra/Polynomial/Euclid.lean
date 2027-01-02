@@ -136,13 +136,13 @@ theorem degree_identity (hab : b.degree < a.degree) (hi : (row a b i).r ≠ 0) :
     rw [degree_mul, add_comm _ (row a b (i + 1)).r.degree, ← add_assoc, hq, add_comm, hsum]
 
 /-- [Roth2006], Lemma 10.6, p. 309. The difference `deg rᵢ - deg tᵢ` strictly decreases over the
-source indices `0,…,ν+1`. The inequality is written without subtraction, so it includes the zero
-remainder at `ν+1`. -/
-theorem degree_add_degree_lt (hab : b.degree < a.degree) (hi : (row a b (i + 1)).r ≠ 0) :
-    (row a b (i + 2)).r.degree + (row a b (i + 1)).t.degree <
-      (row a b (i + 1)).r.degree + (row a b (i + 2)).t.degree := by
+source indices `-1,…,ν+1`; the book starts at `0`. The inequality is written without subtraction, so
+it includes the zero remainder at `ν+1`. -/
+theorem degree_add_degree_lt (hab : b.degree < a.degree) (hi : (row a b i).r ≠ 0) :
+    (row a b (i + 1)).r.degree + (row a b i).t.degree <
+      (row a b i).r.degree + (row a b (i + 1)).t.degree := by
   have ht' := (degree_identity hab hi).2
-  exact (add_le_add_left (degree_step hab (i + 1)).1 _).trans_lt
+  exact (add_le_add_left (degree_step hab i).1 _).trans_lt
     (WithBot.add_lt_add_left (degree_ne_bot.2 hi) ht')
 
 private theorem natDegree_identity (hab : b.degree < a.degree) (hi : (row a b i).r ≠ 0) :
