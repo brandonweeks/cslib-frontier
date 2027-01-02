@@ -28,7 +28,8 @@ register_result "mutual-information-tail" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    78010749268207fa7c3a7d7217abc339ab2b526f \
+    424066f5f726987cf893d88f14ab7280ee0b6eb4 \
     (https://github.com/cslib-community/cslib-frontier/pull/26368#independent-source-check)."
-  scope := "Exact tail generator when available. Original correction for fair bits uses \
+  scope := "Exact tail generator, with countably generated targets or countable input. \
+    The original fair-bit correction uses \
     tail observables. An exact generator with measurable equality cannot exist."
