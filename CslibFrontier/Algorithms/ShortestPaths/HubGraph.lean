@@ -124,12 +124,17 @@ private theorem isShortestDistanceMatrix_of_hasWalkLE {D d : V → V → WithTop
   exact ⟨p, hp, hpw.antisymm (by exact_mod_cast hw.symm.trans_le (hd.le_walkWeight le hp))⟩
 
 omit [IsOrderedAddMonoid G] in
-private theorem le_add_inf_add [Fintype V] {a b c : WithTop G} {f : V → WithTop G}
-    (h : ∀ u, a ≤ b + f u + c) : a ≤ b + Finset.univ.inf f + c := by
+private theorem le_inf_add [Fintype V] {a c : WithTop G} {f : V → WithTop G}
+    (h : ∀ u, a ≤ f u + c) : a ≤ Finset.univ.inf f + c := by
   rcases (Finset.univ : Finset V).eq_empty_or_nonempty with h0 | h0
   · simp [h0]
   · obtain ⟨u, -, hu⟩ := Finset.exists_mem_eq_inf _ h0 f
     exact hu ▸ h u
+
+omit [IsOrderedAddMonoid G] in
+private theorem le_inf_add_inf [Fintype V] {a : WithTop G} {f g : V → WithTop G}
+    (h : ∀ u v, a ≤ f u + g v) : a ≤ Finset.univ.inf f + Finset.univ.inf g :=
+  le_inf_add fun u => add_comm (f u) _ ▸ le_inf_add fun v => add_comm (f u) _ ▸ h u v
 
 variable {A D d : V → V → WithTop G} {X : V → K → WithTop G} {Y : K → V → WithTop G}
 
@@ -174,43 +179,26 @@ theorem IsShortestDistanceMatrix.isDistanceRealization_hubGraph [Finite V]
   have hC (x u v) : C x v ≤ C x u + d u v := by
     rcases x with i | k
     · exact hd.tri i v u
-    · rw [← zero_add (C _ u)]
-      refine le_add_inf_add fun a => (Finset.inf_le (Finset.mem_univ a)).trans ?_
-      rw [zero_add, add_assoc]
+    · refine le_inf_add fun a => (Finset.inf_le (Finset.mem_univ a)).trans ?_
+      rw [add_assoc]
       exact add_le_add_right (hd.tri a v u) _
-  have hR (y u v) : R u y ≤ d u v + R v y := by
-    rcases y with j | k
-    · exact hd.tri u j v
-    · rw [← add_zero (d u v + _)]
-      refine le_add_inf_add fun a => (Finset.inf_le (Finset.mem_univ a)).trans ?_
-      rw [add_zero, ← add_assoc]
-      exact add_le_add_left (hd.tri u a v) _
   have hRC (y u v) : d u v ≤ R u y + C y v := by
     rcases y with j | k
     · exact hd.tri u v j
-    · rw [← zero_add (R _ _)]
-      refine le_add_inf_add fun a => ?_
-      rw [zero_add, ← add_zero (_ + C _ v)]
-      refine le_add_inf_add fun b => ?_
-      calc d u v ≤ d u a + (X a k + Y k b) + d b v := hd.le_add_add (hXY a k b) u v
-        _ = _ := by rw [add_zero]; ac_rfl
+    · refine le_inf_add_inf fun a b => (hd.le_add_add (hXY a k b) u v).trans_eq ?_
+      ac_rfl
   have hCR (x u) : 0 ≤ C x u + R u x := by
     rcases x with i | k
     · exact (hd.self i).symm.trans_le (hd.tri i i u)
-    · rw [← zero_add (C _ _)]
-      refine le_add_inf_add fun a => ?_
-      rw [zero_add, ← add_zero (_ + R u _)]
-      refine le_add_inf_add fun b => ?_
+    · refine le_inf_add_inf fun a b => ?_
       calc 0 = d a a := (hd.self a).symm
-        _ ≤ d a u + d u b + d b a :=
-          (hd.tri a a b).trans (add_le_add_left (hd.tri a b u) _)
+        _ ≤ d a u + d u b + d b a := (hd.tri a a b).trans (add_le_add_left (hd.tri a b u) _)
         _ ≤ d a u + d u b + (X b k + Y k a) := add_le_add_right (hXY b k a) _
-        _ = _ := by rw [add_zero]; ac_rfl
+        _ = _ := by ac_rfl
   let e (x y : V ⊕ K) : WithTop G := if x = y then 0 else Finset.univ.inf fun u => C x u + R u y
   have he (x y u) : e x y ≤ C x u + R u y := by
-    by_cases h : x = y
-    · subst h
-      simpa [e] using hCR x u
+    obtain rfl | h := eq_or_ne x y
+    · simpa [e] using hCR x u
     · simpa [e, h] using Finset.inf_le (f := fun u => C x u + R u y) (Finset.mem_univ u)
   have hed (i j) : e (.inl i) (.inl j) = d i j := by
     refine le_antisymm ((he _ _ i).trans_eq (by simp [C, R, hd.self])) ?_
@@ -223,15 +211,11 @@ theorem IsShortestDistanceMatrix.isDistanceRealization_hubGraph [Finite V]
     · simp [e, hxz]
     by_cases hzy : z = y
     · simp [e, hzy]
-    rw [show e x z = _ from ite_eq_right hxz, show e z y = _ from ite_eq_right hzy,
-      ← zero_add (Finset.univ.inf _)]
-    refine le_add_inf_add fun u => ?_
-    rw [zero_add, ← add_zero (_ + Finset.univ.inf _)]
-    refine le_add_inf_add fun v => (he x y v).trans ?_
+    rw [show e x z = _ from ite_eq_right hxz, show e z y = _ from ite_eq_right hzy]
+    refine le_inf_add_inf fun u v => (he x y v).trans ?_
     calc C x v + R v y ≤ C x u + d u v + R v y := add_le_add_left (hC x u v) _
-      _ ≤ C x u + (R u z + C z v) + R v y :=
-        add_le_add_left (add_le_add_right (hRC z u v) _) _
-      _ = _ := by rw [add_zero]; ac_rfl
+      _ ≤ C x u + (R u z + C z v) + R v y := add_le_add_left (add_le_add_right (hRC z u v) _) _
+      _ = _ := by ac_rfl
   · rcases x with i | k <;> rcases y with j | l
     · exact (hed i j).trans_le (hA i j)
     · refine (he _ _ i).trans ((add_le_add_right (Finset.inf_le (Finset.mem_univ i)) _).trans_eq ?_)
@@ -241,9 +225,8 @@ theorem IsShortestDistanceMatrix.isDistanceRealization_hubGraph [Finite V]
     · exact le_top
   · have arc := hasWalkLE_arc (hubGraph A X Y)
     have old := hasWalkLE_hubGraph hd hD
-    by_cases h : x = y
-    · subst h
-      simpa [e] using hasWalkLE_self _ x
+    obtain rfl | h := eq_or_ne x y
+    · simpa [e] using hasWalkLE_self _ x
     rw [show e x y = _ from ite_eq_right h]
     refine .inf fun u => HasWalkLE.add (y := .inl u) ?_ ?_
     · rcases x with i | k
