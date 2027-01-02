@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.MachineLearning.PACBayes.Basic
-public import CslibFrontier.Probability.SubGaussian
+public import Mathlib.Probability.Moments.SubGaussian
+import CslibFrontier.Probability.SubGaussian
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Geometric
 
@@ -77,7 +78,7 @@ theorem measure_pi_exists_integral_gap_gt_of_subgaussian
     ring
   refine (measure_mono fun S hS => ?_).trans
     (measure_pi_exists_integral_gap_gt (D := D) (m := m) hℓ
-      (show 0 < 3 * (m : ℝ) / 2 by positivity) (show (0 : ℝ) < 2 by norm_num) ?_ P hδ)
+      (show 0 < 3 * (m : ℝ) / 2 by positivity) (B := 2) ?_ P hδ)
   · obtain ⟨Q, hQ, hQP, hlt⟩ := hS
     refine ⟨Q, hQ, hQP, hlt.imp_right (lt_of_le_of_lt ?_)⟩
     have hb : 1 ≤ (klDiv Q P).toReal + Real.log (1 / δ) := by

@@ -234,7 +234,7 @@ variable [MeasurableSpace ι]
 
 /-- Simultaneous posterior deviation bound from a uniform squared exponential moment. -/
 theorem measure_pi_exists_integral_gap_gt (hℓ : Measurable (Function.uncurry ℓ))
-    {m : ℕ} {lam B : ℝ} (hlam : 0 < lam) (hB : 0 < B)
+    {m : ℕ} {lam B : ℝ} (hlam : 0 < lam)
     (hmom : ∀ i, ∫⁻ S, ENNReal.ofReal (Real.exp
       (lam * (trueRisk ℓ D i - empiricalRisk ℓ S i) ^ 2)) ∂Measure.pi (fun _ : Fin m => D)
         ≤ ENNReal.ofReal B)
@@ -243,6 +243,12 @@ theorem measure_pi_exists_integral_gap_gt (hℓ : Measurable (Function.uncurry �
       klDiv Q P ≠ ⊤ ∧ (¬ Integrable (fun i => trueRisk ℓ D i - empiricalRisk ℓ S i) Q ∨
         Real.sqrt (((klDiv Q P).toReal + Real.log (B / δ)) / lam) <
         ∫ i, trueRisk ℓ D i - empiricalRisk ℓ S i ∂Q)} ≤ ENNReal.ofReal δ := by
+  obtain ⟨i⟩ := nonempty_of_isProbabilityMeasure P
+  have hB : 0 < B := by
+    apply ENNReal.ofReal_pos.mp
+    refine lt_of_lt_of_le ?_ ((lintegral_mono (f := fun _ => 1) fun S => ?_).trans (hmom i))
+    · simp
+    · exact ENNReal.one_le_ofReal.mpr (Real.one_le_exp (by positivity))
   have htr : Measurable (trueRisk ℓ D) := measurable_trueRisk_of_measurable hℓ
   have hFm : Measurable (Function.uncurry fun (S : Fin m → Z) (i : ι) =>
       ENNReal.ofReal (Real.exp (lam * (trueRisk ℓ D i - empiricalRisk ℓ S i) ^ 2))) :=
@@ -273,7 +279,7 @@ theorem measure_pi_exists_integral_risk_gt_of_measurable
   have hℓi (i : ι) : Measurable (ℓ i) := hℓ.comp (measurable_const.prodMk measurable_id)
   have hlam : (0 : ℝ) < 2 * (m - 1) := by linarith [show (2 : ℝ) ≤ m from mod_cast hm]
   refine (measure_mono fun S hS => ?_).trans (measure_pi_exists_integral_gap_gt hℓ hlam
-    (Real.sqrt_pos.2 (by positivity)) (lintegral_exp_sq_risk_sub_le D hℓi hℓ01 (by omega)) P hδ)
+    (lintegral_exp_sq_risk_sub_le D hℓi hℓ01 (by omega)) P hδ)
   obtain ⟨Q, hQ, hQP, hlt⟩ := hS
   refine ⟨Q, hQ, hQP, Or.inr ?_⟩
   rw [integral_sub (integrable_trueRisk_of_measurable hℓ hℓ01 Q)

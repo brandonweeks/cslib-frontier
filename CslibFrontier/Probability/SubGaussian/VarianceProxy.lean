@@ -9,9 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.BooleanAnalysis.Invariance
-public import CslibFrontier.Probability.SubGaussian
+public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import CslibFrontier.Probability.ExponentialTail
+import CslibFrontier.Probability.SubGaussian
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -147,11 +148,19 @@ enlarging the proxy. The factor 18 is an explicit sufficient constant from
 the proof here, with no claim of optimality. Together with
 `ProbabilityTheory.HasSubgaussianMGF.measure_abs_ge_le` this gives the
 equivalence up to constants discussed after Definition 4.15. -/
-theorem hasSubgaussianMGF_of_tail {c : ℝ≥0} (hc : 0 < c) (hi : Integrable X μ)
+theorem hasSubgaussianMGF_of_tail {c : ℝ≥0} (hc : 0 < c) (hX : AEMeasurable X μ)
     (hz : ∫ x, X x ∂μ = 0)
     (htail : ∀ t : ℝ, 0 < t → μ.real {x | t < |X x|} ≤ 2 * exp (-t ^ 2 / (2 * c))) :
     HasSubgaussianMGF X (18 * c) μ := by
-  obtain ⟨he, hb⟩ := integral_exp_sq_of_tail hi.aemeasurable (NNReal.coe_pos.mpr hc) htail
+  obtain ⟨he, hb⟩ := integral_exp_sq_of_tail hX (NNReal.coe_pos.mpr hc) htail
+  have hi : Integrable X μ := by
+    have hc' : 0 < 4 * (c : ℝ) := by positivity
+    refine ((integrable_const (1 : ℝ)).add (he.const_mul (4 * (c : ℝ)))).mono'
+      hX.aestronglyMeasurable (.of_forall fun x => ?_)
+    rw [Real.norm_eq_abs, Pi.add_apply]
+    have h := mul_le_mul_of_nonneg_left (add_one_le_exp (X x ^ 2 / (4 * c))) hc'.le
+    rw [mul_add, mul_div_cancel₀ _ hc'.ne'] at h
+    nlinarith [sq_nonneg (|X x| - 1), sq_abs (X x)]
   have h := mgf_of_integral_exp_sq hi hz (NNReal.coe_pos.mpr hc) he hb
   refine ⟨fun t => (h t).1, fun t => (h t).2.trans_eq ?_⟩
   push_cast
