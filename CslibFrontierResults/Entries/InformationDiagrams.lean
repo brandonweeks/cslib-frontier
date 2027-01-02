@@ -29,6 +29,7 @@ register_result "signed-information-atoms" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    d2bde7bb9ffd0b8cfaf08836270d87c671d6684f \
+    591b02c2e6c1fb79e77b643bd059cae0de34daef \
     (https://github.com/cslib-community/cslib-frontier/pull/26159#independent-source-check)."
-  scope := "Finite diagrams with real union values and zero exterior weight."
+  scope := "Finite diagrams with real union values and zero exterior weight. Reconstruction and \
+    triple interaction require zero empty-set value. Conditional information allows any offset."
