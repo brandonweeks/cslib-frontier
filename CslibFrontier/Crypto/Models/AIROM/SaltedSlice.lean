@@ -31,7 +31,8 @@ This module provides generic infrastructure shared across salted `AI-ROM` / `BF-
 over `(Salt x K x X -> R)` random oracles:
 
 * `cylinderAcc` and `uniformOracle` helpers (`cylinderAcc_sample_le`,
-  `abs_cylinderAcc_sample_sub_le`, `abs_cylinderAcc_sample_sub_tsum_le`, `cylinderAcc_or_le`,
+  `cylinderAcc_bind_le_of_zero`, `abs_cylinderAcc_sample_sub_le`,
+  `abs_cylinderAcc_sample_sub_tsum_le`, `cylinderAcc_or_le`,
   `uniformOracle_cylinder_toReal`, `sum_uniformOracle_sumElim`,
   `blindMacLoop`, `cylinderAcc_verify_le`, `cylinderAcc_blindMacLoop_le`).
 * Presampling balance and asymptotic step helpers (`airom_sqrt_of_exp_le`,
@@ -40,7 +41,7 @@ over `(Salt x K x X -> R)` random oracles:
   `flagKeyOracle`, `evalFlag`, `prob_evalFlag_inl`, `evalFlag_true`, `prob_evalFlag_inr`,
   `abs_plant_step_le`, `sum_evalFlag_le`, `sum_toReal_plantOracle_eq`,
   `bfrom_weighted_resample_le`, `bfrom_slice_avg_diff_le`, `bfrom_slice_avg_le`,
-  `bfrom_salted_adv_eq_avg`).
+  `sum_toReal_extend_eq`, `bfrom_salted_adv_eq_avg`).
 * Unsalted-table hitting, embedding, expected-image-size, and 3-way majority-bit helpers
   (`tableEmb`, `prob_uniformOracle_apply_eq`, `prob_uniformOracle_exists_eq`,
   `expected_image_card_uniformOracle`, `image_card_le_sum_extend`,
@@ -81,6 +82,27 @@ public theorem cylinderAcc_sample_le {D R α : Type} [Fintype D] [DecidableEq D]
       (by positivity)).trans_eq ?_
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       inv_mul_cancel_left₀ (by positivity)]
+
+/-- Upper bound on `cylinderAcc` after any zero-query prefix (strictly generalizing
+`cylinderAcc_sample_le`). -/
+public theorem cylinderAcc_bind_le_of_zero {D R α : Type} [Fintype D] [DecidableEq D]
+    [Fintype R] [DecidableEq R] (μ : PMF (D → R)) (J : Finset D)
+    (z : D → R) {p : ProbOracleComp (fun _ : D => R) α} (hp : p.IsQueryBounded 0)
+    (k : α → ProbOracleComp (fun _ : D => R) Bool) {C : ℝ}
+    (hk : ∀ v, cylinderAcc μ J z (k v) ≤ C) : cylinderAcc μ J z (p >>= k) ≤ C := by
+  induction p using OracleComp.induction with
+  | pure v => simpa using hk v
+  | query_bind q cont ih =>
+    obtain ⟨hq, hcont⟩ := OracleComp.IsCostBounded.liftBind_iff.mp hp
+    cases q with
+    | inl m =>
+      change cylinderAcc μ J z ((OracleComp.query (Sum.inl m) >>= cont) >>= k) ≤ C
+      rw [bind_assoc, cylinderAcc_query_inl]
+      refine (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun a _ =>
+        ih a (by simpa using hcont a)) (by positivity)).trans_eq ?_
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+        inv_mul_cancel_left₀ (by positivity)]
+    | inr q => simp at hq
 
 /-- Difference bound comparing `cylinderAcc` against a scaled `ProbComp` after a private sample. -/
 public theorem abs_cylinderAcc_sample_sub_le {D R α : Type} [Fintype D] [DecidableEq D]
@@ -599,7 +621,9 @@ public theorem sum_evalFlag_le {α : Type} [Fintype K] [DecidableEq Salt] [Decid
         have ihq := ih (H (qa, qk, qx))
         cast_linarith
 
-private theorem sum_toReal_extend_eq {D R X : Type}
+/-- Expectation invariance under re-sampling an unfixed injective slice of `O.toPMF` via
+`Function.extend`. -/
+public theorem sum_toReal_extend_eq {D R X : Type}
     [Fintype D] [DecidableEq D] [Fintype R] [Nonempty R] [Fintype X] [DecidableEq X]
     {P : ℕ} (O : BitFixingOracle D R P) {e : X → D} (he : Function.Injective e)
     (hfree : ∀ x : X, e x ∉ O.fixed) (g : (D → R) → ℝ) :
