@@ -9,8 +9,9 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import CslibFrontier.Foundations.Data.Code.ConvolutionalGenerator
+import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -69,6 +70,13 @@ theorem coe_mem_rationalSeries {F : Type*} [CommRing F] (p : F[X]) :
     (p : PowerSeries F) ∈ rationalSeries F :=
   ⟨p, 1, by simp, by simp⟩
 
+/-- The determinant of a matrix of rational series is rational. -/
+theorem det_mem_rationalSeries {F κ : Type*} [CommRing F] [Fintype κ] [DecidableEq κ]
+    {A : Matrix κ κ (PowerSeries F)} (hA : ∀ i j, A i j ∈ rationalSeries F) :
+    A.det ∈ rationalSeries F := by
+  rw [det_apply]
+  exact sum_mem fun _ _ => zsmul_mem (prod_mem fun _ _ => hA _ _) _
+
 variable {F : Type*} [Field F]
 
 /-- A quotient of rational series is rational if it is a power series. -/
@@ -95,13 +103,6 @@ theorem mem_rationalSeries_of_mul_mem {f g : PowerSeries F} (hg : g ≠ 0)
   rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_coe, isUnit_iff_ne_zero, ne_eq,
     ← X_dvd_iff]
   exact hX
-
-/-- The determinant of a matrix of rational series is rational. -/
-theorem det_mem_rationalSeries {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {A : Matrix κ κ (PowerSeries F)} (hA : ∀ i j, A i j ∈ rationalSeries F) :
-    A.det ∈ rationalSeries F := by
-  rw [det_apply]
-  exact sum_mem fun _ _ => zsmul_mem (prod_mem fun _ _ => hA _ _) _
 
 /-- A solution of a nonsingular system of equations with rational coefficients is rational if it
 consists of power series. -/

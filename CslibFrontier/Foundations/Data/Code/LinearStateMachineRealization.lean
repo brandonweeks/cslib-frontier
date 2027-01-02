@@ -9,8 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachineObservability
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
+public import CslibFrontier.Foundations.Data.Code.LinearStateMachineReachability
 public import CslibFrontier.Foundations.Data.Code.RationalSeries
+public import CslibFrontier.Foundations.Data.Code.TrellisLinear
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!

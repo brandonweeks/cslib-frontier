@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineReachability
+public import CslibFrontier.Foundations.Data.Code.LinearStateMachineMap
+public import Mathlib.LinearAlgebra.Matrix.Rank
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineReachability
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PowerSpan
 
@@ -277,16 +279,5 @@ theorem exists_observable_isHom (G : LinearStateMachine F k n m) :
   refine ⟨u, t, ?_⟩
   rw [← hmap.output_vecMul, ← hmap.output_vecMul, hr, hr] at h
   simpa only [vecMul_one] using h
-
-/-- The image of an irreducible machine under a surjective map of the states is irreducible. -/
-theorem Irreducible.of_isHom {m' : ℕ} {G : LinearStateMachine F k n m}
-    {H : LinearStateMachine F k n m'} {Z : Matrix (Fin m) (Fin m') F} (h : G.Irreducible)
-    (hmap : G.IsHom H Z 1) (hZ : Function.Surjective (· ᵥ* Z)) : H.Irreducible := by
-  intro r r'
-  obtain ⟨s, rfl⟩ := hZ r
-  obtain ⟨s', rfl⟩ := hZ r'
-  obtain ⟨u, l, hu⟩ := h s s'
-  refine ⟨u, l, ?_⟩
-  simpa only [vecMul_one, hu] using hmap.state_vecMul s u l
 
 end Cslib.Code.LinearStateMachine

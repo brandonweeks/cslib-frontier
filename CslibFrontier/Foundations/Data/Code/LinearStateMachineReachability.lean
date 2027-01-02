@@ -66,6 +66,17 @@ variable [Semiring F] (G : LinearStateMachine F k n m)
 @[expose] def Irreducible : Prop :=
   ∀ s s' : Fin m → F, ∃ u l, G.state s u l = s'
 
+/-- The image of an irreducible machine under a surjective map of the states is irreducible. -/
+theorem Irreducible.of_isHom {m' : ℕ} {G : LinearStateMachine F k n m}
+    {H : LinearStateMachine F k n m'} {Z : Matrix (Fin m) (Fin m') F} (h : G.Irreducible)
+    (hmap : G.IsHom H Z 1) (hZ : Function.Surjective (· ᵥ* Z)) : H.Irreducible := by
+  intro r r'
+  obtain ⟨s, rfl⟩ := hZ r
+  obtain ⟨s', rfl⟩ := hZ r'
+  obtain ⟨u, l, hu⟩ := h s s'
+  refine ⟨u, l, ?_⟩
+  simpa only [vecMul_one, hu] using hmap.state_vecMul s u l
+
 /-- The state after `l` steps: the tag sent `t + 1` steps earlier contributes through
 `B P ^ t`. -/
 theorem state_eq_sum (s : Fin m → F) (u : ℕ → Fin k → F) (l : ℕ) :

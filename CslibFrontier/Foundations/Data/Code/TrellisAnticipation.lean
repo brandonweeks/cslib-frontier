@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
+public import CslibFrontier.Foundations.Data.Code.TrellisLinear
+public import Mathlib.Data.ENat.Lattice
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.MaximalMinor
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -147,11 +149,11 @@ namespace LinearStateMachine
 
 open Matrix PowerSeries Trellis.Encoder
 
-variable {F : Type*} [Field F] {k n m : ℕ} (G : LinearStateMachine F k n m)
+variable {F : Type*} {k n m : ℕ} (G : LinearStateMachine F k n m)
 
 /-- [Roth2006], Problem 14.16, p. 509. Choose `k` columns of the response. If `X ^ (r + 1)` does not
 divide their determinant, then `r + 1` labels determine the first tag. -/
-theorem determinesFirstTag_of_not_dvd_det (f : Fin k → Fin n) {r : ℕ}
+theorem determinesFirstTag_of_not_dvd_det [CommRing F] [IsDomain F] (f : Fin k → Fin n) {r : ℕ}
     (h : ¬ (X : PowerSeries F) ^ (r + 1) ∣ (G.response.submatrix id f).det) :
     G.encoder.DeterminesFirstTag r := by
   intro s u v hu he
@@ -183,14 +185,15 @@ theorem determinesFirstTag_of_not_dvd_det (f : Fin k → Fin n) {r : ℕ}
   have hz : u 0 = v 0 := by
     funext i
     by_contra hne
-    refine h ((IsUnit.dvd_mul_right (isUnit_iff_constantCoeff.mpr ?_)).mp (key i))
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_series, isUnit_iff_ne_zero]
+    refine h (prime_X.pow_dvd_of_dvd_mul_right _ (fun h0 => ?_) (key i))
+    rw [X_dvd_iff, ← coeff_zero_eq_constantCoeff_apply, coeff_series] at h0
+    revert h0
     exact sub_ne_zero.mpr hne
   simp [hz]
 
 /-- [Roth2006], Problem 14.5, part 4, and Problem 14.16, pp. 503 and 509. Over a finite field a
 linear state machine is lossless exactly when it has finite anticipation. -/
-theorem lossless_iff_anticipation_lt_top [Finite F] :
+theorem lossless_iff_anticipation_lt_top [Field F] [Finite F] :
     G.encoder.Lossless ↔ G.encoder.anticipation < ⊤ := by
   refine ⟨fun h => ?_, lossless_of_anticipation_lt_top⟩
   obtain ⟨f, hf⟩ := ForMathlib.Matrix.exists_det_ne_zero_of_linearIndependent

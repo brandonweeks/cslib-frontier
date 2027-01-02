@@ -73,10 +73,8 @@ in [Roth2006, §14.8, p. 497]. -/
   ∀ u : κ → PowerSeries F, (∀ j, ∃ p : F[X], (p : PowerSeries F) = (u ᵥ* G) j) →
     ∀ i, ∃ p : F[X], (p : PowerSeries F) = u i
 
-variable [Field F]
-
 /-- If a power of the indeterminate times a series is a polynomial, the series is a polynomial. -/
-theorem polynomial_of_X_pow_mul (u : PowerSeries F) (n : ℕ) (p : F[X])
+theorem polynomial_of_X_pow_mul [CommRing F] [IsDomain F] (u : PowerSeries F) (n : ℕ) (p : F[X])
     (hp : (p : PowerSeries F) = PowerSeries.X ^ n * u) :
     ∃ q : F[X], (q : PowerSeries F) = u := by
   have hd : (X : F[X]) ^ n ∣ p := by
@@ -86,6 +84,8 @@ theorem polynomial_of_X_pow_mul (u : PowerSeries F) (n : ℕ) (p : F[X])
   obtain ⟨q, rfl⟩ := hd
   rw [coe_mul, coe_pow, coe_X] at hp
   exact ⟨q, mul_left_cancel₀ (pow_ne_zero n PowerSeries.X_ne_zero) hp⟩
+
+variable [Field F]
 
 private def polynomialMultipliers (u : PowerSeries F) : Ideal F[X] where
   carrier := {p | ∃ q : F[X], (q : PowerSeries F) = (p : PowerSeries F) * u}

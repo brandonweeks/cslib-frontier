@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRealization
+public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
 public import CslibFrontier.Foundations.Data.Code.RationalSeries
+import CslibFrontier.Foundations.Data.Code.LinearStateMachineRealization
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.MaximalMinor
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -279,7 +280,7 @@ end
 
 namespace LinearStateMachine
 
-variable {F : Type*} [Field F]
+variable {F : Type*} [CommRing F]
 
 /-- [Roth2006], Problem 14.20, p. 511. A code whose generator has constant entries consists of the
 sequences over the row space of the generator. So the labels at the start of the code words are the

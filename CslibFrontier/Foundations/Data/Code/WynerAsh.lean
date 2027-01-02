@@ -38,12 +38,15 @@ open Polynomial Matrix
 
 namespace Cslib.Code
 
-variable {F : Type*} [Field F] {k : ℕ}
+variable {F : Type*} {k : ℕ}
 
 /-- The identity matrix with one more column of entries `1 + X * g i`, [Roth2006], Problem 14.22,
 p. 512. -/
-@[expose] noncomputable def wynerAsh (g : Fin k → F[X]) : Matrix (Fin k) (Fin (k + 1)) F[X] :=
+@[expose] noncomputable def wynerAsh [Semiring F] (g : Fin k → F[X]) :
+    Matrix (Fin k) (Fin (k + 1)) F[X] :=
   Matrix.of fun i => Fin.snoc (Pi.single i 1) (1 + X * g i)
+
+variable [CommRing F]
 
 section
 
@@ -115,7 +118,8 @@ private theorem streamWeight_eq : LinearStateMachine.streamWeight c =
     rintro _ ⟨p, -, rfl⟩ ⟨t, -, e⟩
     exact (Fin.castSucc_lt_last p.2).ne (congrArg Prod.snd e).symm
 
-private theorem three_le (hg : Function.Injective g) (hg₀ : ∀ i, g i ≠ 0) (hu : ∃ t, u t ≠ 0) :
+private theorem three_le [IsDomain F] (hg : Function.Injective g) (hg₀ : ∀ i, g i ≠ 0)
+    (hu : ∃ t, u t ≠ 0) :
     3 ≤ LinearStateMachine.streamWeight c := by
   classical
   let r := Nat.find hu
@@ -185,7 +189,7 @@ private theorem series_output {g : Fin k → F[X]} {m : ℕ} (G : LinearStateMac
   rw [LinearStateMachine.series_output_zero, hG]
 
 /-- The free distance is at least three if the `g i` are distinct and nonzero. -/
-theorem three_le_freeDist_wynerAsh [DecidableEq F] {g : Fin k → F[X]}
+theorem three_le_freeDist_wynerAsh [IsDomain F] [DecidableEq F] {g : Fin k → F[X]}
     (hg : Function.Injective g) (hg₀ : ∀ i, g i ≠ 0) {m : ℕ}
     (G : LinearStateMachine F k (k + 1) m)
     (hG : G.response = (wynerAsh g).map coeToPowerSeries.ringHom) :
@@ -201,7 +205,8 @@ theorem three_le_freeDist_wynerAsh [DecidableEq F] {g : Fin k → F[X]}
 takes for the `g i` all nonzero polynomials of degree less than a positive number. It is enough that
 they are distinct and nonzero and include the constant `1`. The code is given by any linear state
 machine with this response. -/
-theorem freeDist_wynerAsh [DecidableEq F] {g : Fin k → F[X]} (hg : Function.Injective g)
+theorem freeDist_wynerAsh [IsDomain F] [DecidableEq F] {g : Fin k → F[X]}
+    (hg : Function.Injective g)
     (hg₀ : ∀ i, g i ≠ 0) (h₁ : 1 ∈ Set.range g) {m : ℕ} (G : LinearStateMachine F k (k + 1) m)
     (hG : G.response = (wynerAsh g).map coeToPowerSeries.ringHom) :
     G.encoder.freeDist 0 = 3 := by
