@@ -11,7 +11,7 @@ public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import CslibFrontier.Probability.DifferentialEntropy.Extended
 import CslibFrontier.Probability.DifferentialEntropy.Chain
-import CslibFrontier.Probability.DifferentialEntropy.Conditioning
+import CslibFrontier.Foundations.MeasureTheory.Measure.ProdDensity
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -33,6 +33,7 @@ public section
 
 namespace Cslib.Probability
 
+open Cslib.ForMathlib.MeasureTheory.Measure
 open MeasureTheory InformationTheory
 open scoped ENNReal
 
@@ -130,7 +131,7 @@ theorem measureMutualInfo_eq_entropy_deficit {P : Measure (α × β)} [IsProbabi
     rw [measureMutualInfo, klDiv_of_not_ac (fun ha => h (ha.trans (hf.prod hs))), hjb,
       EReal.coe_ennreal_top, EReal.sub_bot (EReal.add_ne_bot_iff.mpr ⟨hx', hy'⟩)]
   obtain ⟨hs, hc⟩ := absolutelyContinuous_prod_snd h
-  obtain ⟨hf, hp, hl⟩ := llr_prod_marginals hc
+  obtain ⟨hf, hp, hl⟩ := llr_prod_fst hc
   have he := balance P (i := llr P (P.fst.prod P.snd))
     ((measurable_llr P.fst μ).comp measurable_fst)
     ((measurable_llr P.snd ν).comp measurable_snd) (measurable_llr P (μ.prod ν)) (by

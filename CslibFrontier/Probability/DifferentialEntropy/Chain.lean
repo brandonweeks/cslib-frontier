@@ -8,9 +8,11 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.DifferentialEntropy.Extended
+public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import CslibFrontier.Foundations.MeasureTheory.Measure.ProdDensity
+import CslibFrontier.Probability.DifferentialEntropy.Extended
 
 /-!
 # Chain rule for differential entropy
@@ -27,6 +29,7 @@ public section
 
 namespace Cslib.Probability
 
+open Cslib.ForMathlib.MeasureTheory.Measure
 open MeasureTheory Real Cslib.ForMathlib.Analysis
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -36,7 +39,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 theorem llr_joint_eq_add {P : Measure (α × β)} [IsFiniteMeasure P]
     (hc : P ≪ μ.prod P.snd) (hm : P.snd ≪ ν) :
     llr P (μ.prod ν) =ᵐ[P] fun z => llr P (μ.prod P.snd) z + llr P.snd ν z.2 := by
-  have he := rnDeriv_prod_right μ hm
+  have he := rnDeriv_prod_right μ P.snd ν
   have h : P ≪ μ.prod ν := hc.trans (Measure.AbsolutelyContinuous.rfl.prod hm)
   filter_upwards [h.ae_le (Measure.rnDeriv_mul_rnDeriv (κ := μ.prod ν) hc),
     h.ae_le he, Measure.rnDeriv_pos hc, hc.ae_le (Measure.rnDeriv_ne_top P _),
@@ -68,6 +71,22 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsFiniteMeasure P]
     (hj.comp_measurable measurable_snd), neg_add]
   exact congrArg (fun t => -(∫ z, llr P (μ.prod P.snd) z ∂P) + -t)
     (integral_map (μ := P) measurable_snd.aemeasurable hj.aestronglyMeasurable).symm
+
+/-- Transporting a law and its reference together along a measurable embedding
+preserves differential entropy and integrability of the log density. -/
+theorem diffEntropy_map_embedding {P : Measure α} [SigmaFinite P] (h : P ≪ μ)
+    {g : α → β} (hg : MeasurableEmbedding g) :
+    diffEntropy μ (fun x => (P.rnDeriv μ x).toReal) =
+        diffEntropy (μ.map g) (fun y => ((P.map g).rnDeriv (μ.map g) y).toReal) ∧
+      (Integrable (llr P μ) P ↔ Integrable (llr (P.map g) (μ.map g)) (P.map g)) := by
+  have hr := hg.rnDeriv_map P μ
+  constructor
+  · rw [← diffEntropy_comp_measurePreserving (MeasurePreserving.mk hg.measurable rfl) hg]
+    exact diffEntropy_congr_ae (hr.symm.mono fun _ hx => congrArg ENNReal.toReal hx)
+  · rw [integrable_map_measure (measurable_llr (P.map g) (μ.map g)).aestronglyMeasurable
+      hg.measurable.aemeasurable]
+    exact integrable_congr ((h.ae_eq hr).mono fun _ hx =>
+      congrArg (fun x => Real.log (ENNReal.toReal x)) hx.symm)
 
 /-- The empty tuple has the empty product law and zero differential entropy. -/
 theorem diffEntropy_empty_tuple {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [IsEmpty ι]
@@ -139,12 +158,6 @@ theorem diffEntropy_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
     have hsprob : IsProbabilityMeasure (S (k + 1)) :=
       (Measure.isProbabilityMeasure_map_iff (hpre _ hk').aemeasurable).mpr inferInstance
     have hsf' : SigmaFinite (V (k + 1)) := by unfold V; infer_instance
-    have hr := e.measurableEmbedding.rnDeriv_map (S (k + 1)) (V (k + 1))
-    rw [he, hv.map_eq] at hr
-    have hj : H (k + 1) = diffEntropy (μ.prod (V k))
-        (fun z => ((T k).rnDeriv (μ.prod (V k)) z).toReal) := by
-      rw [← diffEntropy_comp_measurePreserving hv e.measurableEmbedding]
-      exact diffEntropy_congr_ae (hr.symm.mono fun _ hx => congrArg ENNReal.toReal hx)
     have hprob : IsProbabilityMeasure (T k) :=
       (Measure.isProbabilityMeasure_map_iff hpair.aemeasurable).mpr inferInstance
     have hsf : SigmaFinite (V k) := by unfold V; infer_instance
@@ -156,11 +169,10 @@ theorem diffEntropy_eq_sum_conditional {Ω : Type*} [MeasurableSpace Ω]
     rw [← he, ← hv.map_eq] at hdom
     have hac : S (k + 1) ≪ V (k + 1) := by
       simpa using hdom.map e.symm.measurable
-    refine ⟨hac, ?_, ?_⟩
-    · have hm' : MeasurePreserving e (S (k + 1)) (T k) := ⟨e.measurable, he⟩
-      refine ((hm'.integrable_comp hint.aestronglyMeasurable).mpr hint).congr ?_
-      filter_upwards [hac.ae_le hr] with x hx
-      simp only [Function.comp_apply, llr, hx]
-    · rw [hj, hstep, Finset.sum_range_succ, ← hsum, add_comm]
+    obtain ⟨hj, heq⟩ := diffEntropy_map_embedding hac e.measurableEmbedding
+    rw [he, hv.map_eq] at hj heq
+    refine ⟨hac, heq.mpr hint, ?_⟩
+    change diffEntropy (V (k + 1)) _ = _
+    rw [hj, hstep, Finset.sum_range_succ, ← hsum, add_comm]
 
 end Cslib.Probability

@@ -12,6 +12,7 @@ public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+import CslibFrontier.Foundations.MeasureTheory.Measure.ProdDensity
 import Mathlib.Probability.Kernel.Disintegration.Integral
 import Mathlib.MeasureTheory.SetAlgebra
 
@@ -32,6 +33,7 @@ public section
 
 namespace Cslib.Probability
 
+open Cslib.ForMathlib.MeasureTheory.Measure
 open MeasureTheory Cslib.ForMathlib.Analysis
 open scoped ENNReal
 
@@ -142,27 +144,6 @@ theorem condKernel_swap_eq_withDensity [StandardBorelSpace α] [Nonempty α]
   exact ext_of_generate_finite A hA (fun _ hs _ ht _ => ha.inter_mem hs ht)
     hy (hy _ ha.univ_mem)
 
-/-- Adding a common independent coordinate leaves the density unchanged. -/
-theorem rnDeriv_prod_left {P μ : Measure α} [SigmaFinite P] [SigmaFinite μ]
-    (h : P ≪ μ) (Q : Measure β) [SigmaFinite Q] :
-    (P.prod Q).rnDeriv (μ.prod Q) =ᵐ[μ.prod Q] fun z => P.rnDeriv μ z.1 := by
-  have hd : P.prod Q = (μ.prod Q).withDensity (fun z => P.rnDeriv μ z.1) := by
-    rw [← prod_withDensity_left (Measure.measurable_rnDeriv _ _),
-      Measure.withDensity_rnDeriv_eq _ _ h]
-  rw [hd]
-  exact Measure.rnDeriv_withDensity _ (by fun_prop)
-
-/-- Adding the same independent first coordinate leaves the density unchanged. -/
-theorem rnDeriv_prod_right (μ : Measure α) [SigmaFinite μ] {Q : Measure β} [SigmaFinite Q]
-    {ν : Measure β} [SigmaFinite ν]
-    (hm : Q ≪ ν) :
-    (μ.prod Q).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => Q.rnDeriv ν z.2 := by
-  have hd : μ.prod Q = (μ.prod ν).withDensity (fun z => Q.rnDeriv ν z.2) := by
-    rw [← prod_withDensity_right (Measure.measurable_rnDeriv _ _),
-      Measure.withDensity_rnDeriv_eq _ _ hm]
-  rw [hd]
-  exact Measure.rnDeriv_withDensity _ (by fun_prop)
-
 /-- Independent side information preserves differential entropy, even when it is
 infinite or undefined. -/
 theorem conditionalDiffEntropy_prod (P : Measure α) (Q : Measure β)
@@ -171,7 +152,7 @@ theorem conditionalDiffEntropy_prod (P : Measure α) (Q : Measure β)
   simp only [conditionalDiffEntropy, Measure.snd_prod]
   by_cases h : P ≪ μ
   · have hac := h.prod (Measure.AbsolutelyContinuous.rfl (μ := Q))
-    have he := rnDeriv_prod_left h Q
+    have he := rnDeriv_prod_left P μ Q
     have aux (g : ℝ≥0∞ → ℝ≥0∞) (hg : Measurable g) :
         ∫⁻ z, g ((P.prod Q).rnDeriv (μ.prod Q) z) ∂μ.prod Q =
           ∫⁻ x, g (P.rnDeriv μ x) ∂μ := by

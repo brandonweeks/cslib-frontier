@@ -9,9 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Finset.Submodular
-public import CslibFrontier.Probability.DifferentialEntropy.Extended
+public import CslibFrontier.Foundations.Analysis.DifferentialEntropy
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Foundations.MeasureTheory.Measure.ProdDensity
 import CslibFrontier.Probability.DifferentialEntropy.Chain
 import CslibFrontier.Probability.DifferentialEntropy.Conditioning
 import CslibFrontier.Probability.Shearer
@@ -33,6 +34,7 @@ public section
 
 namespace Cslib.Probability
 
+open Cslib.ForMathlib.MeasureTheory.Measure
 open MeasureTheory InformationTheory Cslib.ForMathlib.Analysis
 open Cslib.Algorithms.Lean.Submodular
 
@@ -90,31 +92,21 @@ theorem isSubmodular_restrictionDiffEntropy (P : Measure (ι → α)) [IsProbabi
       (measurePreserving_piFinsetUnion hd (fun _ => μ)).symm
     have he : (L (s ∪ t)).map e = J s t := by
       exact Measure.map_map e.measurable (hm _)
-    have hr := e.measurableEmbedding.rnDeriv_map (L (s ∪ t)) (V (s ∪ t))
-    rw [he, hv'.map_eq] at hr
-    have hu : H (s ∪ t) = diffEntropy ((V s).prod (V t))
-        (fun z => ((J s t).rnDeriv ((V s).prod (V t)) z).toReal) := by
-      rw [← diffEntropy_comp_measurePreserving hv' e.measurableEmbedding]
-      exact diffEntropy_congr_ae (hr.symm.mono fun _ hx => congrArg ENNReal.toReal hx)
     have hj : IsProbabilityMeasure (J s t) :=
       (Measure.isProbabilityMeasure_map_iff ((hm s).prodMk (hm t)).aemeasurable).mpr inferInstance
     have ha : L (s ∪ t) ≪ V (s ∪ t) := (h _).1
     have hc : J s t ≪ (V s).prod (V t) := by
       rw [← he, ← hv'.map_eq]
       exact ha.map e.measurable
-    have hi : Integrable (llr (J s t) ((V s).prod (V t))) (J s t) := by
-      have hpr : MeasurePreserving e (L (s ∪ t)) (J s t) := ⟨e.measurable, he⟩
-      apply (hpr.integrable_comp (measurable_llr _ _).aestronglyMeasurable).mp
-      refine (h (s ∪ t)).2.congr ?_
-      filter_upwards [ha.ae_le hr] with z hz
-      simp only [Function.comp_apply, llr, hz]
-      rfl
+    obtain ⟨hu, heq⟩ := diffEntropy_map_embedding ha e.measurableEmbedding
+    rw [he, hv'.map_eq] at hu heq
+    have hi := heq.mp (h (s ∪ t)).2
     have hf : (J s t).fst = L s := Measure.map_map measurable_fst ((hm s).prodMk (hm t))
     have hg : (J s t).snd = L t := Measure.map_map measurable_snd ((hm s).prodMk (hm t))
     have hh := diffEntropy_add_sub_joint hc hi
       (by rw [hf]; exact (h s).2) (by rw [hg]; exact (h t).2)
     rw [hf, hg] at hh
-    rw [hu]
+    rw [← hu] at hh
     exact hh
   apply isSubmodular_of_insert_add_le
   intro s t i hst hit
