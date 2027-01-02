@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
+import Mathlib.Topology.Metrizable.Urysohn
 
 /-!
 # Weak limits of joint laws
