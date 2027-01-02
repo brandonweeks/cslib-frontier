@@ -54,8 +54,8 @@ register_result "roth-regular-graph-spectrum" where
     multiplicity. In a connected regular graph of degree n only the first eigenvalue, and the \
     last one for a bipartite graph, has absolute value n. The lower bound for the second \
     eigenvalue ratio holds for each ε and all large graphs of degree n, and as a limit inferior \
-    over any sequence of different graphs. The lower bound 1/√n assumes two vertices at distance \
-    at least 4."
+    over any sequence of different graphs on the vertex sets {0, …, k − 1}, where k can vary. The \
+    lower bound 1/√n assumes two vertices at distance at least 4."
 
 register_result "roth-expander-edge-cuts" where
   title := "Expansion of regular graphs from the second eigenvalue"
@@ -92,10 +92,12 @@ register_result "roth-cayley-graph-spectrum" where
     Cslib.ForMathlib.SimpleGraph.connected_addCayley_columns,
     Cslib.ForMathlib.SimpleGraph.isRegularOfDegree_addCayley_columns]
   scope := "For a symmetric set without zero in a finite abelian group, the characteristic \
-    polynomial of the adjacency matrix is the product over the characters. For the columns of a \
+    polynomial of the adjacency matrix is the product, over the characters ψ of the group, of X \
+    minus the sum of ψ over the set. Problem 13.26 indexes the eigenvalues by vectors; the sums \
+    of powers of a root of unity and their cosine form are not stated. For the columns of a \
     generator matrix of a binary code whose dual has distance at least 3, the graph is connected \
-    and regular, its eigenvalues are n − 2w for the codeword weights w with multiplicity, and \
-    its second eigenvalue ratio is 1 − 2d/n."
+    and regular, its eigenvalues are n − 2w for the codeword weights w with multiplicity, and its \
+    second eigenvalue ratio is 1 − 2d/n."
 
 register_result "roth-four-squares-prime" where
   title := "Normalized four-square representations and primes in progressions"
@@ -109,8 +111,8 @@ register_result "roth-four-squares-prime" where
   corollaries := [
     Cslib.ForMathlib.Nat.tendsto_card_prime_modEq_div_integral_one_div_log]
   scope := "A prime p ≡ 1 mod 4 has p + 1 representations as a sum of four squares with a \
-    positive odd first term and even other terms. The number of primes up to x in a residue \
-    class prime to a is asymptotic to the integral of 1/log t from 2 to x divided by φ(a). The \
+    positive odd first term and even other terms. The number of primes up to x in a residue class \
+    prime to a is asymptotic to the integral of 1/log t from 2 to x divided by φ(a). The \
     Ramanujan graphs of Theorem 13.17 are not constructed."
 
 register_result "roth-graph-codes" where
@@ -126,14 +128,15 @@ register_result "roth-graph-codes" where
     Cslib.Code.le_hammingNorm_of_mem_graphCode]
   corollaries := [
     Cslib.BipartiteTanner.le_rate_outerCode,
-    Cslib.BipartiteTanner.le_hammingNorm_of_mem_outerCode]
+    Cslib.BipartiteTanner.le_hammingNorm_of_mem_outerCode,
+    Cslib.BipartiteRotationMap.secondEigenvalueRatio_eq]
   scope := "The coordinates of a graph code are the edges of a finite simple regular graph, and \
-    the edges at every vertex form a word of an inner code. The rate bound uses one inner code \
-    at all vertices, and the distance bounds allow a different one at each vertex. The outer \
-    code is for bipartite regular multigraphs with two inner codes, and its symbols are the \
-    messages of the first one. Its distance bound is stated with any bound below 1 on the \
-    nontrivial singular value, which for a simple graph with more than one vertex on each side \
-    is the second eigenvalue ratio."
+    the edges at every vertex form a word of an inner code. The rate bound uses one inner code at \
+    all vertices, and the distance bounds allow a different one at each vertex. The outer code is \
+    for bipartite regular multigraphs with two inner codes, and its symbols are the messages of \
+    the first one. It is linear by construction, which is part (i) of Proposition 13.24. Its \
+    distance bound is stated with any bound below 1 on the nontrivial singular value, which for a \
+    simple graph with more than one vertex on each side is the second eigenvalue ratio."
 
 register_result "roth-graph-code-decoding" where
   title := "Iterative decoding of bipartite graph codes"
@@ -159,10 +162,13 @@ register_result "roth-graph-code-decoding" where
     Cslib.BipartiteRotationMap.exists_isSimple_toSimpleGraph_eq]
   scope := "The graphs are bipartite regular multigraphs, and the inner decoders correct fewer \
     than half the distance in errors, or in errors and erasures with an error counted twice. The \
-    bounds use any upper bound below 1 on the nontrivial singular value, which for a simple \
-    graph with more than one vertex on each side is the second eigenvalue ratio. The first \
-    decoder returns the transmitted word after the stated number of iterations when the number \
-    of errors is at most the stated bound. The decoder of the outer code corrects errors and \
-    erasures and runs at least three iterations. The corollary \
+    bounds use any upper bound on the nontrivial singular value, which the decoding theorems take \
+    below 1. For a simple graph with more than one vertex on each side this value is the second \
+    eigenvalue ratio. The first two bounds of Lemma 13.20 are for the number of edges. The first \
+    decoder returns the transmitted word when the number of errors is at most the stated bound. \
+    It runs at least two iterations, because the floor in their number is a natural number here, \
+    and one iteration suffices for short codes. The report of a failure in Figure 13.3 is left \
+    out. The decoder of the outer code corrects errors and erasures. Its number ν is at least \
+    three, and iteration 1 is skipped as in Figure 13.5. The corollary \
     exists_erasure_within_radius_of_card_le is an example in which the printed number of \
     iterations is one although an erasure is allowed. The running time is not stated."

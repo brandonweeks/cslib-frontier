@@ -18,9 +18,9 @@ Topic labels are descriptions, not quotations.
 The author's
 [second-printing changes](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2016/05/changes2007.pdf)
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
-do not mention three corrections. The last bound of Lemma 13.20 needs more than one vertex on a side.
-The number of iterations in Proposition 13.23 can be negative as printed, because the floor of a
-negative logarithm is negative. In Proposition 13.25 the case of a single iteration returns the received word, so it cannot repair
+do not mention three corrections. The last bound of Lemma 13.20 needs more than one vertex on a side, which Problem 13.20 assumes.
+In Propositions 13.23 and 13.25 the floor of a negative logarithm can make the printed number of
+iterations zero or negative, and then an allowed error or erasure is not corrected. In Proposition 13.25 the case of a single iteration returns the received word, so it cannot repair
 an erasure; `BipartiteTanner.exists_erasure_within_radius_of_card_le` is an example.
 
 ## Numbered results
@@ -76,6 +76,7 @@ an erasure; `BipartiteTanner.exists_erasure_within_radius_of_card_le` is an exam
 | 13.20 · 433 | Partial | `abs_expect_mul_walkLeft_sub_le` for part 1, and the last two bounds of Lemma 13.20 for part 3. Part 2 is not stated on its own. |
 | 13.26 · 436 | Partial | `charpoly_adjMatrix_addCayley`, for every finite abelian group and with characters as indices. The cosine form remains. |
 | 13.36 · 441 | Partial | The result is Proposition 13.24. The steps are not stated on their own. |
+| 13.37, 13.39 · 442, 444 | Partial | The final claims are in `BipartiteTanner.outerDecode_eq`, with at least three iterations. The steps are not stated on their own. |
 | The other problems · 426–444 | Remaining |  |
 
 The notes on pp. 445–451 are outside this audit apart from the numbered results.

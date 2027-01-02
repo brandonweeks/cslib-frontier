@@ -294,10 +294,12 @@ private def crown : BipartiteRotationMap (ZMod 9) (ZMod 9) {i : ZMod 9 // i ≠ 
     fun p => by simp⟩
 
 /-- **[Roth2006], Proposition 13.25, with one iteration.** For `|L| ≤ σ / β ^ 2` the proposition
-prescribes `ν = 1`, which leaves the received word unchanged. In this example all hypotheses on the
-graph and the local codes hold, `|L| ≤ σ / β ^ 2`, and `1 / 2 ≤ σ |L|`, so that one erased symbol is
-within the radius. An erased symbol cannot be recovered without an iteration. The local codes are
-the binary repetition code (`θ = 1`) and the binary even-weight code (`δ = 1 / 4`) of length `8`. -/
+prescribes `ν = 1`, which leaves the received word unchanged. This example has parameters with the
+bounds that the proposition assumes for the graph and the local codes, `|L| ≤ σ / β ^ 2`, and `1 / 2
+≤ σ |L|`, so that one erased symbol is within the radius. An erased symbol cannot be recovered
+without an iteration. The local codes are the binary repetition code (`θ = 1`) and the binary
+even-weight code (`δ = 1 / 4`) of length `8`. The statement does not include that the graph is
+simple, that the distances are attained, or that the decoder fails. -/
 theorem exists_erasure_within_radius_of_card_le :
     ∃ (B : BipartiteRotationMap (ZMod 9) (ZMod 9) {i : ZMod 9 // i ≠ 0})
       (CL CR : Submodule (ZMod 2) ({i : ZMod 9 // i ≠ 0} → ZMod 2)) (lam θ δ β σ : ℝ),
