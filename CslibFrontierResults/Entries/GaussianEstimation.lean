@@ -29,7 +29,8 @@ register_result "gaussian-posterior-score" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    1e74e9ef4a3ac73c94b72e3b534cbed4e941a571 \
+    aa87c410910be9c72ca0024c334eadaa2714c1ed \
     (https://github.com/cslib-community/cslib-frontier/pull/26210#independent-source-check)."
-  scope := "Positive width. A first moment gives the score with both constants reduced \
-    to one. Second moment for the Hessian tested on arbitrary direction pairs."
+  scope := "At positive width the score identity and Hessian in arbitrary direction pairs \
+    require no prior moments. With a finite first moment, the score bound improves both \
+    constants to one."
