@@ -632,10 +632,11 @@ register_result "antipodal-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    75e12f6d64ee69fd3cf7b5b1de6a83ae834c7a2a \
+    241c64c066b4c98b190c97e2d7b5b855a285d2bd \
     (https://github.com/cslib-community/cslib-frontier/pull/26185#independent-source-check)."
-  scope := "Fair input and positive variance for the expectation. Scaling for every finite prior \
-    and noise level."
+  scope := "Fair input and positive variance for the integral. Corrected reading in standard \
+    deviations for every finite prior, H_antipodal(2σ) = H_zero–one(σ). The affine map \
+    y ↦ 2y − 1 doubles the zero–one noise scale, including at zero."
 
 register_result "antipodal-capacity-gap" where
   title := "Antipodal input losses from binary signalling and a change of prior"
@@ -652,7 +653,7 @@ register_result "antipodal-capacity-gap" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    75e12f6d64ee69fd3cf7b5b1de6a83ae834c7a2a \
+    241c64c066b4c98b190c97e2d7b5b855a285d2bd \
     (https://github.com/cslib-community/cslib-frontier/pull/26185#independent-source-check)."
   scope := "Original refinements of Figure 3.2. At positive noise the Gaussian gap is strict \
     for every prior and at most half the squared SNR in nats for a fair sign. The output KL loss \
@@ -727,7 +728,7 @@ register_result "binary-gaussian-equivocation" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    75e12f6d64ee69fd3cf7b5b1de6a83ae834c7a2a \
+    241c64c066b4c98b190c97e2d7b5b855a285d2bd \
     (https://github.com/cslib-community/cslib-frontier/pull/26185#independent-source-check)."
   scope := "Two-level posterior for a fair bit. Zero-one monotonicity for finite priors."
 
