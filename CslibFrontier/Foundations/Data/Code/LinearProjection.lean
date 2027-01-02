@@ -10,8 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.Duality
 public import CslibFrontier.Foundations.Data.Code.ParityCheck
-import Mathlib.FieldTheory.Finiteness
-import Mathlib.GroupTheory.Coset.Basic
 
 /-!
 # Matrix descriptions and uniform projections of linear codes

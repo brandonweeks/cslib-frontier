@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Foundations.FieldTheory.OreStickelbergerRabin.GaussRabin
 import CslibFrontier.Foundations.Data.Code.CodeEnsemble
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.AdjoinRoot
 
 /-!
 # The ensemble of shortened cyclic codes

@@ -285,21 +285,21 @@ open Filter Topology
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- [Roth2006], Problem 12.4(6), p. 385: for codes over a fixed alphabet of `q` letters with
-strictly increasing sizes, the limit superior of the relative distance is at most `1 - 1 / q`. -/
+/-- [Roth2006], Problem 12.4(6), p. 385: for codes over a fixed alphabet of `q` letters whose
+sizes tend to infinity, the limit superior of the relative distance is at most `1 - 1 / q`. -/
 theorem limsup_div_le_one_sub_one_div {ι : ℕ → Type*} [∀ i, Fintype (ι i)]
-    {C : ∀ i, Finset (ι i → α)} {d : ℕ → ℕ} (hC : StrictMono fun i => #(C i))
+    {C : ∀ i, Finset (ι i → α)} {d : ℕ → ℕ} (hC : Tendsto (fun i => #(C i)) atTop atTop)
     (hd : ∀ i, (d i : ℕ∞) ≤ minDist (C i : Set (ι i → α))) :
     limsup (fun i => (d i : ℝ) / Fintype.card (ι i)) atTop ≤ 1 - 1 / (Fintype.card α : ℝ) := by
   have hM : Tendsto (fun i => (#(C i) : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp hC.tendsto_atTop
+    tendsto_natCast_atTop_atTop.comp hC
   have hlim : Tendsto (fun i => (1 - 1 / (Fintype.card α : ℝ)) / (1 - 1 / (#(C i) : ℝ))) atTop
       (𝓝 (1 - 1 / (Fintype.card α : ℝ))) := by
     have h := (tendsto_const_nhds (x := 1 - 1 / (Fintype.card α : ℝ))).div
       (((tendsto_const_nhds (x := (1 : ℝ))).div_atTop hM).const_sub 1) (by norm_num)
     simpa only [sub_zero, div_one, Pi.div_def] using h
   refine (limsup_le_limsup ?_ ?_ hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
-  · filter_upwards [hC.tendsto_atTop.eventually_ge_atTop 2] with i hi
+  · filter_upwards [hC.eventually_ge_atTop 2] with i hi
     exact relative_distance_le_plotkin hi (hd i)
   · exact isCoboundedUnder_le_of_le atTop (x := 0) fun i => by positivity
 

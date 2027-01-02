@@ -76,6 +76,7 @@ multiplication by `a` in the basis `b`. -/
   (LinearEquiv.piCongrRight fun _ : τ => b.equivFun).trans (LinearEquiv.curry F F τ κ).symm
 
 omit [DecidableEq κ] in
+@[simp]
 theorem coordinates_apply (x : τ → E) (i : τ) (k : κ) :
     coordinates b τ x (i, k) = b.repr (x i) k := rfl
 
@@ -134,6 +135,7 @@ variable [Fintype ν] (b : Basis κ F E) (G : Matrix κ ν F)
   G.vecMulLinear ∘ₗ b.equivFun.toLinearMap
 
 omit [DecidableEq κ] [Fintype ν] in
+@[simp]
 theorem coordinateEncoder_apply (x : E) : coordinateEncoder b G x = b.repr x ᵥ* G := rfl
 
 omit [DecidableEq κ] [Fintype ν] in

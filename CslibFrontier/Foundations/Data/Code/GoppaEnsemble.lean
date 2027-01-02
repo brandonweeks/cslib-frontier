@@ -14,7 +14,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import CslibFrontier.Foundations.Data.Code.CodeEnsemble
 import CslibFrontier.Foundations.Data.Code.GRSResidueChecks
 import CslibFrontier.Foundations.Data.Code.HammingBound
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # The ensemble of Goppa codes

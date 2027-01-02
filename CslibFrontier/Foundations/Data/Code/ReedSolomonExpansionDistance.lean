@@ -12,7 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.LinearConcatenation
 public import CslibFrontier.Foundations.Data.Code.ReedSolomon
 import CslibFrontier.Foundations.Data.Code.HammingBound
 import CslibFrontier.Foundations.Data.Code.Linear
-import Mathlib.Data.Nat.Choose.Sum
 
 /-!
 # Symbol expansion of Reed–Solomon codes at all nonzero field elements
@@ -35,8 +34,8 @@ Roth takes `F = GF(2)`, `E = GF(2 ^ m)` and the locators `1, α, α ^ 2, …` fo
 
 ## Main results
 
-* `Cslib.Code.card_filter_eval_eq_le`, `Cslib.Code.exists_card_filter_eval_eq`: multiplicities of
-  symbols for the evaluations of `v`.
+* `Cslib.Code.card_filter_eval_eq_zero_le_pred`, `Cslib.Code.exists_card_filter_eval_eq_zero`,
+  `Cslib.Code.card_filter_eval_C_eq`: multiplicities of symbols for the evaluations of `v`.
 * `Cslib.Code.card_filter_mul_eval_eq_zero_le`, `Cslib.Code.card_filter_mul_eval_eq_le`,
   `Cslib.Code.exists_card_filter_mul_eval_eq`: multiplicities for the evaluations of `x * v (x)`.
 * `Cslib.Code.minDist_expansion_reedSolomon_one`: the distance for constant polynomials.
@@ -293,7 +292,7 @@ omit [DecidableEq E] in
 If `K * V ≤ q ^ m`, where `V` is the volume of the ball of radius `t` in `F ^ m`, then the expanded
 code has minimum distance at least `K * ∑ i ≤ t, i * C(m, i) * (q - 1) ^ i`. Roth takes `q = 2`. -/
 theorem le_minDist_expansion (enc : E ≃ₗ[F] (Fin m → F)) (hx : Function.Injective x)
-    (hx0 : ∀ i, x i ≠ 0) (hcard : Fintype.card ι + 1 = Fintype.card E) (hK1 : 1 ≤ K)
+    (hx0 : ∀ i, x i ≠ 0) (hcard : Fintype.card ι + 1 = Fintype.card E)
     (hK : K * ∑ i ∈ range (t + 1), m.choose i * (Fintype.card F - 1) ^ i ≤ Fintype.card E) :
     ((K * ∑ i ∈ range (t + 1), i * (m.choose i * (Fintype.card F - 1) ^ i) : ℕ) : ℕ∞) ≤
       minDist (linearConcatCode (fun _ : ι => enc.toLinearMap) (generalizedReedSolomon x x K) :
@@ -307,6 +306,8 @@ theorem le_minDist_expansion (enc : E ≃ₗ[F] (Fin m → F)) (hx : Function.In
     rintro rfl
     refine hc0 ?_
     rw [show (fun i => x i * eval (x i) (0 : E[X])) = 0 from funext fun i => by simp, map_zero]
+  have hK1 : 1 ≤ K := Nat.one_le_iff_ne_zero.2 fun h =>
+    hv0 (degree_eq_bot.1 (Nat.WithBot.lt_zero_iff.1 (by simpa [h] using hv)))
   -- Add one zero symbol, so that there are as many symbols as field elements.
   let f : Option ι → Fin m → F := fun i => i.elim 0 fun i => enc (x i * v.eval (x i))
   have hf (z : Fin m → F) : #{i | f i = z} ≤ K := by
@@ -360,11 +361,15 @@ omit [DecidableEq E] in
 /-- [Roth2006], Problem 12.5(7), p. 386: over the binary field with `K = 1`, the code of the words
 `x ↦ β * x` has minimum distance at least `m * 2 ^ (m - 1)` after expansion. -/
 theorem le_minDist_expansion_one (enc : E ≃ₗ[F] (Fin m → F)) (hx : Function.Injective x)
-    (hx0 : ∀ i, x i ≠ 0) (hcard : Fintype.card ι + 1 = Fintype.card E) (hm : 1 ≤ m) :
+    (hx0 : ∀ i, x i ≠ 0) (hcard : Fintype.card ι + 1 = Fintype.card E) :
     ((m * 2 ^ (m - 1) : ℕ) : ℕ∞) ≤
       minDist (linearConcatCode (fun _ : ι => enc.toLinearMap) (generalizedReedSolomon x x 1) :
         Set (ι × Fin m → F)) := by
-  have h := le_minDist_expansion (t := m) enc hx hx0 hcard le_rfl (by
+  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 fun h => by
+    have h1 := Fintype.one_lt_card (α := E)
+    rw [card_eq_two_pow hq enc, h, pow_zero] at h1
+    exact h1.false
+  have h := le_minDist_expansion (t := m) (K := 1) enc hx hx0 hcard (by
     simp only [hq, Nat.add_one_sub_one, one_pow, mul_one, one_mul, Nat.sum_range_choose]
     exact (card_eq_two_pow hq enc).ge)
   simp only [hq, Nat.add_one_sub_one, one_pow, mul_one, one_mul] at h
@@ -381,7 +386,7 @@ theorem le_minDist_expansion_two (enc : E ≃ₗ[F] (Fin m → F)) (hx : Functio
       minDist (linearConcatCode (fun _ : ι => enc.toLinearMap) (generalizedReedSolomon x x 2) :
         Set (ι × Fin m → F)) := by
   obtain ⟨s, rfl⟩ := hm
-  have h := le_minDist_expansion (t := s) (K := 2) enc hx hx0 hcard (by omega) (by
+  have h := le_minDist_expansion (t := s) (K := 2) enc hx hx0 hcard (by
     simp only [hq, Nat.add_one_sub_one, one_pow, mul_one, Nat.sum_range_choose_halfway]
     rw [card_eq_two_pow hq enc, pow_succ, pow_mul, mul_comm]
     norm_num)

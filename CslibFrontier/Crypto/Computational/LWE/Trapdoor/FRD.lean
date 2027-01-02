@@ -10,8 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.ZMod.Defs
-public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.Data.ZMod.Basic
 
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.CompanionMatrix
 import Mathlib.FieldTheory.Finite.Basic

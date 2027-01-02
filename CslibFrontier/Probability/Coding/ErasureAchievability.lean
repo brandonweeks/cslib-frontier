@@ -16,7 +16,7 @@ import CslibFrontier.Foundations.Data.Code.RandomLinear
 import CslibFrontier.Probability.Coding.ErasureConverseExponent
 public import CslibFrontier.Probability.Coding.ErasureMask
 import CslibFrontier.Probability.PMF.ToReal
-import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.Field.ZMod  -- shake: keep (Field instance for the binary example)
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
@@ -35,10 +35,8 @@ gives a strict exponential bound on the mean decoding error.
   on the fraction of dimension-`k` linear codes ambiguous on a fixed mask.
 * `Cslib.Code.average_uniqueErasureDecode_failure_given_mask_lt`: the
   mean conditional decoding error for a fixed mask.
-* `Cslib.Code.average_uniqueErasureDecode_failure_lt_of_fraction_lt`: the strict error exponent
-  for any family of linear codes that is rarely ambiguous on each fixed mask.
-* `Cslib.Code.existsUnique_average_uniqueErasureDecode_failure_lt_of_multiplicity_le`: the same
-  for an ensemble in which no nonzero word lies in too many codes.
+* `Cslib.Code.existsUnique_average_uniqueErasureDecode_failure_lt_of_multiplicity_le`: the strict
+  error exponent for an ensemble in which no nonzero word lies in too many codes.
 * `Cslib.Code.existsUnique_average_uniqueErasureDecode_failure_lt_two_mul_exp`:
   the strict error exponent for the linear-code ensemble below capacity.
 
@@ -268,7 +266,7 @@ positions the fraction of codes with a nonzero word supported on `J` is less tha
 `A * q ^ k / q ^ (n - |J|)`. Then the mean block error of the unique erasure decoder over the
 ensemble is strictly below `1 + A` times the binomial relative-entropy tail at the threshold that
 solves the rate equation for `k / n`. The word sent may be chosen independently in each code. -/
-theorem average_uniqueErasureDecode_failure_lt_of_fraction_lt {κ : Type*} {S : Finset κ}
+private theorem average_uniqueErasureDecode_failure_lt_of_fraction_lt {κ : Type*} {S : Finset κ}
     (hS : S.Nonempty) (C : κ → Submodule F (Fin n → F)) {A : ℝ}
     (hA : ∀ J : Finset (Fin n),
       (#(S.filter fun s => ∃ x ∈ C s, x ≠ 0 ∧ ∀ i ∈ univ \ J, x i = 0) : ℝ) / #S <
@@ -360,7 +358,7 @@ open Classical in
 /-- If a nonzero word lies in at most `L` codes of an ensemble, then at most
 `L * (q ^ |J| - 1) / (q - 1)` of the codes have a nonzero word supported on `J`: each of them has at
 least `q - 1` such words. This is the count behind [Roth2006], Problem 12.13(2), p. 391. -/
-theorem card_filter_erasureAmbiguity_mul_le
+private theorem card_filter_erasureAmbiguity_mul_le
     (hL : ∀ w : Fin n → F, w ≠ 0 → #{s ∈ S | w ∈ C s} ≤ L) (J : Finset (Fin n)) :
     #(S.filter fun s => ∃ x ∈ C s, x ≠ 0 ∧ ∀ i ∈ univ \ J, x i = 0) * (Fintype.card F - 1) ≤
       L * (Fintype.card F ^ J.card - 1) := by

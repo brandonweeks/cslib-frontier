@@ -7,11 +7,12 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
+public import CslibFrontier.Foundations.Data.Code.BerlekampMasseyCyclicBCHAndForneyDecoding.CyclicCodes
 public import CslibFrontier.Foundations.Data.Code.GoppaEnsemble
-public import CslibFrontier.Foundations.Data.Code.ShortenedCyclicEnsemble
 public import CslibFrontier.Foundations.Data.Code.Wozencraft
 public import CslibFrontier.Probability.Coding.ErasureAchievability
 public import CslibFrontier.Probability.Coding.SymmetricChannel
+import CslibFrontier.Foundations.Data.Code.ShortenedCyclicEnsemble
 
 /-!
 # Small ensembles of linear codes that attain capacity
@@ -219,8 +220,8 @@ theorem average_wozencraft_qarySymmetric_le (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < 
 omit [DecidableEq F] in
 /-- [Roth2006], Problem 12.14, p. 391, for the q-ary erasure channel: the Wozencraft ensemble of
 rate `k / (k + l)` attains the coding theorem on average. -/
-theorem existsUnique_average_wozencraft_erasure_lt (hk : 0 < k)
-    (η : I) (hη : η.val ∈ Set.Ioo (0 : ℝ) 1) (hR : (k : ℝ) / (k + l : ℕ) < η.val)
+theorem existsUnique_average_wozencraft_erasure_lt (η : I) (hη : η.val ∈ Set.Ioo (0 : ℝ) 1)
+    (hR : (k : ℝ) / (k + l : ℕ) < η.val)
     (c : ∀ a : K, wozencraftCode e hl a) :
     ∃! θ, (θ ∈ Set.Ioo (1 - η.val) (1 - (k : ℝ) / (k + l : ℕ)) ∧
       θ + binaryKL θ (1 - η.val) / log (Fintype.card F : ℝ) = 1 - (k : ℝ) / (k + l : ℕ)) ∧
@@ -228,6 +229,10 @@ theorem existsUnique_average_wozencraft_erasure_lt (hk : 0 < k)
           {y | uniqueErasureDecode (wozencraftCode e hl a : Set _) y ≠ some (c a)}).toReal) /
           (Fintype.card K : ℝ) <
         2 * exp (-((k + l : ℕ) * binaryKL θ (1 - η.val))) := by
+  have hk : 0 < k := Nat.pos_of_ne_zero fun h => by
+    have h1 := Fintype.one_lt_card (α := K)
+    rw [Fintype.card_congr e.toEquiv, Fintype.card_fun, Fintype.card_fin, h, pow_zero] at h1
+    exact h1.false
   have h := existsUnique_average_uniqueErasureDecode_failure_lt_of_multiplicity_le
     (S := (univ : Finset K)) univ_nonempty (fun w hw => card_mem_wozencraftCode_le e hl hw)
     one_pos (wozencraft_count e hl) (by omega) η hη hR c

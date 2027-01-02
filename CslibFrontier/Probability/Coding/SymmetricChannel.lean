@@ -45,13 +45,10 @@ so its tails obey the large-deviations bounds of Lemma 4.13.
 * `Cslib.Code.exists_linear_qarySymmetric_error_le` supplies a common linear encoder.
 * `Cslib.Code.memorylessError_qarySymmetric_le`: decoding error of a linear code is bounded by a
   noise event that depends only on the code.
-* `Cslib.Code.exists_sum_ite_hammingNorm_le_rpow`: a ball-volume term plus the noise mass outside
-  the ball is at most `q ^ (-n E_q(p, r))` for a suitable radius.
 * `Cslib.Code.sum_linearCodes_qaryNoise_div_lt`: the Shannon coding theorem averaged over
   linear codes, [Roth2006], Theorem 4.17.
 * `Cslib.Code.card_filter_linearCodes_qaryNoise_lt`: most linear codes are good, [Roth2006],
   Corollary 4.18.
-
 * `Cslib.Code.sum_misled_div_le_of_multiplicity_le`: the same averaged over any ensemble of linear
   codes in which no nonzero word lies in too many codes, [Roth2006], Problem 12.12.
 
@@ -284,7 +281,7 @@ private theorem likelihood_le {q j : ℕ} {θ : ℝ} (hq : 2 ≤ q)
 /-- The tilted comparison behind Theorem 4.17 and §12.5: below capacity, some radius `t` makes
 the ball volume times `q ^ k / q ^ n` plus the noise mass outside the ball at most
 `q ^ (-n E_q(p, r))`. -/
-theorem exists_sum_ite_hammingNorm_le_rpow (F : Type*) [Field F] [Fintype F] [DecidableEq F]
+private theorem sum_ite_le_rpow (F : Type*) [Field F] [Fintype F] [DecidableEq F]
     (hp : p ∈ Set.Icc 0 1) (hp0 : 0 < p) (hp' : p < 1 - 1 / (Fintype.card F : ℝ)) (hr0 : 0 ≤ r)
     (hr : r < 1 - qaryEntropy (Fintype.card F) p / log (Fintype.card F))
     (hk : (k : ℝ) ≤ r * n) :
@@ -354,7 +351,7 @@ theorem exists_linear_qarySymmetric_error_le (F : Type*) [Field F] [Fintype F] [
     refine ⟨E, hi, fun D hd m => ?_⟩
     rw [hz, (memorylessError_pure_eq_zero_iff _ _ _).mpr (hd.leftInverse hi m)]
     positivity
-  obtain ⟨hE, t, hb⟩ := exists_sum_ite_hammingNorm_le_rpow F hp hp0 hp' hr0 hr hk
+  obtain ⟨hE, t, hb⟩ := sum_ite_le_rpow F hp hp0 hp' hr0 hr hk
   let R := (q : ℝ) ^ (-(n : ℝ) * qaryInnerExponent q p r)
   obtain ⟨E, hi, herr⟩ := exists_linear_nearest_error_le
     (PMF.pi fun _ : Fin n => qaryNoise (F := F) hp) k t
@@ -459,7 +456,7 @@ private theorem sum_linearCodes_qaryNoise_div_lt_of_pos (hp : p ∈ Set.Icc 0 1)
   classical
   set q := Fintype.card F
   set μ := PMF.pi fun _ : Fin n => qaryNoise (F := F) hp
-  obtain ⟨-, t, hb⟩ := exists_sum_ite_hammingNorm_le_rpow F hp hp0 hp' hr0 hr hk
+  obtain ⟨-, t, hb⟩ := sum_ite_le_rpow F hp hp0 hp' hr0 hr hk
   have hq0 : (0 : ℝ) < q := by exact_mod_cast Fintype.card_pos
   set N := #(linearCodes F n k)
   rcases Nat.eq_zero_or_pos N with h0 | hN
@@ -652,7 +649,7 @@ theorem sum_misled_div_le_of_multiplicity_le (hL : ∀ w : Fin n → F, w ≠ 0 
   · rw [sum_empty, zero_div]
     positivity
   have hN : (0 : ℝ) < #S := by exact_mod_cast hS.card_pos
-  obtain ⟨-, t, hb⟩ := exists_sum_ite_hammingNorm_le_rpow F hp hp0 hp' hr0 hr hk
+  obtain ⟨-, t, hb⟩ := sum_ite_le_rpow F hp hp0 hp' hr0 hr hk
   rw [sum_ite_hammingNorm_le_eq] at hb
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hb hA0)
   set V := #{z : Fin n → F | hammingNorm z ≤ t}
