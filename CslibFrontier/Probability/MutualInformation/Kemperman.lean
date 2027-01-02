@@ -97,14 +97,14 @@ private lemma uniformCauchySeqOn_output (P : ℕ → S)
       apply (ENNReal.add_le_add_iff_left (ne_top_of_le_ne_top hc (hu _ (P i).property))).mp
       rw [← add_assoc]
       exact hb.trans (add_le_add (hN i hi) le_rfl)
-    have he := (ofReal_two_mul_sq_measureReal_sub_le_klDiv hs).trans hk
-    unfold r at he
+    unfold r at hk
     rw [← ENNReal.ofReal_add hd.le hd.le,
-      ← ENNReal.ofReal_add hd.le (by positivity)] at he
-    have hl := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp he
-    rw [Real.dist_eq, abs_lt]
-    unfold δ at hl
-    constructor <;> nlinarith
+      ← ENNReal.ofReal_add hd.le (by positivity)] at hk
+    rw [Real.dist_eq]
+    refine (abs_measureReal_sub_le_sqrt_of_klDiv_le hs hk).trans_lt
+      ((Real.sqrt_lt' (by positivity)).2 ?_)
+    unfold δ
+    nlinarith
   have hmn : M m n = M n m := by unfold M; rw [add_comm]
   have h₁ := half m n hm hn
   rw [hmn] at h₁
@@ -239,8 +239,7 @@ theorem isLeast_iSup_klDiv [Nonempty X]
     · refine le_iSup_of_le (⟨Measure.dirac y, inferInstanceAs (IsProbabilityMeasure _)⟩ : S) ?_
       exact (lintegral_dirac' y (measurable_klDiv_kernel κ (Kernel.const X R))).ge
     · have : IsProbabilityMeasure P.val := P.property
-      simpa only [lintegral_const, measure_univ, mul_one] using
-        (lintegral_mono (μ := P.val) fun y => le_iSup (fun z => klDiv (κ z) R) y)
+      exact lintegral_le_iSup (fun z => klDiv (κ z) R)
   simp_rw [h]
   exact isLeast_iSup_lintegral_klDiv κ hS (fun _ hP => hP) hn he
 
