@@ -162,13 +162,13 @@ register_result "roth-graph-code-decoding" where
     Cslib.BipartiteRotationMap.exists_isSimple_toSimpleGraph_eq]
   scope := "The graphs are bipartite regular multigraphs, and the inner decoders correct fewer \
     than half the distance in errors, or in errors and erasures with an error counted twice. The \
-    bounds use any upper bound on the nontrivial singular value, which the decoding theorems take \
-    below 1. For a simple graph with more than one vertex on each side this value is the second \
-    eigenvalue ratio. The first two bounds of Lemma 13.20 are for the number of edges. The first \
-    decoder returns the transmitted word when the number of errors is at most the stated bound. \
-    It runs at least two iterations, because the floor in their number is a natural number here, \
-    and one iteration suffices for short codes. The report of a failure in Figure 13.3 is left \
-    out. The decoder of the outer code corrects errors and erasures. Its number ν is at least \
-    three, and iteration 1 is skipped as in Figure 13.5. The corollary \
+    bounds use the nontrivial singular value or any upper bound on it, which the decoding \
+    theorems take below 1. For a simple graph with more than one vertex on each side this value \
+    is the second eigenvalue ratio. The first two bounds of Lemma 13.20 are for the number of \
+    edges. The first decoder returns the transmitted word when the number of errors is at most \
+    the stated bound. It runs at least two iterations, because the floor in their number is a \
+    natural number here, and one iteration suffices for short codes. The report of a failure in \
+    Figure 13.3 is left out. The decoder of the outer code corrects errors and erasures. Its \
+    number ν is at least three, and iteration 1 is skipped as in Figure 13.5. The corollary \
     exists_erasure_within_radius_of_card_le is an example in which the printed number of \
     iterations is one although an erasure is allowed. The running time is not stated."

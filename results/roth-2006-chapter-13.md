@@ -20,7 +20,7 @@ The author's
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
 do not mention three corrections. The last bound of Lemma 13.20 needs more than one vertex on a side, which Problem 13.20 assumes.
 In Propositions 13.23 and 13.25 the floor of a negative logarithm can make the printed number of
-iterations zero or negative, and then an allowed error or erasure is not corrected. In Proposition 13.25 the case of a single iteration returns the received word, so it cannot repair
+iterations zero or negative, and then an allowed error or erasure can stay uncorrected. In Proposition 13.25 the case of a single iteration returns the received word, so it cannot repair
 an erasure; `BipartiteTanner.exists_erasure_within_radius_of_card_le` is an example.
 
 ## Numbered results
