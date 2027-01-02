@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Algorithms.Lean.Assignment.TropicalRank
-public import CslibFrontier.Algorithms.ShortestPaths.HubGraph
+public import CslibFrontier.Algorithms.ShortestPaths.DistanceRealization
 import CslibFrontier.Algorithms.ShortestPaths.DistancePotential
+import CslibFrontier.Algorithms.ShortestPaths.HubGraph
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Fintype.Lattice
@@ -40,7 +41,7 @@ open Lean.Assignment ShortestPaths
 
 section Factorization
 
-variable {I J G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G] [Nontrivial G]
+variable {I J G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
   [Finite I] [Finite J] [DecidableEq I] [DecidableEq J]
 
 /-- **Low factor rank gives small realizations**: a matrix of Barvinok rank `r` is the block of
