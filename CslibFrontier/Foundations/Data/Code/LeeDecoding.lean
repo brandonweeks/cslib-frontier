@@ -622,7 +622,7 @@ noncomputable def berlekampDecode (β : ι → E) (τ : ℕ) (y : ι → ZMod p)
 
 /-- **Decoding Berlekamp codes** [Roth2006], §10.6, pp. 314–317: if the locators are distinct,
 nonzero and have nonzero pairwise sums, and if `2 τ < p`, the decoder recovers every error word of
-Lee weight at most `τ`. The book takes `p` odd; for `p = 2` only `τ = 0` is allowed. -/
+Lee weight at most `τ`. For `p = 2` the hypothesis leaves only `τ = 0`. -/
 theorem berlekampDecode_eq_some {β : ι → E} (hβ : Function.Injective β) (h0 : ∀ j, β j ≠ 0)
     (hneg : ∀ i j, i ≠ j → β i + β j ≠ 0) {τ : ℕ} (hτ : 2 * τ < p) {y e : ι → ZMod p}
     (he : leeNorm e ≤ τ) (hy : y - e ∈ berlekampCode p β τ) :

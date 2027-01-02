@@ -301,7 +301,7 @@ theorem exists_mul_approximation (hab : b.degree < a.degree) (hra : r.degree < a
 
 /-- [Roth2006], Proposition 6.3, pp. 192–193, including the zero numerator case on
 p. 193. Coprimality, the strict sum of degrees and divisibility are (C1)–(C3).
-The index also satisfies the two inequalities of (6.14). -/
+The index also satisfies the two inequalities of (6.14). See also Proposition 10.7, pp. 309–310. -/
 theorem exists_approximation (hab : b.degree < a.degree) (ht : t ≠ 0) (hc : IsCoprime t r)
     (hs : t.degree + r.degree < a.degree) (hd : a ∣ t * b - r) :
     ∃ i, (row a b (i + 1)).r.degree ≤ r.degree ∧ r.degree < (row a b i).r.degree ∧

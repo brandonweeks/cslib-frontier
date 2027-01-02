@@ -22,7 +22,7 @@ have no item that changes a statement used here. They do not mention the index i
 | Item · page | Topic | Lean route or remaining work |
 |---|---|---|
 | Lemma 10.1 · 300 | Derivative of a quotient of power series | `Cslib.ForMathlib.PowerSeries.derivative_eq_of_mul_eq`, without division. |
-| Lemma 10.2 · 301 | Newton’s identities | `Cslib.ForMathlib.PowerSeries.prod_mul_powerSumSeries`. |
+| Lemma 10.2 · 301 | Newton’s identities | `Cslib.ForMathlib.PowerSeries.prod_mul_powerSumSeries`, and `Cslib.ForMathlib.PowerSeries.isNewtonPair_of_mul_eq` for the recursion on the coefficients. |
 | Lemma 10.3 · 301 | Newton’s identities for a ratio | `Cslib.ForMathlib.PowerSeries.ratio_mul_powerSumSeries`. |
 | Theorem 10.4 · 303 | Lee distance of alternant codes | `two_mul_le_minLeeDist_alternantCode`, which also allows a zero locator. The zero code has distance `⊤`. |
 | Theorem 10.5 · 305 | Lee distance of GRS codes over a prime field | `two_mul_le_minLeeDist_grs`. |
@@ -41,11 +41,12 @@ have no item that changes a statement used here. They do not mention the index i
 
 | Item · page | Lean route or remaining work |
 |---|---|
-| Example 10.1 · 299 | Inline example in `LeeMetric.lean`. |
+| Example 10.1 · 299 | Inline example in `LeeMetric.lean`, for the weights only. |
 | Example 10.2 · 300 | Remaining. |
 | Upper bound `p` for special locators · 304 | `minLeeDist_alternantCode_le`. |
+| Figure 10.1 · 309 | `PolynomialEuclid.row`. |
 | Figure 10.2 and its error radius · 309–312 | `leeDecode`, `leeDecode_eq_some`, `leeDecode_eq_none` and `length_leeDecodeList_le_two`. The definitions describe the result, not the running time. |
-| Example 10.3 · 312 | Remaining as a computation. By hand, the second solution is at `h = 3`, as `4r₃ : 4t₃`; the book prints `h = 4`. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
+| Example 10.3 · 312 | Remaining as a computation. By hand, the second solution is at `h = 3`, as `4r₃ : 4t₃`; the book prints `h = 4`, and the ratio in the reverse order. `leeDecode_grs_eq_some` covers the decoder for every redundancy up to `p`. |
 | Figure 10.3 · 317 | `berlekampDecode` and `berlekampDecode_eq_some`. The hypothesis is `2τ < p`, and the stopping rule is stated with remainders only. |
 | Example 10.4 · 319 | `card_mul_card_leeBall_berlekampCode`. |
 | Example 10.5 · 319 | `card_mul_card_leeBall_pair`. |
@@ -58,6 +59,6 @@ have no item that changes a statement used here. They do not mention the index i
 | 10.2 · 321 | Covered | `minLeeDist_eq_iInf_leeNorm`. |
 | 10.3 · 321 | Remaining | Gray maps. |
 | 10.4 · 322 | Partial | The quotient rule is Lemma 10.1. The other rules are in Mathlib’s `PowerSeries.derivative` API. |
-| 10.5–10.15 · 322–328 | Remaining | Problem 10.13 is not stated; Example 10.4 has the prime case. |
+| 10.5–10.15 · 322–327 | Remaining | Problem 10.13 is not stated; Example 10.4 has the prime case. |
 
-The remaining notes on pp. 328–332 are outside this audit.
+The remaining notes on pp. 327–332 are outside this audit.
