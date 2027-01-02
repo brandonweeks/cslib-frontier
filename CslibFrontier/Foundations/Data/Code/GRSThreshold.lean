@@ -455,16 +455,29 @@ theorem mdsMaxLength_eq_of_mem_intervals {K J k : ℕ} (hK : 3 ≤ K) (hKq : grs
   · exact hdual (l := K) (by omega) (by omega) hKq
 
 /-- **The method for the MDS conjecture**, [Roth2006], §11.4, p. 345. Let `K ≥ 3` and
-`K + 3 ≤ N ≤ q + 1`. If every MDS code of dimension `K` and length `N` is an extended GRS code, then
-the largest length is `q + 1` for `K ≤ k ≤ q + 2 - N + K` and for `N - K ≤ k ≤ q + 2 - K`. -/
+`K + 3 ≤ N`. If every MDS code of dimension `K` and length `N` is an extended GRS code, then
+the largest length is `q + 1` for `K ≤ k ≤ q + 2 - N + K` and for `N - K ≤ k ≤ q + 2 - K`.
+The source assumes `N ≤ q + 1`. These ranges are empty for `N > q + 2`, and for `N = q + 2` the
+premise says that there is no such code. -/
 theorem mdsMaxLength_eq_of_forall_isExtendedGRS [DecidableEq F] {K N k : ℕ} (hK : 3 ≤ K)
-    (hN : K + 3 ≤ N) (hNq : N ≤ q + 1)
+    (hN : K + 3 ≤ N)
     (h : ∀ C : Submodule F (Fin N → F), IsMDSCode C → Module.finrank F C = K → IsExtendedGRS C)
     (hk : K ≤ k ∧ k + N ≤ q + 2 + K ∨ N ≤ k + K ∧ k + K ≤ q + 2) :
     mdsMaxLength F k = ((q + 1 : ℕ) : ℕ∞) := by
-  have hΓ := grsThreshold_le_of_forall (by omega) hN h
-  exact mdsMaxLength_eq_of_mem_intervals (J := N - K) hK (by omega) (by omega) (by omega)
-    (by omega)
+  rcases le_or_gt N (q + 1) with hNq | hNq
+  · have hΓ := grsThreshold_le_of_forall (by omega) hN h
+    exact mdsMaxLength_eq_of_mem_intervals (J := N - K) hK (by omega) (by omega) (by omega)
+      (by omega)
+  obtain rfl : N = q + 2 := by omega
+  have hmax : mdsMaxLength F K ≤ ((q + 1 : ℕ) : ℕ∞) := by
+    by_contra! hlt
+    obtain ⟨C, hC, hCK⟩ := exists_isMDSCode_iff.mpr
+      ⟨(by omega : K ≤ q + 2), by exact_mod_cast Order.add_one_le_of_lt hlt⟩
+    exact not_isExtendedGRS (h C hC hCK)
+  refine le_antisymm ?_ (card_add_one_le_mdsMaxLength k)
+  obtain rfl | rfl : k = K ∨ k = q + 1 - K + 1 := by omega
+  · exact hmax
+  · exact mdsMaxLength_sub_add_one_le hmax
 
 end Threshold
 

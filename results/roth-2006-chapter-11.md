@@ -8,7 +8,7 @@ The chapter PDF used for this audit has SHA-256
 
 Results 11.1–11.15 and 11.17–11.26 have Lean routes below, some of them with a corrected
 hypothesis. Conjecture 11.16 is open. It is stated, and proved only for
-at most five and for seven elements. Proposition 11.27 is cited by the book without a proof, and it and Corollary 11.28 remain.
+at most seven elements. Proposition 11.27 is cited by the book without a proof, and it and Corollary 11.28 remain.
 
 The [Lean registry](../CslibFrontierResults/Entries/RothChapterEleven.lean) records the main theorems.
 Names below are in `Cslib.Code` unless qualified. Topic labels are descriptions, not quotations.
@@ -40,7 +40,7 @@ and 11.20. The remark on 11.5 has no counterexample in Lean.
 | Lemma 11.13 · 341 | Large dimensions | `mdsMaxLength_le_add_one`. |
 | Lemma 11.14 · 341 | Dimension `q − 1` | `mdsMaxLength_card_sub_one_le_of_odd`. |
 | Proposition 11.15 · 341 | Exact values | `mdsMaxLength_one`, `mdsMaxLength_two`, `mdsMaxLength_three_of_odd`, `mdsMaxLength_three_of_even`, `mdsMaxLength_card_sub_one_of_odd` and `mdsMaxLength_of_card_le`. |
-| Conjecture 11.16 · 342 | The MDS conjecture | The proposition `MDSConjecture`, which is not asserted. `mdsConjecture_iff` restates it as the cases that Proposition 11.15 leaves open, and `mdsConjecture_of_card_le` proves it for at most five and for seven elements. |
+| Conjecture 11.16 · 342 | The MDS conjecture | The proposition `MDSConjecture`, which is not asserted. `mdsConjecture_iff` restates it as the cases that Proposition 11.15 leaves open, and `mdsConjecture_of_card_le` proves it for at most seven elements. |
 | Lemma 11.17 · 342 | Threshold and length | `mdsMaxLength_eq_of_grsThreshold_le`. |
 | Lemma 11.18 · 342 | Threshold for dimension two | `grsThreshold_two`. |
 | Lemma 11.19 · 343 | Two punctured codes | `IsExtendedGRS.of_two_punctureLinear` and `exists_not_isExtendedGRS_of_punctureLinear`. |

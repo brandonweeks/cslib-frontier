@@ -252,9 +252,13 @@ theorem mdsMaxLength_card_sub_two_of_odd (hq : Odd q) (hq5 : 5 ≤ q) :
   exact mdsMaxLength_eq_of_mem_intervals (K := 3) (J := q - 2) le_rfl h (by omega) (by omega)
     (by omega)
 
-/-- The MDS conjecture holds over the fields with at most five elements and over the field with
-seven. Apart from `k = 1`, the dimensions `2, 3, 4, q - 2, q - 1` and those from `q` on are all. -/
-theorem mdsConjecture_of_card_le (hq : q ≤ 5 ∨ q = 7) : MDSConjecture F := by
+/-- The MDS conjecture holds over the fields with at most seven elements. No field has six.
+Apart from `k = 1`, the dimensions `2, 3, 4, q - 2, q - 1` and those from `q` on are all. -/
+theorem mdsConjecture_of_card_le (hq : q ≤ 7) : MDSConjecture F := by
+  have h6 : q ≠ 6 := fun h => by
+    have h1 := FiniteField.isPrimePow_card F
+    rw [h] at h1
+    exact absurd ((isPrimePow_nat_iff_bounded 6).mp h1) (by decide)
   refine mdsConjecture_iff.mpr ⟨fun k hk hkq => ?_, fun he h5 => ?_⟩
   · have h7 : q = 7 := by omega
     have ho : Odd q := by rw [h7]; decide

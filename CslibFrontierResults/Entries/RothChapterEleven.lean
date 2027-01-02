@@ -112,6 +112,6 @@ register_result "roth-grs-threshold" where
     of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre; the \
     source assumes q ≥ 5), and for odd q ≥ 5 the greatest length is q + 1 for dimensions 4 and \
     q − 2. The threshold is the least N ≥ \
-    k with the stated property, capped at q + 2. The conjecture is a corollary for at most five \
-    and for seven elements, a case that the source does not state. Proposition 11.27 and \
+    k with the stated property, capped at q + 2. The conjecture is a corollary for at most \
+    seven elements, a case that the source does not state. Proposition 11.27 and \
     Corollary 11.28 are not included."
