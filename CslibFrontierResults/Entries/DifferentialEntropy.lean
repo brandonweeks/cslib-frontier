@@ -29,7 +29,7 @@ register_result "differential-entropy-conditioning" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    31b156782d04c2d835d1ee98eaf1c4f8b5310a09 \
+    86d14c821ddcd5d2c8a73989ea892450d4e4c074 \
     (https://github.com/cslib-community/cslib-frontier/pull/25960#independent-source-check)."
   scope := "The side information may have any law."
 
@@ -46,7 +46,7 @@ register_result "differential-entropy-chain-rule" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    31b156782d04c2d835d1ee98eaf1c4f8b5310a09 \
+    86d14c821ddcd5d2c8a73989ea892450d4e4c074 \
     (https://github.com/cslib-community/cslib-frontier/pull/25960#independent-source-check)."
   scope := "Each conditional density has an integrable log under the joint law."
 
@@ -63,7 +63,7 @@ register_result "differential-entropy-submodularity" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    31b156782d04c2d835d1ee98eaf1c4f8b5310a09 \
+    86d14c821ddcd5d2c8a73989ea892450d4e4c074 \
     (https://github.com/cslib-community/cslib-frontier/pull/25960#independent-source-check)."
   scope := "Every finite restriction has a density with an integrable log."
 
@@ -83,7 +83,7 @@ register_result "differential-information-deficit" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    31b156782d04c2d835d1ee98eaf1c4f8b5310a09 \
+    86d14c821ddcd5d2c8a73989ea892450d4e4c074 \
     (https://github.com/cslib-community/cslib-frontier/pull/25960#independent-source-check)."
   scope := "No joint or conditional density required. Entropies must be defined, with \
     marginals above negative infinity and joint or conditional entropy below positive \
