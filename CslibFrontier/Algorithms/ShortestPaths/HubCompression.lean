@@ -11,7 +11,6 @@ public import CslibFrontier.Algorithms.ShortestPaths.HubGraph
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.List.MinMax -- `compress` is compiled with `List.argmin`.
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Set.Finite.Lemmas
 
 /-!
 # Compressing graphs by hubs
