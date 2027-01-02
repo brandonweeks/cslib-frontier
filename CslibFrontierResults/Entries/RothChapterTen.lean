@@ -38,6 +38,12 @@ register_result "roth-lee-distance-alternant" where
     Cslib.ForMathlib.PowerSeries.isNewtonPair_of_mul_eq,
     Cslib.ForMathlib.PowerSeries.ratio_mul_powerSumSeries,
     Cslib.Code.minLeeDist_alternantCode_le]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth10-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25775#issuecomment-8299730859 Checked \
+    Roth 2006, Ch. 10, Lemmas 10.1–10.3 and Theorems 10.4, 10.5 and 10.9. The zero code has \
+    distance ⊤, and the locators may lie in any extension field."
   scope := "The codes are over the integers modulo a prime p and have distinct locators. The \
     alternant and Reed–Solomon codes are normalized, which means that all column multipliers are \
     1. The locators of alternant and Berlekamp codes lie in any extension field. An alternant \
@@ -70,6 +76,12 @@ register_result "roth-lee-decoding" where
     Cslib.Code.mem_leeDecodeList_iff,
     Cslib.Code.length_leeDecodeList_le_two,
     Cslib.Code.leeDecode_eq_none]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth10-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25775#issuecomment-8299730859 Checked \
+    Roth 2006, Ch. 10, Lemma 10.6, Propositions 10.7 and 10.8 and Figures 10.2 and 10.3. No \
+    running time is stated."
   scope := "The codes are over the integers modulo a prime p, and the alternant and Reed–Solomon \
     codes are normalized. The locators are distinct and nonzero, and for Berlekamp codes no two \
     have sum zero. The decoder for alternant codes returns an error word of Lee weight less than \
@@ -98,6 +110,12 @@ register_result "roth-lee-bounds" where
     Cslib.Code.card_mul_card_leeBall_eq_iff,
     Cslib.Code.card_mul_card_leeBall_berlekampCode,
     Cslib.Code.card_mul_card_leeBall_pair]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth10-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25775#issuecomment-8299730859 Checked \
+    Roth 2006, Ch. 10, Proposition 10.10, Theorems 10.11 and 10.12 and Examples 10.4 and 10.5. \
+    The hypothesis of Theorem 10.12 is written without division."
   scope := "The size formula is for balls of radius t over the integers modulo q with 2t < q. The \
     sphere-packing bound holds for every q and every code whose Lee distance exceeds 2t, with \
     equality exactly when the balls cover the space. The existence bound gives a linear code of \
