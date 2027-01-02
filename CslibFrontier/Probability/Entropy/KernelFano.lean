@@ -9,7 +9,8 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.Kernel
-public import CslibFrontier.Probability.Entropy.Fano
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import CslibFrontier.Probability.Entropy.Fano
 import CslibFrontier.Probability.PMF.ToMeasure
 
 /-!

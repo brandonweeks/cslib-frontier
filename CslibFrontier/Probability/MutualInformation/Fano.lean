@@ -8,10 +8,12 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.MutualInformation.Conditional
+public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.Probability.Independence.Conditional
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import CslibFrontier.Probability.Divergence.Coin
 import CslibFrontier.Probability.Divergence.Information
+import CslibFrontier.Probability.MutualInformation.Conditional
 
 /-!
 # Fano bounds from a bound on point masses
@@ -33,9 +35,9 @@ namespace Cslib.Probability
 open MeasureTheory ProbabilityTheory InformationTheory
 open scoped ENNReal unitInterval
 
-variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+variable {X : Type*} [MeasurableSpace X]
 
-private theorem fano_event (p q : I) {m : ℝ} (hq : q.val ≤ m) :
+private theorem fano_event (p q : I) {m : ℝ} (hm : 0 < m) (hq : q.val ≤ m) :
     ENNReal.ofReal (p.val * Real.log m⁻¹ - Real.binEntropy p) ≤
       klDiv (PMF.coin p).toMeasure (PMF.coin q).toMeasure := by
   rw [PMF.klDiv_coin, Real.log_inv]
@@ -44,7 +46,7 @@ private theorem fano_event (p q : I) {m : ℝ} (hq : q.val ≤ m) :
     apply ENNReal.ofReal_le_ofReal
     by_cases hi : 0 < q.val ∧ q.val < 1
     · rw [binaryKL_eq_neg_binEntropy_sub hi.1 hi.2]
-      have ha := mul_le_mul_of_nonneg_left (Real.log_le_log hi.1 hq) p.property.1
+      have ha := mul_le_mul_of_nonneg_left ((Real.log_le_log_iff hi.1 hm).mpr hq) p.property.1
       have hb := mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr p.property.2)
         (Real.log_nonpos (sub_nonneg.mpr q.property.2) (sub_le_self _ q.property.1))
       linarith
@@ -59,11 +61,12 @@ private theorem fano_event (p q : I) {m : ℝ} (hq : q.val ≤ m) :
       simpa using Real.log_nonneg hq
   · exact le_top
 
-/-- A version of Fano's inequality in nats for arbitrary standard Borel
-alphabets. The first coordinate is a guess of the second. Any positive
+/-- A version of Fano's inequality in nats for alphabets with a measurable
+diagonal. The first coordinate is a guess of the second. Any positive
 upper bound on the target's point masses suffices. -/
-theorem fano_le_measureMutualInfo (P : Measure (X × X)) [IsProbabilityMeasure P]
-    {m : ℝ} (_hm : 0 < m) (hx : ∀ x, P.snd.real {x} ≤ m) :
+theorem fano_le_measureMutualInfo [MeasurableEq X] (P : Measure (X × X))
+    [IsProbabilityMeasure P]
+    {m : ℝ} (hm : 0 < m) (hx : ∀ x, P.snd.real {x} ≤ m) :
     let e := P.real {z | z.1 ≠ z.2}
     ENNReal.ofReal ((1 - e) * Real.log m⁻¹ - Real.binEntropy e) ≤ measureMutualInfo P := by
   let D : Set (X × X) := {z | z.1 = z.2}
@@ -76,7 +79,7 @@ theorem fano_le_measureMutualInfo (P : Measure (X × X)) [IsProbabilityMeasure P
   change ENNReal.ofReal ((1 - P.real Dᶜ) * Real.log m⁻¹ - Real.binEntropy (P.real Dᶜ)) ≤ _
   rw [probReal_compl_eq_one_sub hd, sub_sub_cancel, Real.binEntropy_one_sub]
   refine le_trans ?_ (PMF.klDiv_coin_measureReal_le P (P.fst.prod P.snd) hd)
-  exact fano_event ⟨P.real D, by simp⟩ ⟨_, by simp⟩ hq
+  exact fano_event ⟨P.real D, by simp⟩ ⟨_, by simp⟩ hm hq
 
 variable {Ω Y Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Y] [MeasurableSpace Z]
     [StandardBorelSpace Ω] [StandardBorelSpace Y] [StandardBorelSpace Z]
@@ -84,7 +87,7 @@ variable {Ω Y Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Y] [MeasurableSp
     {x g : Ω → X} {y : Ω → Y} {z : Ω → Z}
 
 omit [StandardBorelSpace Ω] in
-private theorem fano_map (hg : Measurable g) (hx : Measurable x)
+private theorem fano_map [MeasurableEq X] (hg : Measurable g) (hx : Measurable x)
     {m : ℝ} (hm : 0 < m) (hb : ∀ a, (P.map x).real {a} ≤ m) :
     let e := P.real {ω | g ω ≠ x ω}
     ENNReal.ofReal ((1 - e) * Real.log m⁻¹ - Real.binEntropy e) ≤
@@ -99,6 +102,8 @@ private theorem fano_map (hg : Measurable g) (hx : Measurable x)
     (measurableSet_eq_fun measurable_fst measurable_snd).compl
   rw [map_measureReal_apply hp hd] at he
   exact he
+
+variable [StandardBorelSpace X]
 
 /-- Fano's inequality (3.19) for a randomized guess based on an observation.
 The target need not have finite support or finite entropy. -/
