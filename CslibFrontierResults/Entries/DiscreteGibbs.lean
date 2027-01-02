@@ -29,7 +29,7 @@ register_result "discrete-gibbs-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    a5c0ae7df485f43bd291affcf1b1518406925db6 \
+    e109c54eb8501b2728fef3a5a84d8f41851f48cc \
     (https://github.com/cslib-community/cslib-frontier/pull/26362#independent-source-check)."
   scope := "Upper bound for discrete laws with finite mean. Original attainment extension for \
-    feasible budgets on countably infinite alphabets."
+    feasible budgets on infinite alphabets."
