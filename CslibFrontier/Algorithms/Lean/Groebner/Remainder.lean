@@ -49,6 +49,15 @@ noncomputable def denote : List (Term n) → MvPolynomial (Fin n) ℚ
   | [] => 0
   | t :: ts => MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm t.powers) t.coeff + denote ts
 
+/-- The empty term list represents the zero polynomial. -/
+@[simp] theorem denote_nil : denote ([] : List (Term n)) = 0 := by rw [denote]
+
+/-- Prepending a term adds its monomial to the represented polynomial. -/
+@[simp] theorem denote_cons (t : Term n) (ts : List (Term n)) :
+    denote (t :: ts) =
+      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm t.powers) t.coeff + denote ts := by
+  rw [denote]
+
 /-- Sum all contributions at one exponent. -/
 def coefficient (a : Exponent n) : List (Term n) → ℚ
   | [] => 0
@@ -58,9 +67,9 @@ def coefficient (a : Exponent n) : List (Term n) → ℚ
 theorem coefficient_eq (a : Fin n →₀ ℕ) (ts : List (Term n)) :
     coefficient a ts = (denote ts).coeff a := by
   induction ts with
-  | nil => simp [coefficient, denote]
+  | nil => simp [coefficient]
   | cons t ts ih =>
-    rw [coefficient, denote, AddMonoidAlgebra.coeff_add, add_apply,
+    rw [coefficient, denote_cons, AddMonoidAlgebra.coeff_add, add_apply,
       MvPolynomial.coeff_monomial, ih]
     simp only [Equiv.eq_symm_apply]
     rfl
