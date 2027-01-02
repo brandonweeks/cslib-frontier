@@ -29,7 +29,7 @@ register_result "gibbs-extended-potentials" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e8e4e663d13139a6b2762dab9c671f4a737fcadc \
+    55db20f81e33f1de1207d440683836bc82f9c1f9 \
     (https://github.com/cslib-community/cslib-frontier/pull/26336#independent-source-check)."
   scope := "Defined expectations for measurable potentials excluding positive infinity. \
     The variational formula also holds for zero and infinite partition functions."
@@ -48,7 +48,7 @@ register_result "gibbs-attainment-criterion" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    e8e4e663d13139a6b2762dab9c671f4a737fcadc \
+    55db20f81e33f1de1207d440683836bc82f9c1f9 \
     (https://github.com/cslib-community/cslib-frontier/pull/26336#independent-source-check)."
   scope := "Original criterion for real potentials with finite positive normalizer. \
     A reverse tilt on the unit interval disproves unconditional attainment."
