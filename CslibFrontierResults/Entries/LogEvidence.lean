@@ -32,9 +32,9 @@ register_result "recognition-log-evidence" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    81f7cc6fa60d74fbf1681fe67af6cc6a67d2ea70 \
+    724c44593f574c082c99ea262bed9446d610db5a \
     (https://github.com/cslib-community/cslib-frontier/pull/26344#independent-source-check)."
   scope := "Positive finite evidence at each sample. Arbitrary recognition laws at fixed \
     decoder, including singular choices. The Monte Carlo formulas assume finite divergence \
     to the prior, integrable log likelihood and prior-integrable likelihood. \
-    The outer objective can be unbounded. No training convergence assertion."
+    An original Gaussian example shows unboundedness. No training convergence claim."

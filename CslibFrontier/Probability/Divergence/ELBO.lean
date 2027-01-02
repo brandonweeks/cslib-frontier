@@ -81,8 +81,8 @@ private lemma score_shift {a b d : ℝ≥0∞} {c : ℝ} (ha : a ≠ ⊤)
   grind
 
 /-- Expected log ratio of the unnormalized joint slice to a recognition law, in nats.
-Use a σ-finite reference `μ` dominating the recognition law
-and a slice `M` of positive finite mass. -/
+Use a reference `μ` dominating the recognition law, with Lebesgue decompositions of that law
+and the positive finite slice `M` relative to `μ`. -/
 public noncomputable def evidenceLowerBound (M R μ : Measure X) : EReal :=
   ((∫⁻ x, logRatioPos M R μ x ∂R) : EReal) - (∫⁻ x, logRatioPos R M μ x ∂R)
 
