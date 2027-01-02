@@ -9,11 +9,13 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.Measure
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
-public import Mathlib.Probability.Kernel.Composition.RadonNikodym
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.Probability.Kernel.RadonNikodym
 import CslibFrontier.Probability.Divergence.LogRatio
 import CslibFrontier.Probability.Entropy.Infinite
 import CslibFrontier.Probability.ChangeOfMeasure
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
+import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
 /-!
@@ -165,7 +167,7 @@ private example :
   have hk (n : ℕ) (hn : q n ≠ 0) : K n ≪ q.toMeasure := by
     unfold K
     rw [Kernel.deterministic_apply]
-    apply dirac_absolutelyContinuous
+    refine (klDiv_ne_top_iff.mp (klDiv_dirac_ne_top ?_)).1
     rw [mass]
     by_cases h : n = 2
     · simpa [f, h] using pos 3 (by decide)

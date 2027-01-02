@@ -137,8 +137,7 @@ section Dirac
 
 variable [MeasurableSingletonClass α] {ν : Measure α}
 
-/-- An atom of positive mass dominates its point mass. -/
-theorem dirac_absolutelyContinuous {a : α} (ha : ν {a} ≠ 0) : Measure.dirac a ≪ ν :=
+private theorem dirac_absolutelyContinuous {a : α} (ha : ν {a} ≠ 0) : Measure.dirac a ≪ ν :=
   fun _ hs => by
     rw [Measure.dirac_apply, Set.indicator_of_notMem
       fun h => ha (measure_mono_null (Set.singleton_subset_iff.2 h) hs)]
