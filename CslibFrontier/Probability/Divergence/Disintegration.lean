@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.MeasureTheory.Constructions.UnitInterval
+import Mathlib.MeasureTheory.Constructions.UnitInterval -- shake: keep (volume instances)
 
 /-!
 # Nonuniqueness of conditional divergence
