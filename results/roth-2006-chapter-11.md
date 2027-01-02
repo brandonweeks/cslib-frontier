@@ -18,8 +18,11 @@ The author's
 and [later errata](https://ronny.cswp.cs.technion.ac.il/wp-content/uploads/sites/54/2025/03/errata.pdf)
 do not mention the corrections listed here: 11.5 fails for a single row or column when the length
 exceeds `q + 1`, and its criterion by minors is proved for at least two rows and two columns. 11.19
-needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. Lean has counterexamples to the printed forms of 11.19
-and 11.20. The remark on 11.5 has no counterexample in Lean.
+needs `k ≥ 2`, and 11.20 needs `n ≥ k + 2`. The method on p. 345 needs `K ≥ 3`: for `q = 4`, `K = 2`
+and `N = 5` it would give greatest length 5 for dimension 3, where `mdsMaxLength_three_of_even` gives
+6. Problem 11.13 fails for a single row of `q + 1` nonzero entries with `q ≥ 3`. Lean has
+counterexamples to the printed forms of 11.19 and 11.20. The remarks on 11.5, the method and Problem
+11.13 have no counterexample in Lean.
 
 ## Numbered results
 
@@ -62,7 +65,7 @@ and 11.20. The remark on 11.5 has no counterexample in Lean.
 | Example 11.1 · 337 | Remaining. |
 | Extended GRS codes are MDS · 336 | `IsExtendedGRS.isMDSCode`. |
 | Tables 11.1–11.3 · 338, 363–364 | Remaining. |
-| Method for the MDS conjecture · 345 | `mdsMaxLength_eq_of_forall_isExtendedGRS`. |
+| Method for the MDS conjecture · 345 | `mdsMaxLength_eq_of_forall_isExtendedGRS`, for `K ≥ 3`. The book allows every positive `K`. |
 | Example 11.2 · 345 | `grsThreshold_three_le_of_odd`, with `mdsMaxLength_three_of_odd`, `mdsMaxLength_four_of_odd`, `mdsMaxLength_card_sub_two_of_odd` and `mdsMaxLength_card_sub_one_of_odd`. |
 
 ## Problems
@@ -73,7 +76,7 @@ and 11.20. The remark on 11.5 has no counterexample in Lean.
 | 11.8 · 356 | Covered | `Cslib.ForMathlib.Matrix.isExtendedCauchy_option_iff`. |
 | 11.9–11.11 · 356–358 | Remaining |  |
 | 11.12 · 359 | Covered | `natCast_le_mdsMaxLength_sub_iff`. |
-| 11.13 · 359 | Partial | `Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions`, for at least two rows. The question about three columns remains. |
+| 11.13 · 359 | Partial | `Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions`, for at least two rows and more than three columns. The question about three columns remains. |
 | 11.14 · 359 | Covered | Lemma 11.19, with `k ≥ 2`. |
 | 11.15 · 360 | Covered | Lemma 11.20, with `n ≥ k + 2`. |
 | 11.16 · 360 | Covered | `le_grsThreshold_sub_sub_one`. |

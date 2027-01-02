@@ -68,7 +68,7 @@ theorem isLeast_injOn_restrict [Fintype ι] [DecidableEq α] {d : ℕ} (hd : min
   exact hxy (hl S hcard hx hy (funext fun i => (mem_filter.1 (hS i.property)).2))
 
 /-- **MDS codes are orthogonal arrays of index one** [Roth2006], Proposition 11.3, p. 334: a code of
-size `q ^ k` with `1 ≤ k ≤ n` attains the Singleton bound iff every assignment to any `k`
+size `q ^ k` with `k ≤ n` attains the Singleton bound iff every assignment to any `k`
 coordinates comes from exactly one codeword. -/
 theorem le_minDist_iff_bijective_restrict [Fintype ι] [DecidableEq α] (hk : k ≤ Fintype.card ι)
     (hc : Nat.card C = Nat.card α ^ k) :

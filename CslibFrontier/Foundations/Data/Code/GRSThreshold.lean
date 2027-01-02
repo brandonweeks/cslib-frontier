@@ -454,11 +454,12 @@ theorem mdsMaxLength_eq_of_mem_intervals {K J k : ℕ} (hK : 3 ≤ K) (hKq : grs
         (grsThreshold_le_of_mem_intervals hK hJ hKJ (.inr ⟨le_rfl, by omega⟩))
   · exact hdual (l := K) (by omega) (by omega) hKq
 
-/-- **The method for the MDS conjecture**, [Roth2006], §11.4, p. 345. Let `K ≥ 3` and
-`K + 3 ≤ N`. If every MDS code of dimension `K` and length `N` is an extended GRS code, then
-the largest length is `q + 1` for `K ≤ k ≤ q + 2 - N + K` and for `N - K ≤ k ≤ q + 2 - K`.
-The source assumes `N ≤ q + 1`. These ranges are empty for `N > q + 2`, and for `N = q + 2` the
-premise says that there is no such code. -/
+/-- **The method for the MDS conjecture**, [Roth2006], §11.4, p. 345. Let `K ≥ 3` and `K + 3 ≤ N`.
+If every MDS code of dimension `K` and length `N` is an extended GRS code, then the largest length
+is `q + 1` for `K ≤ k ≤ q + 2 - N + K` and for `N - K ≤ k ≤ q + 2 - K`. The source allows every
+positive `K`, but for `q = 4`, `K = 2` and `N = 5` the conclusion is false at `k = 3`. The source
+assumes `N ≤ q + 1`. These ranges are empty for `N > q + 2`, and for `N = q + 2` the premise says
+that there is no such code. -/
 theorem mdsMaxLength_eq_of_forall_isExtendedGRS [DecidableEq F] {K N k : ℕ} (hK : 3 ≤ K)
     (hN : K + 3 ≤ N)
     (h : ∀ C : Submodule F (Fin N → F), IsMDSCode C → Module.finrank F C = K → IsExtendedGRS C)

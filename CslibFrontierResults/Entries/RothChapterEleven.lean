@@ -40,12 +40,14 @@ register_result "roth-mds-criteria" where
     Cslib.Code.isExtendedGRS_range_fromCols_one_iff,
     Cslib.ForMathlib.Matrix.isExtendedCauchy_option_iff,
     Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions]
-  scope := "The criteria by projections are for codes that need not be linear. The criterion for \
-    extended Cauchy matrices by minors of order two and three is for at least two rows and two \
-    columns: as printed it fails for a single row or column when the length exceeds q + 1. A \
-    systematic generator matrix gives an extended generalized Reed–Solomon code exactly when its \
-    other block is an extended Cauchy matrix. Problem 11.13 is for matrices with at least two \
-    rows."
+  scope := "The criteria by projections are for codes that need not be linear. In the one for \
+    orthogonal arrays the size q^k is a hypothesis, while Proposition 11.3 includes it in the \
+    equivalence. The criterion for extended Cauchy matrices by minors of order two and three is \
+    for at least two rows and two columns: as printed it fails for a single row or column when \
+    the length exceeds q + 1. A systematic generator matrix gives an extended generalized \
+    Reed–Solomon code exactly when its other block is an extended Cauchy matrix. Problem 11.13 is \
+    for matrices with at least two rows and more than three columns. Its question about three \
+    columns is not answered."
 
 register_result "roth-mds-length" where
   title := "Greatest length of a linear MDS code"
@@ -73,9 +75,9 @@ register_result "roth-mds-length" where
     Cslib.Code.natCast_le_mdsMaxLength_sub_iff,
     Cslib.Code.mdsConjecture_iff]
   scope := "The greatest length for dimension k over a field with q elements is a value in ℕ∞. It \
-    is ∞ for k = 1, q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 \
-    for k = 3 with q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition \
-    and is not proved; the last corollary lists the cases that Proposition 11.15 leaves open."
+    is ∞ for k = 1, q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 for \
+    k = 3 with q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition and is \
+    not proved; the last corollary lists the cases that Proposition 11.15 leaves open."
 
 register_result "roth-grs-threshold" where
   title := "Lengths above which MDS codes are extended Reed–Solomon codes"
@@ -108,10 +110,14 @@ register_result "roth-grs-threshold" where
   scope := "If two codes obtained from a linear MDS code by puncturing one coordinate are \
     extended generalized Reed–Solomon codes, then so is the code, for dimension k ≥ 2 and length \
     n > k + 3; the same holds for shortening for k > 3 and n ≥ k + 2. The source omits k ≥ 2 and \
-    n ≥ k + 2, and two corollaries show that they are needed. For odd q every linear MDS code \
-    of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre; the \
-    source assumes q ≥ 5), and for odd q ≥ 5 the greatest length is q + 1 for dimensions 4 and \
-    q − 2. The threshold is the least N ≥ \
-    k with the stated property, capped at q + 2. The conjecture is a corollary for at most \
-    seven elements, a case that the source does not state. Proposition 11.27 and \
-    Corollary 11.28 are not included."
+    n ≥ k + 2, and two corollaries show that they are needed. For odd q every linear MDS code of \
+    length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre; the source \
+    assumes q ≥ 5, and says doubly-extended, which is the same at this length), and for odd q ≥ 5 \
+    the greatest length is q + 1 for dimensions 4 and q − 2, and another entry gives dimensions 3 \
+    and q − 1. The threshold is the least N ≥ k such that every linear MDS code of dimension k \
+    and length at least N is an extended generalized Reed–Solomon code, capped at q + 2. The \
+    method of p. 345 is for a dimension K ≥ 3. The source allows every positive K, but for q = 4, \
+    K = 2 and N = 5 it would give greatest length 5 for dimension 3, where the value is 6. The \
+    conjecture is a corollary for at most seven elements, a case that the source does not state \
+    separately; its notes report a stronger result without proof. Proposition 11.27 and Corollary \
+    11.28 are not included."

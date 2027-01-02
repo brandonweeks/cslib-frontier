@@ -393,9 +393,9 @@ theorem mdsMaxLength_of_card_le {k : ℕ} (hk : q ≤ k) : mdsMaxLength F k = ((
   (mdsMaxLength_le_add_one hk).antisymm (add_one_le_mdsMaxLength k)
 
 variable (F) in
-/-- **The MDS conjecture** over `F`, [Roth2006], Conjecture 11.16, p. 342. This is an open problem,
-recorded as a proposition and not asserted. The hypothesis `2 ≤ k` in the third clause is not in the
-source, where `q = 2` and `k = q - 1 = 1` would give two different values. -/
+/-- **The MDS conjecture** over `F`, [Roth2006], Conjecture 11.16, p. 342. It is open in general,
+and is recorded as a proposition and not asserted. The hypothesis `2 ≤ k` in the third clause is not
+in the source, where `q = 2` and `k = q - 1 = 1` would give two different values. -/
 def MDSConjecture : Prop :=
   mdsMaxLength F 1 = ⊤ ∧
     (∀ k, 2 ≤ k → k < q → ¬ (Even q ∧ (k = 3 ∨ k = q - 1)) →
