@@ -29,7 +29,7 @@ register_result "independent-guess-entropy" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    de657bb5dd2b251c14da382faec2704b0ddb39c7 \
+    c718c16e2c075279d0edba18a75fc74ffff978b2 \
     (https://github.com/cslib-community/cslib-frontier/pull/25964#independent-source-check)."
   scope := "Finite alphabets in bits. Equality holds precisely when all remaining masses agree."
 
@@ -38,7 +38,7 @@ register_result "optimal-guess-probability" where
   topic := "probability"
   sources := [
     { paper := PolyanskiyWu2025, theorem := "Remark 3.6",
-      locator := "CUP prepublication 2024-08-16, p. 57 (PDF p. 82)" }
+      locator := "CUP prepublication 2024-08-16, p. 57 (PDF p. 82), (3.16)–(3.17) and MAP" }
   ]
   theorems := [
     Cslib.Probability.PMF.isGreatest_independent_guess
@@ -48,7 +48,8 @@ register_result "optimal-guess-probability" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    de657bb5dd2b251c14da382faec2704b0ddb39c7 \
+    c718c16e2c075279d0edba18a75fc74ffff978b2 \
     (https://github.com/cslib-community/cslib-frontier/pull/25964#independent-source-check)."
-  scope := "Finite targets. Independent guesses attain two to the negative min-entropy. A \
-    measurable posterior mode minimizes error against stochastic decoders."
+  scope := "For any PMF, independent guessing attains two to the negative min-entropy. \
+    For countable messages and arbitrary observations, a measurable posterior mode minimizes \
+    error among stochastic decoders."
