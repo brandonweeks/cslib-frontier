@@ -31,5 +31,5 @@ register_result "gaussian-posterior-score" where
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
     1e74e9ef4a3ac73c94b72e3b534cbed4e941a571 \
     (https://github.com/cslib-community/cslib-frontier/pull/26210#independent-source-check)."
-  scope := "Positive Gaussian width. First moment for the score with both growth constants improved \
+  scope := "Positive width. A first moment gives the score with both constants reduced \
     to one. Second moment for the Hessian tested on arbitrary direction pairs."
