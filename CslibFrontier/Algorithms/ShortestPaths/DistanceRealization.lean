@@ -116,13 +116,6 @@ private theorem exists_nodup_walk (hd : IsShortestDistanceMatrix D d) {i j : V} 
   simp only [List.length_append, List.length_cons] at this hlen
   omega
 
-omit [IsOrderedAddMonoid G] in
-/-- Distances are the shortest distances of the graph that has them as its weights. -/
-theorem IsDistanceMatrix.isShortestDistanceMatrix (hd : IsDistanceMatrix d) :
-    IsShortestDistanceMatrix d d :=
-  ⟨hd, fun _ _ => le_rfl, fun i j w hw => ⟨[⟨(i, j), by simp [hw]⟩], ⟨rfl, trivial, rfl⟩, by
-    simp [distanceGraph, hw]⟩⟩
-
 end Walk
 
 /-- A homogeneous integer system with entries `0` and `1`, more unknowns than equations, has a small
@@ -196,7 +189,7 @@ auxiliary vertices. -/
 theorem IsDistanceRealization.card_le_ncard [Finite W] [Fintype κ] {H : W → W → WithTop G}
     {f : ι → W} {d : ι → ι → WithTop G} (h : IsDistanceRealization H f d) {u v : κ → ι} {w : κ → G}
     (hw : ∀ k, d (u k) (v k) = w k)
-    (hrel : ∀ c : κ → ℤ, (∀ k, |c k| ≤ (Fintype.card κ : ℤ) ^ Fintype.card κ) →
+    (hrel : ∀ c : κ → ℤ, (∀ k, |c k| ≤ (Fintype.card κ : ℤ) ^ (Fintype.card κ - 1)) →
       ∑ k, c k • w k = 0 → c = 0) :
     Fintype.card κ ≤ {e : W × W | H e.1 e.2 ≠ ⊤}.ncard := by
   obtain ⟨e, he, hfe⟩ := h
@@ -204,7 +197,7 @@ theorem IsDistanceRealization.card_le_ncard [Finite W] [Fintype κ] {H : W → W
   obtain ⟨c, hc, hsum, hb⟩ := he.exists_sum_zsmul_eq_zero
     (fun k => (hfe (u k) (v k)).trans (hw k)) hlt
   have h1 : (1 : ℤ) ≤ Fintype.card κ := by omega
-  exact hc (hrel c (fun k => (hb k).trans (pow_le_pow_right₀ h1 hlt.le)) hsum)
+  exact hc (hrel c (fun k => (hb k).trans (pow_le_pow_right₀ h1 (Nat.le_sub_one_of_lt hlt))) hsum)
 
 /-- **Realizations are projections**: `H` realizes the distances `d` at the vertices `f` if and only
 if the values of its feasible potentials at `f` are the feasible potentials of `d`. -/
@@ -247,8 +240,7 @@ variable {α β : Type*}
   | .inl a, .inr b => M a b
   | _, _ => ⊤
 
-variable [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G] [DecidableEq α] [DecidableEq β]
-  {M : α → β → WithTop G}
+variable [AddCommMonoid G] [LinearOrder G] [DecidableEq α] [DecidableEq β]
 
 /-- No two arcs of `blockGraph M` are adjacent, so its entries are its distances. -/
 theorem isShortestDistanceMatrix_blockGraph (M : α → β → WithTop G) :
@@ -263,7 +255,7 @@ theorem isShortestDistanceMatrix_blockGraph (M : α → β → WithTop G) :
     · rw [zeroDiag_of_ne _ hij] at hw
       exact ⟨[⟨(i, j), by simp [hw]⟩], ⟨rfl, trivial, rfl⟩, by simp [distanceGraph, hw]⟩
 
-omit [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G] [DecidableEq α] [DecidableEq β] in
+omit [AddCommMonoid G] [LinearOrder G] [DecidableEq α] [DecidableEq β] in
 /-- The arcs of a block are its finite entries. -/
 theorem ncard_blockGraph (M : α → β → WithTop G) :
     {e : (α ⊕ β) × (α ⊕ β) | blockGraph M e.1 e.2 ≠ ⊤}.ncard =
@@ -275,8 +267,8 @@ theorem ncard_blockGraph (M : α → β → WithTop G) :
 
 /-- **Without auxiliary vertices a block cannot be compressed**: its graph has the fewest arcs of
 all graphs on the same vertices with the same distances. -/
-theorem isLeast_ncard_isShortestDistanceMatrix_blockGraph [Finite α] [Finite β]
-    (M : α → β → WithTop G) :
+theorem isLeast_ncard_isShortestDistanceMatrix_blockGraph [IsOrderedCancelAddMonoid G]
+    [Finite α] [Finite β] (M : α → β → WithTop G) :
     IsLeast {k | ∃ B : α ⊕ β → α ⊕ β → WithTop G,
       IsShortestDistanceMatrix B (zeroDiag (blockGraph M)) ∧
         {e : (α ⊕ β) × (α ⊕ β) | B e.1 e.2 ≠ ⊤}.ncard = k}
@@ -335,7 +327,7 @@ theorem exists_isLeast_ncard_isDistanceRealization (m n : ℕ) : ∃ M : Fin m �
     IsLeast {k | ∃ (W : Type) (_ : Finite W) (H : W → W → WithTop ℤ) (f : Fin m ⊕ Fin n → W),
       IsDistanceRealization H f (zeroDiag (blockGraph fun i j => (M i j : WithTop ℤ))) ∧
         {e : W × W | H e.1 e.2 ≠ ⊤}.ncard = k} (m * n) := by
-  let b : ℤ := ((m * n : ℕ) : ℤ) ^ (m * n) + 1
+  let b : ℤ := ((m * n : ℕ) : ℤ) ^ (m * n - 1) + 1
   have hb : 0 < b := by positivity
   refine ⟨fun i j => b ^ (finProdFinEquiv (i, j) : ℕ), ⟨_, inferInstance, _, id,
     ⟨_, isShortestDistanceMatrix_blockGraph _, fun _ _ => rfl⟩, ?_⟩, ?_⟩
