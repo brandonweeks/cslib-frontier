@@ -50,6 +50,12 @@ register_result "roth-regular-graph-spectrum" where
     Cslib.ForMathlib.SimpleGraph.adjMatrix_eigenvalues₀_of_isBipartite,
     Cslib.ForMathlib.Matrix.IsHermitian.dotProduct_mulVec_le_eigenvalues₀_one,
     Cslib.ForMathlib.SimpleGraph.one_div_sqrt_le_secondEigenvalueRatio]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 400–406. The limit form of Theorem 13.12 uses graphs on the vertex \
+    sets {0, …, k − 1}."
   scope := "The graphs are finite and simple, and eigenvalues are listed in decreasing order with \
     multiplicity. In a connected regular graph of degree n only the first eigenvalue, and the \
     last one for a bipartite graph, has absolute value n. The lower bound for the second \
@@ -71,6 +77,11 @@ register_result "roth-expander-edge-cuts" where
     Cslib.ForMathlib.SimpleGraph.card_interedges_self_le]
   corollaries := [
     Cslib.ForMathlib.SimpleGraph.IsExpander.card_interedges_self_le]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 403–405. Edges are counted as ordered pairs."
   scope := "The graphs are finite, simple and regular of positive degree. The first theorem \
     bounds the number of edges that leave any set of vertices. The bound for the mean degree \
     inside a nonempty set counts ordered pairs of adjacent vertices."
@@ -91,6 +102,11 @@ register_result "roth-cayley-graph-spectrum" where
     Cslib.ForMathlib.SimpleGraph.charpoly_adjMatrix_addCayley_zmod_two,
     Cslib.ForMathlib.SimpleGraph.connected_addCayley_columns,
     Cslib.ForMathlib.SimpleGraph.isRegularOfDegree_addCayley_columns]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 406–407 and 436. The explicit sums of Problem 13.26 are not stated."
   scope := "For a symmetric set without zero in a finite abelian group, the characteristic \
     polynomial of the adjacency matrix is the product, over the characters ψ of the group, of X \
     minus the sum of ψ over the set. Problem 13.26 indexes the eigenvalues by vectors; the sums \
@@ -110,6 +126,11 @@ register_result "roth-four-squares-prime" where
     Cslib.NumberTheory.QuadraticFormsAndFourSquares.card_oddFirstReps]
   corollaries := [
     Cslib.ForMathlib.Nat.tendsto_card_prime_modEq_div_integral_one_div_log]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 410–411 and 449."
   scope := "A prime p ≡ 1 mod 4 has p + 1 representations as a sum of four squares with a \
     positive odd first term and even other terms. The number of primes up to x in a residue class \
     prime to a is asymptotic to the integral of 1/log t from 2 to x divided by φ(a). The \
@@ -130,6 +151,12 @@ register_result "roth-graph-codes" where
     Cslib.BipartiteTanner.le_rate_outerCode,
     Cslib.BipartiteTanner.le_hammingNorm_of_mem_outerCode,
     Cslib.BipartiteRotationMap.secondEigenvalueRatio_eq]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 412 and 420–421. Proposition 13.24 is for bipartite multigraphs and \
+    any upper bound on the singular value."
   scope := "The coordinates of a graph code are the edges of a finite simple regular graph, and \
     the edges at every vertex form a word of an inner code. The rate bound uses one inner code at \
     all vertices, and the distance bounds allow a different one at each vertex. The outer code is \
@@ -160,6 +187,12 @@ register_result "roth-graph-code-decoding" where
     Cslib.BipartiteTanner.exists_erasure_within_radius_of_card_le,
     Cslib.BipartiteRotationMap.secondEigenvalueRatio_eq,
     Cslib.BipartiteRotationMap.exists_isSimple_toSimpleGraph_eq]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth13-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25776#issuecomment-8299730905 Checked \
+    Roth 2006, Ch. 13, pp. 414–424 and 433. The numbers of iterations differ from the printed \
+    ones, which the check confirmed can fail."
   scope := "The graphs are bipartite regular multigraphs, and the inner decoders correct fewer \
     than half the distance in errors, or in errors and erasures with an error counted twice. The \
     bounds use the nontrivial singular value or any upper bound on it, which the decoding \
