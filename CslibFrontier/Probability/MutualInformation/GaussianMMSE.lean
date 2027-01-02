@@ -11,7 +11,6 @@ public import CslibFrontier.Foundations.Probability.Gaussian.Posterior
 public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Probability.MutualInformation.GaussianPath
 import CslibFrontier.Probability.MutualInformation.GaussianShift
-import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
