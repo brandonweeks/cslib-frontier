@@ -8,8 +8,9 @@ module
 -- upstream: candidate
 
 public import Cslib.Probability.PMF
-public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.ProductMeasure
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # Fair coin flips

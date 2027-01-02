@@ -42,7 +42,7 @@ private instance trimProbability (P : Measure X) [IsProbabilityMeasure P]
   ⟨by rw [trim_measurableSet_eq h MeasurableSet.univ, measure_univ]⟩
 
 /-- Observing a statistic retains exactly the divergence on its generated σ-algebra. -/
-public theorem klDiv_map_eq_trim (P Q : Measure X) [IsProbabilityMeasure P]
+private theorem klDiv_map_eq_trim (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] {f : X → Z} (hf : Measurable f) :
     klDiv (P.map f) (Q.map f) = klDiv (P.trim hf.comap_le) (Q.trim hf.comap_le) := by
   refine le_antisymm ?_ ?_
@@ -74,7 +74,8 @@ private lemma tendsto_trim_tail (P Q : Measure X) [IsProbabilityMeasure P]
 
 variable (μ : Measure Y) [IsProbabilityMeasure μ] (κ : Kernel Y X) [IsMarkovKernel κ]
 
-private theorem info_map [MeasurableSpace.CountablyGenerated Z] {f : X → Z} (hf : Measurable f) :
+private theorem info_map [MeasurableSpace.CountableOrCountablyGenerated Y Z]
+    {f : X → Z} (hf : Measurable f) :
     measureMutualInfo (μ ⊗ₘ κ.map f) =
       ∫⁻ y, klDiv ((κ y).map f) ((κ ∘ₘ μ).map f) ∂μ := by
   have : IsMarkovKernel (κ.map f) := Kernel.IsMarkovKernel.map _ hf
@@ -87,12 +88,15 @@ when one observation has finite information. In (4.32) of [PolyanskiyWu2025], ta
 coordinates and `g` to generate the tail σ-algebra. A finite limit guarantees an
 index `N` with finite information. -/
 public theorem tendsto_measureMutualInfo_of_antitone
-    [MeasurableSpace.CountablyGenerated Z] [MeasurableSpace.CountablyGenerated T]
-    {f : ℕ → X → Z} {g : X → T} (hf : ∀ n, Measurable (f n)) (hg : Measurable g)
+    [MeasurableSpace.CountableOrCountablyGenerated Y Z]
+    [MeasurableSpace.CountableOrCountablyGenerated Y T]
+    {f : ℕ → X → Z} {g : X → T} (hf : ∀ n, Measurable (f n))
     (h : Antitone fun n => mz.comap (f n)) (he : mt.comap g = ⨅ n, mz.comap (f n))
     {N : ℕ} (hN : measureMutualInfo (μ ⊗ₘ κ.map (f N)) ≠ ⊤) :
     Tendsto (fun n => measureMutualInfo (μ ⊗ₘ κ.map (f n))) atTop
       (𝓝 (measureMutualInfo (μ ⊗ₘ κ.map g))) := by
+  have hg : Measurable g := Measurable.of_comap_le
+    (he.le.trans ((iInf_le _ 0).trans (hf 0).comap_le))
   let F (n : ℕ) (y : Y) := klDiv ((κ y).map (f n)) ((κ ∘ₘ μ).map (f n))
   have hm (n) : Measurable (F n) := by
     have : IsMarkovKernel (κ.map (f n)) := Kernel.IsMarkovKernel.map _ (hf n)
@@ -117,7 +121,7 @@ public theorem tendsto_measureMutualInfo_of_antitone
 -- neither a conditional kernel nor a monotonicity certificate is an input.
 private example [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace T]
     (P : Measure (Y × (ℕ → X))) [IsProbabilityMeasure P]
-    {g : (ℕ → X) → T} (hg : Measurable g) :
+    {g : (ℕ → X) → T} :
     let f := fun (n : ℕ) (x : ℕ → X) (i : ℕ) => x (i + n)
     mt.comap g = (⨅ n, MeasurableSpace.pi.comap (f n)) →
     (∃ N, measureMutualInfo (P.map (Prod.map id (f N))) ≠ ⊤) →
@@ -139,7 +143,9 @@ private example [StandardBorelSpace X] [Nonempty X] [StandardBorelSpace T]
     rw [Measure.compProd_map (hf n), Measure.disintegrate]
   have hn : measureMutualInfo (P.fst ⊗ₘ P.condKernel.map (f N)) ≠ ⊤ := by
     rwa [hmap]
-  have ht := tendsto_measureMutualInfo_of_antitone P.fst P.condKernel hf hg ha he hn
+  have hg : Measurable g := Measurable.of_comap_le
+    (he.le.trans ((iInf_le _ 0).trans (hf 0).comap_le))
+  have ht := tendsto_measureMutualInfo_of_antitone P.fst P.condKernel hf ha he hn
   simpa only [Measure.compProd_map hg, hmap,
     Measure.disintegrate] using ht
 
@@ -154,7 +160,8 @@ The latter assertion does not assume that a single standard Borel observable
 generates the entire tail σ-algebra. -/
 public theorem coinFlips_tail_information :
     (∀ n : ℕ, measureMutualInfo (coinFlips.map fun x => (x, (dropBits n) x)) = ⊤) ∧
-    (∀ g : Tape → T, mt.comap g ≤ ⨅ n : ℕ, MeasurableSpace.pi.comap (dropBits n) →
+    (∀ {U : Type*} [mu : MeasurableSpace U] (g : Tape → U),
+      mu.comap g ≤ ⨅ n : ℕ, MeasurableSpace.pi.comap (dropBits n) →
       measureMutualInfo (coinFlips.map fun x => (x, g x)) = 0) := by
   constructor
   · intro n
@@ -170,7 +177,7 @@ public theorem coinFlips_tail_information :
     have hd := measureMutualInfo_diagonal coinFlips fun s hs => by
       simp [prob_compl_eq_one_sub hs.measurableSet, hs.measure_zero]
     exact top_unique (hd.2.ge.trans h)
-  intro g hg
+  intro U mu g hg
   let B (i : ℕ) := (inferInstance : MeasurableSpace Bool).comap (fun x : Tape => x i)
   have hB : ∀ i, B i ≤ MeasurableSpace.pi := fun i => (measurable_pi_apply i).comap_le
   have he : (⨅ n : ℕ, MeasurableSpace.pi.comap (dropBits n)) = limsup B atTop := by
