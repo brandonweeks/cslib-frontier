@@ -10,8 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Entropy.CrossEntropy
 import Mathlib.Probability.Moments.MGFAnalytic
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
