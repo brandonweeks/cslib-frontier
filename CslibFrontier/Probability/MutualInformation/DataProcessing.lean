@@ -10,7 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation
 import CslibFrontier.Probability.Divergence
-import CslibFrontier.Probability.Entropy.MaxEntropyStability
+import CslibFrontier.Probability.Entropy.FiniteContinuity
 import CslibFrontier.Probability.PMF
 import CslibFrontier.Probability.PMF.Expect
 import CslibFrontier.Probability.PMF.Map

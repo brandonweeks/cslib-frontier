@@ -10,6 +10,8 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.Divergence
 public import CslibFrontier.Probability.PMF.Coin
+import CslibFrontier.Foundations.Probability.BinaryEntropy
+import CslibFrontier.Probability.Divergence.Coin
 
 /-!
 # Continuity of finite divergence at full-support reference laws
@@ -33,10 +35,7 @@ private lemma klDiv_eq_sum_negMulLog {X : Type*} [MeasurableSpace X]
     (fun x _ => (ENNReal.toReal_ne_zero.mp (hq x)).1)]
   congr 1
   refine Finset.sum_congr rfl fun x _ => ?_
-  by_cases hx : (p x).toReal = 0
-  · simp [hx]
-  rw [log_div hx (hq x), negMulLog]
-  ring
+  exact ForMathlib.mul_log_div_eq_negMulLog_sub (hq x)
 
 /-- [PolyanskiyWu2025], CUP prepublication 2024-08-16, Proposition 4.8,
 p. 78. Both laws may vary, provided the limiting reference law has full
@@ -71,23 +70,19 @@ theorem tendsto_klDiv_coin_inv_pow {p q : ℕ → I}
   have h₁ : Tendsto (fun n : ℕ => (n : ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
   have h₂ := tendsto_pow_atTop_nhds_zero_of_lt_one (r := (2 : ℝ)⁻¹) (by norm_num) (by norm_num)
-  have ht : Tendsto (fun n : ℕ => -negMulLog (n : ℝ)⁻¹ + log 2 +
-      (-negMulLog (1 - (n : ℝ)⁻¹) - (1 - (n : ℝ)⁻¹) * log (1 - (2 : ℝ)⁻¹ ^ n)))
-      atTop (𝓝 (log 2)) := by
-    simpa using ((((continuous_negMulLog.tendsto _).comp h₁).neg.add_const (log 2)).add
-      (((continuous_negMulLog.tendsto _).comp (h₁.const_sub 1)).neg.sub
-        ((h₁.const_sub 1).mul ((h₂.const_sub 1).log (by norm_num)))))
+  have ht : Tendsto (fun n : ℕ => -binEntropy (n : ℝ)⁻¹ + log 2 -
+      (1 - (n : ℝ)⁻¹) * log (1 - (2 : ℝ)⁻¹ ^ n)) atTop (𝓝 (log 2)) := by
+    simpa using (((binEntropy_continuous.tendsto _).comp h₁).neg.add_const (log 2)).sub
+      ((h₁.const_sub 1).mul ((h₂.const_sub 1).log (by norm_num)))
   refine (ENNReal.tendsto_ofReal ht).congr' ?_
   filter_upwards [hp, hq, eventually_gt_atTop 0] with n hp' hq' hn
   have hn' : (n : ℝ) ≠ 0 := by positivity
-  have h (a : Bool) : (coin (q n) a).toReal ≠ 0 := by
-    rw [coin_apply_toReal, hq']
-    split
-    · positivity
-    exact (sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')).ne'
-  rw [klDiv_eq_sum_negMulLog _ _ h]
-  simp only [Fintype.sum_bool, coin_apply_toReal, hp', hq', Bool.false_eq_true,
-    ↓reduceIte, log_pow, log_inv, ← mul_assoc, inv_mul_cancel₀ hn', one_mul, sub_neg_eq_add]
+  have h₀ : 0 < (q n : ℝ) := by rw [hq']; positivity
+  have h₁ : (q n : ℝ) < 1 := by
+    rw [hq']
+    exact pow_lt_one₀ (by norm_num) (by norm_num) hn.ne'
+  rw [klDiv_coin, ite_eq_left (Or.inr ⟨h₀, h₁⟩), binaryKL_eq_neg_binEntropy_sub h₀ h₁,
+    hp', hq', log_pow, log_inv, ← mul_assoc, inv_mul_cancel₀ hn', one_mul, sub_neg_eq_add]
 
 /-- Joint continuity of divergence fails even for a binary alphabet when both
 laws approach the same point mass (the warning after Proposition 4.8). -/
