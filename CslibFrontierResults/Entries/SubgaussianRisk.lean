@@ -29,9 +29,9 @@ register_result "subgaussian-variance-proxies" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    bbfa9cc76b01feba0a5b2597f9542f58aba89d02 \
+    5a96a61639f80bfcb7f5150b71a285c2fef33a54 \
     (https://github.com/cslib-community/cslib-frontier/pull/26360#independent-source-check)."
-  scope := "Centered laws. The tail converse gives a sufficient proxy 18c for positive c."
+  scope := "Centered laws. The original tail converse gives a sufficient proxy 18c for c > 0."
 
 register_result "pac-bayes-subgaussian-gap" where
   title := "Simultaneous PAC-Bayes bounds for bounded and sub-Gaussian losses"
@@ -46,6 +46,6 @@ register_result "pac-bayes-subgaussian-gap" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    bbfa9cc76b01feba0a5b2597f9542f58aba89d02 \
+    5a96a61639f80bfcb7f5150b71a285c2fef33a54 \
     (https://github.com/cslib-community/cslib-frontier/pull/26360#independent-source-check)."
   scope := "Finite-divergence posteriors. For unbounded losses the bound integrates the gap."
