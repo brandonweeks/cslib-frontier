@@ -26,6 +26,6 @@ register_result "information-gaussian-derivative" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    f15eb06ddc5a403e05767816a4595abb63de9aae \
+    8ba2629867e28d422d9e4fb6335b4e20170704c6 \
     (https://github.com/cslib-community/cslib-frontier/pull/26269#independent-source-check)."
   scope := "Finite second moment and positive signal-to-noise ratio. Information in nats."
