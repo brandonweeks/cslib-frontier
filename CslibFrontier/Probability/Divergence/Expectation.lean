@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.ChangeOfMeasure
 import CslibFrontier.Probability.Divergence.Mixture
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import Mathlib.Probability.Distributions.Geometric
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
@@ -96,6 +97,23 @@ private example :
   refine ⟨fun x => by cases x <;> simp, ?_⟩
   norm_num
   linarith
+
+open scoped ENNReal in
+-- [PolyanskiyWu2025, Remark 4.4(4)], (4.15), includes null reference events and infinite divergence.
+private example {μ ν : Measure α}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {A : Set α} (hA : MeasurableSet A) :
+    (μ A : EReal) * (-ENNReal.log (ν A)) ≤ (klDiv μ ν : EReal) + Real.log 2 := by
+  by_cases hk : klDiv μ ν = ⊤
+  · simp [hk]
+  rw [← EReal.coe_ennreal_toReal hk, ← EReal.coe_add]
+  by_cases h : ν A = 0
+  · rw [(klDiv_ne_top_iff.mp hk).1 h, EReal.coe_ennreal_zero, zero_mul]
+    exact EReal.coe_nonneg.mpr (add_nonneg ENNReal.toReal_nonneg (Real.log_nonneg one_le_two))
+  rw [ENNReal.log_pos_real h (measure_ne_top _ _), ← EReal.coe_ennreal_toReal
+    (measure_ne_top μ A),
+    ← EReal.coe_neg, ← Real.log_inv, ← EReal.coe_mul, EReal.coe_le_coe_iff]
+  simpa only [one_div, measureReal_def] using measureReal_mul_log_one_div_le hk hA
+    (ENNReal.toReal_pos h (measure_ne_top _ _)) le_rfl
 
 open Real
 
