@@ -18,6 +18,7 @@ import CslibFrontier.Probability.BitString.Massart
 import CslibFrontier.Probability.BitString.Rademacher
 import CslibFrontier.Probability.ChangeOfMeasure
 import Mathlib.Analysis.Convex.Strong.Basic
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # Rademacher averages under convex penalties
@@ -78,23 +79,19 @@ public theorem empiricalRademacherComplexity_le_of_klDiv {Θ Z : Type*} [Measura
     have hi (σ) : Integrable (L σ) Q := by
       have hmeas : Measurable (Y σ) :=
         Finset.measurable_fun_sum _ fun i _ => (hf (S i)).mul_const _
-      refine Integrable.of_bound (by unfold L; fun_prop) (exp (t * (m * M))) ?_
-      filter_upwards with θ
-      rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-      apply exp_le_exp.mpr
-      apply mul_le_mul_of_nonneg_left _ ht.le
-      simpa [Y] using (Finset.sum_le_sum (s := univ) fun i _ =>
-        (le_abs_self (f θ (S i) * signVal (σ i))).trans
-          (show _ ≤ M by simpa [abs_mul] using hb θ (S i)))
+      refine ProbabilityTheory.integrable_exp_mul_of_mem_Icc
+        (a := -(m * M)) (b := m * M) hmeas.aemeasurable (ae_of_all _ fun θ => ?_)
+      apply abs_le.mp
+      refine (abs_sum_le_sum_abs _ _).trans ?_
+      simpa [abs_mul] using (Finset.sum_le_sum (s := univ) fun i _ => hb θ (S i))
     have hpoint (σ) : exp (t * A σ) ≤ exp C * ∫ θ, L σ θ ∂Q := by
       rw [← exp_log (integral_exp_pos (hi σ)), ← exp_add, exp_le_exp]
-      apply (le_div_iff₀' ht).mp
-      apply ciSup_le
+      refine (le_div_iff₀' ht).mp (ciSup_le ?_)
       rintro ⟨g, P, hp, hk, hg⟩
       apply (le_div_iff₀' ht).mpr
       have hterm (i) : Integrable (fun θ => f θ (S i) * signVal (σ i)) P :=
         (Integrable.of_bound (hf (S i)).aestronglyMeasurable M
-          (ae_of_all _ fun θ => by rw [Real.norm_eq_abs]; exact hb θ (S i))).mul_const _
+          (ae_of_all _ fun θ => by simpa using hb θ (S i))).mul_const _
       have hy : Integrable (Y σ) P := integrable_finsetSum _ fun i _ => hterm i
       have hu := Probability.integral_le_toReal_klDiv_add_log_integral_exp
         (hk.trans_lt ENNReal.ofReal_lt_top).ne (hy.const_mul t) (hi σ)
