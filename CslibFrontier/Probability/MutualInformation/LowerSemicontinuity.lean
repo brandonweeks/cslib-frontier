@@ -32,7 +32,7 @@ on separable metric spaces. Both marginals may vary. -/
 theorem measureMutualInfo_le_liminf_of_tendsto {X Y ι : Type*}
     [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
     [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [SecondCountableTopology Y]
-    {l : Filter ι} [l.NeBot] {P : ProbabilityMeasure (X × Y)}
+    {l : Filter ι} {P : ProbabilityMeasure (X × Y)}
     {p : ι → ProbabilityMeasure (X × Y)} (hp : Tendsto p l (𝓝 P)) :
     measureMutualInfo (P : Measure (X × Y)) ≤
       liminf (fun i => measureMutualInfo (p i : Measure (X × Y))) l := by
