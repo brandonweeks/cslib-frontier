@@ -16,7 +16,6 @@ import CslibFrontier.Foundations.Data.ZMod.Two
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 import CslibFrontier.Tactic.FinsetCard
 import CslibFrontier.Tactic.TotalDegree
-import Mathlib.Tactic.NormNum
 
 /-!
 # Binary Reed–Muller Minimum Distance, `k`-Wise Uniformity, and AKKLR Flat Characterization

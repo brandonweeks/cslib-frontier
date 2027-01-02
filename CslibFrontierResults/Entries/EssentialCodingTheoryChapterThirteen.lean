@@ -31,7 +31,8 @@ register_result "grs-reed-muller-affine-decoder" where
     Cslib.Code.two_thirds_le_probability_localDecodeTrial,
     Cslib.Code.two_thirds_le_probability_simpleReedMullerDecode,
     Cslib.Code.two_thirds_le_probability_simpleReedMullerDecodeWithin]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Claude reviewer grs13source checked the August 26, 2025 draft."
   scope := "Success probability at least two thirds from q^(m-s)/3 errors, for s the ceiling of \
     (r+1)/(q-1). The trial count is explicit. Interpolation is a specification. The \
     polynomial running time of Theorem 13.1.6 is not claimed."
@@ -47,7 +48,8 @@ register_result "grs-majority-logic-decoder" where
     Cslib.Code.sum_eval_subcubePoint,
     Cslib.Code.majorityLogicDecode_correct,
     Cslib.Code.majorityLogicDecode_correct_of_lt_minDist]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Claude reviewer grs13source checked the August 26, 2025 draft."
   scope := "Unique decoding from fewer than half the distance in errors, for every degree. \
     The quadratic running time of Theorem 13.2.6 is not claimed."
 
@@ -63,7 +65,8 @@ register_result "grs-reed-solomon-based-decoder" where
     Cslib.Code.reedSolomonBasedDecode_eq_some,
     Cslib.Code.reedSolomonBasedDecode_eq_some_of_lt_card,
     Cslib.Code.reedSolomonBasedDecode_eq_some_of_lt_minDist]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Claude reviewer grs13source checked the August 26, 2025 draft."
   scope := "Berlekamp–Welch decoding over the degree-m extension, correct below half the distance \
     for every degree less than m(q-1). Lemma 13.3.7 is proved under the needed hypothesis \
     s < m. No running time is claimed."
@@ -78,7 +81,8 @@ register_result "grs-reed-muller-distance" where
   theorems := [
     Cslib.Code.minDist_reedMuller_eq,
     Cslib.Code.succ_mul_pow_le_minDist_reedMuller]
-  review := .recorded
+  review := .agentReviewed
+  reviewNote := "Independent Claude reviewer grs13source checked the August 26, 2025 draft."
   scope := "Distance (q-t) q^(m-s-1) for degree s(q-1)+t with s < m and t < q, by the degree of \
     the image over the extension field. Exercise 13.8 is read for codes in m variables, \
     not the printed s."

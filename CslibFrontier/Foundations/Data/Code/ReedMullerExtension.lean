@@ -494,8 +494,8 @@ variable [DecidableEq K]
 the received word `f` along the linear bijection `Φ`, decodes the result from `e` errors by the
 Berlekamp–Welch decoder for the Reed–Solomon code of dimension `R r + 1` on all of `K`, and carries
 the decoded values back to `F ^ m`. The output is the table of values of the decoded polynomial.
-A value outside `F` is replaced by an arbitrary one. This happens only when the word is too far from
-the code, where nothing is claimed. -/
+A value outside `F` is replaced by an arbitrary one. If `2 * e < q ^ m - R r`, this happens only
+when the word is farther than `e` from the code, where nothing is claimed. -/
 noncomputable def reedSolomonBasedDecode (Φ : K ≃ₗ[F] (Fin m → F)) (r e : ℕ)
     (f : (Fin m → F) → F) : Option ((Fin m → F) → F) :=
   (berlekampWelch (id : K → K) e (extensionDegree F K m r + 1)

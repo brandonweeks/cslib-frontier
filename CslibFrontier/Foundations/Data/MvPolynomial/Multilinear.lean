@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import Mathlib.Algebra.MvPolynomial.Degrees
 import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
+import CslibFrontier.Foundations.Data.MvPolynomial.MonomialProd
 
 /-!
 # Multilinear polynomials from their coefficients
@@ -95,17 +96,17 @@ theorem setExponent_injective : Function.Injective (setExponent (ι := ι)) := f
   simp only [setExponent_apply] at this
   by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> simp_all
 
-theorem prod_X_eq_monomial (S : Finset ι) :
+theorem prod_X_eq_monomial_setExponent (S : Finset ι) :
     (∏ i ∈ S, X i : MvPolynomial ι R) = monomial (setExponent S) 1 := by
   classical
-  have hS : (setExponent S).support ⊆ S := Finsupp.support_indicator_subset S _
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_of_support_subset _ hS _ fun _ _ => pow_zero _]
-  exact prod_congr rfl fun i hi => by simp [setExponent_apply, hi]
+  rw [prod_X_eq_monomial]
+  refine congrArg (fun d => monomial d 1) (Finsupp.ext fun i => ?_)
+  simp [setExponent_apply, Finsupp.single_apply]
 
 @[simp] theorem coeff_multilinearPolynomial [Fintype ι] (c : Finset ι → R) (S : Finset ι) :
     (multilinearPolynomial c).coeff (setExponent S) = c S := by
   classical
-  simp [multilinearPolynomial, prod_X_eq_monomial, coeff_C_mul, coeff_monomial,
+  simp [multilinearPolynomial, prod_X_eq_monomial_setExponent, coeff_C_mul, coeff_monomial,
     setExponent_injective.eq_iff]
 
 end Cslib.ForMathlib.MvPolynomial
