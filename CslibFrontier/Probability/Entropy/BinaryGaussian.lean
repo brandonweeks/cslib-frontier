@@ -74,15 +74,12 @@ theorem monotone_kernelConditionalEntropy_binaryGaussian
 
 local notation "π₂" => PMF.toMeasure (PMF.uniformOfFintype Bool)
 
-private lemma fair_mass (b : Bool) : π₂ {b} = (2 : ℝ≥0∞)⁻¹ := by
-  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.uniformOfFintype_apply,
-    Fintype.card_bool, Nat.cast_two]
-
 /-- The output law for a fair bit is the balanced mixture of the two Gaussian translates. -/
 theorem binaryGaussian_comp_uniform (m₀ m₁ : ℝ) (v : ℝ≥0) :
     Kernel.boolKernel (gaussianReal m₀ v) (gaussianReal m₁ v) ∘ₘ π₂ =
       (2 : ℝ≥0∞)⁻¹ • (gaussianReal m₁ v + gaussianReal m₀ v) := by
-  rw [boolKernel_comp_measure, fair_mass, fair_mass, smul_add]
+  simp only [boolKernel_comp_measure, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
+    PMF.uniformOfFintype_apply, Fintype.card_bool, Nat.cast_two, smul_add]
 
 /-- With a fair prior the posterior probability of one is the normalized likelihood
 of the second Gaussian. The two densities have the same scale factor. -/
@@ -111,7 +108,8 @@ theorem posterior_binaryGaussian_true (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v �
   filter_upwards [posterior_boolKernel_apply_true (gaussianReal m₀ v) (gaussianReal m₁ v) π₂,
     hac.ae_le hder, hac.ae_le (rnDeriv_gaussianReal m₁ v)] with y hy hd hg
   refine hy.trans ?_
-  rw [fair_mass, hd, hg]
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.uniformOfFintype_apply,
+    Fintype.card_bool, Nat.cast_two, hd, hg]
   simp only [f, Pi.smul_apply, smul_eq_mul, Pi.add_apply, div_eq_mul_inv]
   rw [ENNReal.mul_inv (by simp) (by simp), inv_inv, ← mul_assoc, ← mul_assoc,
     ENNReal.inv_mul_cancel (by simp) (by simp), one_mul, mul_comm]
