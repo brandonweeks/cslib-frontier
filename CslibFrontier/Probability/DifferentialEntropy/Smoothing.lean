@@ -13,6 +13,7 @@ import CslibFrontier.Probability.DifferentialEntropy.Maximum
 import CslibFrontier.Probability.Divergence.Continuous
 import CslibFrontier.Probability.Divergence.LowerSemicontinuity
 import CslibFrontier.Probability.Divergence.Product
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import CslibFrontier.Probability.ChangeOfMeasure
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
