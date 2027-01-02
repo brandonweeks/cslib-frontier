@@ -38,7 +38,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory
-open Cslib.ForMathlib.ProbabilityTheory (gaussianReal_eq_map_affine)
+open Cslib.ForMathlib.ProbabilityTheory (gaussianPDF_div_add_eq_logistic gaussianReal_eq_map_affine)
 open Filter Topology
 open scoped ENNReal NNReal
 
@@ -123,20 +123,6 @@ private lemma measurable_bitLoss (v : ℝ≥0) : Measurable (bitLoss v) := by
   unfold bitLoss
   apply Measurable.ennreal_ofReal
   exact (show Continuous _ from by fun_prop (disch := intro x; positivity)).measurable
-
-/-- For any two signal levels the log odds are affine in the observation. -/
-theorem gaussianPDF_div_add_eq_logistic (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (y : ℝ) :
-    (gaussianPDF m₁ v y / (gaussianPDF m₁ v y + gaussianPDF m₀ v y)).toReal =
-      (1 + Real.exp ((m₁ - m₀) * ((m₁ + m₀) / 2 - y) / v))⁻¹ := by
-  rw [ENNReal.toReal_div, ENNReal.toReal_add gaussianPDF_ne_top gaussianPDF_ne_top]
-  simp only [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)]
-  have h : gaussianPDFReal m₀ v y =
-      gaussianPDFReal m₁ v y * Real.exp ((m₁ - m₀) * ((m₁ + m₀) / 2 - y) / v) := by
-    rw [gaussianPDFReal, gaussianPDFReal, mul_assoc _ (Real.exp _) _, ← Real.exp_add]
-    congr 2
-    ring
-  rw [h, ← mul_one_add, div_mul_eq_div_div, div_self (gaussianPDFReal_pos _ _ _ hv).ne']
-  simp
 
 /-- Expected binary entropy of the posterior, written in logistic form and measured in bits. -/
 theorem kernelConditionalEntropy_binaryGaussian {v : ℝ≥0} (hv : v ≠ 0) :

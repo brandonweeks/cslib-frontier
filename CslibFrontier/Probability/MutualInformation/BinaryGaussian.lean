@@ -35,7 +35,7 @@ public section
 namespace Cslib.Probability
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
-open Cslib.ForMathlib.ProbabilityTheory (gaussianReal_eq_map_affine)
+open Cslib.ForMathlib.ProbabilityTheory (gaussianPDF_div_add_eq_logistic gaussianReal_eq_map_affine)
 open scoped ENNReal NNReal
 
 local notation "π₂" => PMF.toMeasure (PMF.uniformOfFintype Bool)
@@ -121,8 +121,9 @@ theorem measureMutualInfo_binaryAntipodal {v : ℝ≥0} (hv : v ≠ 0) :
     ((le_add_self).trans he.le)) he)
 
 /-- Rescaling zero-one signalling to antipodal signalling doubles the noise
-standard deviation. This preserves equivocation for every prior, including at
-zero noise. -/
+standard deviation. The corrected reading of [PolyanskiyWu2025, Example 3.4] is
+`H_antipodal(2σ) = H_zero-one(σ)` in standard deviations. The affine map
+`y ↦ 2y - 1` multiplies the variance by four, including at zero noise. -/
 theorem kernelConditionalEntropy_binaryAntipodal (prior : Measure Bool) [IsFiniteMeasure prior]
     (v : ℝ≥0) :
     kernelConditionalEntropy (K (4 * v) ∘ₘ prior) ((K (4 * v))†prior) =
@@ -238,6 +239,18 @@ theorem measureMutualInfo_binaryAntipodal_lt (prior : Measure Bool) [IsProbabili
   rw [Measure.map_apply hf.measurable (Set.countable_range f).measurableSet,
     Set.preimage_range, measure_univ, (Set.countable_range f).measure_zero] at hu
   exact one_ne_zero hu
+
+-- At variance two the Gaussian benchmark is at least 1/6 nat and the loss
+-- is at most 1/8 nat, leaving at least 1/24 nat of binary information.
+private example :
+    ENNReal.ofReal (1 / 24) ≤ measureMutualInfo (π₂ ⊗ₘ K 2) ∧
+      measureMutualInfo (π₂ ⊗ₘ K 2) < ENNReal.ofReal (log (1 + 1 / 2) / 2) := by
+  have h := log_le_measureMutualInfo_binaryAntipodal_add (v := 2) (by norm_num)
+  have hu := measureMutualInfo_binaryAntipodal_lt π₂ (v := 2) (by norm_num)
+  rw [← tsub_le_iff_right, ← ENNReal.ofReal_sub _ (by positivity)] at h
+  simp only [NNReal.coe_ofNat] at h hu
+  refine ⟨le_trans (ENNReal.ofReal_le_ofReal ?_) h, hu⟩
+  linarith [one_sub_inv_le_log_of_pos (show 0 < (1 : ℝ) + 1 / 2 by norm_num)]
 
 /-- Fair input attains binary antipodal channel capacity as asserted in Figure 3.2
 of [PolyanskiyWu2025]. The information loss is exactly the output divergence,
