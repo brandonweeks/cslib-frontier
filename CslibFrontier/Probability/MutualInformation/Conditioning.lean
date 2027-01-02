@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation
-public import CslibFrontier.Probability.PMF.Uniform
 import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.Uniform
 import Mathlib.Algebra.Ring.BooleanRing
