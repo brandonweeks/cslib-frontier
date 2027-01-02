@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import CslibFrontier.Probability.MutualInformation.Costa
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import CslibFrontier.Probability.DifferentialEntropy.CrossEntropy
 import CslibFrontier.Foundations.Probability.Gaussian.WishartSpectral
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
@@ -109,7 +110,7 @@ public theorem entropyPower_gaussianShift (hi : MemLp id 2 μ) {a : ℝ} (ha : 0
   have he := extendedDiffEntropy_gaussianShift hi (mul_pos hw (sqrt_pos.mpr ha))
   have hσ : W * √a / √(2 * π) = √a := by change W * √a / W = _; field_simp
   rw [hσ] at he
-  rw [measureMutualInfo_smul_add_eq_gaussianShift μ (sqrt_pos.mpr (inv_pos.mpr ha)),
+  rw [measureMutualInfo_smul_add_eq_gaussianShift μ (sqrt_pos.mpr (inv_pos.mpr ha)).ne',
     sqrt_inv, div_inv_eq_mul, hσ, entropyPower, he, Option.getD_some, ← EReal.coe_mul,
     EReal.exp_coe, ENNReal.toReal_ofReal (exp_pos _).le]
   let I := (measureMutualInfo (μ ⊗ₘ gaussianShift (√a))).toReal

@@ -7,8 +7,11 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.MutualInformation.GaussianShift
+public import CslibFrontier.Foundations.Probability.Gaussian.Posterior
+public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Probability.Gaussian.WeightMoments
+import CslibFrontier.Foundations.Probability.SecondMomentBound
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Probability.Distributions.Gaussian.Fernique
