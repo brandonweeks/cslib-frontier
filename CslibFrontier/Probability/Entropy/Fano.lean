@@ -37,6 +37,8 @@ of `Real.binEntropy` (Jensen's inequality). This is not the textbook proof, whic
   is its binary entropy.
 * `Cslib.Probability.PMF.entropy_le_binEntropy_add_mul_logb`: Fano's inequality without side
   information.
+* `Cslib.Probability.PMF.entropy_le_of_independent_guess`: the bound for randomized guesses.
+* `Cslib.Probability.PMF.entropy_eq_binEntropy_add_mul_logb_iff`: the equality criterion.
 * `Cslib.Probability.PMF.conditionalEntropy_le_binEntropy_add_mul_logb`: Fano's inequality for a
   joint law and an estimator.
 * `Cslib.Probability.PMF.conditionalEntropy_map_le_binEntropy_add_mul_logb`: the same for random

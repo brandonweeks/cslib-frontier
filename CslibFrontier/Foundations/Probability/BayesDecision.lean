@@ -9,13 +9,14 @@ module
 
 public import CslibFrontier.Init
 public import Mathlib.Probability.Decision.BayesEstimator
+import CslibFrontier.Foundations.Probability.Mode
 import Mathlib.Probability.Decision.Risk.Basic
 import Mathlib.Probability.Decision.Risk.Countable
 
 /-!
 # Guessing a message with the smallest error probability
 
-One of finitely many messages is sent, and a decoder guesses it from an observation. If the
+A decoder guesses one of countably many messages from an observation. For finite messages, if the
 observation has a density for every message, then a decoder that picks a message with the largest
 product of prior weight and density is optimal.
 
@@ -137,24 +138,23 @@ theorem isBayesEstimator_of_mul_le [Finite M] {P : Kernel M 𝓧} {π : Measure 
   · simp [hm]
   · rw [ite_eq_right hm, indicator_of_mem (by simpa using hm)]
 
-/-- For finite messages one can measurably choose a posterior mode, even
+/-- For countably many messages one can measurably choose a posterior mode, even
 with an arbitrary observation space. This deterministic decoder minimizes
 error among all stochastic decoders [PolyanskiyWu2025, CUP prepublication
 2024-08-16, p. 57, following Remark 3.6]. -/
-theorem exists_posterior_mode_isBayesEstimator [Finite M] [Nonempty M]
+theorem exists_posterior_mode_isBayesEstimator [Countable M] [Nonempty M]
     (P : Kernel M 𝓧) [IsFiniteKernel P] (π : Measure M) [IsFiniteMeasure π] :
     ∃ g : 𝓧 → M, ∃ hg : Measurable g,
       (∀ y m, (P†π) y {m} ≤ (P†π) y {g y}) ∧
       IsBayesEstimator errorLoss P (Kernel.deterministic g hg) π := by
   classical
-  let := Fintype.ofFinite M
   obtain ⟨u, hu⟩ := exists_surjective_nat M
   let R := P†π
   let good := fun y n => ∀ m, R y {m} ≤ R y {u n}
   have h (y) : ∃ n, good y n := by
-    obtain ⟨m, _, hm⟩ := Finset.univ.exists_max_image (fun m => R y {m}) Finset.univ_nonempty
+    obtain ⟨m, _, hm⟩ := PMF.exists_mode (R y).toPMF
     obtain ⟨n, rfl⟩ := hu m
-    exact ⟨n, fun k => hm k (Finset.mem_univ _)⟩
+    exact ⟨n, hm⟩
   let g := fun y => u (Nat.find (h y))
   have hg : Measurable g := by
     apply (measurable_of_countable u).comp

@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Probability.Collision
 public import CslibFrontier.Probability.Entropy
+import CslibFrontier.Foundations.Probability.Mode
 import CslibFrontier.Probability.PMF.Event
 import CslibFrontier.Probability.PMF.EventBind
 import CslibFrontier.Probability.PMF.RealExpect
@@ -116,17 +117,19 @@ theorem collisionProbability_le_rpow_neg_minEntropy (p : PMF α) :
     collisionProbability p ≤ 2 ^ (-minEntropy p) :=
   collisionProbability_le_of_mass_le p (toReal_apply_le_rpow_neg_minEntropy p)
 
-/-- On a finite type the least information content is attained by some possible outcome. -/
-theorem exists_surprisal_eq_minEntropy [Finite α] (p : PMF α) :
+/-- The least information content is attained by some possible outcome. -/
+theorem exists_surprisal_eq_minEntropy (p : PMF α) :
     ∃ a ∈ p.support, surprisal p a = minEntropy p := by
-  have : Nonempty p.support := p.support_nonempty.to_subtype
-  obtain ⟨⟨a, ha⟩, h⟩ := exists_eq_ciInf_of_finite (f := fun a : p.support => surprisal p a)
-  exact ⟨a, ha, h⟩
+  obtain ⟨a, ha, hmax⟩ := exists_mode p
+  refine ⟨a, ha, le_antisymm ((le_minEntropy_iff p).mpr fun b => ?_)
+    (minEntropy_le_surprisal p ha)⟩
+  exact (ENNReal.toReal_mono (p.apply_ne_top a) (hmax b)).trans
+    ((le_surprisal_iff_mass_le p ha).mp le_rfl)
 
 /-- The optimal success probability of an independent random guess is
 two to the negative min-entropy. A deterministic mode attains it
 [PolyanskiyWu2025, CUP prepublication 2024-08-16, p. 57, (3.16)–(3.17)]. -/
-theorem isGreatest_independent_guess [Finite α] (p : PMF α) :
+theorem isGreatest_independent_guess (p : PMF α) :
     IsGreatest (Set.range fun q : PMF α =>
       ((q.bind fun a => p.map (a, ·)).toOuterMeasure {z | z.1 = z.2}).toReal)
       ((2 : ℝ) ^ (-minEntropy p)) := by
