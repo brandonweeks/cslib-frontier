@@ -123,7 +123,7 @@ theorem measureMutualInfo_binaryAntipodal {v : ℝ≥0} (hv : v ≠ 0) :
 /-- Rescaling zero-one signalling to antipodal signalling doubles the noise
 standard deviation. This preserves equivocation for every prior, including at
 zero noise. -/
-theorem kernelConditionalEntropy_binaryAntipodal (prior : Measure Bool) [IsProbabilityMeasure prior]
+theorem kernelConditionalEntropy_binaryAntipodal (prior : Measure Bool) [IsFiniteMeasure prior]
     (v : ℝ≥0) :
     kernelConditionalEntropy (K (4 * v) ∘ₘ prior) ((K (4 * v))†prior) =
       kernelConditionalEntropy (binaryGaussian v ∘ₘ prior) ((binaryGaussian v)†prior) := by
