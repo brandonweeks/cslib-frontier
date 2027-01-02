@@ -121,12 +121,12 @@ theorem qDegree_mul_le (q : ℕ) (p p' : R[X]) :
       (sum_digits_le_qDegree (left_ne_zero_of_mul h))
       (sum_digits_le_qDegree (right_ne_zero_of_mul h)))
 
-theorem qDegree_one_le (q : ℕ) : qDegree q (1 : R[X]) ≤ 0 := by
+@[simp] theorem qDegree_one (q : ℕ) : qDegree q (1 : R[X]) = 0 := by
   simpa using qDegree_X_pow_le (R := R) q 0
 
 theorem qDegree_pow_le (q : ℕ) (p : R[X]) (n : ℕ) : qDegree q (p ^ n) ≤ n * qDegree q p := by
   induction n with
-  | zero => simpa using qDegree_one_le q
+  | zero => simp
   | succ n ih =>
     rw [pow_succ, Nat.succ_mul]
     exact (qDegree_mul_le _ _ _).trans (Nat.add_le_add_right ih _)
@@ -137,7 +137,7 @@ theorem qDegree_prod_le {R ι : Type*} [CommSemiring R] (q : ℕ) (s : Finset ι
     qDegree q (∏ i ∈ s, f i) ≤ ∑ i ∈ s, qDegree q (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using qDegree_one_le q
+  | empty => simp
   | insert i s hi ih =>
     rw [prod_insert hi, sum_insert hi]
     exact (qDegree_mul_le _ _ _).trans (Nat.add_le_add_left ih _)
