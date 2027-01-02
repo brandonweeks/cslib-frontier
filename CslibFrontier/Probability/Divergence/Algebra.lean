@@ -35,7 +35,7 @@ variable {X : Type*} {A B : Set (Set X)}
 set functions, in particular finitely additive contents. A positive mass on
 a reference-null cell gives infinity. A zero numerator contributes zero.
 We use extended reals because the total masses need not agree. -/
-@[expose] noncomputable def algebraKL (P Q : Set X → ℝ≥0) (A : Set (Set X)) : EReal :=
+noncomputable def algebraKL (P Q : Set X → ℝ≥0) (A : Set (Set X)) : EReal :=
   open Classical in
   ⨆ (n : ℕ) (f : X → Fin n) (_ : ∀ i, f ⁻¹' {i} ∈ A),
     if ∀ i, P (f ⁻¹' {i}) ≠ 0 → Q (f ⁻¹' {i}) ≠ 0 then
@@ -53,7 +53,8 @@ theorem algebraKL_mono (P Q : Set X → ℝ≥0) (h : A ⊆ B) :
 /-- Increasing union clause of [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Theorem 4.11, p. 80. Each finite partition belongs to a
 single stage. -/
-theorem tendsto_algebraKL_iUnion (P Q : Set X → ℝ≥0) {F : ℕ → Set (Set X)}
+theorem tendsto_algebraKL_iUnion {ι : Type*} [SemilatticeSup ι] [Nonempty ι]
+    (P Q : Set X → ℝ≥0) {F : ι → Set (Set X)}
     (h : Monotone F) :
     Tendsto (fun k => algebraKL P Q (F k)) atTop (𝓝 (algebraKL P Q (⋃ k, F k))) := by
   have he : algebraKL P Q (⋃ k, F k) = ⨆ k, algebraKL P Q (F k) := by
