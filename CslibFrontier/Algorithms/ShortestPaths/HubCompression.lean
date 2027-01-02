@@ -63,7 +63,9 @@ structure Compression (V G : Type*) where
     V ⊕ Fin r.hubs.length → V ⊕ Fin r.hubs.length → WithTop G :=
   hubGraph r.arcs (fun i k => r.hubs[k].into i) fun k j => r.hubs[k].out j
 
-variable [AddCommGroup G] [LinearOrder G]
+section Monoid
+
+variable [AddCommMonoid G] [LinearOrder G]
 
 /-- Remove all arcs for which the way through the hub is no longer. -/
 @[expose] def Hub.remove (h : Hub V G) (A : V → V → WithTop G) (i j : V) : WithTop G :=
@@ -158,7 +160,7 @@ private theorem arcCount_compress_add_le (d A : V → V → WithTop G)
     simp only [List.map_cons, List.sum_cons, List.length_cons]
     omega
 
-omit [AddCommGroup G] in
+omit [AddCommMonoid G] in
 private theorem ncard_eq_arcCount (A : V → V → WithTop G) :
     {e : V × V | A e.1 e.2 ≠ ⊤}.ncard = arcCount A := by
   rw [Set.ncard_eq_toFinset_card', arcCount]
@@ -166,7 +168,7 @@ private theorem ncard_eq_arcCount (A : V → V → WithTop G) :
   ext
   simp
 
-omit [AddCommGroup G] in
+omit [AddCommMonoid G] in
 private theorem ncard_graph (r : Compression V G) :
     {e : _ × _ | r.graph e.1 e.2 ≠ ⊤}.ncard = arcCount r.arcs + (r.hubs.map Hub.size).sum := by
   have h₁ : {e : V × Fin r.hubs.length | r.hubs[e.2].into e.1 ≠ ⊤}.ncard =
@@ -208,7 +210,7 @@ theorem ncard_graph_compress_lt {h : Hub V G} (hh : h ∈ search D) (hu : h.IsUs
   · simp at hnil
 
 /-- **Compression keeps the distances**, whatever hubs the search proposes. -/
-theorem isDistanceRealization_graph_compress [IsOrderedAddMonoid G] [Nontrivial G]
+theorem isDistanceRealization_graph_compress [IsOrderedAddMonoid G]
     (hd : IsShortestDistanceMatrix D d) (search : (V → V → WithTop G) → List (Hub V G)) :
     IsDistanceRealization (compress d search D).graph Sum.inl d := by
   obtain ⟨h₁, h₂, h₃⟩ := compress_spec (search := search) hd.le
@@ -219,10 +221,13 @@ theorem isDistanceRealization_graph_compress [IsOrderedAddMonoid G] [Nontrivial 
 
 end Compress
 
+end Monoid
+
 /-- For vertices `i₀`, `i₁` and `j₀`, the sinks are the vertices at which the distances from `i₀`
 and `i₁` differ as at `j₀`. The sources are the vertices whose distances to all sinks differ from
 those of `i₀` by a constant. The hub is on a shortest path from each source to each sink. -/
-@[expose] def modularHubs (vs : List V) (d : V → V → WithTop G) : List (Hub V G) :=
+@[expose] def modularHubs [AddCommGroup G] [LinearOrder G] (vs : List V)
+    (d : V → V → WithTop G) : List (Hub V G) :=
   vs.flatMap fun i₀ => vs.flatMap fun i₁ => vs.filterMap fun j₀ =>
     let isSink j := d i₀ j ≠ ⊤ ∧ d i₁ j ≠ ⊤ ∧ d i₁ j + d i₀ j₀ = d i₀ j + d i₁ j₀
     let isSource i := ∀ j ∈ vs, isSink j → d i j ≠ ⊤ ∧ d i j + d i₀ j₀ = d i₀ j + d i j₀
