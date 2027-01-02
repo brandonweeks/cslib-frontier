@@ -44,12 +44,34 @@ variable {X Y Z W : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSp
 theorem measureMutualInfo_eq_zero_iff : measureMutualInfo P = 0 ↔ P = P.fst.prod P.snd :=
   klDiv_eq_zero_iff
 
+omit [IsProbabilityMeasure P] in
+/-- A constant input carries no information about the observation. -/
+theorem measureMutualInfo_eq_zero_of_fst_eq_dirac {x : X} (h : P.fst = Measure.dirac x) :
+    measureMutualInfo P = 0 := by
+  have : IsProbabilityMeasure P := ⟨by rw [← Measure.fst_univ, h, measure_univ]⟩
+  rw [measureMutualInfo_eq_zero_iff]
+  apply Measure.ext_prod
+  intro s t hs ht
+  rw [Measure.prod_prod, h, Measure.dirac_apply' _ hs, Measure.snd_apply ht]
+  change P ((Prod.fst ⁻¹' s) ∩ (Prod.snd ⁻¹' t)) = _
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, Pi.one_apply, one_mul, Set.inter_comm]
+    apply measure_inter_conull
+    rw [← Set.preimage_compl, ← Measure.fst_apply hs.compl, h, Measure.dirac_apply' _ hs.compl,
+      Set.indicator_of_notMem (by simpa using hx)]
+  · rw [Set.indicator_of_notMem hx, zero_mul]
+    apply measure_mono_null Set.inter_subset_left
+    rw [← Measure.fst_apply hs, h, Measure.dirac_apply' _ hs, Set.indicator_of_notMem hx]
+
 /-- Interchanging the coordinates preserves information. -/
 theorem measureMutualInfo_swap : measureMutualInfo (P.map Prod.swap) = measureMutualInfo P := by
   rw [measureMutualInfo, Measure.fst_map_swap, Measure.snd_map_swap, ← Measure.prod_swap]
   exact klDiv_map_measurableEmbedding MeasurableEquiv.prodComm.measurableEmbedding P _
 
-private lemma prod_marginals_map {f : X → Z} {g : Y → W}
+omit [IsProbabilityMeasure P] in
+/-- Mapping each coordinate commutes with taking the product
+of the marginals. Only the second marginal needs to be s-finite. -/
+lemma prod_marginals_map [SFinite P.snd] {f : X → Z} {g : Y → W}
     (hf : Measurable f) (hg : Measurable g) :
     (P.map (Prod.map f g)).fst.prod (P.map (Prod.map f g)).snd =
       (P.fst.prod P.snd).map (Prod.map f g) := by
@@ -97,9 +119,10 @@ theorem absolutelyContinuous_prod_marginals_of_countable {s : Set X} (hs : s.Cou
     filter_upwards [hP, ha, hb] with z hz hy hx using hx z.1 hz hy
   exact measure_mono_null (show E ⊆ {z | ¬ z ∉ E} from fun _ he => not_not_intro he) (ae_iff.mp hn)
 
-/-- A noiseless copy of an atomless observation has infinite information. -/
+/-- A noiseless copy has infinite information whenever the law is not concentrated
+on a countable set, including mixtures with a continuous component. -/
 theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
-    [IsProbabilityMeasure μ] [NullSingletonClass μ] :
+    [IsProbabilityMeasure μ] (hd : ∀ s : Set X, s.Countable → μ sᶜ ≠ 0) :
     ¬ μ.map (fun x => (x, x)) ≪ μ.prod μ ∧
       measureMutualInfo (μ.map fun x => (x, x)) = ⊤ := by
   suffices hn : ¬ μ.map (fun x => (x, x)) ≪ μ.prod μ by
@@ -109,12 +132,25 @@ theorem measureMutualInfo_diagonal [MeasurableEq X] (μ : Measure X)
       Measure.snd_map_prodMk measurable_id measurable_id, Measure.map_id]
     exact klDiv_of_not_ac hn
   intro h
-  have hn : μ.prod μ (Set.diagonal X) = 0 := by
-    rw [Measure.prod_apply measurableSet_diagonal]
-    simp [Set.diagonal, Set.preimage]
+  let s := {x | 0 < μ {x}}
+  have hs : s.Countable := Measure.countable_meas_level_set_pos (μ := μ) measurable_id
+  let E := Set.diagonal X ∩ Prod.fst ⁻¹' sᶜ
+  have hE : MeasurableSet E := measurableSet_diagonal.inter
+    (measurable_fst hs.measurableSet.compl)
+  have hn : μ.prod μ E = 0 := by
+    rw [Measure.prod_apply hE]
+    rw [← lintegral_zero (μ := μ)]
+    apply lintegral_congr_ae
+    filter_upwards with x
+    by_cases hx : x ∈ s
+    · simp [E, Set.preimage, hx]
+    · have hz : μ {x} = 0 := nonpos_iff_eq_zero.mp (le_of_not_gt hx)
+      simpa [E, Set.diagonal, Set.preimage, hx, eq_comm] using hz
   have he := h hn
-  rw [Measure.map_apply (by fun_prop) measurableSet_diagonal] at he
-  simp [Set.diagonal, Set.preimage] at he
+  rw [Measure.map_apply (by fun_prop) hE] at he
+  apply hd s hs
+  change μ {x | x ∉ s} = 0
+  simpa [E, Set.diagonal, Set.preimage] using he
 
 -- Lemma 3.3 for any version of the conditional law, by Mathlib's general criterion.
 private example [StandardBorelSpace Y] (κ : Kernel X Y) [IsMarkovKernel κ]
