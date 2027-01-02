@@ -137,12 +137,14 @@ variable [DecidableEq R] (B : BipartiteRotationMap L R D) (S : Finset L) (T : Fi
 /-- **[Roth2006], Lemma 13.20, first bound**, in the form of a bound for the number of edges
 between `S` and `T`: with `σ` and `τ` the densities of `S` and `T`, it is at most
 `(σ τ + lam √(σ (1 - σ) τ (1 - τ))) n |L|`. -/
-theorem card_interedges_le_add_sqrt [Nonempty L] {σ τ : ℝ} (hσ : #S = σ * Fintype.card L)
+theorem card_interedges_le_add_sqrt {σ τ : ℝ} (hσ : #S = σ * Fintype.card L)
     (hτ : #T = τ * Fintype.card L) :
     (#(B.interedges S T) : ℝ) ≤
       (σ * τ + B.nontrivialSingularValue * √(σ * (1 - σ) * τ * (1 - τ))) *
         (Fintype.card D * Fintype.card L) := by
   classical
+  rcases isEmpty_or_nonempty L with hL | hL
+  · simp [eq_empty_of_isEmpty (B.interedges S T)]
   have hL : (0 : ℝ) < Fintype.card L := mod_cast Fintype.card_pos
   have h := (abs_le.1 (B.abs_card_interedges_sub_le S T)).2
   rw [card_compl, card_compl, Nat.cast_sub (card_le_univ S), Nat.cast_sub (card_le_univ T),
@@ -157,11 +159,13 @@ theorem card_interedges_le_add_sqrt [Nonempty L] {σ τ : ℝ} (hσ : #S = σ * 
 /-- **[Roth2006], Lemma 13.20, second bound**: the number of edges between `S` and `T` is at most
 `((1 - lam) σ τ + lam √(σ τ)) n |L|`, for every upper bound `lam` of the nontrivial singular
 value. -/
-theorem card_interedges_le_mul_add_mul_sqrt [Nonempty L] {lam σ τ : ℝ}
+theorem card_interedges_le_mul_add_mul_sqrt {lam σ τ : ℝ}
     (hlam : B.nontrivialSingularValue ≤ lam) (hσ : #S = σ * Fintype.card L)
     (hτ : #T = τ * Fintype.card L) :
     (#(B.interedges S T) : ℝ) ≤
       ((1 - lam) * (σ * τ) + lam * √(σ * τ)) * (Fintype.card D * Fintype.card L) := by
+  rcases isEmpty_or_nonempty L with hL | hL
+  · simp [eq_empty_of_isEmpty (B.interedges S T)]
   have hL : (0 : ℝ) < Fintype.card L := mod_cast Fintype.card_pos
   have hσ' : σ = #S / Fintype.card L := by rw [hσ]; field_simp
   have hτ' : τ = #T / Fintype.card L := by rw [hτ]; field_simp
@@ -207,23 +211,24 @@ theorem two_mul_card_interedges_div_le [Nonempty L] {lam σ τ : ℝ}
 
 end Interedges
 
-/-- **[Roth2006], Lemma 13.21**: let `S` and `T` be nonempty sets of left and right vertices of
-densities `σ` and `τ`. If every vertex of `T` has at least `θ n / 2` neighbours in `S`, counted with
-multiplicity, then `(θ / 2 - (1 - lam) σ) / lam ≤ √(σ / τ)`. -/
+/-- **[Roth2006], Lemma 13.21**: let `S` and `T` be sets of left and right vertices of densities
+`σ` and `τ`, with `T` nonempty. If every vertex of `T` has at least `θ n / 2` neighbours in `S`,
+counted with multiplicity, then `(θ / 2 - (1 - lam) σ) / lam ≤ √(σ / τ)`. -/
 theorem sub_div_le_sqrt_div_of_forall_le [DecidableEq L] (B : BipartiteRotationMap L R D)
     {lam σ τ θ : ℝ} (hlam : B.nontrivialSingularValue ≤ lam) (hlam₀ : 0 < lam)
-    {S : Finset L} {T : Finset R} (hSne : S.Nonempty) (hTne : T.Nonempty)
+    {S : Finset L} {T : Finset R} (hTne : T.Nonempty)
     (hσ : #S = σ * Fintype.card L) (hτ : #T = τ * Fintype.card L)
     (hdeg : ∀ v ∈ T, θ * Fintype.card D / 2 ≤ #{j | B.neighborLeft v j ∈ S}) :
     (θ / 2 - (1 - lam) * σ) / lam ≤ √(σ / τ) := by
   have hD : (0 : ℝ) < Fintype.card D := mod_cast Fintype.card_pos
-  have hL : (0 : ℝ) < Fintype.card L := mod_cast Fintype.card_pos_iff.2 ⟨hSne.choose⟩
+  have hL : (0 : ℝ) < Fintype.card L := by
+    rw [B.card_left_eq_card_right]; exact mod_cast Fintype.card_pos_iff.2 ⟨hTne.choose⟩
   have hτ₀ : 0 < τ := by
     have : (0 : ℝ) < #T := mod_cast hTne.card_pos
     rw [hτ] at this; exact pos_of_mul_pos_left this hL.le
-  have hσ₀ : 0 < σ := by
-    have : (0 : ℝ) < #S := mod_cast hSne.card_pos
-    rw [hσ] at this; exact pos_of_mul_pos_left this hL.le
+  have hσ₀ : 0 ≤ σ := by
+    have : (0 : ℝ) ≤ #S := Nat.cast_nonneg _
+    rw [hσ] at this; exact nonneg_of_mul_nonneg_left this hL
   have h := B.mul_dens_le_of_forall_le_walkRight hlam (a := θ / 2)
     (f := fun u => if u ∈ S then 1 else 0) (fun u => by split_ifs <;> norm_num)
     (fun u => by split_ifs <;> norm_num) (T := T) fun v hv => by

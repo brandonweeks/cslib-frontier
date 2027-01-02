@@ -8,9 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Foundations.Data.Code.BipartiteGraphDecoding
+public import Mathlib.Data.ZMod.Basic
 import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteCorrelation
 import CslibFrontier.Foundations.Data.Finset.Expect
-import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum.RealSqrt
 import Mathlib.Tactic.Positivity

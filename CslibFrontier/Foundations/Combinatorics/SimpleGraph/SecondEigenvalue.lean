@@ -9,11 +9,12 @@ module
 
 public import CslibFrontier.Foundations.Combinatorics.Expander.Cheeger
 public import CslibFrontier.Foundations.Combinatorics.Expander.SimpleGraph
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.SignlessLaplacian
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import CslibFrontier.Foundations.Combinatorics.Expander.Mixing
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.SignlessLaplacian
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.CauchyInterlacing
 
 /-!

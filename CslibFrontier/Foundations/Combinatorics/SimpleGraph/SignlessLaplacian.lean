@@ -8,10 +8,10 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.OrientedIncidence
 public import CslibFrontier.Foundations.LinearAlgebra.Matrix.SignedIncidence
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import CslibFrontier.Foundations.Combinatorics.SimpleGraph.OrientedIncidence
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!

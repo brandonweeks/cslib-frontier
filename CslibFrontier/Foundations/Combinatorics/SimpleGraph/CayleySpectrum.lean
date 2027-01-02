@@ -139,14 +139,17 @@ theorem charpoly_adjMatrix_addCayley (h₀ : 0 ∉ S) (hS : ∀ a ∈ S, -a ∈ 
     fun ψ => adjMatrix_addCayley_mulVec h₀ hS ψ
 
 omit [Fintype A] in
-/-- The Cayley graph of a symmetric generating set is connected. -/
-theorem connected_addCayley (h₀ : 0 ∉ S) (hS : ∀ a ∈ S, -a ∈ S)
-    (hgen : AddSubgroup.closure (S : Set A) = ⊤) : (addCayley (S : Set A)).Connected := by
+/-- The Cayley graph of a generating set is connected. -/
+theorem connected_addCayley (hgen : AddSubgroup.closure (S : Set A) = ⊤) :
+    (addCayley (S : Set A)).Connected := by
   have key (a : A) : ∀ u, (addCayley (S : Set A)).Reachable u (u + a) := by
     have ha : a ∈ AddSubgroup.closure (S : Set A) := hgen ▸ AddSubgroup.mem_top a
     induction ha using AddSubgroup.closure_induction with
     | mem a ha =>
-      exact fun u => ((addCayley_adj_iff h₀ hS).2 (by simpa using ha)).reachable
+      intro u
+      by_cases h : u = u + a
+      · rw [← h]
+      · exact ((addCayley_adj' _ _ _).2 ⟨h, a, ha, .inl rfl⟩).reachable
     | zero => intro u; rw [add_zero]
     | add a b _ _ iha ihb => intro u; rw [← add_assoc]; exact (iha u).trans (ihb _)
     | neg a _ ih => intro u; simpa using (ih (u + -a)).symm
@@ -168,6 +171,7 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
     rw [add_dotProduct, ← pow_add, ZMod.val_add, ← neg_one_pow_eq_pow_mod_two]
 
 omit [DecidableEq κ] in
+@[simp]
 theorem signChar_apply (v u : κ → ZMod 2) : signChar v u = (-1) ^ (u ⬝ᵥ v).val :=
   rfl
 
@@ -236,11 +240,10 @@ omit [DecidableEq κ] in
 /-- **[Roth2006], Corollary 13.14, connectedness**: if the rows of `M` are linearly independent, the
 Cayley graph of the set of columns of `M` is connected. -/
 theorem connected_addCayley_columns {M : Matrix κ ι (ZMod 2)}
-    (hrows : ∀ v : κ → ZMod 2, v ᵥ* M = 0 → v = 0)
-    (hdual : ∀ x : ι → ZMod 2, M *ᵥ x = 0 → x ≠ 0 → 3 ≤ hammingNorm x) :
+    (hrows : ∀ v : κ → ZMod 2, v ᵥ* M = 0 → v = 0) :
     (addCayley ((univ.image Mᵀ : Finset (κ → ZMod 2)) : Set (κ → ZMod 2))).Connected := by
   classical
-  refine connected_addCayley (columns_properties hdual).2 neg_mem_of_mem ?_
+  refine connected_addCayley ?_
   by_contra hne
   let W := AddSubgroup.toZModSubmodule 2
     (AddSubgroup.closure ((univ.image Mᵀ : Finset (κ → ZMod 2)) : Set (κ → ZMod 2)))
@@ -318,7 +321,7 @@ theorem secondEigenvalueRatio_addCayley_columns [Nontrivial (κ → ZMod 2)]
       (Fintype.card ι) = 1 - 2 * d / Fintype.card ι := by
   let H := addCayley ((univ.image Mᵀ : Finset (κ → ZMod 2)) : Set (κ → ZMod 2))
   have hreg : H.IsRegularOfDegree (Fintype.card ι) := isRegularOfDegree_addCayley_columns hdual
-  have hconn : H.Connected := connected_addCayley_columns hrows hdual
+  have hconn : H.Connected := connected_addCayley_columns hrows
   have hroots : (H.adjMatrix ℝ).charpoly.roots =
       Multiset.map (fun v : κ → ZMod 2 => (Fintype.card ι : ℝ) - 2 * hammingNorm (v ᵥ* M))
         univ.val := by

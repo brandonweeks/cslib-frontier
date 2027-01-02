@@ -227,7 +227,7 @@ theorem le_hammingNorm_of_mem_graphCode_of_isExpander [Fintype V] [DecidableEq V
 divided by the degree, every nonzero word of the graph code has weight at least
 `θ (θ - γ) / (1 - γ) * N`. -/
 theorem le_hammingNorm_of_mem_graphCode [Fintype V] [Semiring F] [DecidableEq V]
-    [Nontrivial V] [Nonempty ι] [DecidableRel G.Adj] (e : ∀ u, ι ≃ G.incidenceSet u)
+    [Nontrivial V] [DecidableRel G.Adj] (e : ∀ u, ι ≃ G.incidenceSet u)
     {C : V → Submodule F (ι → F)} {θ : ℝ}
     (hθ : 0 ≤ θ) (hC : ∀ u, ∀ w ∈ C u, w ≠ 0 → θ * Fintype.card ι ≤ hammingNorm w)
     {x : G.edgeSet → F} (hx : x ∈ graphCode e C) (hx₀ : x ≠ 0) :
@@ -235,6 +235,8 @@ theorem le_hammingNorm_of_mem_graphCode [Fintype V] [Semiring F] [DecidableEq V]
       (1 - secondEigenvalueRatio G (Fintype.card ι)) * Fintype.card G.edgeSet ≤
         hammingNorm x := by
   have hG := isRegularOfDegree e
+  obtain ⟨a, -⟩ := Function.ne_iff.1 hx₀
+  have : Nonempty ι := ⟨(e _).symm ⟨a, a.property, Sym2.out_fst_mem _⟩⟩
   rcases (secondEigenvalueRatio_le_one hG Fintype.card_pos).eq_or_lt with h | h
   · rw [h, sub_self, div_zero, zero_mul]; positivity
   · have := le_hammingNorm_of_mem_graphCode_of_isExpander e hθ (sub_pos.2 h)
