@@ -13,8 +13,6 @@ public import CslibFrontier.Probability.MutualInformation.KLBridge
 import CslibFrontier.Probability.Divergence.Pi
 import CslibFrontier.Probability.MutualInformation.DataProcessing
 import CslibFrontier.Probability.PMF.ExpectCalculus
-import CslibFrontier.Probability.PMF.Map
-import CslibFrontier.Probability.PMF.Marginal
 import CslibFrontier.Probability.PMF.Mix
 import CslibFrontier.Probability.PMF.Simplex
 import CslibFrontier.Probability.PMF.Support
