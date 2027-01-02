@@ -45,6 +45,11 @@ register_result "roth-linear-machine-structure" where
     Cslib.Code.LinearStateMachine.exists_observable_isHom,
     Cslib.Code.LinearStateMachine.isHom_conj,
     Cslib.Code.LinearStateMachine.Irreducible.exists_state_eq]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth14-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25764#issuecomment-8299021535 Checked \
+    Roth 2006, Ch. 14, pp. 504–507. Lean allows any field."
   scope := "The machines have k inputs, n outputs and m state coordinates over a field. A machine \
     is irreducible exactly when its reachability matrix has rank m, and then any two states are \
     joined by a path of every length at least m. Two states are distinguishable exactly when \
@@ -64,6 +69,12 @@ register_result "roth-rational-realization" where
     Cslib.Code.LinearStateMachine.exists_response_eq]
   corollaries := [
     Cslib.Code.LinearStateMachine.coe_mul_response_realization]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth14-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25764#issuecomment-8299021535 Checked \
+    Roth 2006, Ch. 14, pp. 509–511. Lean allows any field and states full rank as independence \
+    over the power series."
   scope := "Let a matrix of rational power series over a field have rows that are independent \
     over the power series, which for such entries is full row rank over the rational functions. \
     Then it is the response of a lossless, irreducible and observable machine. The corollary is \
@@ -84,6 +95,12 @@ register_result "roth-generator-change" where
     Cslib.Code.nonCatastrophic_iff_fullRank_eval,
     Cslib.Code.exists_systematic_supercode,
     Cslib.Code.LinearStateMachine.range_output_constant]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth14-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25764#issuecomment-8299021535 Checked \
+    Roth 2006, Ch. 14, pp. 500, 511–512 and 517. Lean allows any field, and systematic is meant \
+    up to the order of the columns."
   scope := "Two rational matrices, the first with independent rows, have the same row span over \
     the power series exactly when they differ by a rational matrix whose constant term is \
     invertible. A code has a generator matrix that contains the identity matrix in some columns \
@@ -119,6 +136,12 @@ register_result "roth-trellis-distance" where
     Cslib.Code.LinearStateMachine.freeDist_eq_iInf_streamWeight,
     Cslib.Code.LinearStateMachine.coe_pathCode,
     Cslib.Code.LinearStateMachine.le_finrank_pathCode]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth14-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25764#issuecomment-8299021535 Checked \
+    Roth 2006, Ch. 14, pp. 478–479, 503, 506, 509 and 512. Problem 14.5 is for regular digraphs \
+    only."
   scope := "Over a finite field a linear machine is lossless exactly when its anticipation is \
     finite, and the exponent of the indeterminate in a nonzero maximal minor of the response \
     bounds it. Trellis encoders here are regular digraphs, with one edge out of each state for \
@@ -149,6 +172,12 @@ register_result "roth-trellis-tag-error" where
     Cslib.Code.LinearStateMachine.mk_fundamentalSum,
     Cslib.Code.LinearStateMachine.fundamentalSum_eq_zero_of_subsingleton,
     Cslib.Code.LinearStateMachine.fundamentalSum_one_add]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth14-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25764#issuecomment-8299021535 Checked \
+    Roth 2006, Ch. 14, pp. 488, 490–494 and 513–516. Lean allows a general memoryless channel, \
+    and the bound can be infinite."
   scope := "The bound is for one input of a path of fixed length, for any decoder that returns an \
     input sequence with the same end state and the greatest likelihood. The channel is memoryless \
     with a finite output alphabet. The bound is a sum over fundamental cycles of the number of \
