@@ -11,8 +11,6 @@ public import CslibFrontier.Foundations.NumberTheory.CornacchiaPellPowersHurwitz
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Nat.Prime.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.Ring
 
 /-!

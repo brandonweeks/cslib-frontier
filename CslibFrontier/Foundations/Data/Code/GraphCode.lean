@@ -10,8 +10,6 @@ module
 public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.SecondEigenvalue
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 

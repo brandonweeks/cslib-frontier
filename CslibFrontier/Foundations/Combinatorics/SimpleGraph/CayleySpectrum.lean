@@ -15,8 +15,6 @@ public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Spectra of Cayley graphs of finite abelian groups

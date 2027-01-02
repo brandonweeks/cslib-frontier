@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Foundations.Data.Code.BipartiteGraphDecoding
 public import Mathlib.Data.ZMod.Basic
 import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteCorrelation
-import CslibFrontier.Foundations.Data.Finset.Expect
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum.RealSqrt
 import Mathlib.Tactic.Positivity
@@ -97,7 +96,7 @@ end Code
 
 /-- **[Roth2006], Proposition 13.24, part (ii)**: with `r` and `R` the rates of the local codes, the
 outer code has rate at least `1 - 1 / r + R / r` over the alphabet `Φ`. -/
-theorem le_rate_outerCode [CommRing F] [Fintype F] [Nontrivial F] [AddCommGroup Φ] [Module F Φ]
+theorem le_rate_outerCode [CommRing F] [Fintype F] [Nontrivial F] [AddCommMonoid Φ] [Module F Φ]
     [Fintype Φ] [Nontrivial Φ] [Fintype L] [Nonempty L] [Finite R] [Fintype D] [Nonempty D]
     (B : BipartiteRotationMap L R D) {CL : Submodule F (D → F)} (CR : Submodule F (D → F))
     (E : Φ ≃ₗ[F] CL) :

@@ -11,8 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.PrimeCounting
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.LSeries.WeakPNT
 
 /-!

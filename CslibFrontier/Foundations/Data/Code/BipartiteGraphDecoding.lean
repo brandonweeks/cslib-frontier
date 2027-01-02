@@ -9,7 +9,6 @@ module
 
 public import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteTanner
 import CslibFrontier.Foundations.Combinatorics.Expander.BipartiteCorrelation
-import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 
@@ -602,31 +601,25 @@ theorem iterativeDecode_eq (hlam : B.nontrivialSingularValue ≤ lam) (hlam₀ :
   rw [Real.sqrt_mul_self hθ₀.le]
   exact lt_pow_floor_logb ((one_lt_div (by positivity)).2 hθ)
 
-private theorem div_lt_one_of_le_div_sq {N : ℝ} (hσ₀ : 0 < σ) (hσ : σ < β) (hN : N ≤ σ / β ^ 2) :
-    (β * √(σ * N) - σ) / (β - σ) < 1 := by
-  have hβ : 0 < β := hσ₀.trans hσ
-  rw [div_lt_one (by linarith)]
-  have : √(σ * N) < 1 := by
-    rw [Real.sqrt_lt' one_pos, one_pow]
-    calc σ * N ≤ σ * (σ / β ^ 2) := by gcongr
-      _ = (σ / β) ^ 2 := by ring
-      _ < 1 := pow_lt_one₀ (by positivity) ((div_lt_one hβ).2 hσ) two_ne_zero
-  nlinarith
-
-/-- **[Roth2006], Proposition 13.23, for short codes**: if `|L| ≤ σ / β ^ 2`, one round suffices. -/
-theorem iterativeDecode_one_eq (hlam : B.nontrivialSingularValue ≤ lam) (hlam₀ : 0 < lam)
-    (hlam₁ : lam < 1) (hθ : 2 * lam < θ) (hβ : β = (θ / 2 - lam) / (1 - lam)) (hσ₀ : 0 < σ)
-    (hσ : σ < β)
+omit [Fintype R] in
+/-- **[Roth2006], Proposition 13.23, for short codes**: if `|L| ≤ σ / β ^ 2`, one round suffices.
+This round uses the left decoder only, so neither the graph nor the right decoder matters, and `β`
+can be any number above `σ`. The source takes `β = (θ / 2 - lam) / (1 - lam)`. -/
+theorem iterativeDecode_one_eq (hθ : 0 < θ) (hσ₀ : 0 < σ) (hσ : σ < β)
     (hDl : ∀ c ∈ CL, ∀ w, 2 * (hammingDist w c : ℝ) < θ * Fintype.card D → Dl w = c)
-    (hDr : ∀ c ∈ CR, ∀ w, 2 * (hammingDist w c : ℝ) < θ * Fintype.card D → Dr w = c)
     (hx : x ∈ code B CL CR) {y : L × D → α}
     (hy : (hammingDist y x : ℝ) ≤ Fintype.card (L × D) * θ / 2 * σ)
     (hL : (Fintype.card L : ℝ) ≤ σ / β ^ 2) : iterativeDecode B Dl Dr y 1 = x := by
-  have hθ₀ : 0 < θ := by linarith
-  refine iterativeDecode_eq_of_lt_pow hlam hlam₀ hlam₁ hθ₀ hθ₀ (by rwa [Real.sqrt_mul_self hθ₀.le])
-    (by rw [div_self hθ₀.ne', Real.sqrt_one, mul_one]; exact hβ) hσ₀ hσ hDl hDr hx hy le_rfl
-    (.inl odd_one) ?_
-  simpa using div_lt_one_of_le_div_sq hσ₀ hσ hL
+  have hβ : 0 < β := hσ₀.trans hσ
+  have : Finite R := Finite.of_surjective (fun e : L × D => (B.toRight e).1) fun v =>
+    ⟨B.toRight.symm (v, Classical.arbitrary D), by simp⟩
+  have := Fintype.ofFinite R
+  refine eq_of_density_mul_lt_one (B := B) (r := 1) (.inl odd_one) ?_
+  calc density B x 1 1 (iterativeDecode B Dl Dr y 1) * Fintype.card L
+      ≤ σ * (σ / β ^ 2) := mul_le_mul (density_one_le hθ 1 hDl hx hσ₀.le hy) hL
+        (Nat.cast_nonneg _) hσ₀.le
+    _ = (σ / β) ^ 2 := by ring
+    _ < 1 := pow_lt_one₀ (by positivity) ((div_lt_one hβ).2 hσ) two_ne_zero
 
 /-- **[Roth2006], Proposition 13.25, for any sufficient number of iterations**: the decoder for
 errors and erasures returns the transmitted word after iteration `m + 2` as soon as
