@@ -8,11 +8,13 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Gibbs
 public import CslibFrontier.Probability.MutualInformation.Measure
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import CslibFrontier.Probability.Divergence.Chain
+import CslibFrontier.Probability.Divergence.Gibbs
 import CslibFrontier.Probability.Divergence.Mixture
 import CslibFrontier.Probability.Divergence.Product
+import CslibFrontier.Probability.Divergence.Variational
 import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
 /-!
