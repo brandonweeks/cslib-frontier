@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.DifferentialEntropy.Extended
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-import CslibFrontier.Probability.DifferentialEntropy.Chain
 
 /-!
 # Conditioning and differential entropy
@@ -49,13 +48,17 @@ theorem absolutelyContinuous_of_rnDeriv_pos {M N ρ : Measure α}
 
 /-- A joint density gives a conditional density with respect to the first
 reference and the actual second marginal. -/
-theorem absolutelyContinuous_prod_snd {P : Measure (α × β)} [IsProbabilityMeasure P]
+theorem absolutelyContinuous_prod_snd {P : Measure (α × β)} [SigmaFinite P.snd]
     {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
-    (h : P ≪ μ.prod ν) (hy : P.snd ≪ ν) : P ≪ μ.prod P.snd := by
+    (h : P ≪ μ.prod ν) : P.snd ≪ ν ∧ P ≪ μ.prod P.snd := by
+  have hy : P.snd ≪ ν :=
+    (h.map measurable_snd).trans Measure.quasiMeasurePreserving_snd.absolutelyContinuous
+  refine ⟨hy, ?_⟩
+  have hpos := Measure.rnDeriv_pos hy
   apply absolutelyContinuous_of_rnDeriv_pos h (Measure.AbsolutelyContinuous.rfl.prod hy)
   filter_upwards [h.ae_le (rnDeriv_prod_right μ hy),
     ae_of_ae_map (f := Prod.snd) (μ := P) measurable_snd.aemeasurable
-      (Measure.rnDeriv_pos hy)] with z hz hz'
+      hpos] with z hz hz'
   rw [hz]
   exact hz'
 

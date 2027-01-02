@@ -32,18 +32,8 @@ open MeasureTheory Real Cslib.ForMathlib.Analysis
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
 
-/-- Adding the same independent first coordinate leaves the density unchanged. -/
-theorem rnDeriv_prod_right (μ : Measure α) [SigmaFinite μ] {Q : Measure β} [SigmaFinite Q]
-    (hm : Q ≪ ν) :
-    (μ.prod Q).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => Q.rnDeriv ν z.2 := by
-  have hd : μ.prod Q = (μ.prod ν).withDensity (fun z => Q.rnDeriv ν z.2) := by
-    rw [← prod_withDensity_right (Measure.measurable_rnDeriv _ _),
-      Measure.withDensity_rnDeriv_eq _ _ hm]
-  rw [hd]
-  exact Measure.rnDeriv_withDensity _ (by fun_prop)
-
 /-- The joint log density splits into conditional and marginal terms. -/
-theorem llr_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
+theorem llr_joint_eq_add {P : Measure (α × β)} [IsFiniteMeasure P]
     (hc : P ≪ μ.prod P.snd) (hm : P.snd ≪ ν) :
     llr P (μ.prod ν) =ᵐ[P] fun z => llr P (μ.prod P.snd) z + llr P.snd ν z.2 := by
   have he := rnDeriv_prod_right μ hm
@@ -61,7 +51,7 @@ theorem llr_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
 
 /-- Two-coordinate chain rule. Integrability of the marginal and conditional log
 densities suffices. -/
-theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure P]
+theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsFiniteMeasure P]
     (hc : P ≪ μ.prod P.snd) (hm : P.snd ≪ ν)
     (hi : Integrable (llr P (μ.prod P.snd)) P) (hj : Integrable (llr P.snd ν) P.snd) :
     Integrable (llr P (μ.prod ν)) P ∧
@@ -81,7 +71,7 @@ theorem diffEntropy_joint_eq_add {P : Measure (α × β)} [IsProbabilityMeasure 
 
 /-- The empty tuple has the empty product law and zero differential entropy. -/
 theorem diffEntropy_empty_tuple {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [IsEmpty ι]
-    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α) [SigmaFinite μ]
+    (P : Measure Ω) [IsProbabilityMeasure P] (μ : Measure α)
     (X : Ω → ι → α) :
     let V := Measure.pi (fun _ : ι => μ)
     P.map X = V ∧ diffEntropy V (fun x => ((P.map X).rnDeriv V x).toReal) = 0 := by
@@ -89,7 +79,7 @@ theorem diffEntropy_empty_tuple {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι
   have he : X = fun _ => (fun i => isEmptyElim i : ι → α) := funext fun _ => Subsingleton.elim _ _
   have h : P.map X = V := by
     simpa [V, he] using (Measure.pi_of_empty (fun _ : ι => μ)).symm
-  have hv : SigmaFinite V := by unfold V; infer_instance
+  have hv : SigmaFinite V := by rw [← h]; infer_instance
   refine ⟨h, ?_⟩
   rw [h, diffEntropy_congr_ae ((Measure.rnDeriv_self V).mono fun _ hx =>
     congrArg ENNReal.toReal hx)]

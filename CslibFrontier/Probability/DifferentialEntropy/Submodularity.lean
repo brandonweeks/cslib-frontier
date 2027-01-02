@@ -9,8 +9,10 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Finset.Submodular
-public import CslibFrontier.Probability.DifferentialEntropy.Chain
+public import CslibFrontier.Probability.DifferentialEntropy.Extended
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.DifferentialEntropy.Chain
 import CslibFrontier.Probability.DifferentialEntropy.Conditioning
 import CslibFrontier.Probability.Shearer
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
@@ -40,14 +42,14 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 finite divergence from the product of the two marginals. -/
 theorem diffEntropy_add_sub_joint {P : Measure (α × β)} [IsProbabilityMeasure P]
     {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
-    (h : P ≪ μ.prod ν) (hy : P.snd ≪ ν) (hi : Integrable (llr P (μ.prod ν)) P)
+    (h : P ≪ μ.prod ν) (hi : Integrable (llr P (μ.prod ν)) P)
     (hx : Integrable (llr P.fst μ) P.fst) (hj : Integrable (llr P.snd ν) P.snd) :
     klDiv P (P.fst.prod P.snd) ≠ ⊤ ∧
     diffEntropy μ (fun x => (P.fst.rnDeriv μ x).toReal) +
       diffEntropy ν (fun y => (P.snd.rnDeriv ν y).toReal) -
       diffEntropy (μ.prod ν) (fun z => (P.rnDeriv (μ.prod ν) z).toReal) =
         (klDiv P (P.fst.prod P.snd)).toReal := by
-  have hc := absolutelyContinuous_prod_snd h hy
+  obtain ⟨hy, hc⟩ := absolutelyContinuous_prod_snd h
   have hci : Integrable (llr P (μ.prod P.snd)) P := by
     refine (hi.sub (hj.comp_measurable measurable_snd)).congr ?_
     filter_upwards [llr_joint_eq_add hc hy] with z hz
@@ -109,7 +111,7 @@ theorem isSubmodular_restrictionDiffEntropy (P : Measure (ι → α)) [IsProbabi
       rfl
     have hf : (J s t).fst = L s := Measure.map_map measurable_fst ((hm s).prodMk (hm t))
     have hg : (J s t).snd = L t := Measure.map_map measurable_snd ((hm s).prodMk (hm t))
-    have hh := diffEntropy_add_sub_joint hc (by rw [hg]; exact (h t).1) hi
+    have hh := diffEntropy_add_sub_joint hc hi
       (by rw [hf]; exact (h s).2) (by rw [hg]; exact (h t).2)
     rw [hf, hg] at hh
     rw [hu]

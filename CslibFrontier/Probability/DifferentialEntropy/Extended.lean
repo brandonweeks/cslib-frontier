@@ -63,6 +63,12 @@ theorem extendedDiffEntropy_of_not_ac {P μ : Measure α} (h : ¬ P ≪ μ) :
     extendedDiffEntropy P μ = some ⊥ := by
   simp [extendedDiffEntropy, h]
 
+/-- A defined entropy above negative infinity implies absolute continuity. -/
+theorem absolutelyContinuous_of_extendedDiffEntropy {P μ : Measure α} {z : EReal}
+    (hz : extendedDiffEntropy P μ = some z) (hz' : z ≠ ⊥) : P ≪ μ := by
+  by_contra hn
+  exact hz' (Option.some.inj (hz.symm.trans (extendedDiffEntropy_of_not_ac hn)))
+
 /-- Differential entropy of a density as the integral of negative log density under
 its law. The real integrals have the Bochner default outside the integrable case. -/
 theorem diffEntropy_eq_neg_log {P μ : Measure α} [SigmaFinite P] [SigmaFinite μ]
@@ -143,6 +149,17 @@ theorem rnDeriv_prod_left {P μ : Measure α} [SigmaFinite P] [SigmaFinite μ]
   have hd : P.prod Q = (μ.prod Q).withDensity (fun z => P.rnDeriv μ z.1) := by
     rw [← prod_withDensity_left (Measure.measurable_rnDeriv _ _),
       Measure.withDensity_rnDeriv_eq _ _ h]
+  rw [hd]
+  exact Measure.rnDeriv_withDensity _ (by fun_prop)
+
+/-- Adding the same independent first coordinate leaves the density unchanged. -/
+theorem rnDeriv_prod_right (μ : Measure α) [SigmaFinite μ] {Q : Measure β} [SigmaFinite Q]
+    {ν : Measure β} [SigmaFinite ν]
+    (hm : Q ≪ ν) :
+    (μ.prod Q).rnDeriv (μ.prod ν) =ᵐ[μ.prod ν] fun z => Q.rnDeriv ν z.2 := by
+  have hd : μ.prod Q = (μ.prod ν).withDensity (fun z => Q.rnDeriv ν z.2) := by
+    rw [← prod_withDensity_right (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ hm]
   rw [hd]
   exact Measure.rnDeriv_withDensity _ (by fun_prop)
 

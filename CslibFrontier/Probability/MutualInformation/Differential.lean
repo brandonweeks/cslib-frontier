@@ -113,17 +113,23 @@ private lemma deficit {d a b c u v w : ℝ≥0∞} {x y j : EReal}
       ac_rfl
 
 /-- The entropy deficit in nats, including infinite information. Opposite infinite
-marginal entropies would make the sum undefined. -/
+marginal entropies would make the sum undefined. If the joint law lacks a
+density, both sides are infinite under the stated marginal hypotheses. -/
 theorem measureMutualInfo_eq_entropy_deficit {P : Measure (α × β)} [IsProbabilityMeasure P]
     {μ : Measure α} [SigmaFinite μ] {ν : Measure β} [SigmaFinite ν]
-    (h : P ≪ μ.prod ν) {x y j : EReal}
+    {x y j : EReal}
     (hx : extendedDiffEntropy P.fst μ = some x) (hy : extendedDiffEntropy P.snd ν = some y)
     (hj : extendedDiffEntropy P (μ.prod ν) = some j)
     (hx' : x ≠ ⊥) (hy' : y ≠ ⊥) (hj' : j ≠ ⊤) :
     (measureMutualInfo P : EReal) = x + y - j := by
-  have hs : P.snd ≪ ν :=
-    (h.map measurable_snd).trans Measure.quasiMeasurePreserving_snd.absolutelyContinuous
-  have hc := absolutelyContinuous_prod_snd h hs
+  by_cases h : P ≪ μ.prod ν
+  case neg =>
+    have hf := absolutelyContinuous_of_extendedDiffEntropy hx hx'
+    have hs := absolutelyContinuous_of_extendedDiffEntropy hy hy'
+    have hjb := Option.some.inj (hj.symm.trans (extendedDiffEntropy_of_not_ac h))
+    rw [measureMutualInfo, klDiv_of_not_ac (fun ha => h (ha.trans (hf.prod hs))), hjb,
+      EReal.coe_ennreal_top, EReal.sub_bot (EReal.add_ne_bot_iff.mpr ⟨hx', hy'⟩)]
+  obtain ⟨hs, hc⟩ := absolutelyContinuous_prod_snd h
   obtain ⟨hf, hp, hl⟩ := llr_prod_marginals hc
   have he := balance P (i := llr P (P.fst.prod P.snd))
     ((measurable_llr P.fst μ).comp measurable_fst)
@@ -146,7 +152,7 @@ theorem measureMutualInfo_eq_entropy_deficit {P : Measure (α × β)} [IsProbabi
 differential entropy minus the conditional one, including infinite information. -/
 theorem measureMutualInfo_eq_sub_conditionalDiffEntropy {P : Measure (α × β)}
     [IsProbabilityMeasure P] {μ : Measure α} [SigmaFinite μ]
-    (h : P ≪ μ.prod P.snd) {x j : EReal} (hx : extendedDiffEntropy P.fst μ = some x)
+    {x j : EReal} (hx : extendedDiffEntropy P.fst μ = some x)
     (hj : conditionalDiffEntropy P μ = some j) (hx' : x ≠ ⊥) (hj' : j ≠ ⊤) :
     (measureMutualInfo P : EReal) = x - j := by
   have hs : extendedDiffEntropy P.snd P.snd = some 0 := by
@@ -158,7 +164,7 @@ theorem measureMutualInfo_eq_sub_conditionalDiffEntropy {P : Measure (α × β)}
       filter_upwards [P.snd.rnDeriv_self] with z h using by simp [h, hf]
     simp only [hz Neg.neg neg_zero, hz (fun x => x) rfl, ENNReal.zero_ne_top,
       false_and, ↓reduceIte, EReal.coe_ennreal_zero, sub_zero]
-  simpa only [add_zero] using measureMutualInfo_eq_entropy_deficit h hx hs hj hx'
+  simpa only [add_zero] using measureMutualInfo_eq_entropy_deficit hx hs hj hx'
     (by simp) hj'
 
 section Rectangles
