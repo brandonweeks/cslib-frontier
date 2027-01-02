@@ -7,8 +7,11 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.MutualInformation.GaussianShift
+public import CslibFrontier.Foundations.Probability.Gaussian.Posterior
+public import CslibFrontier.Probability.MutualInformation.Measure
 import CslibFrontier.Foundations.Probability.Gaussian.WeightMoments
+import CslibFrontier.Foundations.Probability.SecondMomentBound
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -220,29 +223,5 @@ theorem hasDerivAt_measureMutualInfo_gaussianShift_path (hi : MemLp id 2 μ) (hs
     apply h.congr_of_eventuallyEq
     filter_upwards [lt_mem_nhds hs] with t ht
     exact (measureMutualInfo_gaussianShift hi ht).2
-
-/-- Along a fixed noise sample the derivative of a posterior expectation
-is a covariance with the derivative of the log likelihood. -/
-theorem hasDerivAt_gaussianPosterior_path {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : E → F} (hf : Integrable f μ)
-    (hs : 0 < s) (x v : E) :
-    let R := gaussianPosterior μ s (x + s • v)
-    let h := fun u => ⟪x + s • v - u, x - u⟫
-    HasDerivAt (fun t : ℝ => ∫ u, f u ∂gaussianPosterior μ t (x + t • v))
-      ((2 * Real.pi / s ^ 3) •
-        ((∫ u, h u • f u ∂R) - (∫ u, h u ∂R) • ∫ u, f u ∂R)) s := by
-  intro R h
-  have hd := (hasDerivAt_log_gaussianEvidence_path μ hs x v).neg.exp
-  have he (t : ℝ) : Real.exp (-Real.log (gaussianEvidence μ t (x + t • v))) =
-      (gaussianEvidence μ t (x + t • v))⁻¹ := by
-    rw [Real.exp_neg, Real.exp_log (gaussianEvidence_pos μ _ _)]
-  simp only [Pi.neg_apply, he] at hd
-  convert hd.smul (weighted_path hf hs x v) using 1
-  · ext t
-    exact integral_gaussianPosterior μ t _ f
-  unfold R h
-  simp only [integral_gaussianPosterior, smul_eq_mul, mul_smul, integral_smul,
-    sub_eq_add_neg, neg_smul]
-  module
 
 end Cslib.Probability
