@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.AlgebraDense
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.Divergence.AlgebraDense
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!

@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.Divergence.AlgebraDense
 import CslibFrontier.Probability.Divergence.Grid
 
 /-!
