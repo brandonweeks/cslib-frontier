@@ -91,7 +91,8 @@ the log likelihood and the entropy penalty. The unnormalized joint slice `M` has
 positive finite mass, the evidence. Its normalization is the posterior. Any recognition
 law `R` is allowed by taking `μ = R`. Only the negative part can have infinite integral. -/
 public theorem evidenceLowerBound_eq {M R μ : Measure X} [IsFiniteMeasure M]
-    [IsProbabilityMeasure R] [SigmaFinite μ] (hr : R ≪ μ)
+    [IsProbabilityMeasure R] [M.HaveLebesgueDecomposition μ] [R.HaveLebesgueDecomposition μ]
+    (hr : R ≪ μ)
     (hz : M Set.univ ≠ 0) :
     (∫⁻ x, logRatioPos M R μ x ∂R) ≠ ⊤ ∧
       evidenceLowerBound M R μ =
@@ -236,17 +237,19 @@ public theorem tendsto_sum_logLikelihood_sub_llr {α Ω : Type*} [MeasurableSpac
     [MeasurableSpace Ω] {Q R : Measure α} [IsProbabilityMeasure Q] [IsProbabilityMeasure R]
     {P : Measure Ω} {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) R P)
     (hind : Pairwise fun i j => IndepFun (X i) (X j) P)
-    (hk : klDiv R Q ≠ ⊤) {f : α → ℝ} (hm : Measurable f)
+    (hk : klDiv R Q ≠ ⊤) {f : α → ℝ}
     (hf : Integrable f R) (he : Integrable (fun x => exp (f x)) Q) :
     ∀ᵐ ω ∂P, Tendsto (fun n : ℕ =>
       (∑ i ∈ Finset.range n, (f (X i ω) - llr R Q (X i ω))) / n) atTop
       (𝓝 (log (∫ x, exp (f x) ∂Q) - (klDiv R (Q.tilted f)).toReal)) := by
   have hi := hf.sub (klDiv_ne_top_iff.mp hk).2
-  have hg : Measurable (f - llr R Q) := hm.sub (measurable_llr _ _)
+  have hg (i : ℕ) : AEMeasurable (f - llr R Q) (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hi.aemeasurable
   rw [← integral_sub_llr_eq hk hf he, ← (hX 0).integral_comp hi.1]
   exact strong_law_ae_real (fun i => (f - llr R Q) ∘ X i) ((hX 0).integrable_comp hi)
-    (fun _ _ hij => (hind hij).comp hg hg)
-    (fun i => ((hX i).identDistrib (hX 0)).comp hg)
+    (fun i j hij => (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hg i) (hg j))
+    (fun i => ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hg i))
 
 /-- Reparameterization of the diagonal Gaussian recognition model by standard normal noise.
 The scale on each coordinate is its standard deviation. -/
