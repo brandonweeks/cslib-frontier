@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.GaussianConditional
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import CslibFrontier.Foundations.Analysis.Calculus.Diagonal
 
 /-!
@@ -203,7 +204,7 @@ private theorem diagonal_info (P : Measure E) [IsProbabilityMeasure P] (t : ℝ)
 private theorem full_finite (hp : MemLp id 2 P) (ht : 0 < t) :
     measureMutualInfo (gaussianCoordinateJoint P b (fun _ => t)) ≠ ⊤ := by
   rw [diagonal_info]
-  erw [measureMutualInfo_smul_add_eq_gaussianShift P (sqrt_pos.mpr ht)]
+  erw [measureMutualInfo_smul_add_eq_gaussianShift P (sqrt_pos.mpr ht).ne']
   exact (measureMutualInfo_gaussianShift hp
     (show 0 < √(2 * π) / √t by positivity)).1
 

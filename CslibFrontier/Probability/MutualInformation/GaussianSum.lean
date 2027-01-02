@@ -9,6 +9,8 @@ module
 
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
 public import Mathlib.Analysis.Convex.Function
+import CslibFrontier.Probability.MeanSquareEstimation.Posterior
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!

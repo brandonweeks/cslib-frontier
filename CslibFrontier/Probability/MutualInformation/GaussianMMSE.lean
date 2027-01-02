@@ -7,8 +7,11 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.MeanSquareEstimation.Posterior
-public import CslibFrontier.Probability.MutualInformation.GaussianPath
+public import CslibFrontier.Foundations.Probability.Gaussian.Posterior
+public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.MutualInformation.GaussianPath
+import CslibFrontier.Probability.MutualInformation.GaussianShift
+import CslibFrontier.Probability.MeanSquareEstimation.Posterior
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -73,16 +76,16 @@ private lemma width_deriv (hi : MemLp id 2 μ) (hs : 0 < s) :
   exact integral_congr_ae (Filter.Eventually.of_forall fun y =>
     (posterior_average (memLp_gaussianPosterior μ hi s y) y).symm)
 
-/-- Rescaling a positive-gain Gaussian observation to unit gain preserves information. -/
+/-- Rescaling a nonzero-gain Gaussian observation to unit gain preserves information. -/
 theorem measureMutualInfo_smul_add_eq_gaussianShift (μ : Measure E) [IsProbabilityMeasure μ]
-    {a : ℝ} (ha : 0 < a) :
+    {a : ℝ} (ha : a ≠ 0) :
     let W := Real.sqrt (2 * Real.pi)
     measureMutualInfo ((μ.prod (stdGaussian E)).map (fun p => (p.1, a • p.1 + p.2))) =
       measureMutualInfo (μ ⊗ₘ gaussianShift ((W / a) / W)) := by
   intro W
   have hw : 0 < W := by unfold W; positivity
   have h : MeasurableEmbedding (fun x : E => a • x) :=
-    (MeasurableEquiv.smul (α := E) (Units.mk0 a ha.ne')).measurableEmbedding
+    (MeasurableEquiv.smul (α := E) (Units.mk0 a ha)).measurableEmbedding
   rw [← measureMutualInfo_map (μ ⊗ₘ gaussianShift ((W / a) / W)) (MeasurableEmbedding.id) h,
     compProd_gaussianShift, Measure.map_map (measurable_id.prodMap h.measurable) (by fun_prop)]
   congr 2
@@ -143,6 +146,6 @@ theorem hasDerivAt_measureMutualInfo_sqrt_smul_add (hi : MemLp id 2 μ) {γ : �
   apply hd.congr_of_eventuallyEq
   filter_upwards [lt_mem_nhds hγ] with t ht
   exact congrArg ENNReal.toReal
-    (measureMutualInfo_smul_add_eq_gaussianShift μ (Real.sqrt_pos.mpr ht))
+    (measureMutualInfo_smul_add_eq_gaussianShift μ (Real.sqrt_pos.mpr ht).ne')
 
 end Cslib.Probability

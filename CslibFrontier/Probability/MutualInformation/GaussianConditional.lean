@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Probability.MutualInformation.Conditional
 public import CslibFrontier.Probability.MutualInformation.GaussianMMSE
 public import Mathlib.Analysis.Convex.Function
+import CslibFrontier.Probability.MutualInformation.GaussianShift
 import CslibFrontier.Probability.DifferentialEntropy.Smoothing
 import CslibFrontier.Probability.MutualInformation.GaussianSum
 import CslibFrontier.Probability.MutualInformation.Projection
@@ -86,7 +87,7 @@ private theorem cond_info (hi : MemLp id 2 (K ∘ₘ μ)) (ht : 0 < t) :
   refine lintegral_congr_ae ?_
   filter_upwards [hf] with s hs
   rw [gaussianChannelJoint_apply, gaussianChannelInfo, measureMutualInfo_smul_add_eq_gaussianShift
-    (K s) (sqrt_pos.mpr ht), ENNReal.ofReal_toReal]
+    (K s) (sqrt_pos.mpr ht).ne', ENNReal.ofReal_toReal]
   exact (measureMutualInfo_gaussianShift hs
     (show 0 < √(2 * π) / √t by positivity)).1
 
