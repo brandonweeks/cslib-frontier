@@ -40,6 +40,12 @@ register_result "roth-mds-criteria" where
     Cslib.Code.isExtendedGRS_range_fromCols_one_iff,
     Cslib.ForMathlib.Matrix.isExtendedCauchy_option_iff,
     Cslib.ForMathlib.Matrix.IsExtendedCauchy.of_two_deletions]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth11-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25763#issuecomment-8299645295 Checked \
+    Roth 2006, Ch. 11, pp. 333–336, 356 and 359. Some criteria need more rows or columns than \
+    printed, and the question about three columns in Problem 11.13 is not answered."
   scope := "The criteria by projections are for codes that need not be linear. In the one for \
     orthogonal arrays the size q^k is a hypothesis, while Proposition 11.3 includes it in the \
     equivalence. The criterion for extended Cauchy matrices by minors of order two and three is \
@@ -74,6 +80,12 @@ register_result "roth-mds-length" where
     Cslib.Code.mdsMaxLength_sub_add_one_le,
     Cslib.Code.natCast_le_mdsMaxLength_sub_iff,
     Cslib.Code.mdsConjecture_iff]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth11-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25763#issuecomment-8299645295 Checked \
+    Roth 2006, Ch. 11, pp. 338–342 and 359. Lengths are values in ℕ∞, and Conjecture 11.16 is \
+    only stated."
   scope := "The greatest length for dimension k over a field with q elements is a value in ℕ∞. It \
     is ∞ for k = 1, q + 1 for k = 2, for k = 3 with q odd and for k = q − 1 with q odd, q + 2 for \
     k = 3 with q even, and k + 1 for k ≥ q. The MDS conjecture is defined as a proposition and is \
@@ -107,6 +119,12 @@ register_result "roth-grs-threshold" where
     Cslib.Code.grsThreshold_three_le_of_odd,
     Cslib.Code.mdsMaxLength_eq_of_forall_isExtendedGRS,
     Cslib.Code.mdsConjecture_of_card_le]
+  review := .agentReviewed
+  reviewNote := "Separate primary-source review by roth11-source-check, a separate-context agent \
+    of the same account, not a human. \
+    https://github.com/cslib-community/cslib-frontier/pull/25763#issuecomment-8299645295 Checked \
+    Roth 2006, Ch. 11, pp. 342–350 and 359–360. Lemmas 11.19 and 11.20 and the method on p. 345 \
+    have added conditions, which the check confirmed are needed."
   scope := "If two codes obtained from a linear MDS code by puncturing one coordinate are \
     extended generalized Reed–Solomon codes, then so is the code, for dimension k ≥ 2 and length \
     n > k + 3; the same holds for shortening for k > 3 and n ≥ k + 2. The source omits k ≥ 2 and \
