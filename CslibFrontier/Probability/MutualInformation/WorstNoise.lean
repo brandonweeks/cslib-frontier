@@ -7,7 +7,10 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Probability.MutualInformation.GaussianChannel
+public import CslibFrontier.Init
+public import CslibFrontier.Probability.Coding.GaussianNoise
+public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Probability.MutualInformation.GaussianChannel
 import CslibFrontier.Probability.DonskerVaradhan
 import CslibFrontier.Foundations.Probability.Gaussian.Real
 import CslibFrontier.Tactic.RealLog
@@ -181,7 +184,7 @@ Only a vanishing cross moment and a second moment budget are imposed on it.
 The equality law says exactly that the noise is an independent centered
 Gaussian of variance `v`. Both variances are positive: a constant input
 would give zero information for every noise law. -/
-theorem gaussianNoise_le_of_uncorrelated {P : Measure (ℝ × ℝ)} [IsProbabilityMeasure P]
+theorem gaussianNoise_le_of_uncorrelated {P : Measure (ℝ × ℝ)}
     (hx : P.fst = gaussianReal 0 s)
     (hn : MemLp (fun p => p.2 - p.1) 2 P)
     (ho : (∫ p, p.1 * (p.2 - p.1) ∂P) = 0)
@@ -189,6 +192,7 @@ theorem gaussianNoise_le_of_uncorrelated {P : Measure (ℝ × ℝ)} [IsProbabili
     ENNReal.ofReal (log (1 + (s : ℝ) / v) / 2) ≤ measureMutualInfo P ∧
     (measureMutualInfo P = ENNReal.ofReal (log (1 + (s : ℝ) / v) / 2) ↔
       P = gaussianReal 0 s ⊗ₘ gaussianNoise v) := by
+  have : IsProbabilityMeasure P := ⟨by rw [← Measure.fst_univ, hx, measure_univ]⟩
   have hback (h : P = gaussianReal 0 s ⊗ₘ gaussianNoise v) :
       measureMutualInfo P = ENNReal.ofReal (log (1 + (s : ℝ) / v) / 2) := by
     rw [h, measureMutualInfo_gaussianNoise _ _ hv]
@@ -218,19 +222,19 @@ theorem gaussianNoise_le_of_uncorrelated {P : Measure (ℝ × ℝ)} [IsProbabili
 omit hv in
 /-- A zero noise budget forces the observation to be the input almost surely.
 For a nonconstant Gaussian input, the common information value is infinite. -/
-theorem gaussianNoise_of_zero_budget {P : Measure (ℝ × ℝ)}
-    (hx : P.fst = gaussianReal 0 s) (hn : MemLp (fun p => p.2 - p.1) 2 P)
+theorem gaussianNoise_of_zero_budget {P : Measure (ℝ × ℝ)} {m : ℝ}
+    (hx : P.fst = gaussianReal m s) (hn : MemLp (fun p => p.2 - p.1) 2 P)
     (he : (∫ p, (p.2 - p.1) ^ 2 ∂P) ≤ 0) :
-    P = gaussianReal 0 s ⊗ₘ gaussianNoise 0 ∧ measureMutualInfo P = ⊤ := by
+    P = gaussianReal m s ⊗ₘ gaussianNoise 0 ∧ measureMutualInfo P = ⊤ := by
   have hz := (integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hn.integrable_sq).mp
     (le_antisymm he (integral_nonneg fun _ => sq_nonneg _))
-  have hp : P = gaussianReal 0 s ⊗ₘ gaussianNoise 0 := by
+  have hp : P = gaussianReal m s ⊗ₘ gaussianNoise 0 := by
     rw [gaussianNoise_zero, Measure.compProd_id, ← hx, Measure.fst,
       Measure.map_map (show Measurable (Function.diag : ℝ → ℝ × ℝ) from
         measurable_id.prodMk measurable_id) measurable_fst]
     refine Measure.map_id.symm.trans (Measure.map_congr (hz.mono fun p h => ?_))
     exact Prod.ext rfl (sub_eq_zero.mp (sq_eq_zero_iff.mp h))
-  exact ⟨hp, hp ▸ measureMutualInfo_gaussianNoise_zero 0 hs⟩
+  exact ⟨hp, hp ▸ measureMutualInfo_gaussianNoise_zero m hs⟩
 
 -- At zero signal variance even deterministic zero noise attains the same
 -- information as positive-variance Gaussian noise, contrary to unrestricted uniqueness.

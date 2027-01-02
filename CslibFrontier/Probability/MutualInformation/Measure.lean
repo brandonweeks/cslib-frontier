@@ -44,14 +44,24 @@ variable {X Y Z W : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSp
 theorem measureMutualInfo_eq_zero_iff : measureMutualInfo P = 0 ↔ P = P.fst.prod P.snd :=
   klDiv_eq_zero_iff
 
+omit [IsProbabilityMeasure P] in
 /-- A constant input carries no information about the observation. -/
-theorem measureMutualInfo_eq_zero_of_fst_eq_dirac [MeasurableSingletonClass X]
-    {x : X} (h : P.fst = Measure.dirac x) : measureMutualInfo P = 0 := by
-  have ha : ∀ᵐ a ∂P.fst, a = x := by simp [h]
-  rw [measureMutualInfo_eq_zero_iff, h, Measure.dirac_prod, Measure.snd,
-    Measure.map_map measurable_prodMk_left measurable_snd]
-  exact Measure.map_id.symm.trans (Measure.map_congr
-    ((ae_of_ae_map measurable_fst.aemeasurable ha).mono fun _ hx => Prod.ext hx rfl))
+theorem measureMutualInfo_eq_zero_of_fst_eq_dirac {x : X} (h : P.fst = Measure.dirac x) :
+    measureMutualInfo P = 0 := by
+  have : IsProbabilityMeasure P := ⟨by rw [← Measure.fst_univ, h, measure_univ]⟩
+  rw [measureMutualInfo_eq_zero_iff]
+  apply Measure.ext_prod
+  intro s t hs ht
+  rw [Measure.prod_prod, h, Measure.dirac_apply' _ hs, Measure.snd_apply ht]
+  change P ((Prod.fst ⁻¹' s) ∩ (Prod.snd ⁻¹' t)) = _
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, Pi.one_apply, one_mul, Set.inter_comm]
+    apply measure_inter_conull
+    rw [← Set.preimage_compl, ← Measure.fst_apply hs.compl, h, Measure.dirac_apply' _ hs.compl,
+      Set.indicator_of_notMem (by simpa using hx)]
+  · rw [Set.indicator_of_notMem hx, zero_mul]
+    apply measure_mono_null Set.inter_subset_left
+    rw [← Measure.fst_apply hs, h, Measure.dirac_apply' _ hs, Set.indicator_of_notMem hx]
 
 /-- Interchanging the coordinates preserves information. -/
 theorem measureMutualInfo_swap : measureMutualInfo (P.map Prod.swap) = measureMutualInfo P := by
