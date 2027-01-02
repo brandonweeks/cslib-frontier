@@ -35,9 +35,9 @@ variable {X : Type*} {A B : Set (Set X)}
 set functions, in particular finitely additive contents. A positive mass on
 a reference-null cell gives infinity. A zero numerator contributes zero.
 We use extended reals because the total masses need not agree. -/
-noncomputable def algebraKL (P Q : Set X → ℝ≥0) (A : Set (Set X)) : EReal := by
-  classical
-  exact ⨆ (n : ℕ) (f : X → Fin n) (_ : ∀ i, f ⁻¹' {i} ∈ A),
+noncomputable def algebraKL (P Q : Set X → ℝ≥0) (A : Set (Set X)) : EReal :=
+  open Classical in
+  ⨆ (n : ℕ) (f : X → Fin n) (_ : ∀ i, f ⁻¹' {i} ∈ A),
     if ∀ i, P (f ⁻¹' {i}) ≠ 0 → Q (f ⁻¹' {i}) ≠ 0 then
       (↑(∑ i, (P (f ⁻¹' {i}) : ℝ) * Real.log ((P (f ⁻¹' {i}) : ℝ) / Q (f ⁻¹' {i}))) : EReal)
     else ⊤
