@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.DonskerVaradhan
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.Moments.Tilted
+import CslibFrontier.Probability.DonskerVaradhan
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!

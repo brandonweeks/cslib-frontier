@@ -8,7 +8,9 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Divergence.Variational
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import CslibFrontier.Probability.Divergence.Variational
 import CslibFrontier.Probability.Divergence.Likelihood
 
 /-!
@@ -126,6 +128,13 @@ private lemma gibbs_slice (Q : Measure X) [IsProbabilityMeasure Q] (hm : Measura
     integral_congr_ae hl, integral_sub hi (integrable_const _), integral_const,
     probReal_univ, one_smul, sub_sub_cancel]
 
+omit [IsProbabilityMeasure Q] in
+private lemma exp_moment_ne_zero (hm : Measurable f) (ha : P ≪ Q)
+    (hf : ∀ᵐ x ∂P, f x ≠ ⊥) : ∫⁻ x, (f x).exp ∂Q ≠ 0 := by
+  intro h
+  obtain ⟨x, hx, hy⟩ := (hf.and (ha.ae_le ((lintegral_eq_zero_iff hm.ereal_exp).mp h))).exists
+  exact hx (EReal.exp_eq_zero_iff.mp hy)
+
 /-- Gibbs variational principle, [PolyanskiyWu2025], CUP prepublication
 2024-08-16, Proposition 4.7, p. 74, supremum clause. It suffices to use
 finite-divergence laws under which the potential is finite almost everywhere
@@ -157,27 +166,24 @@ theorem log_lintegral_exp_eq_iSup (Q : Measure X) [IsProbabilityMeasure Q]
     iSup_le fun hi => ?_
   by_cases hz : ∫⁻ x, (f x).exp ∂Q = ⊤
   · simp [hz]
-  have h₀ : ∫⁻ x, (f x).exp ∂Q ≠ 0 := by
-    intro h
-    have ha := (klDiv_ne_top_iff.mp hk).1
-    obtain ⟨x, hx, hy⟩ := (hf.and (ha.ae_le ((lintegral_eq_zero_iff hm.ereal_exp).mp h))).exists
-    exact hx (EReal.exp_eq_zero_iff.mp hy)
+  have h₀ := exp_moment_ne_zero hm (klDiv_ne_top_iff.mp hk).1 hf
   have hlog := ENNReal.log_ofReal_of_pos (ENNReal.toReal_pos h₀ hz)
   rw [ENNReal.ofReal_toReal hz] at hlog
   rw [hlog, EReal.coe_le_coe_iff, ← sub_nonneg, ← (gibbs_gap hm ht hz h₀ hk hf hi).2]
   exact ENNReal.toReal_nonneg
 
 /-- Equality in the Gibbs bound of [PolyanskiyWu2025], CUP prepublication
-2024-08-16, Proposition 4.7, p. 74, for a finite objective and a positive
+2024-08-16, Proposition 4.7, p. 74, for a finite objective and a
 finite exponential moment. The density in (4.13) determines the only possible
 optimizer. Its divergence must still be checked for admissibility. -/
 theorem gibbs_eq_iff (hm : Measurable f) (ht : ∀ x, f x ≠ ⊤)
-    (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤) (h₀ : ∫⁻ x, (f x).exp ∂Q ≠ 0)
+    (hz : ∫⁻ x, (f x).exp ∂Q ≠ ⊤)
     (hk : klDiv P Q ≠ ⊤) (hf : ∀ᵐ x ∂P, f x ≠ ⊥)
     (hi : Integrable (fun x => (f x).toReal) P) :
     (∫ x, (f x).toReal ∂P) - (klDiv P Q).toReal =
         Real.log (∫⁻ x, (f x).exp ∂Q).toReal ↔
       P = Q.withDensity fun x => (f x).exp / ∫⁻ y, (f y).exp ∂Q := by
+  have h₀ := exp_moment_ne_zero hm (klDiv_ne_top_iff.mp hk).1 hf
   have := normalize_prob hm.ereal_exp hz h₀
   obtain ⟨hne, he⟩ := gibbs_gap hm ht hz h₀ hk hf hi
   rw [eq_comm, ← sub_eq_zero, ← he, ENNReal.toReal_eq_zero_iff,
