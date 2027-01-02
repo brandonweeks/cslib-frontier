@@ -11,6 +11,7 @@ public import CslibFrontier.Init
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Probability.Kernel.Disintegration.Unique
 import Mathlib.Probability.Kernel.Composition.Lemmas
 
@@ -42,10 +43,9 @@ theorem integral_inner_sub_mean (hi : MemLp id 2 P) (v : E) :
   intro m
   have h : MemLp (fun x => x - m) 2 P := hi.sub (memLp_const m)
   refine ⟨(h.const_inner v).integrable (by norm_num), ?_⟩
-  rw [integral_inner (h.integrable (by norm_num)), integral_sub
-    (show Integrable (fun x => x) P from hi.integrable (by norm_num)) (integrable_const m),
-    integral_const, probReal_univ, one_smul, show (∫ x, x ∂P) = m from rfl,
-    sub_self, inner_zero_right]
+  have hz := integral_sub_average P (fun x => x)
+  rw [average_eq_integral] at hz
+  rw [integral_inner (h.integrable (by norm_num)), hz, inner_zero_right]
 
 /-- Squared deviation from the mean, averaged under the signal law. -/
 @[expose] noncomputable def meanSquareDeviation (P : Measure E) : ℝ := ∫ x, ‖x - ∫ u, u ∂P‖ ^ 2 ∂P

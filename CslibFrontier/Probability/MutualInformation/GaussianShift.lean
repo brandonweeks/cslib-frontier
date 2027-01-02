@@ -9,6 +9,7 @@ module
 
 public import CslibFrontier.Foundations.Probability.Gaussian.Posterior
 public import CslibFrontier.Probability.MutualInformation.Measure
+import CslibFrontier.Foundations.Probability.SecondMomentBound
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -88,20 +89,6 @@ theorem integral_gaussianShift_posterior (hs : 0 < s) {f : E × E → ℝ}
   rw [Measure.compProd] at hint
   exact ⟨by simpa using hint.integral_compProd, h⟩
 
-omit [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Bound the second moment about a fixed point using the moment about zero. -/
-theorem integral_sq_dist_le (hi : MemLp id 2 μ) (y : E) :
-    (∫ x, ‖y - x‖ ^ 2 ∂μ) ≤ 2 * ‖y‖ ^ 2 + 2 * ∫ x, ‖x‖ ^ 2 ∂μ := by
-  have hsq : Integrable (fun x => ‖y - x‖ ^ 2) μ :=
-    ((memLp_const y).sub hi).norm.integrable_sq
-  have hb := integral_mono hsq
-    ((integrable_const (2 * ‖y‖ ^ 2)).add (hi.norm.integrable_sq.const_mul 2)) (fun x => by
-      change ‖y - x‖ ^ 2 ≤ 2 * ‖y‖ ^ 2 + 2 * ‖x‖ ^ 2
-      nlinarith [norm_sub_le y x, norm_nonneg (y - x), sq_nonneg (‖y‖ - ‖x‖)])
-  erw [integral_add (integrable_const _) (hi.norm.integrable_sq.const_mul 2),
-    integral_const, probReal_univ, one_smul, integral_const_mul] at hb
-  exact hb
-
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Quadratic control of the log normalizer for a finite-second-moment prior. -/
 theorem norm_log_gaussianEvidence_le (hi : MemLp id 2 μ) (s : ℝ) (y : E) :
@@ -132,9 +119,7 @@ private lemma gaussian_llr (μ : Measure E) [IsProbabilityMeasure μ] (hs : 0 < 
         -Real.pi * ‖p.1 - p.2‖ ^ 2 / s ^ 2 - Real.log (gaussianEvidence μ s p.1) := by
   intro P
   let w := fun y x => ENNReal.ofReal (gaussianWeight s (y - x) / gaussianEvidence μ s y)
-  have hm : Measurable (Function.uncurry w) := by
-    unfold w Function.uncurry gaussianWeight
-    fun_prop
+  have hm : Measurable (Function.uncurry w) := measurable_gaussianPosterior_weight μ s
   have he : P = (P.fst.prod P.snd).withDensity (Function.uncurry w) := by
     have h : P = P.fst ⊗ₘ gaussianPosterior μ s := by
       unfold P
