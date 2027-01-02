@@ -215,13 +215,15 @@ end Ball
 
 /-- **Perfect Berlekamp codes** [Roth2006], Example 10.4, p. 319: if `β` consists of one element of
 each pair `{b, -b}` of nonzero elements of a finite extension of `ZMod p`, then the Berlekamp code
-with `τ = 1` attains the sphere-packing bound with radius one. The condition on the cardinalities
+with `τ = 1` has minimum Lee distance at least three and attains the sphere-packing bound with
+radius one. The condition on the cardinalities
 implies that `p` is odd. -/
 theorem card_mul_card_leeBall_berlekampCode {p : ℕ} [Fact p.Prime] {ι E : Type*}
     [Fintype ι] [DecidableEq ι] [Field E] [Fintype E] [Algebra (ZMod p) E] {β : ι → E}
     (hβ : Function.Injective β) (h0 : ∀ j, β j ≠ 0) (hneg : ∀ i j, i ≠ j → β i + β j ≠ 0)
     (hcard : 2 * Fintype.card ι + 1 = Fintype.card E) :
-    Nat.card (berlekampCode p β 1) * #(leeBall (0 : ι → ZMod p) 1) = p ^ Fintype.card ι := by
+    ((3 : ℕ) : ℕ∞) ≤ minLeeDist (berlekampCode p β 1 : Set (ι → ZMod p)) ∧
+      Nat.card (berlekampCode p β 1) * #(leeBall (0 : ι → ZMod p) 1) = p ^ Fintype.card ι := by
   classical
   have hp : p ≠ 2 := by
     rintro rfl
@@ -232,13 +234,14 @@ theorem card_mul_card_leeBall_berlekampCode {p : ℕ} [Fact p.Prime] {ι E : Typ
   have hp3 : 2 * 1 < p := by
     have := (Fact.out : p.Prime).two_le
     omega
+  have hthree := two_mul_add_one_le_minLeeDist_berlekampCode hβ h0 hneg (τ := 1) hp3
+  refine ⟨hthree, ?_⟩
   set C : Finset (ι → ZMod p) := (berlekampCode p β 1 : Set (ι → ZMod p)).toFinset with hCdef
   have hCcard : Nat.card (berlekampCode p β 1) = #C := by
     rw [hCdef, Set.toFinset_card, ← Nat.card_eq_fintype_card]; rfl
   have hdist : 2 * ((1 : ℕ) : ℕ∞) < minLeeDist (C : Set (ι → ZMod p)) := by
     rw [hCdef, Set.coe_toFinset]
-    exact lt_of_lt_of_le (by norm_num)
-      (two_mul_add_one_le_minLeeDist_berlekampCode hβ h0 hneg (τ := 1) hp3)
+    exact lt_of_lt_of_le (by norm_num) hthree
   have hball : #(leeBall (0 : ι → ZMod p) 1) = Fintype.card E := by
     rw [card_leeBall _ hp3, ← hcard]
     rcases Nat.eq_zero_or_pos (Fintype.card ι) with h | h

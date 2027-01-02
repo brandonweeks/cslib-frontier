@@ -105,7 +105,7 @@ private theorem powerSyndrome_intCast (α : ι → E) (m : ι → ℤ) (ℓ : �
   simp [powerSyndrome]
 
 /-- Two words have the same first `ϱ` syndrome entries iff they differ by a codeword. -/
-theorem powerSyndrome_eq_iff_sub_mem {α : ι → E} {y z : ι → ZMod p} {ϱ : ℕ} :
+private theorem powerSyndrome_eq_iff_sub_mem {α : ι → E} {y z : ι → ZMod p} {ϱ : ℕ} :
     (∀ ℓ < ϱ, powerSyndrome α y ℓ = powerSyndrome α z ℓ) ↔
       y - z ∈ alternantCode (ZMod p) α 1 (ϱ + 1) := by
   rw [mem_alternantCode_one_iff]
