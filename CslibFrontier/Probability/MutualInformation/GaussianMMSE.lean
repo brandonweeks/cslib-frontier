@@ -93,7 +93,7 @@ theorem measureMutualInfo_smul_add_eq_gaussianShift (μ : Measure E) [IsProbabil
 
 /-- Convert a Gaussian width derivative with its precision factor into
 a derivative with respect to the signal-to-noise ratio. -/
-private lemma hasDerivAt_gaussianWidth_comp {f : ℝ → ℝ} {d γ : ℝ} (hγ : 0 < γ)
+theorem hasDerivAt_gaussianWidth_comp {f : ℝ → ℝ} {d γ : ℝ} (hγ : 0 < γ)
     (hf : let s := Real.sqrt (2 * Real.pi) / Real.sqrt γ
           HasDerivAt f (2 * Real.pi / s ^ 3 * d) s) :
     HasDerivAt (fun t => f (Real.sqrt (2 * Real.pi) / Real.sqrt t)) (-(1 / 2) * d) γ := by
