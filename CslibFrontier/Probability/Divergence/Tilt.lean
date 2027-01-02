@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Moments.Tilted
 import CslibFrontier.Probability.DonskerVaradhan
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!
 # Nonattainment in the Gibbs variational principle
