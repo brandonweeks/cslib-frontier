@@ -19,7 +19,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 The width convention for `gaussianWeight` gives variance `s ^ 2 / (2 * π)`.
 By absorbing the radial factor into a wider Gaussian, the derivative can
-be integrated against any integrable scalar observable.
+be integrated against a scalar observable even if it is integrable only
+after division by one plus the norm.
 
 This is a step toward [PolyanskiyWu2025], CUP prepublication 2024-08-16,
 Lemma 3.15, p. 60.
@@ -62,34 +63,81 @@ private lemma norm_weight_le (s : ℝ) (x : E) : ‖gaussianWeight s x‖ ≤ 1 
   rw [Real.norm_of_nonneg (gaussianWeight_pos _ _).le]
   exact gaussianWeight_le_one _ _
 
-/-- The gradient of a Gaussian convolution with an integrable weight. -/
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A Gaussian translate absorbs linear growth uniformly in its argument. -/
+private theorem gaussianWeight_mul_one_add_norm_le (hs : 0 < s) (z x : E) :
+    gaussianWeight s (z - x) * (1 + ‖x‖) ≤ 1 + ‖z‖ + s := by
+  have h : ‖x‖ ≤ ‖z‖ + ‖z - x‖ := by
+    simpa using norm_sub_le z (z - x)
+  have hw := (gaussianWeight_pos s (z - x)).le
+  have ht := (norm_mul_gaussianWeight_le s hs (z - x)).trans
+    (mul_le_of_le_one_right hs.le (gaussianWeight_le_one _ _))
+  nlinarith [mul_le_mul_of_nonneg_left h hw,
+    mul_le_mul_of_nonneg_right (gaussianWeight_le_one s (z - x)) (norm_nonneg z),
+    gaussianWeight_le_one s (z - x)]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- A Gaussian factor restores integrability after linear growth. -/
+theorem integrable_gaussianWeight_mul (hs : 0 < s) {f : E → ℝ}
+    (hf : Integrable (fun x => f x / (1 + ‖x‖)) μ) (z : E) :
+    Integrable (fun x => gaussianWeight s (z - x) * f x) μ := by
+  have h := hf.bdd_mul (f := fun x => gaussianWeight s (z - x) * (1 + ‖x‖))
+    (by unfold gaussianWeight; fun_prop) (Filter.Eventually.of_forall fun x => by
+      rw [Real.norm_of_nonneg (mul_nonneg (gaussianWeight_pos _ _).le (by positivity))]
+      exact gaussianWeight_mul_one_add_norm_le hs z x)
+  refine h.congr (Filter.Eventually.of_forall fun x => ?_)
+  dsimp
+  field_simp
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Division by one plus the norm preserves integrability. -/
+theorem integrable_div_one_add_norm {f : E → ℝ} (hf : Integrable f μ) :
+    Integrable (fun x => f x / (1 + ‖x‖)) μ := by
+  simp only [div_eq_inv_mul]
+  refine hf.bdd_mul (c := 1) (by fun_prop (disch := intro x; positivity)) ?_
+  filter_upwards with x
+  rw [Real.norm_of_nonneg (by positivity : 0 ≤ (1 + ‖x‖)⁻¹)]
+  exact inv_le_one_of_one_le₀ (by simp)
+
+/-- Differentiate a Gaussian convolution even for observables of linear growth
+under a finite law. More generally, dividing by one plus the norm need only
+give an integrable function. -/
 theorem hasGradientAt_gaussianWeight_integral (hs : 0 < s) {f : E → ℝ}
-    (hf : Integrable f μ) (y : E) :
+    (hf : Integrable (fun x => f x / (1 + ‖x‖)) μ) (y : E) :
     HasGradientAt (fun z => ∫ x, gaussianWeight s (z - x) * f x ∂μ)
       (∫ x, ((2 * Real.pi / s ^ 2) * (gaussianWeight s (y - x) * f x)) • (x - y) ∂μ) y := by
   let c := 2 * Real.pi / s ^ 2
   have hc : 0 < c := by unfold c; positivity
-  have hi (z : E) : Integrable (fun x => gaussianWeight s (z - x) * f x) μ :=
-    hf.bdd_mul (continuous_weight_sub s z).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun x => norm_weight_le _ _)
+  have hi := integrable_gaussianWeight_mul hs hf
   erw [hasGradientAt_iff_hasFDerivAt, ← (toDual ℝ E).toLinearIsometry.integral_comp_comm]
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le
     (F := fun z x => gaussianWeight s (z - x) * f x)
     (F' := fun z x => toDual ℝ E ((c * (gaussianWeight s (z - x) * f x)) • (x - z)))
-    (s := Set.univ) (bound := fun x => (c * s) * ‖f x‖) (by simp)
+    (s := Metric.ball y 1)
+    (bound := fun x => (c * s * (1 + (‖y‖ + 1) + 2 * s)) * ‖f x / (1 + ‖x‖)‖)
+    (Metric.ball_mem_nhds _ zero_lt_one)
     (Filter.Eventually.of_forall fun z => (hi z).aestronglyMeasurable) (hi y) ?_ ?_
     (hf.norm.const_mul _) (Filter.Eventually.of_forall fun x z _ => weight_deriv x z (f x))
   · exact (toDual ℝ E).continuous.comp_aestronglyMeasurable
       (((hi y).aestronglyMeasurable.const_mul c).smul
         (continuous_id.sub continuous_const).aestronglyMeasurable)
-  filter_upwards with x z _
+  filter_upwards with x z hz
+  have hz' : ‖z‖ ≤ ‖y‖ + 1 := by
+    have := (Metric.mem_ball.mp hz).le
+    rw [dist_eq_norm] at this
+    simpa using (norm_add_le y (z - y)).trans (add_le_add_right this _)
+  have h := mul_le_mul_of_nonneg_right (norm_mul_gaussianWeight_le s hs (z - x))
+    (show 0 ≤ 1 + ‖x‖ by positivity)
+  rw [mul_assoc s] at h
+  have ht := h.trans (mul_le_mul_of_nonneg_left
+    ((gaussianWeight_mul_one_add_norm_le (by positivity : 0 < 2 * s) z x).trans
+      (show 1 + ‖z‖ + 2 * s ≤ 1 + (‖y‖ + 1) + 2 * s by gcongr)) hs.le)
   rw [LinearIsometryEquiv.norm_map, norm_smul, norm_mul, norm_mul, Real.norm_of_nonneg hc.le,
-    Real.norm_of_nonneg (gaussianWeight_pos _ _).le, norm_sub_rev]
-  have h := (norm_mul_gaussianWeight_le s hs (z - x)).trans
-    (mul_le_of_le_one_right hs.le (gaussianWeight_le_one (2 * s) (z - x)))
-  convert mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h hc.le) (norm_nonneg (f x))
-    using 1
-  ring
+    Real.norm_of_nonneg (gaussianWeight_pos _ _).le, norm_sub_rev, norm_div,
+    Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖x‖), ← mul_div_assoc,
+    le_div_iff₀ (by positivity)]
+  convert mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ht hc.le) (norm_nonneg (f x))
+    using 1 <;> ring
 
 variable [IsProbabilityMeasure μ]
 
@@ -100,30 +148,29 @@ normalization constant. The variance is the squared width divided by 2π. -/
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The likelihood is integrable under every prior. -/
-theorem integrable_gaussianWeight_sub (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ) (y : E) :
+theorem integrable_gaussianWeight_sub (μ : Measure E) [IsFiniteMeasure μ] (s : ℝ) (y : E) :
     Integrable (fun x => gaussianWeight s (y - x)) μ :=
   (integrable_const (1 : ℝ)).mono' (continuous_weight_sub s y).aestronglyMeasurable
     (Filter.Eventually.of_forall fun _ => norm_weight_le _ _)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- Every observation has strictly positive averaged likelihood. -/
-theorem gaussianEvidence_pos (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ) (y : E) :
+theorem gaussianEvidence_pos (μ : Measure E) [IsFiniteMeasure μ] [NeZero μ] (s : ℝ) (y : E) :
     0 < gaussianEvidence μ s y := by
   rw [gaussianEvidence, integral_pos_iff_support_of_nonneg
     (fun x => (gaussianWeight_pos _ _).le) (integrable_gaussianWeight_sub μ s y)]
-  simp [Function.support, (gaussianWeight_pos s _).ne']
+  simp [Function.support, (gaussianWeight_pos s _).ne', NeZero.ne μ]
 
 /-- Mean of the input under Gaussian likelihood weighting, with the same
 width convention as `gaussianEvidence`. -/
 @[expose] noncomputable def gaussianWeightedMean (μ : Measure E) (s : ℝ) (y : E) : E :=
   (gaussianEvidence μ s y)⁻¹ • ∫ x, gaussianWeight s (y - x) • x ∂μ
 
-private lemma gaussianWeightedMean_sub (s : ℝ) (hi : Integrable (fun x => x) μ) (y : E) :
+omit [IsProbabilityMeasure μ] in
+private lemma gaussianWeightedMean_sub [IsFiniteMeasure μ] [NeZero μ] (s : ℝ) (y : E)
+    (hx : Integrable (fun x => gaussianWeight s (y - x) • x) μ) :
     gaussianWeightedMean μ s y - y =
       (gaussianEvidence μ s y)⁻¹ • ∫ x, gaussianWeight s (y - x) • (x - y) ∂μ := by
-  have hx : Integrable (fun x => gaussianWeight s (y - x) • x) μ :=
-    hi.bdd_smul 1 (continuous_weight_sub s y).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun x => norm_weight_le _ _)
   have hy := (integrable_gaussianWeight_sub μ s y).smul_const y
   simp only [smul_sub, integral_sub hx hy, integral_smul_const, gaussianWeightedMean]
   rw [← show gaussianEvidence μ s y = (∫ x, gaussianWeight s (y - x) ∂μ) from rfl,
@@ -131,17 +178,25 @@ private lemma gaussianWeightedMean_sub (s : ℝ) (hi : Integrable (fun x => x) �
 
 /-- The score of the Gaussian convolution equals the displacement toward
 the likelihood-weighted input mean divided by the noise variance. -/
-theorem hasGradientAt_log_gaussianEvidence (hs : 0 < s)
-    (hi : Integrable (fun x => x) μ) (y : E) :
+theorem hasGradientAt_log_gaussianEvidence (μ : Measure E) [IsFiniteMeasure μ] [NeZero μ]
+    (hs : 0 < s) (y : E) :
     HasGradientAt (fun z => Real.log (gaussianEvidence μ s z))
       ((2 * Real.pi / s ^ 2) • (gaussianWeightedMean μ s y - y)) y := by
-  have h := hasGradientAt_gaussianWeight_integral hs (integrable_const (μ := μ) (1 : ℝ)) y
+  have hx : Integrable (fun x => gaussianWeight s (y - x) • x) μ := by
+    refine (integrable_const (1 + ‖y‖ + s)).mono' (by unfold gaussianWeight; fun_prop) ?_
+    filter_upwards with x
+    rw [norm_smul, Real.norm_of_nonneg (gaussianWeight_pos _ _).le]
+    exact le_trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one)
+      (gaussianWeight_pos _ _).le)
+      (gaussianWeight_mul_one_add_norm_le hs y x)
+  have h := hasGradientAt_gaussianWeight_integral (μ := μ) hs (f := fun _ => 1)
+    (integrable_div_one_add_norm (integrable_const _)) y
   simp only [mul_one] at h
   have hp := (gaussianEvidence_pos μ s y).ne'
   rw [hasGradientAt_iff_hasFDerivAt]
   convert h.hasFDerivAt.log hp using 1 <;> try rfl
   simp only [← smul_smul, integral_smul]
-  rw [← map_smul, gaussianWeightedMean_sub s hi,
+  rw [← map_smul, gaussianWeightedMean_sub s y hx,
     ← show gaussianEvidence μ s y = (∫ x, gaussianWeight s (y - x) ∂μ) from rfl,
     smul_comm (gaussianEvidence μ s y)⁻¹]
 
@@ -180,7 +235,10 @@ theorem norm_gaussianWeightedMean_sub_le (s : ℝ) (hi : Integrable (fun x => x)
   let w := fun x => gaussianWeight s (y - x)
   have hr : Integrable r μ := (hi.sub (integrable_const y)).norm
   have hp := gaussianEvidence_pos μ s y
-  rw [gaussianWeightedMean_sub s hi, norm_smul, Real.norm_of_nonneg (inv_pos.mpr hp).le,
+  have hm := (continuous_weight_sub s y).aestronglyMeasurable (μ := μ)
+  have hb : ∀ᵐ x ∂μ, ‖w x‖ ≤ 1 := Filter.Eventually.of_forall fun x => norm_weight_le _ _
+  rw [gaussianWeightedMean_sub s y (hi.bdd_smul 1 hm hb), norm_smul,
+    Real.norm_of_nonneg (inv_pos.mpr hp).le,
     inv_mul_le_iff₀ hp]
   refine (norm_integral_le_integral_norm _).trans ?_
   have hnorm (x) : ‖w x • (x - y)‖ = w x * r x := by
@@ -214,7 +272,7 @@ theorem norm_gradient_log_gaussianEvidence_le (hs : 0 < s)
     (hi : Integrable (fun x => x) μ) (y : E) :
     ‖gradient (fun z => Real.log (gaussianEvidence μ s z)) y‖ ≤
       (2 * Real.pi / s ^ 2) * ((∫ x, ‖x‖ ∂μ) + ‖y‖) := by
-  rw [(hasGradientAt_log_gaussianEvidence hs hi y).gradient, norm_smul,
+  rw [(hasGradientAt_log_gaussianEvidence μ hs y).gradient, norm_smul,
     Real.norm_of_nonneg (by positivity : 0 ≤ 2 * Real.pi / s ^ 2)]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   refine (norm_gaussianWeightedMean_sub_le s hi y).trans ?_
