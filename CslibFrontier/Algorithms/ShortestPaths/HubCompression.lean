@@ -161,7 +161,8 @@ private theorem arcCount_compress_add_le (d A : V → V → WithTop G)
     omega
 
 omit [AddCommMonoid G] in
-private theorem ncard_eq_arcCount (A : V → V → WithTop G) :
+/-- `arcCount` is the number of arcs. -/
+theorem ncard_eq_arcCount (A : V → V → WithTop G) :
     {e : V × V | A e.1 e.2 ≠ ⊤}.ncard = arcCount A := by
   rw [Set.ncard_eq_toFinset_card', arcCount]
   congr 1

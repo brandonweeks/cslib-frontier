@@ -7,7 +7,7 @@ Authors: Samuel Schlesinger
 import CslibFrontier.Algorithms.Lean.Query.ShortestPaths.MinPlus
 import CslibFrontier.Algorithms.ShortestPaths.Closure
 import CslibFrontier.Algorithms.ShortestPaths.DistancePotential
-import CslibFrontier.Algorithms.ShortestPaths.HubCompression
+import CslibFrontier.Algorithms.ShortestPaths.JoinedHubCompression
 import Mathlib.Data.ZMod.Defs
 
 /-!
@@ -30,7 +30,9 @@ Kernel-checked runs of:
   ordered commutative monoid (`ZMod 3`), and compiled `#guard` all-pairs checks on 40-vertex DAG
   and dense matrices;
 * `compress` with `modularHubs` on blocks of distances that can and cannot be compressed, and with a
-  search that proposes a hub that is too short.
+  search that proposes a hub that is too short;
+* `compressJoined` with `trimmedModularHubs`, which joins hubs to each other, and on a graph with a
+  negative cycle, which stays as it is.
 -/
 
 namespace CslibFrontierTests.ShortestPaths
@@ -423,5 +425,28 @@ set_option linter.hashCommand false in
 set_option linter.hashCommand false in
 #guard compressionCounts 3 (fun i j => 4 ^ (3 * i.val + j.val))
   [⟨fun i => i.elim (fun _ => 0) fun _ => ⊤, fun j => j.elim (fun _ => ⊤) fun _ => 0⟩] = [9, 9, 0]
+
+/-- The numbers of arcs before and after compression, of hubs, and of arcs between hubs. -/
+def joinedCompressionCounts {n : ℕ} (A : Fin n → Fin n → WithTop ℤ) : List ℕ :=
+  let r := compressJoined trimmedModularHubs (.ofFn A)
+  [arcCount A, arcCount r.table.entry, r.size - n,
+    arcCount fun i j => if n ≤ i.val ∧ n ≤ j.val then r.table.entry i j else ⊤]
+
+/-- The distances `M` from `n` sources to `n` sinks. -/
+def sourceSinkGraph (n : ℕ) (M : ℕ → ℕ → ℤ) (i j : Fin (n + n)) : WithTop ℤ :=
+  if i.val < n ∧ n ≤ j.val then (M i (j - n) : ℤ) else ⊤
+
+-- Hubs that are not joined leave 20 arcs, as shown above.
+set_option linter.hashCommand false in
+#guard (joinedCompressionCounts (sourceSinkGraph 5 fun i j => |(i : ℤ) - j|)).take 3 = [25, 19, 3]
+
+set_option linter.hashCommand false in
+#guard 0 < (joinedCompressionCounts (sourceSinkGraph 5 fun i j => |(i : ℤ) - j|)).getD 3 0
+
+set_option linter.hashCommand false in
+#guard joinedCompressionCounts (sourceSinkGraph 3 fun i j => 4 ^ (3 * i + j)) = [9, 9, 0, 0]
+
+set_option linter.hashCommand false in
+#guard joinedCompressionCounts (n := 4) (fun _ _ => -1) = [16, 16, 0, 0]
 
 end CslibFrontierTests.ShortestPaths
