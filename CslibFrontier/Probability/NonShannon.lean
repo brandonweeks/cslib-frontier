@@ -12,7 +12,6 @@ public import Mathlib.Topology.Basic
 import CslibFrontier.Probability.PMF.Map
 import CslibFrontier.Tactic.LinarithCast
 import CslibFrontier.Tactic.PMFSwap
-import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Copy Lemma and non-Shannon information inequalities
