@@ -8,7 +8,8 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
-public import CslibFrontier.Probability.Entropy.CrossEntropy
+public import CslibFrontier.Probability.Entropy
+import CslibFrontier.Probability.Entropy.CrossEntropy
 import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Analysis.Normed.Group.Tannery
 
@@ -102,9 +103,11 @@ theorem extendedEntropy_eq_iInf_log_partition_of_gibbs (p : PMF α) (f : α → 
   rw [← crossEntropy_self p, crossEntropy_gibbs p p f ha hZ hp]
   exact iInf_le_of_le t (iInf_le _ ht)
 
-private lemma exists_zero_weighted_sum [Countable α] [Infinite α] (g : α → ℝ)
+private lemma exists_zero_weighted_sum [Infinite α] (g : α → ℝ)
     (hg : ∃ x, 0 < g x) (hs : ∀ t : ℝ, 0 < t → Summable fun x => Real.exp (t * g x)) :
     ∃ t : ℝ, 0 < t ∧ HasSum (fun x => g x * Real.exp (t * g x)) 0 := by
+  have : Countable α := Set.countable_univ_iff.mp (by
+    simpa [Function.support, Real.exp_ne_zero] using (hs 1 one_pos).countable_support)
   let : MeasurableSpace α := ⊤
   have : MeasurableSingletonClass α := ⟨fun _ => trivial⟩
   let F := mgf g Measure.count
@@ -157,10 +160,10 @@ private lemma exp_mul_sub (a t b : ℝ) :
   rw [← Real.exp_add]
   ring_nf
 
-/-- For an infinite countable alphabet and an energy budget strictly above some
+/-- For an infinite alphabet and an energy budget strictly above some
 energy level, the Gibbs law of Example 5.2 exists and attains the bound. The
-partition sum is assumed finite at every positive inverse temperature. -/
-theorem exists_gibbs_entropy_maximizer [Countable α] [Infinite α] (f : α → ℝ) {a : ℝ}
+partition sum is finite at every positive inverse temperature, forcing countability. -/
+theorem exists_gibbs_entropy_maximizer [Infinite α] (f : α → ℝ) {a : ℝ}
     (ha : ∃ x, f x < a)
     (hz : ∀ s : ℝ, 0 < s → Summable fun x => Real.exp (-s * f x)) :
     ∃ t : ℝ, 0 < t ∧ ∃ p : PMF α,
@@ -185,10 +188,10 @@ theorem exists_gibbs_entropy_maximizer [Countable α] [Infinite α] (f : α → 
     ring
   exact ⟨t, ht, p, hp, hm, extendedEntropy_eq_iInf_log_partition_of_gibbs p f hm hz ht hp⟩
 
-/-- Exact attainment of the discrete entropy bound for a feasible budget on a
-countably infinite alphabet. At minimum energy, the uniform law on the ground
+/-- Exact attainment of the discrete entropy bound for a feasible budget on an
+infinite alphabet. At minimum energy, the uniform law on the ground
 states is optimal, even though no finite inverse temperature need work. -/
-theorem exists_extendedEntropy_eq_iInf_log_partition [Countable α] [Infinite α]
+theorem exists_extendedEntropy_eq_iInf_log_partition [Infinite α]
     (f : α → ℝ) {a : ℝ} (ha : ∃ x, f x ≤ a)
     (hz : ∀ s : ℝ, 0 < s → Summable fun x => Real.exp (-s * f x)) :
     ∃ p : PMF α, HasSum (fun x => (p x).toReal * f x) a ∧
