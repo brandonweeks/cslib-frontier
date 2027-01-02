@@ -9,7 +9,7 @@ module
 
 public import CslibFrontier.Algorithms.ShortestPaths.HubGraph
 public import Mathlib.Data.Fintype.Prod
-public import Mathlib.Data.List.MinMax
+public import Mathlib.Data.List.MinMax -- `compress` is compiled with `List.argmin`.
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Set.Finite.Lemmas
 
@@ -34,6 +34,8 @@ is accepted. The search need not be correct: whatever it proposes, the distances
 * `ncard_graph_compress_le`: it has at most as many arcs as the graph at the start.
 * `ncard_graph_compress_lt`: it has fewer if the search proposes a hub that is accepted.
 * `not_isUseful_of_mem_search`: at the end, the search proposes no hub that is accepted.
+* `into_add_out_eq_of_mem_modularHubs`: every way through a hub of `modularHubs` is as long as the
+  distance between its ends.
 
 The result need not have the fewest arcs, even among graphs with hubs.
 -/
@@ -224,17 +226,55 @@ end Compress
 
 end Monoid
 
-/-- For vertices `i₀`, `i₁` and `j₀`, the sinks are the vertices at which the distances from `i₀`
-and `i₁` differ as at `j₀`. The sources are the vertices whose distances to all sinks differ from
-those of `i₀` by a constant. The hub is on a shortest path from each source to each sink. -/
-@[expose] def modularHubs [AddCommGroup G] [LinearOrder G] (vs : List V)
-    (d : V → V → WithTop G) : List (Hub V G) :=
+section Group
+
+variable [AddCommGroup G] [LinearOrder G] [DecidableEq V]
+
+/-- For vertices `i₀`, `i₁` and `j₀`, the sinks are the vertices in `vs` at which the distances from
+`i₀` and `i₁` differ as at `j₀`. The sources are the vertices whose distances to all sinks differ
+from those of `i₀` by a constant. The way through the hub from a source to a sink is as long as the
+distance between them. -/
+@[expose] def modularHubs (vs : List V) (d : V → V → WithTop G) : List (Hub V G) :=
   vs.flatMap fun i₀ => vs.flatMap fun i₁ => vs.filterMap fun j₀ =>
-    let isSink j := d i₀ j ≠ ⊤ ∧ d i₁ j ≠ ⊤ ∧ d i₁ j + d i₀ j₀ = d i₀ j + d i₁ j₀
-    let isSource i := ∀ j ∈ vs, isSink j → d i j ≠ ⊤ ∧ d i j + d i₀ j₀ = d i₀ j + d i j₀
-    if isSink j₀ then some
-      { into i := if isSource i then d i j₀ else ⊤
-        out j := if isSink j then ((d i₀ j).untopD 0 - (d i₀ j₀).untopD 0 : G) else ⊤ }
+    let sinks := vs.filter fun j =>
+      d i₀ j ≠ ⊤ ∧ d i₁ j ≠ ⊤ ∧ d i₁ j + d i₀ j₀ = d i₀ j + d i₁ j₀
+    if j₀ ∈ sinks then some
+      { into i := if ∀ j ∈ sinks, d i j ≠ ⊤ ∧ d i j + d i₀ j₀ = d i₀ j + d i j₀ then d i j₀ else ⊤
+        out j := if j ∈ sinks then ((d i₀ j).untopD 0 - (d i₀ j₀).untopD 0 : G) else ⊤ }
     else none
+
+/-- Every way through a hub of `modularHubs` is as long as the distance between its ends. -/
+theorem into_add_out_eq_of_mem_modularHubs {vs : List V} {d : V → V → WithTop G} {h : Hub V G}
+    (hh : h ∈ modularHubs vs d) {i j : V} (hij : h.into i + h.out j ≠ ⊤) :
+    h.into i + h.out j = d i j := by
+  simp only [modularHubs, List.mem_flatMap, List.mem_filterMap, Option.ite_none_right_eq_some,
+    Option.some.injEq] at hh
+  obtain ⟨i₀, -, i₁, -, j₀, -, hj₀, rfl⟩ := hh
+  obtain ⟨hi, hj⟩ := WithTop.add_ne_top.mp hij
+  dsimp only at hi hj ⊢
+  have hi := (ite_ne_right_iff.mp hi).1
+  have hj := (ite_ne_right_iff.mp hj).1
+  rw [ite_eq_left hi, ite_eq_left hj]
+  obtain ⟨hd, heq⟩ := hi j hj
+  have ha := (of_decide_eq_true (List.mem_filter.mp hj₀).2).1
+  have hb := (of_decide_eq_true (List.mem_filter.mp hj).2).1
+  obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp ha
+  obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.mp hb
+  obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp (hi j₀ hj₀).1
+  obtain ⟨w, hw⟩ := WithTop.ne_top_iff_exists.mp hd
+  rw [← ha, ← hb, ← hc, ← hw] at heq
+  rw [← ha, ← hb, ← hc, ← hw]
+  norm_cast at heq ⊢
+  simp only [WithTop.untopD_coe]
+  rw [← add_sub_assoc, sub_eq_iff_eq_add, add_comm c, heq]
+
+/-- No way through a hub of `modularHubs` is shorter than the distance between its ends. -/
+theorem le_into_add_out_of_mem_modularHubs {vs : List V} {d : V → V → WithTop G} {h : Hub V G}
+    (hh : h ∈ modularHubs vs d) (i j : V) : d i j ≤ h.into i + h.out j := by
+  by_cases hij : h.into i + h.out j = ⊤
+  · exact hij ▸ le_top
+  · exact (into_add_out_eq_of_mem_modularHubs hh hij).ge
+
+end Group
 
 end Cslib.Algorithms.ShortestPaths
