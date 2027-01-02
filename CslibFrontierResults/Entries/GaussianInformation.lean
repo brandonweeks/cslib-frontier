@@ -141,7 +141,7 @@ register_result "gaussian-channel-extremizers" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    1e73213deece04c310fe522677e19aa3a87b4260 \
+    67567f9ca4e4ef05ffb4fb300ad49b6f7134a6ae \
     (https://github.com/cslib-community/cslib-frontier/pull/25876#independent-source-check)."
   scope := "The input may have any mean. At zero noise even positive variances below the \
     budget can attain the optimum. At zero signal variance noise uniqueness can fail."
@@ -158,7 +158,7 @@ register_result "gaussian-noise-uncorrelated" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    1e73213deece04c310fe522677e19aa3a87b4260 \
+    67567f9ca4e4ef05ffb4fb300ad49b6f7134a6ae \
     (https://github.com/cslib-community/cslib-frontier/pull/25876#independent-source-check)."
   scope := "Positive signal variance and positive noise budget. The noise may depend on \
     the input. Equality forces independent centered Gaussian noise."
