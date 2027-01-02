@@ -13,6 +13,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 import CslibFrontier.Probability.FDivergence.Generators
 import Mathlib.Analysis.Calculus.LHopital
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -347,11 +348,16 @@ theorem tendsto_klDiv_lawMix_div_sq (P Q : Measure α) [IsProbabilityMeasure P]
 Pearson divergence. Perturbing the reference law tests every direction. -/
 theorem chiSquareDiv_comp_le_of_klDiv {β : Type*} [MeasurableSpace β]
     (K : Kernel α β) [IsMarkovKernel K]
-    {c : ℝ≥0∞} (hc : c ≠ ⊤)
+    {c : ℝ≥0∞}
     (h : ∀ M N : Measure α, IsProbabilityMeasure M → IsProbabilityMeasure N →
       klDiv (K ∘ₘ M) (K ∘ₘ N) ≤ c * klDiv M N)
     (P Q : Measure α) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     chiSquareDiv (K ∘ₘ P) (K ∘ₘ Q) ≤ c * chiSquareDiv P Q := by
+  wlog hc : c ≠ ⊤ generalizing c
+  · exact (this (c := 1) (fun M N _ _ => by
+      rw [one_mul]
+      exact klDiv_comp_right_le M N K) ENNReal.one_ne_top).trans
+        (mul_le_mul_left (by simp [not_ne_iff.mp hc]) _)
   have he := tendsto_klDiv_lawMix_div_sq (K ∘ₘ P) (K ∘ₘ Q)
   have hd := ENNReal.Tendsto.const_mul (tendsto_klDiv_lawMix_div_sq P Q) (Or.inr hc)
   have ht : chiSquareDiv (K ∘ₘ P) (K ∘ₘ Q) / 2 ≤ c * (chiSquareDiv P Q / 2) := by

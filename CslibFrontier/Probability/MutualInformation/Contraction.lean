@@ -19,6 +19,7 @@ import CslibFrontier.Probability.Divergence.MixtureDerivative
 import CslibFrontier.Probability.MutualInformation.Projection
 import CslibFrontier.Probability.SDPI.BinaryChannel
 import CslibFrontier.Probability.StatisticalDistance.ClosedForm
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 
 /-!
 # Transferring divergence contraction to information
@@ -80,9 +81,8 @@ theorem chiSquareDiv_contraction_le_klDiv (K : Kernel X Y) [IsMarkovKernel K] :
     divergenceContraction chiSquareDiv chiSquareDiv K ≤ divergenceContraction klDiv klDiv K := by
   by_contra! h
   obtain ⟨c, hc, hc'⟩ := exists_between h
-  have ht := hc'.trans_le le_top
   refine hc'.not_ge (divergenceContraction_le_iff.mpr fun P Q _ _ _ _ => ?_)
-  exact chiSquareDiv_comp_le_of_klDiv K ht.ne (fun M N _ _ =>
+  exact chiSquareDiv_comp_le_of_klDiv K (fun M N _ _ =>
     klDiv_le_of_contraction (zero_le.trans_lt hc) hc.le M N) P Q
 
 /-- A divergence contraction transfers to the average divergence of conditional
@@ -97,15 +97,24 @@ theorem lintegral_divergence_comp_le
   rw [← Measure.comp_assoc, ← lintegral_const_mul' _ _ hc]
   exact lintegral_mono fun u => h (L u) (L ∘ₘ μ) inferInstance inferInstance
 
-/-- A channel contracting KL by a finite coefficient contracts information by
-the same coefficient for every prior and every encoder. -/
-theorem measureMutualInfo_comp_le [StandardBorelSpace X] [StandardBorelSpace Y]
-    (K : Kernel X Y) [IsMarkovKernel K] {c : ℝ≥0∞} (hc : c ≠ ⊤)
+/-- A KL contraction transfers to mutual information with
+the same coefficient for every prior and encoder. A countable source or
+countably generated channel alphabets suffice. -/
+theorem measureMutualInfo_comp_le [MeasurableSpace.CountableOrCountablyGenerated U X]
+    [MeasurableSpace.CountableOrCountablyGenerated U Y]
+    (K : Kernel X Y) [IsMarkovKernel K] {c : ℝ≥0∞}
     (h : ∀ P Q : Measure X, IsProbabilityMeasure P → IsProbabilityMeasure Q →
       klDiv (K ∘ₘ P) (K ∘ₘ Q) ≤ c * klDiv P Q)
     (μ : Measure U) [IsProbabilityMeasure μ] (L : Kernel U X) [IsMarkovKernel L] :
     measureMutualInfo (μ ⊗ₘ (K ∘ₖ L)) ≤ c * measureMutualInfo (μ ⊗ₘ L) := by
   simp only [measureMutualInfo_compProd_eq_lintegral]
+  by_cases hc : c = ⊤
+  · subst c
+    refine (lintegral_divergence_comp_le klDiv klDiv K ENNReal.one_ne_top ?_ μ L).trans
+      (mul_le_mul_left le_top _)
+    intro P Q _ _
+    rw [one_mul]
+    exact klDiv_comp_right_le P Q K
   exact lintegral_divergence_comp_le klDiv klDiv K hc h μ L
 
 private lemma mass_false (P : Measure Bool) [IsProbabilityMeasure P] :
@@ -183,7 +192,7 @@ private example (δ : I) (μ : Measure U) [IsProbabilityMeasure μ]
   intro K
   have : IsMarkovKernel K := ⟨fun b =>
     show IsProbabilityMeasure (PMF.coin (if b then σ δ else δ)).toMeasure from inferInstance⟩
-  refine measureMutualInfo_comp_le K ENNReal.ofReal_ne_top (fun P Q _ _ =>
+  refine measureMutualInfo_comp_le K (fun P Q _ _ =>
     klDiv_binarySymmetric_le K δ ?_ ?_ P Q) μ L
   all_goals
     simp [K, Kernel.ofFunOfCountable, measureReal_def,
