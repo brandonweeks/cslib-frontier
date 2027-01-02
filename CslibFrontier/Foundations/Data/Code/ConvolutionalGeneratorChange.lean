@@ -22,7 +22,8 @@ A convolutional code is the span over the power series of the rows of a matrix w
 rows, whose entries are quotients of polynomials. Two such matrices span the same code exactly when
 they differ by a matrix that is nonsingular at zero. So the rank of a generator at zero belongs to
 the code. It is full exactly when the code has a systematic generator, and exactly when all lossless
-linear state machines that present the code are deterministic.
+linear state machines that present the code are deterministic. Here a generator is systematic if it
+contains the identity matrix in some columns, which need not be the first ones.
 
 ## Main results
 
