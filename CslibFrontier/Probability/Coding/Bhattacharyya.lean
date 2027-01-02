@@ -54,14 +54,14 @@ open scoped unitInterval in
 the erasure probability `1 - η`, [Roth2006], Problem 14.27, p. 514. The bound (14.43) is stated for
 every memoryless channel, in `LinearStateMachine.off_path_le`, so it holds here with `γ` equal to
 the erasure probability. -/
-theorem bhattacharyya_erasureChannel [Finite F] (η : I) {x x' : F} (h : x ≠ x') :
+theorem bhattacharyya_erasureChannel (η : I) {x x' : F} (h : x ≠ x') :
     PMF.bhattacharyya (erasureChannel η x) (erasureChannel η x') = 1 - η.val := by
   classical
-  have := Fintype.ofFinite F
-  rw [PMF.bhattacharyya_eq_sum, Fintype.sum_option, sum_eq_zero, add_zero]
+  rw [PMF.bhattacharyya_eq_tsum, tsum_eq_single none]
   · simp only [erasureChannel_apply_toReal]
     exact sqrt_mul_self (sub_nonneg.mpr η.property.2)
-  · intro y _
+  · intro z hz
+    obtain ⟨y, rfl⟩ := Option.ne_none_iff_exists'.mp hz
     simp only [erasureChannel_apply_toReal]
     by_cases hy : y = x
     · simp [hy, h]

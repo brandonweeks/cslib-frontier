@@ -11,7 +11,6 @@ public import CslibFrontier.Algorithms.LinearAlgebra.LyapunovCertificate
 public import CslibFrontier.Algorithms.LinearAlgebra.RowMatrix
 public import CslibFrontier.Foundations.Analysis.ODE.StateSpace
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Integer
 import Mathlib.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PowerSpan

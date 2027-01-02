@@ -12,8 +12,6 @@ public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRealization
 public import CslibFrontier.Foundations.Data.Code.RationalSeries
 import CslibFrontier.Foundations.LinearAlgebra.FiniteCount
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.MaximalMinor
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -103,7 +101,7 @@ theorem span_row_eq_iff {A A' : Matrix (Fin k) (Fin n) (PowerSeries F)}
   refine exists_congr fun T => ?_
   rw [isUnit_det_iff]
   refine ⟨fun ⟨hT, h⟩ => ⟨?_, hT, h⟩, fun h => h.2⟩
-  obtain ⟨f, hf⟩ := exists_det_ne_zero_of_linearIndependent hA
+  obtain ⟨f, hf⟩ := ForMathlib.Matrix.exists_det_ne_zero_of_linearIndependent hA
   have e : (A.submatrix id f)ᵀ * Tᵀ = (A'.submatrix id f)ᵀ := by
     rw [← transpose_mul, h]
     rfl
@@ -133,7 +131,8 @@ private theorem exists_systematic {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
     ∃ A' : Matrix (Fin k) (Fin n) (PowerSeries F), (∀ i j, A' i j ∈ rationalSeries F) ∧
       span (PowerSeries F) (Set.range A'.row) = span (PowerSeries F) (Set.range A.row) ∧
         ∃ f : Fin k → Fin n, A'.submatrix id f = 1 := by
-  obtain ⟨f, hf⟩ := (rank_eq_card_iff_exists_det_ne_zero _).mp (h.trans (Fintype.card_fin k).symm)
+  obtain ⟨f, hf⟩ := (ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero _).mp
+    (h.trans (Fintype.card_fin k).symm)
   let M := A.submatrix id f
   have hM : IsUnit M.det := isUnit_det_iff.mpr hf
   have hone : (M⁻¹ * A).submatrix id f = 1 := (nonsing_inv_mul M hM :)
@@ -147,10 +146,10 @@ private theorem exists_systematic {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
   exact (span_row_eq_iff_isUnit hA).mpr ⟨M⁻¹, isUnit_nonsing_inv_det M hM, rfl⟩
 
 /-- [Roth2006], Problem 14.33, part 1, p. 517. For a generator `A` of a convolutional code over a
-finite field the following are equivalent: `A` has full rank at zero; the code has a generator that
+field the following are equivalent: `A` has full rank at zero; the code has a generator that
 contains the identity matrix in some columns; every lossless linear state machine that presents the
 code is deterministic. -/
-theorem systematic_tfae [Finite F] {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
+theorem systematic_tfae {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
     (hA : LinearIndependent (PowerSeries F) A.row) (hr : ∀ i j, A i j ∈ rationalSeries F) :
     [(A.map PowerSeries.constantCoeff).rank = k,
       ∃ A' : Matrix (Fin k) (Fin n) (PowerSeries F), (∀ i j, A' i j ∈ rationalSeries F) ∧
@@ -163,7 +162,8 @@ theorem systematic_tfae [Finite F] {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
   tfae_have 2 → 1 := by
     rintro ⟨A', -, hs, f, hf⟩
     rw [← rank_constantCoeff_eq hA hs]
-    refine ((rank_eq_card_iff_exists_det_ne_zero _).mpr ⟨f, ?_⟩).trans (Fintype.card_fin k)
+    refine ((ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero _).mpr ⟨f, ?_⟩).trans
+      (Fintype.card_fin k)
     change ((A'.submatrix id f).map PowerSeries.constantCoeff).det ≠ 0
     rw [hf, Matrix.map_one _ (map_zero _) (map_one _), det_one]
     exact one_ne_zero
@@ -175,8 +175,7 @@ theorem systematic_tfae [Finite F] {A : Matrix (Fin k) (Fin n) (PowerSeries F)}
     exact Set.ext_iff.mp (G.range_output.symm.trans hG) c
   tfae_have 3 → 1 := by
     intro h
-    obtain ⟨m, G, hG, hl, -⟩ := LinearStateMachine.exists_response_eq A hA
-      fun i j => mem_rationalSeries.mp (hr i j)
+    obtain ⟨m, G, hG, hl, -⟩ := LinearStateMachine.exists_response_eq A hA hr
     rw [← hG]
     exact G.deterministic_iff_rank.mp (h m G hl (by rw [G.range_output, hG]))
   tfae_finish
@@ -191,7 +190,7 @@ private theorem exists_reduction (r : ℕ) (A : Matrix (Fin k) (Fin n) F[X]) (f 
   induction r generalizing A with
   | zero =>
     refine ⟨A, 1, 1, ?_, (Matrix.one_mul A).symm, by simp⟩
-    refine ((rank_eq_card_iff_exists_det_ne_zero _).mpr ⟨f, fun h => hf ?_⟩).trans
+    refine ((ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero _).mpr ⟨f, fun h => hf ?_⟩).trans
       (Fintype.card_fin k)
     rw [zero_add, pow_one, X_dvd_iff]
     have h' := RingHom.map_det constantCoeff (A.submatrix id f)

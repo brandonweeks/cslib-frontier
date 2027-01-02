@@ -27,7 +27,8 @@ and labels, by delaying the input between repeated states.
 
 * `LinearStateMachine.lossless_iff_rank` characterizes losslessness of the tagged encoder
   by full row rank over rational functions. The power series version is
-  `LinearStateMachine.lossless_iff_linearIndependent`.
+  `LinearStateMachine.lossless_iff_linearIndependent`, of which one direction holds over every
+  field, `LinearStateMachine.lossless_of_linearIndependent`.
 * `LinearStateMachine.deterministic_iff_rank` tests the constant term over the base field.
 
 ## References
@@ -148,8 +149,10 @@ private theorem zero_of_delay [Finite F] (h : G.encoder.Lossless) {u : ℕ → F
     · exact ite_eq_left ht
     exact (ite_eq_right ht).trans (ih _ (by omega))
 
-private theorem lossless_of_injective
-    (h : Function.Injective (fun v => v ᵥ* G.response)) : G.encoder.Lossless := by
+/-- Independent rows over formal power series make a machine lossless, over every field. -/
+theorem lossless_of_linearIndependent (h : LinearIndependent (PowerSeries F) G.response.row) :
+    G.encoder.Lossless := by
+  rw [← vecMul_injective_iff] at h
   apply G.encoder_lossless_iff.mpr
   intro s u v l hs ho t ht
   let w := fun i => if i < l then u i else v i
@@ -171,9 +174,9 @@ private theorem lossless_of_injective
 is lossless. See [Roth2006], p. 477 for the forward implication from losslessness. -/
 theorem lossless_iff_linearIndependent [Finite F] :
     G.encoder.Lossless ↔ LinearIndependent (PowerSeries F) G.response.row := by
+  refine ⟨fun h => ?_, G.lossless_of_linearIndependent⟩
   rw [← vecMul_injective_iff]
-  refine ⟨?_, G.lossless_of_injective⟩
-  intro h x y he
+  intro x y he
   obtain ⟨u, hu⟩ := series_surjective (x - y)
   have hz : series (G.output 0 u) = 0 := by
     rw [G.series_output_zero, hu, sub_vecMul]

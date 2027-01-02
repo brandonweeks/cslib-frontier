@@ -193,7 +193,8 @@ linear state machine is lossless exactly when it has finite anticipation. -/
 theorem lossless_iff_anticipation_lt_top [Finite F] :
     G.encoder.Lossless ↔ G.encoder.anticipation < ⊤ := by
   refine ⟨fun h => ?_, lossless_of_anticipation_lt_top⟩
-  obtain ⟨f, hf⟩ := exists_det_ne_zero_of_linearIndependent (G.lossless_iff_linearIndependent.mp h)
+  obtain ⟨f, hf⟩ := ForMathlib.Matrix.exists_det_ne_zero_of_linearIndependent
+    (G.lossless_iff_linearIndependent.mp h)
   obtain ⟨t, ht⟩ : ∃ t, coeff t (G.response.submatrix id f).det ≠ 0 := by
     by_contra! h0
     exact hf (PowerSeries.ext h0)

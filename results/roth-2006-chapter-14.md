@@ -65,7 +65,7 @@ zero have to be counted without the tag weight. Both points were found by hand.
 | 14.17–14.19 · 509–511 | Covered | `LinearStateMachine.realization`, `LinearStateMachine.coe_mul_response_realization` and `LinearStateMachine.exists_response_eq`. |
 | 14.20 · 511 | Partial | `LinearStateMachine.range_output_constant`. It does not state that the machine with one state is lossless, or the dimension of the block code. |
 | 14.21 · 511–512 | Covered | `span_row_eq_iff`. |
-| 14.22 · 512 | Covered | `freeDist_wynerAsh`. |
+| 14.22 · 512 | Covered | `freeDist_wynerAsh`. The lower bound alone is `three_le_freeDist_wynerAsh`. |
 | 14.23 · 512 | Covered | `LinearStateMachine.exists_freeDist_le_minDist`. |
 | 14.24, 14.26, 14.28, 14.29 · 512–514 | Remaining |  |
 | 14.25 · 513 | Covered | `LinearStateMachine.fundamentalSum_eq_zero_of_subsingleton` and `LinearStateMachine.fundamentalSum_one_add`. |
@@ -73,7 +73,7 @@ zero have to be counted without the tag weight. Both points were found by hand.
 | 14.30 · 515 | Partial | `LinearStateMachine.off_tag_le` for part 3. Parts 1, 2 and 4 remain. |
 | 14.31 · 516 | Covered | `LinearStateMachine.noCatastrophicCycle_iff`. |
 | 14.32 · 516 | Partial | The conclusion only, `nonCatastrophic_iff_gcd_eq_X_pow`. |
-| 14.34 · 518 | Covered | `LinearStateMachine.lossless_and_noCatastrophicCycle_iff`. |
 | 14.33 · 517 | Covered | `systematic_tfae` and `exists_systematic_supercode`. |
+| 14.34 · 518 | Covered | `LinearStateMachine.lossless_and_noCatastrophicCycle_iff`. |
 
 The other notes on pp. 518–520 are outside this audit.

@@ -10,6 +10,7 @@ module
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachineObservability
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachineRank
+public import CslibFrontier.Foundations.Data.Code.RationalSeries
 import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
@@ -51,7 +52,7 @@ section
 variable [CommRing F]
 
 /-- To compute the response it is enough to solve `R (I - xP) = xB`. -/
-theorem response_eq_of_mul_eq (G : LinearStateMachine F k n m)
+private theorem response_eq_of_mul_eq (G : LinearStateMachine F k n m)
     {R : Matrix (Fin k) (Fin m) (PowerSeries F)}
     (h : R * (1 - (X : PowerSeries F) • G.P.map C) = (X : PowerSeries F) • G.B.map C) :
     G.response = R * G.Q.map C + G.D.map C := by
@@ -172,13 +173,12 @@ theorem exists_irreducible_observable (G : LinearStateMachine F k n m) :
 polynomials, and let its rows be independent. Then `A` is the response of a lossless, irreducible
 and observable machine. For such entries, independence over the power series is full rank over the
 field of rational functions. -/
-theorem exists_response_eq [Finite F] (A : Matrix (Fin k) (Fin n) (PowerSeries F))
+theorem exists_response_eq (A : Matrix (Fin k) (Fin n) (PowerSeries F))
     (hA : LinearIndependent (PowerSeries F) A.row)
-    (hr : ∀ i j, ∃ p q : Polynomial F, IsUnit (q : PowerSeries F) ∧
-      (q : PowerSeries F) * A i j = p) :
+    (hr : ∀ i j, A i j ∈ rationalSeries F) :
     ∃ (m : ℕ) (G : LinearStateMachine F k n m),
       G.response = A ∧ G.encoder.Lossless ∧ G.Irreducible ∧ G.Observable := by
-  choose p q hq hpq using hr
+  choose p q hq hpq using fun i j => mem_rationalSeries.mp (hr i j)
   have hq₀ (i j) : (q i j).coeff 0 ≠ 0 := by
     have := isUnit_iff_constantCoeff.mp (hq i j)
     rwa [Polynomial.constantCoeff_coe, isUnit_iff_ne_zero] at this
@@ -207,7 +207,7 @@ theorem exists_response_eq [Finite F] (A : Matrix (Fin k) (Fin n) (PowerSeries F
       (mem_univ j)).trans (Nat.le_add_left _ _)
   obtain ⟨m, H, hH, hirr, hobs⟩ := (realization σ ω μ).exists_irreducible_observable
   refine ⟨m, H, hH.trans hres, ?_, hirr, hobs⟩
-  rw [lossless_iff_linearIndependent, hH, hres]
-  exact hA
+  refine H.lossless_of_linearIndependent ?_
+  rwa [hH, hres]
 
 end Cslib.Code.LinearStateMachine

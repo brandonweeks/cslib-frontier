@@ -63,7 +63,7 @@ section
 variable [Semiring F]
 
 /-- A path that is at zero stays there as long as its tags are zero. -/
-theorem state_zero_of_zero {v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)
+private theorem state_zero_of_zero {v : ℕ → Fin k → F} {a b : ℕ} (hab : a ≤ b)
     (h0 : G.state 0 v a = 0) (hv : ∀ t, a ≤ t → t < b → v t = 0) : G.state 0 v b = 0 :=
   (G.state_congr_of_le hab (h0.trans (G.state_zero a).symm) hv).trans (G.state_zero b)
 
@@ -199,11 +199,11 @@ section
 variable [Semiring F] (s : Fin m → F)
 
 /-- The first tag of a path. -/
-theorem burst_cons_zero {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) :
+private theorem burst_cons_zero {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) :
     burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F) 0 = a := by simp [burst]
 
 /-- The tags of a path after the first. -/
-theorem burst_cons_succ {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
+private theorem burst_cons_succ {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
     burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F) (t + 1) = burst 0 c t := by
   simp only [burst, Nat.zero_le, true_and, zero_add, Nat.sub_zero, Nat.add_lt_add_iff_right]
   split_ifs with ht
@@ -211,7 +211,7 @@ theorem burst_cons_succ {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) 
   · rfl
 
 /-- The states of a path after the first edge. -/
-theorem state_cons {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
+private theorem state_cons {h : ℕ} (a : Fin k → F) (c : Fin h → Fin k → F) (t : ℕ) :
     G.state s (burst 0 (Fin.cons a c : Fin (h + 1) → Fin k → F)) (t + 1) =
       G.state (G.nextState s a) (burst 0 c) t := by
   rw [state_succ', burst_cons_zero]

@@ -21,15 +21,15 @@ nonzero determinant. Over a domain, independent rows still give such a submatrix
 
 ## Main results
 
-* `Cslib.Code.rank_eq_card_iff_exists_det_ne_zero`: the criterion over a field.
-* `Cslib.Code.exists_det_ne_zero_of_linearIndependent`: the minor over a domain.
+* `Cslib.ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero`: the criterion over a field.
+* `Cslib.ForMathlib.Matrix.exists_det_ne_zero_of_linearIndependent`: the minor over a domain.
 -/
 
 public section
 
 open Matrix
 
-namespace Cslib.Code
+namespace Cslib.ForMathlib.Matrix
 
 variable {κ ι : Type*} [Fintype κ] [DecidableEq κ] [Finite ι]
 
@@ -65,4 +65,4 @@ theorem exists_det_ne_zero_of_linearIndependent {R : Type*} [CommRing R] [IsDoma
   change ((algebraMap R K).mapMatrix (G.submatrix id f)).det = 0
   rw [← RingHom.map_det, h0, map_zero]
 
-end Cslib.Code
+end Cslib.ForMathlib.Matrix

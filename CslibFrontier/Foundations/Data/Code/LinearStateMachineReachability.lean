@@ -11,7 +11,6 @@ public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.LinearStateMachineMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import CslibFrontier.Foundations.LinearAlgebra.Matrix.PowerSpan
 
 /-!

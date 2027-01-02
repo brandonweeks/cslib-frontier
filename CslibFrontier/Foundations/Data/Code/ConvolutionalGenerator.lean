@@ -139,7 +139,7 @@ private theorem exists_vecMul_eq_zero_of_minors (G : Matrix κ ι F)
     ∃ u : κ → F, u ≠ 0 ∧ u ᵥ* G = 0 := by
   apply G.exists_vecMul_eq_zero_of_rank_lt
   refine lt_of_le_of_ne G.rank_le_card_height fun he => ?_
-  obtain ⟨f, hf⟩ := (rank_eq_card_iff_exists_det_ne_zero G).mp he
+  obtain ⟨f, hf⟩ := (ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero G).mp he
   exact hf (h f)
 
 open UniqueFactorizationMonoid in
@@ -234,13 +234,13 @@ theorem nonCatastrophic_iff_fullRank_eval (G : Matrix κ ι F[X]) :
     let : FiniteDimensional F (AdjoinRoot a) := (AdjoinRoot.powerBasis ha.ne_zero).finite
     have hx : AdjoinRoot.root a ≠ 0 := by
       rwa [← AdjoinRoot.mk_X, Ne, AdjoinRoot.mk_eq_zero]
-    obtain ⟨f, hf⟩ := (rank_eq_card_iff_exists_det_ne_zero _).mp (h _ _ hx)
+    obtain ⟨f, hf⟩ := (ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero _).mp (h _ _ hx)
     apply hf
     change ((aeval (AdjoinRoot.root a)).mapMatrix (G.submatrix id f)).det = 0
     rw [← AlgHom.map_det, AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
     exact hd f
   · rintro ⟨t, ht⟩ K _ _ _ x hx
-    rw [rank_eq_card_iff_exists_det_ne_zero]
+    rw [ForMathlib.Matrix.rank_eq_card_iff_exists_det_ne_zero]
     by_contra! h
     have hd : minpoly F x ∣ X ^ t := by
       apply ht

@@ -347,7 +347,9 @@ theorem tsum_cycleSum_le [Fintype F] (γ : ℝ≥0∞) (V L : (Fin m → F) → 
       · exact (first H s univ _ (G.homeSum_succ (G.edgeWeight γ) hs) ih).trans (hL s hs)
   refine ENNReal.tsum_le_of_sum_range_le fun H => ?_
   refine (sum_le_sum_of_subset (range_mono (by omega : H ≤ H + 1 + 1))).trans ?_
-  exact first H 0 _ _ (fun h => by rw [cycleSum_eq, fundamentalSum_succ]; congr!) (boundL H)
+  refine first H 0 _ _ (fun h => ?_) (boundL H)
+  rw [cycleSum_eq, fundamentalSum_succ]
+  congr!
 
 end
 

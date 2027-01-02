@@ -8,7 +8,8 @@ module
 -- upstream: candidate (Mathlib)
 
 public import CslibFrontier.Init
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 
 /-!
 # Powers of a matrix below its size

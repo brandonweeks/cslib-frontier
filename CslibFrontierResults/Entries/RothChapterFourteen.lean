@@ -61,7 +61,7 @@ register_result "roth-rational-realization" where
     Cslib.Code.LinearStateMachine.exists_response_eq]
   corollaries := [
     Cslib.Code.LinearStateMachine.coe_mul_response_realization]
-  scope := "Every matrix of rational power series over a finite field with independent rows is \
+  scope := "Every matrix of rational power series over a field with independent rows is \
     the response of a lossless, irreducible and observable machine. The corollary is the \
     realization with one shift register for each row."
 
@@ -141,4 +141,5 @@ register_result "roth-trellis-tag-error" where
     be infinite because the condition of the source on cycles of weight zero is left out. The \
     coefficient of the erasure channel is 1 − η, where η is the probability that a symbol is \
     received. A further corollary gives the closed form of the enumerator of fundamental cycles \
-    as a power series in the tag weight. Parts 1, 2 and 4 of Problem 14.30 are not included."
+    as a power series in the cycle length, for any weights of the edges. Parts 1, 2 and 4 of \
+    Problem 14.30 are not included."
