@@ -142,7 +142,7 @@ with an arbitrary observation space. This deterministic decoder minimizes
 error among all stochastic decoders [PolyanskiyWu2025, CUP prepublication
 2024-08-16, p. 57, following Remark 3.6]. -/
 theorem exists_posterior_mode_isBayesEstimator [Finite M] [Nonempty M]
-    (P : Kernel M 𝓧) [IsMarkovKernel P] (π : Measure M) [IsProbabilityMeasure π] :
+    (P : Kernel M 𝓧) [IsFiniteKernel P] (π : Measure M) [IsFiniteMeasure π] :
     ∃ g : 𝓧 → M, ∃ hg : Measurable g,
       (∀ y m, (P†π) y {m} ≤ (P†π) y {g y}) ∧
       IsBayesEstimator errorLoss P (Kernel.deterministic g hg) π := by
