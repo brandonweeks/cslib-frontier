@@ -28,6 +28,6 @@ register_result "selection-bias-information" where
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    5184ac0fb2dccceaaf2db2a5f0d9cf2ff79c7948 \
+    7d2667e7e4b1b03bcf83ff0a7f9f38b730a87c5f \
     (https://github.com/cslib-community/cslib-frontier/pull/26364#independent-source-check)."
   scope := "Finite information for bias. Center each coordinate before selection."
