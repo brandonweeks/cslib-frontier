@@ -143,10 +143,13 @@ private lemma gaussian_llr (μ : Measure E) [IsProbabilityMeasure μ] (hs : 0 < 
     have h' : P.snd = μ := by
       unfold P
       rw [Measure.snd_map_swap, Measure.fst_compProd]
-    have : IsSFiniteKernel ((Kernel.const E μ).withDensity w) :=
-      inferInstanceAs (IsSFiniteKernel (gaussianPosterior μ s))
+    have hw : (Kernel.const E μ).withDensity w = gaussianPosterior μ s := by
+      apply Kernel.ext
+      intro y
+      rw [Kernel.withDensity_apply _ hm, Kernel.const_apply, gaussianPosterior_apply]
+    have : IsSFiniteKernel ((Kernel.const E μ).withDensity w) := by rw [hw]; infer_instance
     erw [h', ← Measure.compProd_const, ← Measure.compProd_withDensity
-      (κ := Kernel.const E μ) hm]
+      (κ := Kernel.const E μ) hm, hw]
     exact h
   have ha : P ≪ P.fst.prod P.snd := by
     nth_rw 1 [he]
