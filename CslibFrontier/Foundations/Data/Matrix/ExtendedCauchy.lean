@@ -10,7 +10,6 @@ module
 public import CslibFrontier.Foundations.Data.Matrix.TotallyRegular
 import CslibFrontier.Foundations.Data.Matrix.CauchyRecognition
 import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Logic.Equiv.Option
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -64,6 +63,17 @@ theorem IsExtendedCauchy.submatrix {A : Matrix m n F} (h : IsExtendedCauchy A) {
   obtain ⟨x, y, s, t, hx, hy, hxy, hs, ht, hA⟩ := h
   exact ⟨x, y ∘ g, s, t ∘ g, hx, hy.comp hg, fun i j => hxy i _, hs, fun j => ht _,
     fun i j => hA i _⟩
+
+/-- A matrix with nonzero entries and at most one column is extended Cauchy if the field has enough
+elements for the row nodes. The node of the column is infinity. -/
+theorem IsExtendedCauchy.of_subsingleton [Subsingleton n] (x : m ↪ F) {A : Matrix m n F}
+    (hA : ∀ i j, A i j ≠ 0) : IsExtendedCauchy A := by
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨j₀⟩⟩
+  · exact ⟨x, fun _ => none, 1, 1, x.injective, Function.injective_of_subsingleton _, by simp,
+      by simp, by simp, fun _ j => hn.elim j⟩
+  · exact ⟨x, fun _ => none, fun i => (A i j₀)⁻¹, 1, x.injective,
+      Function.injective_of_subsingleton _, by simp, fun i => inv_ne_zero (hA i j₀), by simp,
+      fun i j => by simp [Subsingleton.elim j j₀]⟩
 
 /-- The node of any chosen column of an extended Cauchy matrix can be moved to infinity. This
 includes [Roth2006], Problem 11.8, p. 356: every Cauchy matrix is an extended Cauchy matrix with

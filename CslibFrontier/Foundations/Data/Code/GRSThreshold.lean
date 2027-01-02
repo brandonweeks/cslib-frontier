@@ -11,7 +11,6 @@ public import CslibFrontier.Foundations.Data.Code.ExtendedGRSCode
 public import CslibFrontier.Foundations.Data.Code.Linear
 public import CslibFrontier.Foundations.Data.Code.MDSLength
 import CslibFrontier.Foundations.Data.Code.Duality
-import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSSystematic
 
 /-!
@@ -324,7 +323,7 @@ theorem mdsMaxLength_eq_of_grsThreshold_le {k : ℕ} (h : grsThreshold F k ≤ q
     mdsMaxLength F k = ((q + 1 : ℕ) : ℕ∞) := by
   classical
   have hk := (grsThreshold_spec h).1.trans h
-  refine le_antisymm ?_ (card_add_one_le_mdsMaxLength hk)
+  refine le_antisymm ?_ (card_add_one_le_mdsMaxLength k)
   by_contra! hlt
   obtain ⟨C, hC, hCk⟩ := (exists_isMDSCode_iff (F := F) (n := q + 2) (k := k)).mpr
     ⟨by omega, Order.add_one_le_of_lt hlt⟩
@@ -381,12 +380,13 @@ theorem grsThreshold_succ_le {k : ℕ} (hk : 3 ≤ k) (hkq : k + 1 ≤ q) :
   exact .of_two_shortenLinear hC (by omega) (by omega)
     (show (⟨0, by omega⟩ : Fin (m + 1)) ≠ ⟨1, by omega⟩ by simp) (hp _) (hp _)
 
-/-- **Duality for thresholds**, [Roth2006], Lemma 11.23, p. 344. -/
-theorem grsThreshold_sub_le {k n : ℕ} (hk : 3 ≤ k) (hkn : k + 2 ≤ n) (hn : grsThreshold F k ≤ n)
-    (hnq : n ≤ q + 2) : grsThreshold F (n - k) ≤ n := by
+/-- **Duality for thresholds**, [Roth2006], Lemma 11.23, p. 344. The source assumes
+`n ≤ q + 2`. -/
+theorem grsThreshold_sub_le {k n : ℕ} (hk : 3 ≤ k) (hkn : k + 2 ≤ n)
+    (hn : grsThreshold F k ≤ n) : grsThreshold F (n - k) ≤ n := by
   classical
-  rcases hnq.eq_or_lt with rfl | hnq
-  · exact grsThreshold_le_card_add_two _
+  rcases le_or_gt (q + 2) n with hnq | hnq
+  · exact (grsThreshold_le_card_add_two _).trans hnq
   refine grsThreshold_le_of_forall (by omega) (by omega) fun C hC hCk => ?_
   have hdim := finrank_orthogonal_add_finrank C
   rw [Fintype.card_fin] at hdim
@@ -430,7 +430,7 @@ theorem grsThreshold_le_of_mem_intervals {K J k : ℕ} (hK : 3 ≤ K) (hJ : 2 �
   rcases hk with ⟨hk, hkJ⟩ | ⟨hk, hkK⟩
   · exact h1 k hk hkJ
   · have := grsThreshold_sub_le (F := F) (k := q + 1 - k) (n := q + 1) (by omega) (by omega)
-      (h1 _ (by omega) (by omega)) (by omega)
+      (h1 _ (by omega) (by omega))
     rwa [show q + 1 - (q + 1 - k) = k by omega] at this
 
 /-- **The MDS conjecture on two intervals**, [Roth2006], Proposition 11.24(ii), p. 344. Let `K ≥ 3`
@@ -442,7 +442,7 @@ theorem mdsMaxLength_eq_of_mem_intervals {K J k : ℕ} (hK : 3 ≤ K) (hKq : grs
     mdsMaxLength F k = ((q + 1 : ℕ) : ℕ∞) := by
   have hdual {l : ℕ} (hl : 1 ≤ l) (hkl : k + l = q + 2) (h : grsThreshold F l ≤ q + 1) :
       mdsMaxLength F k = ((q + 1 : ℕ) : ℕ∞) := by
-    refine le_antisymm ?_ (card_add_one_le_mdsMaxLength (by omega))
+    refine le_antisymm ?_ (card_add_one_le_mdsMaxLength k)
     have := mdsMaxLength_sub_add_one_le (mdsMaxLength_eq_of_grsThreshold_le h).le
     rwa [show q + 1 - l + 1 = k by omega] at this
   by_cases h1 : K ≤ k ∧ k + J ≤ q + 1 ∨ J ≤ k ∧ k + K ≤ q + 1

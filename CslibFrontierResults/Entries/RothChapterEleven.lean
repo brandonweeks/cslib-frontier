@@ -108,9 +108,10 @@ register_result "roth-grs-threshold" where
   scope := "If two codes obtained from a linear MDS code by puncturing one coordinate are \
     extended generalized Reed–Solomon codes, then so is the code, for dimension k ≥ 2 and length \
     n > k + 3; the same holds for shortening for k > 3 and n ≥ k + 2. The source omits k ≥ 2 and \
-    n ≥ k + 2, and two corollaries show that they are needed. For odd q ≥ 5 every linear MDS \
-    code of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre), \
-    and the greatest length is q + 1 for dimensions 4 and q − 2. The threshold is the least N ≥ \
+    n ≥ k + 2, and two corollaries show that they are needed. For odd q every linear MDS code \
+    of length q + 1 and dimension 3 is an extended generalized Reed–Solomon code (Segre; the \
+    source assumes q ≥ 5), and for odd q ≥ 5 the greatest length is q + 1 for dimensions 4 and \
+    q − 2. The threshold is the least N ≥ \
     k with the stated property, capped at q + 2. The conjecture is a corollary for at most five \
     and for seven elements, a case that the source does not state. Proposition 11.27 and \
     Corollary 11.28 are not included."

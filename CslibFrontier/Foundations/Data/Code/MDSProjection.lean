@@ -46,11 +46,12 @@ omit [Finite α] in
 /-- **Minimum distance and projections** [Roth2006], Lemma 11.1, p. 333: if the minimum distance is
 `d`, then `n + 1 - d` is the least `l` such that codewords are determined by any `l` of their
 entries. -/
-theorem isLeast_injOn_restrict [Fintype ι] [DecidableEq α] (hC : C.Nontrivial) {d : ℕ}
-    (hd : minDist C = d) :
+theorem isLeast_injOn_restrict [Fintype ι] [DecidableEq α] {d : ℕ} (hd : minDist C = d) :
     IsLeast {l | ∀ S : Finset ι, #S = l → Set.InjOn (S.restrict (π := fun _ => α)) C}
       (Fintype.card ι + 1 - d) := by
   classical
+  have hC : C.Nontrivial := Set.not_subsingleton_iff.mp fun h =>
+    ENat.natCast_ne_top d (hd.symm.trans (minDist_eq_top_iff.mpr h))
   obtain ⟨x, hx, y, hy, hxy, hdist⟩ := exists_hammingDist_eq_minDist hC
   rw [hd, Nat.cast_inj] at hdist
   have hpos : 0 < hammingDist x y := hammingDist_pos.2 hxy

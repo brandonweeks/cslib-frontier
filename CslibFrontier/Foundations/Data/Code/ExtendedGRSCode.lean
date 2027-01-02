@@ -10,9 +10,7 @@ module
 public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDS
 public import CslibFrontier.Foundations.Data.Code.ProjectiveGRSTransforms
 public import CslibFrontier.Foundations.Data.Matrix.ExtendedCauchy
-import CslibFrontier.Foundations.Data.Code.Duality
 import CslibFrontier.Foundations.Data.Code.ExtendedGRSSystematic
-import CslibFrontier.Foundations.Data.Code.GeneratorMatrix
 import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 
 /-!

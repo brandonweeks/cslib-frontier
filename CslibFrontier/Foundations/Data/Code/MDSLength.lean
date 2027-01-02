@@ -10,12 +10,10 @@ module
 public import CslibFrontier.Foundations.Data.Code.Basic
 public import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDS
 public import CslibFrontier.Foundations.Data.Matrix.TotallyRegular
-import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSSystematic
 import CslibFrontier.Foundations.Data.Code.RothLempel
 import CslibFrontier.Foundations.Data.Matrix.ExtendedCauchy
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # The largest length of a linear MDS code
@@ -57,6 +55,7 @@ namespace Cslib.Code
 
 open Finset Matrix
 open Cslib.Code.MacWilliamsGleason
+open Cslib.ForMathlib
 
 variable (F : Type*) [Field F]
 
@@ -207,22 +206,6 @@ private theorem mdsMaxLength_add_le {k b : ℕ} (h : mdsMaxLength F k ≤ b) (l 
     rw [show b + (l + 1) = b + l + 1 by omega, Nat.cast_add_one]
     gcongr
 
-private theorem div_ne_div_of_isTotallyRegular {k r : ℕ} {A : Matrix (Fin k) (Fin r) F}
-    (hA : A.IsTotallyRegular) {a b : Fin k} (hab : a ≠ b) :
-    Function.Injective fun j => A b j / A a j := by
-  intro i j h
-  by_contra hij
-  have hd := hA 2 ![a, b] ![i, j] (by
-      intro c d hcd; fin_cases c <;> fin_cases d <;> simp_all [Ne.symm hab]) (by
-      intro c d hcd; fin_cases c <;> fin_cases d <;> simp_all [Ne.symm hij])
-  rw [Matrix.det_fin_two] at hd
-  have h1 := hA.apply_ne_zero a i
-  have h2 := hA.apply_ne_zero a j
-  simp only [Matrix.submatrix_apply, Matrix.cons_val_zero, Matrix.cons_val_one] at hd
-  refine hd ?_
-  field_simp at h
-  linear_combination -h
-
 /-- **Lemma on ratios**, [Roth2006], Lemma 11.9, pp. 339–340. Let `β` and `γ` enumerate the nonzero
 elements of a finite field. If the ratios `β j / γ j` with `j ≠ i` are distinct, then they are all
 the nonzero elements except `-β i / γ i`. -/
@@ -260,12 +243,11 @@ variable [Fintype F]
 local notation "q" => Fintype.card F
 
 /-- **Doubly extended GRS codes** give length `q + 1` in every dimension up to `q + 1`,
-[Roth2006], Proposition 11.6, p. 338. -/
-theorem card_add_one_le_mdsMaxLength {k : ℕ} (hk : k ≤ q + 1) :
-    ((q + 1 : ℕ) : ℕ∞) ≤ mdsMaxLength F k := by
+[Roth2006], Proposition 11.6, p. 338. For larger dimensions the bound is trivial. -/
+theorem card_add_one_le_mdsMaxLength (k : ℕ) : ((q + 1 : ℕ) : ℕ∞) ≤ mdsMaxLength F k := by
   classical
-  rcases hk.eq_or_lt with rfl | hk
-  · exact le_mdsMaxLength _
+  rcases le_or_gt (q + 1) k with hk | hk
+  · exact (Nat.cast_le.mpr hk).trans (le_mdsMaxLength k)
   obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le (show k ≤ q by omega)
   obtain ⟨g⟩ : Nonempty (Fin k ⊕ Fin r ≃ F) := ⟨Fintype.equivOfCardEq (by simp [hr])⟩
   rw [hr, Nat.add_assoc, add_le_mdsMaxLength_iff]
@@ -302,7 +284,7 @@ private theorem isEmpty_isTotallyRegular_two {A : Matrix (Fin 2) (Fin q) F} :
   intro hA
   have h := Fintype.card_le_of_injective (fun j => Units.mk0 (A 1 j / A 0 j)
     (div_ne_zero (hA.apply_ne_zero _ _) (hA.apply_ne_zero _ _)))
-    fun i j hij => div_ne_div_of_isTotallyRegular hA (zero_ne_one) (congrArg Units.val hij)
+    fun i j hij => hA.div_injective one_ne_zero (congrArg Units.val hij)
   rw [Fintype.card_fin, Fintype.card_units] at h
   have := Fintype.card_pos (α := F)
   omega
@@ -323,7 +305,7 @@ private theorem not_isTotallyRegular_three (hq : Odd q) {A : Matrix (Fin 3) (Fin
   have hq1 := Fintype.one_lt_card (α := F)
   let c (a : Fin 3) (j : Fin (q - 1)) : Fˣ := Units.mk0 (A a j) (hA.apply_ne_zero _ _)
   have hinj {a b : Fin 3} (hab : a ≠ b) : Function.Injective fun j => c b j / c a j :=
-    fun i j h => div_ne_div_of_isTotallyRegular hA hab (by simpa [c] using congrArg Units.val h)
+    fun i j h => hA.div_injective hab.symm (by simpa [c] using congrArg Units.val h)
   have hbij {a b : Fin 3} (hab : a ≠ b) : Function.Bijective fun j => c b j / c a j :=
     (Fintype.bijective_iff_injective_and_card _).mpr
       ⟨hinj hab, by rw [Fintype.card_fin, Fintype.card_units]⟩
@@ -332,10 +314,8 @@ private theorem not_isTotallyRegular_three (hq : Odd q) {A : Matrix (Fin 3) (Fin
   have h := image_div_eq_compl (i := i) (hbij (a := 0) (b := 1) (by decide))
     (hbij (a := 0) (b := 2) (by decide))
     fun a _ b _ hab => hinj (a := 2) (b := 1) (by decide) (by simpa only [hr] using hab)
-  have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero fun h => by
-    have := FiniteField.even_card_of_char_two h
-    have := Nat.odd_iff.mp hq
-    omega
+  have h2 : (2 : F) ≠ 0 :=
+    Ring.two_ne_zero (mt FiniteField.even_card_of_char_two (by rw [Nat.odd_iff.mp hq]; decide))
   have hmem : c 1 i / c 2 i ∈ ({-((c 1 i / c 0 i) / (c 2 i / c 0 i))}ᶜ : Set Fˣ) := by
     rw [hr]
     intro h'
@@ -391,13 +371,11 @@ theorem mdsMaxLength_card_sub_one_le_of_odd (hq : Odd q) :
 
 /-- [Roth2006], Proposition 11.15, p. 341. -/
 theorem mdsMaxLength_two : mdsMaxLength F 2 = ((q + 1 : ℕ) : ℕ∞) :=
-  mdsMaxLength_two_le.antisymm
-    (card_add_one_le_mdsMaxLength (by have := Fintype.one_lt_card (α := F); omega))
+  mdsMaxLength_two_le.antisymm (card_add_one_le_mdsMaxLength 2)
 
 /-- [Roth2006], Proposition 11.15, p. 341, for `k = 3` and odd `q`. -/
 theorem mdsMaxLength_three_of_odd (hq : Odd q) : mdsMaxLength F 3 = ((q + 1 : ℕ) : ℕ∞) :=
-  (mdsMaxLength_three_le_of_odd hq).antisymm (card_add_one_le_mdsMaxLength (by
-    have := Fintype.one_lt_card (α := F); omega))
+  (mdsMaxLength_three_le_of_odd hq).antisymm (card_add_one_le_mdsMaxLength 3)
 
 /-- [Roth2006], Proposition 11.15, p. 341, for `k = 3` and even `q`. -/
 theorem mdsMaxLength_three_of_even (hq : Even q) : mdsMaxLength F 3 = ((q + 2 : ℕ) : ℕ∞) := by
@@ -408,7 +386,7 @@ theorem mdsMaxLength_three_of_even (hq : Even q) : mdsMaxLength F 3 = ((q + 2 : 
 /-- [Roth2006], Proposition 11.15, p. 341, for `k = q - 1` and odd `q`. -/
 theorem mdsMaxLength_card_sub_one_of_odd (hq : Odd q) :
     mdsMaxLength F (q - 1) = ((q + 1 : ℕ) : ℕ∞) :=
-  (mdsMaxLength_card_sub_one_le_of_odd hq).antisymm (card_add_one_le_mdsMaxLength (by omega))
+  (mdsMaxLength_card_sub_one_le_of_odd hq).antisymm (card_add_one_le_mdsMaxLength _)
 
 /-- [Roth2006], Proposition 11.15, p. 341, for `k ≥ q`. -/
 theorem mdsMaxLength_of_card_le {k : ℕ} (hk : q ≤ k) : mdsMaxLength F k = ((k + 1 : ℕ) : ℕ∞) :=
@@ -441,13 +419,13 @@ theorem mdsConjecture_iff : MDSConjecture F ↔
       · rcases hk.eq_or_lt with rfl | hk
         · exact mdsMaxLength_two
         · have hne' : ¬ (k = 3 ∨ k = q - 1) := fun h => hne ⟨he, h⟩
-          exact (h1 k (by omega) (by omega)).antisymm (card_add_one_le_mdsMaxLength (by omega))
+          exact (h1 k (by omega) (by omega)).antisymm (card_add_one_le_mdsMaxLength k)
       · rcases (by omega : k = 2 ∨ k = 3 ∨ k = q - 1 ∨ (4 ≤ k ∧ k + 2 ≤ q)) with
           rfl | rfl | rfl | ⟨h4, h5⟩
         · exact mdsMaxLength_two
         · exact mdsMaxLength_three_of_odd ho
         · exact mdsMaxLength_card_sub_one_of_odd ho
-        · exact (h1 k h4 h5).antisymm (card_add_one_le_mdsMaxLength (by omega))
+        · exact (h1 k h4 h5).antisymm (card_add_one_le_mdsMaxLength k)
     · rintro k hk ⟨he, rfl | rfl⟩
       · exact mdsMaxLength_three_of_even he
       · have : CharP F 2 := ringChar.eq_iff.mp

@@ -14,7 +14,6 @@ public import CslibFrontier.Init
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Tactic.TFAE
 import CslibFrontier.Foundations.Data.Code.GeneratorMatrix
-import CslibFrontier.Foundations.Data.Code.Linear
 import CslibFrontier.Foundations.Data.Code.MacWilliamsGleasonAndMDS.MDSGenerator
 import Mathlib.Data.Finset.Sum
 
@@ -188,8 +187,8 @@ theorem IsMDSCode.exists_map_funCongrLeft_eq {F : Type*} [Field F] [DecidableEq 
   rfl
 
 /-- **Characterizations of linear MDS codes**, [Roth2006], Proposition 11.4, p. 335. For a code of
-length `n` and dimension `k < n` with any generator matrix `G` and any parity-check matrix `H`, the
-following are equivalent: the code is MDS, every `n - k` columns of `H` are linearly independent,
+length `k + r` and dimension `k` with any generator matrix `G` and any parity-check matrix `H`, the
+following are equivalent: the code is MDS, every `r` columns of `H` are linearly independent,
 every `k` columns of `G` are linearly independent, the dual code is MDS, and there is a generator
 matrix `(I | A)` in which every square submatrix of `A` is nonsingular. -/
 theorem isMDSCode_tfae {F κ : Type*} [Field F] [DecidableEq F] {k r : ℕ}

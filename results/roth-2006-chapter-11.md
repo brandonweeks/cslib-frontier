@@ -49,8 +49,8 @@ and 11.20. The remark on 11.5 has no counterexample in Lean.
 | Lemma 11.22 · 343 | Threshold of the next dimension | `grsThreshold_succ_le`. |
 | Lemma 11.23 · 344 | Duality for the threshold | `grsThreshold_sub_le`. |
 | Proposition 11.24 · 344 | Two intervals of dimensions | `grsThreshold_le_of_mem_intervals` and `mdsMaxLength_eq_of_mem_intervals`. |
-| Proposition 11.25 · 347 | Segre’s theorem | `isExtendedGRS_of_finrank_eq_three_of_odd`. |
-| Proposition 11.26 · 350 | Dimensions `4` and `q − 2` | `mdsMaxLength_four_of_odd` and `mdsMaxLength_card_sub_two_of_odd`. |
+| Proposition 11.25 · 347 | Segre’s theorem | `isExtendedGRS_of_finrank_eq_three_of_odd`, for every odd `q`. The book assumes `q ≥ 5`. |
+| Proposition 11.26 · 350 | Dimensions `4` and `q − 2` | `mdsMaxLength_four_of_odd` and `mdsMaxLength_card_sub_two_of_odd`, for odd `q ≥ 5`. |
 | Proposition 11.27 · 351 | Thas’s theorem | Remaining. The book gives no proof. |
 | Corollary 11.28 · 351 | Consequences of 11.27 | Remaining. |
 
