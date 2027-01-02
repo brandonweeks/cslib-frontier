@@ -34,8 +34,8 @@ open MonomialOrder
 
 variable {n : ℕ}
 
--- Decide the existing lexicographic relation by searching the finite coordinates.
-local instance : DecidableLT (Lex (Exponent n)) := fun a b =>
+/-- Decide the existing lexicographic relation by searching the finite coordinates. -/
+private local instance : DecidableLT (Lex (Exponent n)) := fun a b =>
   inferInstanceAs (Decidable (∃ i, (∀ j, j < i → ofLex a j = ofLex b j) ∧ ofLex a i < ofLex b i))
 
 /-- Return the largest surviving term in lexicographic order, or none for zero. -/
