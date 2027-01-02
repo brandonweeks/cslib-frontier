@@ -27,7 +27,9 @@ register_result "grs-reed-muller-affine-decoder" where
       theorem := "Proposition 13.1.4, Lemma 13.1.5 and Theorem 13.1.6 (correctness)",
       locator := "Section 13.1, pp. 273–277" }]
   theorems := [
+    Cslib.Code.map_uniform_affine,
     Cslib.Code.map_uniform_affine_mulVec,
+    Cslib.Code.probability_affine_ne_eq,
     Cslib.Code.two_thirds_le_probability_localDecodeTrial,
     Cslib.Code.two_thirds_le_probability_simpleReedMullerDecode,
     Cslib.Code.two_thirds_le_probability_simpleReedMullerDecodeWithin]
