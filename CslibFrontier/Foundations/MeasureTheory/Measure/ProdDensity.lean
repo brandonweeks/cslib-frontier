@@ -56,7 +56,7 @@ theorem rnDeriv_prod_right (P : Measure α) (Q ν : Measure β)
       singularPart_add_rnDeriv]
 
 private theorem absolutelyContinuous_of_rnDeriv_pos {M N ρ : Measure α}
-    [SigmaFinite N] [SigmaFinite ρ] (hm : M ≪ ρ)
+    (hm : M ≪ ρ)
     (hp : ∀ᵐ x ∂M, 0 < N.rnDeriv ρ x) : M ≪ N := by
   rw [← Measure.ae_le_iff_absolutelyContinuous]
   intro s hs
