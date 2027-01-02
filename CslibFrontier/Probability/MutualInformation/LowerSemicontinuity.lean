@@ -28,10 +28,12 @@ open MeasureTheory Filter
 open scoped ENNReal Topology
 
 /-- Mutual information is lower semicontinuous under weak convergence of joint laws
-on separable metric spaces. Both marginals may vary. -/
+on second-countable regular spaces. Both marginals may vary. -/
 theorem measureMutualInfo_le_liminf_of_tendsto {X Y ι : Type*}
-    [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
-    [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] [SecondCountableTopology Y]
+    [TopologicalSpace X] [RegularSpace X] [SecondCountableTopology X]
+     [MeasurableSpace X] [BorelSpace X]
+    [TopologicalSpace Y] [RegularSpace Y] [SecondCountableTopology Y]
+     [MeasurableSpace Y] [BorelSpace Y]
     {l : Filter ι} {P : ProbabilityMeasure (X × Y)}
     {p : ι → ProbabilityMeasure (X × Y)} (hp : Tendsto p l (𝓝 P)) :
     measureMutualInfo (P : Measure (X × Y)) ≤
