@@ -117,12 +117,7 @@ theorem capacity_le_radius_le_diameter [Nonempty X] :
     (⨅ R : ProbabilityMeasure Y, ⨆ x, klDiv (κ x) (R : Measure Y)) ≤
       ⨆ x, ⨆ y, klDiv (κ x) (κ y) := by
   constructor
-  · refine iSup_le fun P => le_iInf fun R => ?_
-    have h := lintegral_klDiv_eq_measureMutualInfo_add (P : Measure X) (R : Measure Y) κ
-    refine le_trans (le_self_add.trans_eq h.symm) ?_
-    simpa only [lintegral_const, measure_univ, mul_one] using
-      (lintegral_mono (μ := (P : Measure X)) fun x =>
-        le_iSup (fun y => klDiv (κ y) (R : Measure Y)) x)
+  · exact le_iInf fun R => (isLeast_iSup_klDiv κ rfl).2 ⟨R, rfl⟩
   obtain ⟨y⟩ := ‹Nonempty X›
   refine iInf_le_of_le (⟨κ y, inferInstance⟩ : ProbabilityMeasure Y) (iSup_le fun x => ?_)
   exact le_iSup_of_le x (le_iSup_of_le y le_rfl)
