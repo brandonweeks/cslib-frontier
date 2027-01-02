@@ -24,21 +24,21 @@ register_result "capacity-output-radius" where
   ]
   theorems := [
     Cslib.Probability.saddlePoint_lintegral_klDiv,
-    Cslib.Probability.klDiv_output_le_of_isMaxOn,
-    Cslib.Probability.output_eq_of_isMaxOn,
+    Cslib.Probability.existsUnique_capacityOutput,
     Cslib.Probability.isLeast_iSup_lintegral_klDiv,
-    Cslib.Probability.capacity_le_radius_le_diameter
+    Cslib.Probability.isLeast_iSup_klDiv
   ]
   corollaries := [
-    Cslib.Probability.existsUnique_capacityOutput,
-    Cslib.Probability.isLeast_iSup_lintegral_klDiv_of_finite,
-    Cslib.Probability.isLeast_iSup_klDiv_of_finite
+    Cslib.Probability.klDiv_output_le_of_isMaxOn,
+    Cslib.Probability.output_eq_of_isMaxOn,
+    Cslib.Probability.iSup_lintegral_klDiv_output_eq_of_isMaxOn,
+    Cslib.Probability.capacity_le_radius_le_diameter
   ]
   review := .agentReviewed
   reviewNote := "Independent AI agent codex-pw-source2 checked commit \
-    fd6cebdf7d0b6ef35d313f02363d634dfa7e0194 \
+    0396ea213f20181a27da2d674cee256065e3ca23 \
     (https://github.com/cslib-community/cslib-frontier/pull/26339#independent-source-check)."
   scope := "Countable input or countably generated output. The saddle inequalities take an \
     optimizing input. At finite capacity a nonempty convex feasible family determines a \
     unique capacity output even when no input attains the supremum. The unrestricted \
-    radius statements assume nonempty input."
+    radius statements assume nonempty input. Minimax allows infinite capacity."
