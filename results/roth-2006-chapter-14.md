@@ -61,7 +61,7 @@ zero have to be counted without the tag weight. Both points were found by hand.
 | 14.10 · 505 | Covered | `LinearStateMachine.Irreducible.exists_state_eq`. |
 | 14.11 · 505 | Covered | `LinearStateMachine.mem_reachable_iff`, `LinearStateMachine.exists_state_zero_eq_iff`, `LinearStateMachine.nextState_mem_reachable`, `LinearStateMachine.exists_state_eq_of_mem` and `LinearStateMachine.exists_irreducible_isHom`. |
 | 14.12 · 506 | Covered | `LinearStateMachine.coe_pathCode` and `LinearStateMachine.le_finrank_pathCode`. |
-| 14.13 · 506 | Covered | `LinearStateMachine.span_col_obsMatrix_le`, `LinearStateMachine.distinguishable_tfae`, `LinearStateMachine.observable_iff_rank` and `LinearStateMachine.exists_observable_isHom`. |
+| 14.13 · 506 | Covered | `LinearStateMachine.span_col_obsMatrix_le`, `LinearStateMachine.distinguishable_tfae`, `LinearStateMachine.observable_iff_rank`, `LinearStateMachine.finrank_unobservable`, `LinearStateMachine.mem_unobservable_iff`, `LinearStateMachine.vecMul_P_mem_unobservable` and `LinearStateMachine.exists_observable_isHom`. |
 | 14.16 · 509 | Partial | `LinearStateMachine.determinesFirstTag_of_not_dvd_det` for part 2. The identity in part 1 is not stated. |
 | 14.17–14.19 · 509–511 | Covered | `LinearStateMachine.realization`, `LinearStateMachine.coe_mul_response_realization` and `LinearStateMachine.exists_response_eq`. |
 | 14.20 · 511 | Partial | `LinearStateMachine.range_output_constant`. It does not state that the machine with one state is lossless, or the dimension of the block code. |

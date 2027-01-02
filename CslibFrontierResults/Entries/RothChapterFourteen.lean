@@ -94,9 +94,10 @@ register_result "roth-generator-change" where
     nonzero point of every finite extension; the theorem for machines is registered with the \
     catastrophic cycles. If the power r + 1 of the indeterminate x does not divide some maximal \
     minor of a polynomial generator matrix of C, then C lies in a code C′ with a generator matrix \
-    of this kind and x^r C′ lies in C. A code with a constant generator matrix consists of all \
-    sequences over its row space, and a machine with one state has exactly these outputs. That \
-    this machine is lossless, and the dimension of the block code, are not stated."
+    that contains the identity matrix in some columns, and x^r C′ lies in C. A code with a \
+    constant generator matrix consists of all sequences over its row space, and a machine with \
+    one state has exactly these outputs. That this machine is lossless, and the dimension of the \
+    block code, are not stated."
 
 register_result "roth-trellis-distance" where
   title := "Anticipation and free distance of convolutional codes"
@@ -153,8 +154,10 @@ register_result "roth-trellis-tag-error" where
     with a finite output alphabet. The bound is a sum over fundamental cycles of the number of \
     nonzero tags times a power of a bound on the Bhattacharyya coefficient, and it can be \
     infinite. The condition of the source on cycles of weight zero, which gives convergence for \
-    small values of the bound, is not assumed. The coefficient of the erasure channel is 1 − η, \
-    where η is the probability that a symbol is received. The error bound of Problem 14.27 \
-    follows from it by off_path_le, which another entry registers. A further corollary gives the \
-    closed form of the enumerator of fundamental cycles as a power series in the cycle length, \
-    for any weights of the edges. Parts 1, 2 and 4 of Problem 14.30 are not included."
+    small values of the bound on the coefficient, is not assumed. The coefficient of the erasure \
+    channel is 1 − η, where η is the probability that a symbol is received. The error bound of \
+    Problem 14.27 follows from it by off_path_le, which another entry registers. A further \
+    corollary gives the closed form of the enumerator of fundamental cycles as a power series in \
+    the cycle length, for any weights of the edges. A machine with a single state has only \
+    fundamental cycles of length one, and their total weight is given. Parts 1, 2 and 4 of \
+    Problem 14.30 are not included."
