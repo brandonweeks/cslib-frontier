@@ -203,7 +203,8 @@ theorem qDegree_modByMonic_le (hq : 1 < q) (hm : 0 < m) (p : R[X]) :
   exact qDegree_sum_le _ _ fun d hd => (qDegree_C_mul_le _ _ _).trans ((qDegree_X_pow_le _ _).trans
     ((hsum d).trans (sum_digits_le_qDegree (mem_support_iff.mp hd))))
 
-/-- Reducing the exponents of `q` modulo `m` gives the same monomial modulo `X ^ q ^ m - X`. -/
+/-- Reducing the exponents of `q` modulo `m` gives the same monomial modulo `X ^ q ^ m - X`, so it
+bounds the `q`-degree of the reduction [GuruswamiRudraSudan2025, Exercise 13.17, p. 288]. -/
 theorem qDegree_X_pow_sum_modByMonic_le (hq : 1 < q) (hm : 0 < m) {ι : Type*} (s : Finset ι)
     (d i : ι → ℕ) :
     qDegree q ((X ^ (∑ k ∈ s, d k * q ^ i k) : R[X]) %ₘ (X ^ q ^ m - X)) ≤
@@ -237,7 +238,8 @@ end Ring
 
 /-- A polynomial of degree below `q ^ m` and `q`-degree at most `s * (q - 1) + t` has degree at
 most `q ^ m - (q - t) * q ^ (m - s - 1)` [GuruswamiRudraSudan2025, Proposition 13.3.10(4), p. 285].
-The source omits the needed hypothesis `s < m`. -/
+The hypothesis `s < m` is needed because `m - s - 1` is a truncated subtraction. The source has
+equality in the bound on the `q`-degree, and its bound holds as printed. -/
 theorem natDegree_le_of_qDegree_le {R : Type*} [Semiring R] {q m s t : ℕ} (hq : 1 < q)
     (hs : s < m) (ht : t < q) {p : R[X]} (hp : p.natDegree < q ^ m)
     (h : qDegree q p ≤ s * (q - 1) + t) :

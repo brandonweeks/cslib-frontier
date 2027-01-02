@@ -7,12 +7,14 @@ Authors: Brandon Weeks
 module
 -- upstream: candidate
 
-public import CslibFrontier.Foundations.Data.MvPolynomial.AffineSubstitution
 public import CslibFrontier.Languages.Probabilistic.Notation
 public import CslibFrontier.Languages.Probabilistic.Plurality
 public import CslibFrontier.Languages.Probabilistic.SampleEach
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Order.Floor.Div
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.InformationTheory.Hamming
+import CslibFrontier.Foundations.Data.MvPolynomial.AffineSubstitution
 import CslibFrontier.Probability.HashFamily.Matrix
 import CslibFrontier.Probability.PMF.EventCalculus
 import CslibFrontier.Probability.PMF.Uniform
@@ -390,9 +392,9 @@ theorem two_thirds_le_probability_simpleReedMullerDecode {r k : ℕ} {f : (Fin m
   exact ⟨Q, hQ, hdeg, fun x => (hval x (Set.mem_univ x)).trans (hg' x)⟩
 
 omit [DecidableEq F] in
-/-- The number of trials in `two_thirds_le_probability_simpleReedMullerDecode` can be taken to be
-`O (m * log q)`. -/
-theorem ceil_log_le (m : ℕ) :
+/-- The number of trials in `two_thirds_le_probability_simpleReedMullerDecode` is at most
+`18 * m * log q + 37`, which is `O (m * log q)` for `m ≥ 1`. -/
+theorem natCeil_trials_le (m : ℕ) :
     (⌈18 * Real.log (3 * (Fintype.card F : ℝ) ^ m)⌉₊ : ℝ) ≤
       18 * (m * Real.log (Fintype.card F)) + 37 := by
   have hq : (1 : ℝ) ≤ Fintype.card F := by exact_mod_cast Fintype.card_pos

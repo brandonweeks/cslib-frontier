@@ -8,11 +8,13 @@ module
 -- upstream: candidate
 
 public import CslibFrontier.Init
+public import CslibFrontier.Foundations.Algebra.Polynomial.QDegree
 public import CslibFrontier.Foundations.Data.Code.BerlekampWelch
 public import CslibFrontier.Foundations.Data.Code.ReedMuller
-public import CslibFrontier.Foundations.FieldTheory.Finite.TraceCoordinates
 import CslibFrontier.Foundations.Data.Code.Linear
+import CslibFrontier.Foundations.Data.Code.ReedMullerDual
 import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
+import CslibFrontier.Foundations.FieldTheory.Finite.TraceCoordinates
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.Order.Interval.Finset.Fin
@@ -30,7 +32,8 @@ Nothing is lost: for `r = s * (q - 1) + t` with `s < m` and `t < q`, the extensi
 `q ^ m - (q - t) * q ^ (m - s - 1)`, so the Reed–Solomon code has the same distance as the
 Reed–Muller code. The upper bound comes from the `q`-degree. Each coordinate of `Φ` has `q`-degree
 one, so the image of a polynomial of degree `r` has `q`-degree at most `r`. The lower bound counts
-the zeros of one product of linear factors. The exact distance of every Reed–Muller code follows.
+the zeros of one product of linear factors. The exact distance of the
+Reed–Muller code of degree at most `m * (q - 1)` follows.
 
 ## Main definitions
 
@@ -43,7 +46,7 @@ the zeros of one product of linear factors. The exact distance of every Reed–M
 
 * `Cslib.Code.qDegree_pullbackPolynomial_le`: the `q`-degree is at most the total degree.
 * `Cslib.Code.extensionDegree_eq`, `Cslib.Code.extensionDegree_eq_mul`: the extension degree.
-* `Cslib.Code.minDist_reedMuller_eq`: the distance of a Reed–Muller code of any degree.
+* `Cslib.Code.minDist_reedMuller_eq`: the exact distance of a Reed–Muller code.
 * `Cslib.Code.reedSolomonBasedDecode_eq_some`,
   `Cslib.Code.reedSolomonBasedDecode_eq_some_of_lt_minDist`: correctness of the decoder up to half
   the distance.
@@ -347,7 +350,7 @@ theorem pow_le_hammingNorm_add_extensionDegree (Φ : K ≃ₗ[F] (Fin m → F)) 
   exact (pow_le_card_filter_add_natDegree Φ ⟨x, hx⟩).trans
     (Nat.add_le_add_left (natDegree_pullbackPolynomial_le_extensionDegree Φ hp) _)
 
-/-- **The distance of a Reed–Muller code of any degree.** For `s < m` and `t < q`, the code of
+/-- **The distance of a Reed–Muller code.** For `s < m` and `t < q`, the code of
 degree `s * (q - 1) + t` in `m` variables has distance exactly `(q - t) * q ^ (m - s - 1)`. This is
 the distance of the Reed–Solomon code of dimension `R r + 1` that contains its image. -/
 theorem minDist_reedMuller_eq {s t : ℕ} (hs : s < m) (ht : t < Fintype.card F) :
@@ -379,19 +382,23 @@ theorem minDist_reedMuller_eq {s t : ℕ} (hs : s < m) (ht : t < Fintype.card F)
       exact Nat.pow_le_pow_right Fintype.card_pos (by omega)
     omega
 
-/-- The binary Reed–Muller code of degree `r ≤ m` in `m > 0` variables has distance
-`2 ^ (m - r)`. -/
-theorem minDist_reedMuller_zmod_two (hm : 0 < m) {r : ℕ} (hr : r ≤ m) :
+/-- The binary Reed–Muller code of degree `r` in `m` variables has distance `2 ^ (m - r)`. For
+`r ≥ m` the code is the whole space, of distance `1`. -/
+theorem minDist_reedMuller_zmod_two (m r : ℕ) :
     minDist (reedMuller (ZMod 2) m r : Set ((Fin m → ZMod 2) → ZMod 2)) = (2 ^ (m - r) : ℕ) := by
-  rcases hr.lt_or_eq with h | rfl
+  rcases lt_or_ge r m with h | h
   · have := minDist_reedMuller_eq (F := ZMod 2) (t := 0) h (by simp [ZMod.card])
     rw [ZMod.card, show r * (2 - 1) + 0 = r by omega] at this
     rw [this, Nat.sub_zero, ← pow_succ', Nat.sub_add_cancel (by omega)]
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-    have := minDist_reedMuller_eq (F := ZMod 2) (m := n + 1) (s := n) (t := 1) (by omega)
-      (by simp [ZMod.card])
-    rw [ZMod.card] at this
-    simpa using this
+  · have hw : hammingNorm (Pi.single 0 1 : (Fin m → ZMod 2) → ZMod 2) = 1 := by
+      rw [hammingNorm, card_eq_one]
+      exact ⟨0, by ext x; simp [Pi.single_apply]⟩
+    rw [reedMuller_eq_top (by simpa [ZMod.card] using h), Nat.sub_eq_zero_of_le h, pow_zero]
+    refine le_antisymm ?_ ((le_minDist_iff_hammingNorm _).mpr fun f _ hf0 =>
+      Nat.cast_le.mpr (hammingNorm_pos_iff.mpr hf0))
+    refine (minDist_le_hammingDist (Submodule.mem_top (x := Pi.single 0 1))
+      (Submodule.zero_mem _) (hammingNorm_pos_iff.mp (by omega))).trans_eq ?_
+    rw [hammingDist_zero_right, hw]
 
 /-- The distance is `q ^ m - R r`: embedding the Reed–Muller code in the Reed–Solomon code of
 dimension `R r + 1` keeps the distance. -/
@@ -417,7 +424,7 @@ theorem minDist_reedMuller_eq_sub_extensionDegree (hm : finrank F K = m) {r : �
 
 /-- **A distance bound in the other parametrization** [GuruswamiRudraSudan2025, Exercise 13.8,
 p. 287]: the Reed–Muller code of degree `s * (q - 1) - t` in `m ≥ s` variables has distance at least
-`(t + 1) * q ^ (m - s)`. -/
+`(t + 1) * q ^ (m - s)`. The source prints `RM(q, s, r)`, which we read as `RM(q, m, r)`. -/
 theorem succ_mul_pow_le_minDist_reedMuller {s t : ℕ} (hs : s ≤ m)
     (ht : t ≤ s * (Fintype.card F - 1)) :
     (((t + 1) * Fintype.card F ^ (m - s) : ℕ) : ℕ∞) ≤
@@ -486,7 +493,9 @@ variable [DecidableEq K]
 /-- **The Reed–Solomon-based decoder** [GuruswamiRudraSudan2025, Algorithm 13.3.1, p. 283]. It reads
 the received word `f` along the linear bijection `Φ`, decodes the result from `e` errors by the
 Berlekamp–Welch decoder for the Reed–Solomon code of dimension `R r + 1` on all of `K`, and carries
-the decoded values back to `F ^ m`. The output is the table of values of the decoded polynomial. -/
+the decoded values back to `F ^ m`. The output is the table of values of the decoded polynomial.
+A value outside `F` is replaced by an arbitrary one. This happens only when the word is too far from
+the code, where nothing is claimed. -/
 noncomputable def reedSolomonBasedDecode (Φ : K ≃ₗ[F] (Fin m → F)) (r e : ℕ)
     (f : (Fin m → F) → F) : Option ((Fin m → F) → F) :=
   (berlekampWelch (id : K → K) e (extensionDegree F K m r + 1)

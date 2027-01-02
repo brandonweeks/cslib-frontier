@@ -48,9 +48,8 @@ register_result "grs-majority-logic-decoder" where
     Cslib.Code.majorityLogicDecode_correct,
     Cslib.Code.majorityLogicDecode_correct_of_lt_minDist]
   review := .recorded
-  scope := "Unique decoding from fewer than half the distance in errors, for every degree at most \
-    the positive number of variables. The quadratic running time of Theorem 13.2.6 is not \
-    claimed."
+  scope := "Unique decoding from fewer than half the distance in errors, for every degree. \
+    The quadratic running time of Theorem 13.2.6 is not claimed."
 
 register_result "grs-reed-solomon-based-decoder" where
   title := "Decoding Reed–Muller codes as subcodes of Reed–Solomon codes"

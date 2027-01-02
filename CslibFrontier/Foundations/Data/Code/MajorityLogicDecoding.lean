@@ -9,11 +9,11 @@ module
 
 public import CslibFrontier.Init
 public import CslibFrontier.Foundations.Data.Code.ReedMuller
+public import CslibFrontier.Foundations.Data.MvPolynomial.Multilinear
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.InformationTheory.Hamming
 import CslibFrontier.Foundations.Data.Code.ReedMullerExtension
-import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 
@@ -32,8 +32,6 @@ It corrects every pattern of fewer than `2 ^ (m - r) / 2` errors, half the dista
 ## Main definitions
 
 * `Cslib.Code.subcubePoint`: the point with given coordinates in `S` and outside `S`.
-* `Cslib.Code.multilinearEval`, `Cslib.Code.multilinearPolynomial`: a multilinear polynomial from
-  its coefficients, as a function and as a polynomial.
 * `Cslib.Code.majorityCoeff`: the majority vote for one coefficient.
 * `Cslib.Code.majorityLogicDecode`: the decoder. It returns the table of coefficients.
 
@@ -55,7 +53,7 @@ It corrects every pattern of fewer than `2 ^ (m - r) / 2` errors, half the dista
 
 namespace Cslib.Code
 
-open Finset MvPolynomial
+open Finset MvPolynomial Cslib.ForMathlib.MvPolynomial
 
 variable {m : ℕ}
 
@@ -92,62 +90,7 @@ theorem card_filter_exists_subcubePoint_ne_le [Fintype R] [DecidableEq R]
 
 end Subcube
 
-/-! ### Multilinear polynomials from their coefficients -/
-
-section Multilinear
-
-variable {R : Type*} [CommSemiring R]
-
-/-- The function `x ↦ ∑ S, c S * ∏ i ∈ S, x i` of a table `c` of coefficients. -/
-def multilinearEval (c : Finset (Fin m) → R) (x : Fin m → R) : R :=
-  ∑ S, c S * ∏ i ∈ S, x i
-
-/-- The polynomial `∑ S, c S * X_S` of a table `c` of coefficients, for the monomials
-`X_S = ∏ i ∈ S, X i` of [GuruswamiRudraSudan2025, Definition 13.2.2, p. 279]. -/
-noncomputable def multilinearPolynomial (c : Finset (Fin m) → R) : MvPolynomial (Fin m) R :=
-  ∑ S, C (c S) * ∏ i ∈ S, X i
-
-@[simp] theorem eval_multilinearPolynomial (c : Finset (Fin m) → R) (x : Fin m → R) :
-    eval x (multilinearPolynomial c) = multilinearEval c x := by
-  simp [multilinearPolynomial, multilinearEval]
-
-theorem totalDegree_multilinearPolynomial_le {c : Finset (Fin m) → R} {t : ℕ}
-    (h : ∀ S, t < #S → c S = 0) : (multilinearPolynomial c).totalDegree ≤ t := by
-  refine totalDegree_finsetSum_le fun S _ => ?_
-  by_cases hS : t < #S
-  · simp [h S hS]
-  · refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_C, zero_add]
-    refine (totalDegree_finsetProd _ _).trans
-      ((sum_le_card_nsmul S _ 1 fun i _ => totalDegree_X_le i).trans ?_)
-    simpa using not_lt.mp hS
-
-/-- The exponent vector of the monomial `∏ i ∈ S, X i`. -/
-noncomputable def setExponent (S : Finset (Fin m)) : Fin m →₀ ℕ :=
-  Finsupp.indicator S fun _ _ => 1
-
-theorem setExponent_apply (S : Finset (Fin m)) (i : Fin m) :
-    setExponent S i = if i ∈ S then 1 else 0 := by
-  simp [setExponent, Finsupp.indicator_apply]
-
-theorem setExponent_injective : Function.Injective (setExponent (m := m)) := fun S T h => by
-  ext i
-  have := DFunLike.congr_fun h i
-  simp only [setExponent_apply] at this
-  by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> simp_all
-
-theorem prod_X_eq_monomial (S : Finset (Fin m)) :
-    (∏ i ∈ S, X i : MvPolynomial (Fin m) R) = monomial (setExponent S) 1 := by
-  rw [monomial_eq, Finsupp.prod_fintype _ _ fun _ => pow_zero _, C_1, one_mul,
-    ← Finset.prod_subset (subset_univ S) fun i _ hi => by simp [setExponent_apply, hi]]
-  exact prod_congr rfl fun i hi => by simp [setExponent_apply, hi]
-
-@[simp] theorem coeff_multilinearPolynomial (c : Finset (Fin m) → R) (S : Finset (Fin m)) :
-    (multilinearPolynomial c).coeff (setExponent S) = c S := by
-  simp [multilinearPolynomial, prod_X_eq_monomial, coeff_C_mul, coeff_monomial,
-    setExponent_injective.eq_iff]
-
-end Multilinear
+/-! ### Multilinear representatives -/
 
 /-- Every polynomial of degree at most `r` over `𝔽₂` has the values of a multilinear polynomial of
 degree at most `r`. -/
@@ -338,17 +281,17 @@ theorem majorityLogicDecode_correct {r : ℕ} {f : (Fin m → ZMod 2) → ZMod 2
   exact ⟨totalDegree_multilinearPolynomial_le hc, fun x => by
     rw [eval_multilinearPolynomial, hQc]⟩
 
-/-- **The majority logic decoder corrects up to half the distance**
-[GuruswamiRudraSudan2025, Theorem 13.2.6, p. 280, correctness part]: for `r ≤ m`, if twice the
-number of errors is below the distance of the binary Reed–Muller code of degree `r`, then the
-decoder returns the codeword. This theorem makes no claim about the running time. -/
-theorem majorityLogicDecode_correct_of_lt_minDist (hm : 0 < m) {r : ℕ} (hr : r ≤ m)
+/-- **The majority logic decoder corrects up to half the distance** [GuruswamiRudraSudan2025,
+Theorem 13.2.6, p. 280, correctness part]: if twice the number of errors is below the distance of
+the binary Reed–Muller code of degree `r`, then the decoder returns the codeword. This theorem makes
+no claim about the running time. -/
+theorem majorityLogicDecode_correct_of_lt_minDist {r : ℕ}
     {f g : (Fin m → ZMod 2) → ZMod 2} (hg : g ∈ reedMuller (ZMod 2) m r)
     (he : ((2 * hammingDist f g : ℕ) : ℕ∞) <
       minDist (reedMuller (ZMod 2) m r : Set ((Fin m → ZMod 2) → ZMod 2))) :
     multilinearEval (majorityLogicDecode r f) = g := by
   obtain ⟨Q, hQ, rfl⟩ := mem_reedMuller.mp hg
-  rw [minDist_reedMuller_zmod_two hm hr, Nat.cast_lt] at he
+  rw [minDist_reedMuller_zmod_two, Nat.cast_lt] at he
   funext x
   rw [← eval_multilinearPolynomial]
   exact (majorityLogicDecode_correct hQ he).2 x

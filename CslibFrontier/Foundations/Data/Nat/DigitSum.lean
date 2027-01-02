@@ -232,7 +232,7 @@ theorem succ_mul_pow_le_of_le_sum_digits {q : ℕ} (hq : 1 < q) (a : ℕ) :
 
 /-- An `m`-digit number with digit sum at most `s * (q - 1) + t` is at most
 `q ^ m - (q - t) * q ^ (m - s - 1)` [Guruswami, Rudra and Sudan,
-Exercise 13.18][GuruswamiRudraSudan2025]. -/
+Exercise 13.18, p. 288][GuruswamiRudraSudan2025]. -/
 theorem add_mul_pow_le_of_sum_digits_le {q m s t d : ℕ} (hq : 1 < q) (hs : s < m) (ht : t < q)
     (hd : d < q ^ m) (h : (digits q d).sum ≤ s * (q - 1) + t) :
     d + (q - t) * q ^ (m - s - 1) ≤ q ^ m := by
@@ -273,7 +273,7 @@ theorem sum_digits_pow_sub_mul_pow {q m s t : ℕ} (hq : 1 < q) (hs : s < m) (ht
   omega
 
 /-- The digits of `a + b` up to any position sum to at most the digits of `a` and `b` up to that
-position [Guruswami, Rudra and Sudan, Exercise 13.16][GuruswamiRudraSudan2025]. -/
+position [Guruswami, Rudra and Sudan, Exercise 13.16, p. 288][GuruswamiRudraSudan2025]. -/
 theorem sum_range_digit_add_le {q : ℕ} (hq : 1 < q) (a b i : ℕ) :
     ∑ j ∈ range (i + 1), (a + b) / q ^ j % q ≤
       ∑ j ∈ range (i + 1), (a / q ^ j % q + b / q ^ j % q) := by
