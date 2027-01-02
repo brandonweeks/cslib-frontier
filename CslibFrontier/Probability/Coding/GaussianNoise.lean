@@ -49,7 +49,7 @@ theorem gaussianNoise_apply (v : ℝ≥0) (x : ℝ) :
   rw [gaussianNoise_apply, gaussianReal_zero_var, Kernel.id_apply]
 
 /-- The output is the convolution of the input with the independent noise. -/
-theorem gaussianNoise_comp (v : ℝ≥0) (μ : Measure ℝ) [IsFiniteMeasure μ] :
+theorem gaussianNoise_comp (v : ℝ≥0) (μ : Measure ℝ) [SFinite μ] :
     gaussianNoise v ∘ₘ μ = μ ∗ gaussianReal 0 v := by
   rw [gaussianNoise, ← Measure.map_comp _ _ measurable_add, ← Measure.compProd_eq_comp_prod,
     Measure.compProd_const]
