@@ -72,16 +72,16 @@ theorem iAtom_muToVec (μ : Finset ι → ℝ) (h0 : μ ∅ = 0) : iAtom (muToVe
 @[simp] theorem iAtom_empty (h : Finset ι → ℝ) : iAtom h ∅ = 0 := by
   simp [iAtom, subsetMobius]
 
-variable {n : ℕ} {h : Finset (Fin n) → ℝ}
+variable {h : Finset ι → ℝ}
 
 /-- Conditional information is the intersection of the two unions with the
 conditioning union removed (3.7). Setting both arguments equal yields the
 conditional entropy region (3.6). -/
-theorem vecCondMutualInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset (Fin n)) :
+theorem vecCondMutualInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset ι) :
     vecCondMutualInfo h A B C =
-      ∑ T ∈ univ.filter (fun T : Finset (Fin n) =>
+      ∑ T ∈ univ.filter (fun T : Finset ι =>
         (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty ∧ ¬ (T ∩ C).Nonempty), iAtom h T := by
-  have hu (S T : Finset (Fin n)) : (S ∪ T).Nonempty ↔ S.Nonempty ∨ T.Nonempty := by
+  have hu (S T : Finset ι) : (S ∪ T).Nonempty ↔ S.Nonempty ∨ T.Nonempty := by
     simp only [Finset.Nonempty, mem_union, exists_or]
   conv_lhs => rw [← muToVec_iAtom h h0]
   simp only [vecCondMutualInfo, muToVec, sum_filter, ← sum_add_distrib,
@@ -90,16 +90,16 @@ theorem vecCondMutualInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset (Fin n))
 
 /-- Three-way interaction information (3.5) is the signed weight of the
 triple intersection. -/
-theorem interactionInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset (Fin n)) :
+theorem interactionInfo_eq_sum_iAtom (h0 : h ∅ = 0) (A B C : Finset ι) :
     h A + h B + h C - h (A ∪ B) - h (B ∪ C) - h (A ∪ C) + h (A ∪ B ∪ C) =
-      ∑ T ∈ univ.filter (fun T : Finset (Fin n) =>
+      ∑ T ∈ univ.filter (fun T : Finset ι =>
         (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty ∧ (T ∩ C).Nonempty), iAtom h T := by
   have he := vecCondMutualInfo_eq_sum_iAtom h0 A B ∅
   simp only [union_empty, h0, vecCondMutualInfo, sub_zero, inter_empty, Finset.not_nonempty_empty,
     not_false_eq_true, and_true] at he
   have hs := vecCondMutualInfo_eq_sum_iAtom h0 A B C
   have hp := sum_filter_add_sum_filter_not
-    (univ.filter fun T : Finset (Fin n) => (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty)
+    (univ.filter fun T : Finset ι => (T ∩ A).Nonempty ∧ (T ∩ B).Nonempty)
     (fun T => (T ∩ C).Nonempty) (iAtom h)
   simp only [filter_filter, and_assoc] at hp
   unfold vecCondMutualInfo at hs
