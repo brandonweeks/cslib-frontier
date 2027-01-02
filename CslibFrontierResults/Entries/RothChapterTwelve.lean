@@ -149,7 +149,9 @@ register_result "roth-structured-ensemble-errors" where
     separate corollary. The rate of a Goppa code in these bounds is the designed rate. The bounds \
     for a fixed error word are for the event that some nonzero codeword is as close to it as zero \
     is, which contains every error of a nearest-codeword decoder, and the bound for a fixed \
-    weight range is for the joint probability. These corollaries are for any finite family in \
-    which a nonzero word lies in at most L codes; for the cyclic codes L is (n − 1)/m rounded \
-    down, by card_filter_mem_cyclicCodeOfGen_le. For a Goppa polynomial of degree one the length \
-    is at most half the field size."
+    weight range is for the joint probability. For the erasure channel a corollary bounds the sum \
+    over the codes of the probability that unique decoding fails, given the set of erased \
+    positions. These corollaries for both channels are for any finite family in which a nonzero \
+    word lies in at most L codes; for the cyclic codes L is (n − 1)/m rounded down, by \
+    card_filter_mem_cyclicCodeOfGen_le. For a Goppa polynomial of degree one the length is at \
+    most half the field size."
